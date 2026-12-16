@@ -1,4 +1,4 @@
-# godot-pixel-project-template
+# statthemup
 
 Godot-4.8-Projekt Template.
 

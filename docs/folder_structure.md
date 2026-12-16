@@ -1,11 +1,11 @@
-# Ordnerstruktur — godot-pixel-project-template
+# Ordnerstruktur — statthemup
 
 Dieses Projekt trennt das **Godot-4.8-Projekt** (`src/`) strikt von den **Rohquellen und Rezepten** (`raw/`), der **Dokumentation** (`docs/`) und den **Hilfsskripten** (`tools/`).
 
 ## Überblick
 
 ```text
-godot-pixel-project-template/
+statthemup/
 ├── README.md                   # Projekt-README
 ├── branding.build.json         # App-Icon- & Launch-Screen-Manifest (im Repo-Root)
 ├── pixelbolt.build.json        # Pixelbolt-Build-Manifest (im Repo-Root)
