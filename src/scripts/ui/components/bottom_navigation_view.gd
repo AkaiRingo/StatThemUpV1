@@ -1,0 +1,111 @@
+class_name BottomNavigationView
+extends Control
+
+## Persistent bottom navigation bar with SafeArea support, ButtonFeedback, and
+## DialogService integration opening Team, Inventory, WorldMap, and Menu dialogs.
+
+signal team_requested()
+signal inventory_requested()
+signal map_requested()
+signal menu_requested()
+
+const DEFAULT_TEAM_SCENE: PackedScene = preload("res://scenes/ui/dialogs/team_view.tscn")
+const DEFAULT_INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/dialogs/inventory_view.tscn")
+const DEFAULT_WORLD_MAP_SCENE: PackedScene = preload("res://scenes/ui/dialogs/world_map_view.tscn")
+const DEFAULT_MENU_SCENE: PackedScene = preload("res://scenes/ui/dialogs/menu_view.tscn")
+
+@export var team_dialog_scene: PackedScene = DEFAULT_TEAM_SCENE
+@export var inventory_dialog_scene: PackedScene = DEFAULT_INVENTORY_SCENE
+@export var world_map_dialog_scene: PackedScene = DEFAULT_WORLD_MAP_SCENE
+@export var menu_dialog_scene: PackedScene = DEFAULT_MENU_SCENE
+
+@onready var _team_button: Button = %TeamButton
+@onready var _inventory_button: Button = %InventoryButton
+@onready var _map_button: Button = %MapButton
+@onready var _menu_button: Button = %MenuButton
+
+var _dialogs_override: DialogService = null
+
+
+func set_dialog_service(service: DialogService) -> void:
+	_dialogs_override = service
+
+
+func open_team() -> DialogView:
+	team_requested.emit()
+	return _open_dialog(team_dialog_scene)
+
+
+func open_inventory() -> DialogView:
+	inventory_requested.emit()
+	return _open_dialog(inventory_dialog_scene)
+
+
+func open_map() -> DialogView:
+	map_requested.emit()
+	return _open_dialog(world_map_dialog_scene)
+
+
+func open_menu() -> DialogView:
+	menu_requested.emit()
+	return _open_dialog(menu_dialog_scene)
+
+
+func _ready() -> void:
+	for entry: Dictionary in _get_button_bindings():
+		var btn: Button = entry["button"] as Button
+		var handler: Callable = entry["handler"] as Callable
+		ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
+		if not btn.pressed.is_connected(handler):
+			btn.pressed.connect(handler)
+
+
+func _exit_tree() -> void:
+	for entry: Dictionary in _get_button_bindings():
+		var btn: Button = entry["button"] as Button
+		var handler: Callable = entry["handler"] as Callable
+		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(handler):
+			btn.pressed.disconnect(handler)
+
+
+func _get_button_bindings() -> Array[Dictionary]:
+	return [
+		{"button": _team_button, "handler": _on_team_button_pressed},
+		{"button": _inventory_button, "handler": _on_inventory_button_pressed},
+		{"button": _map_button, "handler": _on_map_button_pressed},
+		{"button": _menu_button, "handler": _on_menu_button_pressed},
+	]
+
+
+func _get_dialogs() -> DialogService:
+	if _dialogs_override != null:
+		return _dialogs_override
+	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+	return node if node != null else DialogService.instance
+
+
+func _open_dialog(scene: PackedScene, data: Variant = null, on_close: Callable = Callable()) -> DialogView:
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		push_warning("BottomNavigationView: DialogService not available.")
+		return null
+	if scene == null:
+		push_warning("BottomNavigationView: target dialog scene is null.")
+		return null
+	return dialogs_svc.open_scene(scene, data, true, on_close)
+
+
+func _on_team_button_pressed() -> void:
+	open_team()
+
+
+func _on_inventory_button_pressed() -> void:
+	open_inventory()
+
+
+func _on_map_button_pressed() -> void:
+	open_map()
+
+
+func _on_menu_button_pressed() -> void:
+	open_menu()

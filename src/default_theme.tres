@@ -1,6 +1,9 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://d151bcllylakr"]
 
-[ext_resource type="FontFile" path="res://assets/fonts/m5x7.ttf" id="1_font"]
+[ext_resource type="FontFile" uid="uid://dokwfxtw8ebx1" path="res://assets/fonts/m5x7.ttf" id="1_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_disabled"]
+bg_color = Color(0.15, 0.15, 0.15, 0.6)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_focus"]
 bg_color = Color(0.44484326, 0.4448433, 0.4448433, 1)
@@ -14,22 +17,8 @@ bg_color = Color(0.2285108, 0.22851083, 0.22851068, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
 bg_color = Color(0.16, 0.16, 0.16, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_disabled"]
-bg_color = Color(0.15, 0.15, 0.15, 0.6)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_check_transparent"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_bg"]
-bg_color = Color(0.07484534, 0.07484525, 0.07484526, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
-bg_color = Color(0.7557433, 0.17026162, 0.31203234, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_bg"]
-content_margin_top = 12.0
-content_margin_bottom = 12.0
-bg_color = Color(0.16, 0.16, 0.16, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_grabber_area"]
 content_margin_top = 12.0
@@ -40,6 +29,17 @@ bg_color = Color(0.7557433, 0.17026162, 0.31203234, 1)
 content_margin_top = 12.0
 content_margin_bottom = 12.0
 bg_color = Color(0.86, 0.24, 0.4, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_bg"]
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.16, 0.16, 0.16, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_bg"]
+bg_color = Color(0.07484534, 0.07484525, 0.07484526, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
+bg_color = Color(0.7557433, 0.17026162, 0.31203234, 1)
 
 [resource]
 default_font = ExtResource("1_font")

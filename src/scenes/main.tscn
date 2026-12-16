@@ -1,9 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c7faua3e4mvft"]
 
-[ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
+[ext_resource type="Script" uid="uid://bskfp1nj5t6uo" path="res://scenes/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://b4t2in5agg6ju" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/bottom_navigation_view.tscn" id="3_sugp2"]
 
-[node name="Main" type="Control"]
+[node name="Main" type="Control" unique_id=347632036]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,81 +13,88 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="VfxStage" type="Node2D" parent="."]
+[node name="VfxStage" type="Node2D" parent="." unique_id=320479474]
 unique_name_in_owner = true
 
-[node name="SafeArea" type="MarginContainer" parent="."]
+[node name="SafeArea" type="MarginContainer" parent="." unique_id=1138142755]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
 script = ExtResource("2_safe_area")
 base_margin_left = 24
 base_margin_top = 24
 base_margin_right = 24
 base_margin_bottom = 24
 
-[node name="LayoutVBox" type="VBoxContainer" parent="SafeArea"]
+[node name="LayoutVBox" type="VBoxContainer" parent="SafeArea" unique_id=1312789274]
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="TopBar" type="HBoxContainer" parent="SafeArea/LayoutVBox"]
+[node name="TopBar" type="HBoxContainer" parent="SafeArea/LayoutVBox" unique_id=1920360744]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="SafeArea/LayoutVBox/TopBar"]
+[node name="TitleLabel" type="Label" parent="SafeArea/LayoutVBox/TopBar" unique_id=652620346]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "APP_TITLE"
 
-[node name="SettingsButton" type="Button" parent="SafeArea/LayoutVBox/TopBar"]
+[node name="SettingsButton" type="Button" parent="SafeArea/LayoutVBox/TopBar" unique_id=453387023]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 84)
 layout_mode = 2
 text = "BTN_SETTINGS"
 
-[node name="CenterContainer" type="CenterContainer" parent="SafeArea/LayoutVBox"]
+[node name="CenterContainer" type="CenterContainer" parent="SafeArea/LayoutVBox" unique_id=106299314]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="VBoxContainer" type="VBoxContainer" parent="SafeArea/LayoutVBox/CenterContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="SafeArea/LayoutVBox/CenterContainer" unique_id=2140376443]
 layout_mode = 2
 theme_override_constants/separation = 28
 
-[node name="OpenDialogButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+[node name="OpenDialogButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer" unique_id=174121664]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 96)
 layout_mode = 2
 text = "BTN_OPEN_DIALOG"
 
-[node name="ConfirmDemoButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+[node name="ConfirmDemoButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer" unique_id=1074056838]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 96)
 layout_mode = 2
 text = "BTN_CONFIRM_DEMO"
 
-[node name="ToastDemoButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+[node name="ToastDemoButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer" unique_id=1267684967]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 96)
 layout_mode = 2
 text = "BTN_TOAST_DEMO"
 
-[node name="SceneTransitionButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+[node name="SceneTransitionButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer" unique_id=1610002107]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 96)
 layout_mode = 2
 text = "BTN_SCENE_TRANSITION"
 
-[node name="PlayBurstVfxButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+[node name="PlayBurstVfxButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer" unique_id=50370829]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 96)
 layout_mode = 2
 text = "BTN_PLAY_BURST_VFX"
 
-[node name="ToggleLoopVfxButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+[node name="ToggleLoopVfxButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer" unique_id=1568416390]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 96)
 layout_mode = 2
 text = "BTN_TOGGLE_LOOP_VFX"
+
+[node name="BottomNavigation" parent="SafeArea/LayoutVBox" unique_id=202238602 instance=ExtResource("3_sugp2")]
+layout_mode = 2

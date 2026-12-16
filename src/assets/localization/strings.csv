@@ -34,3 +34,7 @@ CONFIRM_DEMO_TITLE,Confirm Action,Aktion bestätigen
 CONFIRM_DEMO_BODY,Do you want to proceed with this action?,Möchtest du mit dieser Aktion fortfahren?
 DEMO_SCREEN_TITLE,Transition Demo,Übergangs-Demo
 DEMO_SCREEN_BODY,Loaded cleanly via SceneRouter with SafeArea and fade curtain.,Sauber über SceneRouter mit SafeArea und Fade-Vorhang geladen.
+NAV_TEAM,Team,Team
+NAV_INVENTORY,Inventory,Inventar
+NAV_MAP,Map,Karte
+NAV_MENU,Menu,Menü

@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/bottom_navigation_view.gd" id="1_bottom_nav"]
+[ext_resource type="Script" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
+
+[node name="BottomNavigation" type="Control"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_bottom_nav")
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("2_safe_area")
+apply_top = false
+base_margin_left = 24
+base_margin_right = 24
+base_margin_bottom = 24
+
+[node name="HBoxContainer" type="HBoxContainer" parent="SafeArea"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="TeamButton" type="Button" parent="SafeArea/HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "NAV_TEAM"
+
+[node name="InventoryButton" type="Button" parent="SafeArea/HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "NAV_INVENTORY"
+
+[node name="MapButton" type="Button" parent="SafeArea/HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "NAV_MAP"
+
+[node name="MenuButton" type="Button" parent="SafeArea/HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "NAV_MENU"
