@@ -1,0 +1,12 @@
+{
+  "source_icon": "raw/branding/app_icon.png",
+  "source_splash": "raw/branding/splash_logo.png",
+  "output_dir": "src/assets/branding",
+  "bg_color": "#131313",
+  "scaling": "nearest",
+  "icon_sizes": [1024, 192, 180, 136, 128, 120, 114, 87, 80, 76, 60, 58, 40],
+  "splash": {
+    "size_2x": 384,
+    "size_3x": 576
+  }
+}

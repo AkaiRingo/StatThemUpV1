@@ -1,0 +1,182 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/settings_dialog_view.gd" id="1_settings_dialog"]
+
+[node name="SettingsDialog" type="PanelContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings_dialog")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SETTINGS_TITLE"
+
+[node name="TopSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="MasterRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MasterLabel" type="Label" parent="MarginContainer/VBoxContainer/MasterRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "SETTINGS_MASTER"
+
+[node name="MasterSlider" type="HSlider" parent="MarginContainer/VBoxContainer/MasterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="MasterMuteButton" type="Button" parent="MarginContainer/VBoxContainer/MasterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 72)
+layout_mode = 2
+toggle_mode = true
+text = "Mute"
+
+[node name="MusicRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MusicLabel" type="Label" parent="MarginContainer/VBoxContainer/MusicRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "SETTINGS_MUSIC"
+
+[node name="MusicSlider" type="HSlider" parent="MarginContainer/VBoxContainer/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.7
+
+[node name="MusicMuteButton" type="Button" parent="MarginContainer/VBoxContainer/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 72)
+layout_mode = 2
+toggle_mode = true
+text = "Mute"
+
+[node name="SfxRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SfxLabel" type="Label" parent="MarginContainer/VBoxContainer/SfxRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "SETTINGS_SFX"
+
+[node name="SfxSlider" type="HSlider" parent="MarginContainer/VBoxContainer/SfxRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="SfxMuteButton" type="Button" parent="MarginContainer/VBoxContainer/SfxRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 72)
+layout_mode = 2
+toggle_mode = true
+text = "Mute"
+
+[node name="UiRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="UiLabel" type="Label" parent="MarginContainer/VBoxContainer/UiRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "SETTINGS_UI"
+
+[node name="UiSlider" type="HSlider" parent="MarginContainer/VBoxContainer/UiRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="UiMuteButton" type="Button" parent="MarginContainer/VBoxContainer/UiRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 72)
+layout_mode = 2
+toggle_mode = true
+text = "Mute"
+
+[node name="HapticsRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HapticsLabel" type="Label" parent="MarginContainer/VBoxContainer/HapticsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_HAPTICS"
+
+[node name="HapticsCheckButton" type="CheckButton" parent="MarginContainer/VBoxContainer/HapticsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 72)
+layout_mode = 2
+button_pressed = true
+
+[node name="LanguageRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LanguageLabel" type="Label" parent="MarginContainer/VBoxContainer/LanguageRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_LANGUAGE"
+
+[node name="LanguageOptionButton" type="OptionButton" parent="MarginContainer/VBoxContainer/LanguageRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 72)
+layout_mode = 2
+
+[node name="BottomSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="FooterRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="VersionLabel" type="Label" parent="MarginContainer/VBoxContainer/FooterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "v1.0.0"
+
+[node name="ResetDataButton" type="Button" parent="MarginContainer/VBoxContainer/FooterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 80)
+layout_mode = 2
+text = "BTN_RESET_DATA"

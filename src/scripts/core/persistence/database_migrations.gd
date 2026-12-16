@@ -1,0 +1,108 @@
+class_name DatabaseMigrations
+extends RefCounted
+
+## Versioned SQLite schema migrations driven by PRAGMA user_version.
+
+const LATEST_SCHEMA_VERSION: int = 1
+
+
+static func get_default_migrations() -> Dictionary:
+	return {
+		1: _v1_statements(),
+	}
+
+
+static func get_user_version(db: SQLite) -> int:
+	if db == null:
+		return 0
+	if not db.query("PRAGMA user_version;"):
+		return 0
+	var rows: Array = db.query_result
+	if rows.is_empty():
+		return 0
+	var row: Dictionary = rows[0] as Dictionary
+	return int(row.get("user_version", 0))
+
+
+static func migrate_to_version(
+	db: SQLite,
+	target_version: int = LATEST_SCHEMA_VERSION,
+	migrations_override: Dictionary = {}
+) -> Dictionary:
+	var result: Dictionary = {
+		"ok": false,
+		"from_version": 0,
+		"to_version": 0,
+		"error": "",
+	}
+	if db == null:
+		result["error"] = "SQLite instance is null."
+		return result
+
+	var migrations: Dictionary = migrations_override if not migrations_override.is_empty() else get_default_migrations()
+	var max_available_version: int = 0
+	for key: Variant in migrations.keys():
+		if key is int:
+			var ver_key: int = int(key)
+			if ver_key > max_available_version:
+				max_available_version = ver_key
+
+	var current_ver: int = get_user_version(db)
+	result["from_version"] = current_ver
+	result["to_version"] = current_ver
+
+	var clamped_target: int = clampi(target_version, 0, max_available_version)
+	while current_ver < clamped_target:
+		var next_ver: int = current_ver + 1
+		var step_err: String = _run_migration_step(db, next_ver, migrations)
+		if not step_err.is_empty():
+			result["error"] = step_err
+			return result
+		current_ver = next_ver
+		result["to_version"] = current_ver
+
+	result["ok"] = true
+	return result
+
+
+static func _run_migration_step(db: SQLite, version: int, migrations: Dictionary) -> String:
+	if not migrations.has(version):
+		return "Unknown schema migration target v%d." % version
+
+	var raw_statements: Variant = migrations.get(version)
+	if not (raw_statements is Array):
+		return "Invalid migration definition for v%d: expected Array." % version
+
+	if not db.query("BEGIN IMMEDIATE;"):
+		return "Failed to begin migration transaction v%d: %s" % [version, db.error_message]
+
+	for raw_sql: Variant in (raw_statements as Array):
+		var sql: String = str(raw_sql)
+		if sql.strip_edges().is_empty():
+			continue
+		if not db.query(sql):
+			var err: String = db.error_message
+			db.query("ROLLBACK;")
+			return "Migration v%d failed on SQL [%s]: %s" % [version, sql, err]
+
+	if not db.query("PRAGMA user_version = %d;" % version):
+		var ver_err: String = db.error_message
+		db.query("ROLLBACK;")
+		return "Failed setting user_version=%d: %s" % [version, ver_err]
+
+	if not db.query("COMMIT;"):
+		var commit_err: String = db.error_message
+		db.query("ROLLBACK;")
+		return "Failed committing migration v%d: %s" % [version, commit_err]
+
+	return ""
+
+
+static func _v1_statements() -> Array[String]:
+	return [
+		"""CREATE TABLE IF NOT EXISTS kv_store (
+			key TEXT PRIMARY KEY,
+			value TEXT NOT NULL,
+			updated_at_utc INTEGER NOT NULL
+		);""",
+	]

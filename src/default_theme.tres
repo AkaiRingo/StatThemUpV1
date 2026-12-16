@@ -1,0 +1,72 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/m5x7.ttf" id="1_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_focus"]
+bg_color = Color(0.44484326, 0.4448433, 0.4448433, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+bg_color = Color(0.33660764, 0.3366076, 0.3366076, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_normal"]
+bg_color = Color(0.2285108, 0.22851083, 0.22851068, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
+bg_color = Color(0.16, 0.16, 0.16, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_disabled"]
+bg_color = Color(0.15, 0.15, 0.15, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_check_transparent"]
+bg_color = Color(0.6, 0.6, 0.6, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_bg"]
+bg_color = Color(0.07484534, 0.07484525, 0.07484526, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
+bg_color = Color(0.7557433, 0.17026162, 0.31203234, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_bg"]
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.16, 0.16, 0.16, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_grabber_area"]
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.7557433, 0.17026162, 0.31203234, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_grabber_highlight"]
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.86, 0.24, 0.4, 1)
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 48
+Button/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
+Button/styles/focus = SubResource("StyleBoxFlat_button_focus")
+Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
+Button/styles/normal = SubResource("StyleBoxFlat_button_normal")
+Button/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+CheckBox/styles/focus = SubResource("StyleBoxFlat_check_transparent")
+CheckBox/styles/hover = SubResource("StyleBoxFlat_check_transparent")
+CheckBox/styles/normal = SubResource("StyleBoxFlat_check_transparent")
+CheckButton/styles/focus = SubResource("StyleBoxFlat_check_transparent")
+CheckButton/styles/hover = SubResource("StyleBoxFlat_check_transparent")
+CheckButton/styles/normal = SubResource("StyleBoxFlat_check_transparent")
+HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_grabber_area")
+HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_grabber_highlight")
+HSlider/styles/slider = SubResource("StyleBoxFlat_slider_bg")
+MarginContainer/constants/margin_bottom = 12
+MarginContainer/constants/margin_left = 12
+MarginContainer/constants/margin_right = 12
+MarginContainer/constants/margin_top = 12
+OptionButton/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
+OptionButton/styles/focus = SubResource("StyleBoxFlat_button_focus")
+OptionButton/styles/hover = SubResource("StyleBoxFlat_button_hover")
+OptionButton/styles/normal = SubResource("StyleBoxFlat_button_normal")
+OptionButton/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel_bg")
+TabBar/styles/tab_selected = SubResource("StyleBoxFlat_tab_selected")
+TabContainer/styles/panel = SubResource("StyleBoxFlat_panel_bg")

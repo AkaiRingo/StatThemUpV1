@@ -1,0 +1,172 @@
+extends GutTest
+
+## Unit tests for VfxSheetLoader, VfxDefinition, VfxPlayer, and main.tscn VFX buttons.
+
+const TEST_ACT_JSON: String = "user://test_pixelfx_act.json"
+
+
+func before_each() -> void:
+	VfxSheetLoader.clear_cache()
+	if FileAccess.file_exists(TEST_ACT_JSON):
+		DirAccess.remove_absolute(TEST_ACT_JSON)
+
+
+func after_each() -> void:
+	VfxSheetLoader.clear_cache()
+	if FileAccess.file_exists(TEST_ACT_JSON):
+		DirAccess.remove_absolute(TEST_ACT_JSON)
+
+
+func test_load_example_vfx_definitions() -> void:
+	var burst_a: VfxDefinition = VfxSheetLoader.load_by_name("spark_burst")
+	var burst_b: VfxDefinition = VfxSheetLoader.load_by_name("spark_burst")
+	assert_not_null(burst_a, "spark_burst should load from res://assets/vfx/spark_burst.json.")
+	assert_same(burst_a, burst_b, "Repeated load_by_name should reuse cache.")
+	assert_eq(burst_a.id, "custom/spark-burst")
+	assert_eq(burst_a.effect_name, "spark_burst")
+	assert_false(burst_a.loop)
+	assert_almost_eq(burst_a.fps, 24.0, 0.01)
+	assert_eq(burst_a.frame_size, Vector2i(64, 64))
+	assert_eq(burst_a.pivot, Vector2(32.0, 36.0))
+	assert_gt(burst_a.frame_count, 1)
+	assert_true(burst_a.sprite_frames.get_frame_texture(burst_a.animation_name, 0) is AtlasTexture)
+
+	var ring: VfxDefinition = VfxSheetLoader.load_by_name("pulse_ring")
+	assert_not_null(ring, "pulse_ring should load from res://assets/vfx/pulse_ring.json.")
+	assert_eq(ring.id, "custom/pulse-ring")
+	assert_true(ring.loop)
+	assert_eq(ring.frame_size, Vector2i(64, 64))
+	assert_eq(ring.pivot, Vector2(32.0, 42.0))
+	assert_eq(ring.frame_count, 24)
+
+
+func test_pivot_offset_math_normal_and_flipped() -> void:
+	var def: VfxDefinition = VfxDefinition.new()
+	def.frame_size = Vector2i(64, 64)
+	def.pivot = Vector2(20.0, 40.0)
+
+	assert_eq(def.get_sprite_offset(false), Vector2(12.0, -8.0))
+	assert_eq(def.get_sprite_offset(true), Vector2(-12.0, -8.0))
+
+	var burst: VfxDefinition = VfxSheetLoader.load_by_name("spark_burst")
+	assert_eq(burst.get_sprite_offset(false), Vector2(0.0, -4.0))
+
+
+func test_vfx_player_one_shot_emits_finished_and_auto_frees() -> void:
+	var stage: Node2D = Node2D.new()
+	add_child_autofree(stage)
+
+	var player: VfxPlayer = VfxPlayer.spawn_at(stage, "spark_burst", Vector2(100.0, 120.0))
+	assert_not_null(player)
+	var finished_names: Array[String] = []
+	player.vfx_finished.connect(func(effect_name: String) -> void: finished_names.append(effect_name))
+	assert_true(player.is_playing())
+	assert_eq(player.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_eq(player.offset, Vector2(0.0, -4.0))
+
+	assert_true(await wait_for_signal(player.vfx_finished, 2.5), "One-shot VFX should emit vfx_finished.")
+	await get_tree().process_frame
+	assert_eq(finished_names, ["spark_burst"])
+	assert_false(is_instance_valid(player), "auto_free one-shot VfxPlayer should free itself on finish.")
+	assert_eq(stage.get_child_count(), 0)
+
+
+func test_vfx_player_loop_and_additive_material() -> void:
+	var stage: Node2D = Node2D.new()
+	add_child_autofree(stage)
+
+	var player: VfxPlayer = VfxPlayer.spawn_at(
+		stage,
+		"pulse_ring",
+		Vector2(50.0, 60.0),
+		Vector2(2.0, 2.0),
+		true,
+		true
+	)
+	assert_not_null(player)
+	assert_false(player.auto_free, "Looping VFX should not auto_free.")
+	assert_true(player.flip_h)
+	assert_true(player.is_playing())
+	assert_true(player.material is CanvasItemMaterial)
+	assert_eq((player.material as CanvasItemMaterial).blend_mode, CanvasItemMaterial.BLEND_MODE_ADD)
+
+	player.stop_effect()
+	assert_false(player.is_playing())
+
+
+func test_vfx_player_act_hit_timers_from_json() -> void:
+	var tex: Texture2D = load("res://assets/vfx/spark_burst.png") as Texture2D
+	assert_not_null(tex)
+
+	var payload: Dictionary = {
+		"frames": [
+			{
+				"filename": "act-test 0",
+				"frame": {"x": 0, "y": 0, "w": 64, "h": 64},
+				"duration": 150,
+			},
+			{
+				"filename": "act-test 1",
+				"frame": {"x": 64, "y": 0, "w": 64, "h": 64},
+				"duration": 150,
+			},
+		],
+		"meta": {
+			"image": "spark_burst.png",
+			"frameTags": [{"name": "act-test"}],
+			"pixelfx": {
+				"id": "custom/act-test",
+				"fps": 24,
+				"loop": false,
+				"frameSize": [64, 64],
+				"pivot": [32, 36],
+				"act": {
+					"hits": [
+						{"t": 0.03, "freeze": 0.09},
+					],
+				},
+			},
+		},
+	}
+	var file: FileAccess = FileAccess.open(TEST_ACT_JSON, FileAccess.WRITE)
+	assert_not_null(file)
+	file.store_string(JSON.stringify(payload))
+	file.close()
+
+	var def: VfxDefinition = VfxSheetLoader.load_from_json(TEST_ACT_JSON, tex, false)
+	assert_not_null(def)
+	assert_eq(def.hit_times.size(), 1)
+	assert_almost_eq(def.freeze_times[0], 0.09, 0.001)
+
+	var player: VfxPlayer = VfxPlayer.new()
+	add_child_autofree(player)
+	var hits: Array[Array] = []
+	player.hit_triggered.connect(func(hit_idx: int, freeze_sec: float) -> void: hits.append([hit_idx, freeze_sec]))
+	assert_true(player.play_definition(def, false))
+	assert_true(await wait_for_signal(player.hit_triggered, 1.0), "hit_triggered should fire at act hit timestamp.")
+	assert_eq(hits.size(), 1)
+	assert_eq(int(hits[0][0]), 0)
+	assert_almost_eq(float(hits[0][1]), 0.09, 0.0001)
+
+
+func test_main_scene_vfx_buttons_spawn_and_toggle() -> void:
+	var main_packed: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	var main_inst: Control = main_packed.instantiate() as Control
+	add_child_autofree(main_inst)
+
+	var stage: Node2D = main_inst.get_node("%VfxStage") as Node2D
+	var burst_btn: Button = main_inst.get_node("%PlayBurstVfxButton") as Button
+	var toggle_btn: Button = main_inst.get_node("%ToggleLoopVfxButton") as Button
+	assert_not_null(stage)
+	assert_not_null(burst_btn)
+	assert_not_null(toggle_btn)
+
+	burst_btn.pressed.emit()
+	assert_eq(stage.get_child_count(), 1, "PlayBurstVfxButton should spawn spark_burst on VfxStage.")
+
+	toggle_btn.pressed.emit()
+	assert_eq(stage.get_child_count(), 2, "First ToggleLoopVfxButton press should spawn pulse_ring.")
+
+	toggle_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(stage.get_child_count(), 1, "Second ToggleLoopVfxButton press should stop and free pulse_ring.")

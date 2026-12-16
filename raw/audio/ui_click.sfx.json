@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "description": "Crisp tactile pixel UI button click (~45ms).",
+  "seed": 11,
+  "sample_rate": 44100,
+  "target_peak": 0.78,
+  "layers": [
+    {
+      "wave": "triangle",
+      "delay": 0.0,
+      "duration": 0.045,
+      "gain": 0.75,
+      "freq_start": 1080.0,
+      "freq_end": 430.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.026,
+      "sustain": 0.05,
+      "release": 0.014,
+      "lowpass_hz": 4400.0
+    },
+    {
+      "wave": "noise",
+      "delay": 0.0,
+      "duration": 0.016,
+      "gain": 0.34,
+      "attack": 0.001,
+      "decay": 0.012,
+      "sustain": 0.0,
+      "release": 0.003,
+      "highpass_hz": 1200.0,
+      "lowpass_hz": 6500.0
+    }
+  ]
+}

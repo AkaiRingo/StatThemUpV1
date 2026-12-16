@@ -1,0 +1,36 @@
+keys,en,de
+APP_TITLE,Godot Mobile Template,Godot Mobile Template
+BTN_OPEN_DIALOG,Open Dialog,Dialog öffnen
+BTN_SETTINGS,Settings,Einstellungen
+BTN_CONFIRM_DEMO,Confirm Dialog,Bestätigen-Demo
+BTN_TOAST_DEMO,Show Toast,Toast zeigen
+BTN_SCENE_TRANSITION,Scene Transition,Szenenwechsel
+BTN_PLAY_BURST_VFX,Play Spark Burst,Spark Burst spielen
+BTN_TOGGLE_LOOP_VFX,Toggle Pulse Ring,Pulse Ring umschalten
+BTN_BACK,Back,Zurück
+BTN_CLOSE,Close,Schließen
+BTN_CANCEL,Cancel,Abbrechen
+BTN_CONFIRM,Confirm,Bestätigen
+BTN_RESET_DATA,Reset,Zurücksetzen
+BTN_RETURN_MAIN,Back to Main,Zurück zum Menü
+SETTINGS_TITLE,Settings,Einstellungen
+SETTINGS_MASTER,Master,Gesamt
+SETTINGS_MUSIC,Music,Musik
+SETTINGS_SFX,SFX,Effekte
+SETTINGS_UI,UI,Oberfläche
+SETTINGS_HAPTICS,Haptics,Haptik
+SETTINGS_LANGUAGE,Language,Sprache
+SETTINGS_VERSION,Version,Version
+SETTINGS_RESET_CONFIRM_TITLE,Reset Settings?,Einstellungen zurücksetzen?
+SETTINGS_RESET_CONFIRM_BODY,"Reset audio, haptics, and language to their default values?","Audio, Haptik und Sprache auf die Standardwerte zurücksetzen?"
+SETTINGS_RESET_DONE,Settings reset to defaults.,Einstellungen zurückgesetzt.
+DIALOG_EXAMPLE_TITLE,Example Dialog,Beispiel-Dialog
+DIALOG_EXAMPLE_BODY,This dialog was opened via DialogService.,Dieser Dialog wurde über den DialogService geöffnet.
+DIALOG_EXAMPLE_NESTED_BTN,Open Nested Dialog,Verschachtelten Dialog öffnen
+TOAST_DEMO_MESSAGE,Mobile systems ready!,Mobile-Systeme bereit!
+TOAST_CONFIRMED,Action confirmed.,Aktion bestätigt.
+TOAST_CANCELLED,Action cancelled.,Aktion abgebrochen.
+CONFIRM_DEMO_TITLE,Confirm Action,Aktion bestätigen
+CONFIRM_DEMO_BODY,Do you want to proceed with this action?,Möchtest du mit dieser Aktion fortfahren?
+DEMO_SCREEN_TITLE,Transition Demo,Übergangs-Demo
+DEMO_SCREEN_BODY,Loaded cleanly via SceneRouter with SafeArea and fade curtain.,Sauber über SceneRouter mit SafeArea und Fade-Vorhang geladen.

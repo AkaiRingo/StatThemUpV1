@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/demo_transition.gd" id="1_demo_transition"]
+[ext_resource type="Script" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
+
+[node name="DemoTransition" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_demo_transition")
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_safe_area")
+base_margin_left = 36
+base_margin_top = 36
+base_margin_right = 36
+base_margin_bottom = 36
+
+[node name="CenterContainer" type="CenterContainer" parent="SafeArea"]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SafeArea/CenterContainer"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="TitleLabel" type="Label" parent="SafeArea/CenterContainer/VBoxContainer"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "DEMO_SCREEN_TITLE"
+
+[node name="BodyLabel" type="Label" parent="SafeArea/CenterContainer/VBoxContainer"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "DEMO_SCREEN_BODY"
+
+[node name="BackToMainButton" type="Button" parent="SafeArea/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 100)
+layout_mode = 2
+text = "BTN_RETURN_MAIN"

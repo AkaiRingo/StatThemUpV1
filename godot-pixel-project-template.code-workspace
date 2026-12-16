@@ -1,0 +1,14 @@
+{
+  "folders": [
+	{
+		"path": "."
+	},
+	{
+		"path": "../../../StatThemUp"
+	},
+	{
+		"path": "../../StatThemUpMobile"
+	}
+],
+  "settings": {}
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "sounds": [
+    {
+      "id": "ui_click",
+      "path": "res://assets/audio/ui_click.wav",
+      "bus": "UI",
+      "cooldown_ms": 40
+    },
+    {
+      "id": "ui_dialog_open",
+      "path": "res://assets/audio/ui_dialog_open.wav",
+      "bus": "UI",
+      "cooldown_ms": 80
+    },
+    {
+      "id": "ui_dialog_close",
+      "path": "res://assets/audio/ui_dialog_close.wav",
+      "bus": "UI",
+      "cooldown_ms": 80
+    },
+    {
+      "id": "vfx_spark_burst",
+      "path": "res://assets/audio/vfx_spark_burst.wav",
+      "bus": "SFX",
+      "cooldown_ms": 60
+    }
+  ]
+}

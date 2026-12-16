@@ -1,0 +1,30 @@
+{
+  "output_dir": "src/assets/audio",
+  "manifest_file": "audio_manifest.json",
+  "entries": [
+    {
+      "name": "ui_click",
+      "recipe": "raw/audio/ui_click.sfx.json",
+      "bus": "UI",
+      "cooldown_ms": 40
+    },
+    {
+      "name": "ui_dialog_open",
+      "recipe": "raw/audio/ui_dialog_open.sfx.json",
+      "bus": "UI",
+      "cooldown_ms": 80
+    },
+    {
+      "name": "ui_dialog_close",
+      "recipe": "raw/audio/ui_dialog_close.sfx.json",
+      "bus": "UI",
+      "cooldown_ms": 80
+    },
+    {
+      "name": "vfx_spark_burst",
+      "recipe": "raw/audio/vfx_spark_burst.sfx.json",
+      "bus": "SFX",
+      "cooldown_ms": 60
+    }
+  ]
+}

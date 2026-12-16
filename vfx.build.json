@@ -1,0 +1,20 @@
+{
+  "custom_dir": "raw/vfx",
+  "output_dir": "src/assets/vfx",
+  "entries": [
+    {
+      "name": "spark_burst",
+      "effect": "custom/spark-burst",
+      "fps": 24,
+      "seed": 7,
+      "no_actor": true
+    },
+    {
+      "name": "pulse_ring",
+      "effect": "custom/pulse-ring",
+      "fps": 24,
+      "seed": 3,
+      "no_actor": true
+    }
+  ]
+}

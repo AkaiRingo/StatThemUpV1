@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="VfxStage" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_safe_area")
+base_margin_left = 24
+base_margin_top = 24
+base_margin_right = 24
+base_margin_bottom = 24
+
+[node name="LayoutVBox" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TopBar" type="HBoxContainer" parent="SafeArea/LayoutVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="SafeArea/LayoutVBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "APP_TITLE"
+
+[node name="SettingsButton" type="Button" parent="SafeArea/LayoutVBox/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 84)
+layout_mode = 2
+text = "BTN_SETTINGS"
+
+[node name="CenterContainer" type="CenterContainer" parent="SafeArea/LayoutVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SafeArea/LayoutVBox/CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="OpenDialogButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 96)
+layout_mode = 2
+text = "BTN_OPEN_DIALOG"
+
+[node name="ConfirmDemoButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 96)
+layout_mode = 2
+text = "BTN_CONFIRM_DEMO"
+
+[node name="ToastDemoButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 96)
+layout_mode = 2
+text = "BTN_TOAST_DEMO"
+
+[node name="SceneTransitionButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 96)
+layout_mode = 2
+text = "BTN_SCENE_TRANSITION"
+
+[node name="PlayBurstVfxButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 96)
+layout_mode = 2
+text = "BTN_PLAY_BURST_VFX"
+
+[node name="ToggleLoopVfxButton" type="Button" parent="SafeArea/LayoutVBox/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 96)
+layout_mode = 2
+text = "BTN_TOGGLE_LOOP_VFX"

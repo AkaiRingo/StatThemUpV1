@@ -1,0 +1,22 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+.idea
+.DS_Store
+
+# Pixelbolt/VFX scratch renders & Python cache
+raw/.tmp/
+tools/__pycache__/
+
+# Exported builds and Xcode artifacts
+build/
+
+# Local iOS deploy overrides & Apple signing secrets
+.ios_local.json
+*.p12
+*.p8
+*.mobileprovision
+
+# Large native GDExtension binaries (restored via ./tools/setup_addons.py)
+src/addons/godot-sqlite/bin/*
+!src/addons/godot-sqlite/bin/binaries_here.txt

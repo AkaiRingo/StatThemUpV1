@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "Soft descending UI dialog dismiss sound (~95ms).",
+  "seed": 23,
+  "sample_rate": 44100,
+  "target_peak": 0.76,
+  "layers": [
+    {
+      "wave": "triangle",
+      "delay": 0.0,
+      "duration": 0.095,
+      "gain": 0.7,
+      "freq_start": 640.0,
+      "freq_end": 310.0,
+      "freq_curve": "exp",
+      "attack": 0.002,
+      "decay": 0.055,
+      "sustain": 0.2,
+      "release": 0.035,
+      "lowpass_hz": 3200.0
+    },
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.075,
+      "gain": 0.42,
+      "freq_start": 320.0,
+      "freq_end": 180.0,
+      "freq_curve": "exp",
+      "attack": 0.002,
+      "decay": 0.045,
+      "sustain": 0.15,
+      "release": 0.025
+    }
+  ]
+}
