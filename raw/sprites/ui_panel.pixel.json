@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "name": "ui_panel",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "dialog",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "panel",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkkkkkkkkkk.",
+                "kHhhhbhhhhhhhhhhhhbhhbsk",
+                "khbmmsmmmmmmmmmmmmsmmmsk",
+                "khmkkkkkkkkkkkkkkkkkkmsk",
+                "khmkknnnnnnnnnnnnnnkkmsk",
+                "kbsknDDDDDDDDDDDDDDsksDk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "khmknDDDDDDDDDDDDDDskmsk",
+                "kbsknDDDDDDDDDDDDDDsksDk",
+                "kbmkksssssssssssssskkmsk",
+                "ksmkkkkkkkkkkkkkkkkkkmDk",
+                "kssssDssssssssssssDsssDk",
+                "kDDDDDDDDDDDDDDDDDDDDDDk",
+                ".kkkkkkkkkkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "inset",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "panel",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkkkkkkkkDs.",
+                "kkkkkkkkkkkkkkkkkkkkkDss",
+                "kkknnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnnDsm",
+                "kknnnnnnnnnnnnnnnnnnDDsm",
+                "kDDDDDDDDDDDDDDDDDDDDssm",
+                "Dssssssssssssssssssssssm",
+                ".ssmmmmmmmmmmmmmmmmmmmm."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accent",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "panel",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkkkkkkkkkk.",
+                "kpAAAcAAAAAAAAAAAAcAAaCk",
+                "kAAaacaaaaaaaaaaaacaaaCk",
+                "kAakkkkkkkkkkkkkkkkkkaCk",
+                "kAakknnnnnnnnnnnnnnkkaCk",
+                "kacknDDDDDDDDDDDDDDCkcCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kAaknDDDDDDDDDDDDDDCkaCk",
+                "kacknDDDDDDDDDDDDDDCkcCk",
+                "kaakkCCCCCCCCCCCCCCkkaCk",
+                "kcakkkkkkkkkkkkkkkkkkaCk",
+                "kccccCccccccccccccCcccCk",
+                "kCCCCCCCCCCCCCCCCCCCCCCk",
+                ".kkkkkkkkkkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 3,
+    "padding": 1,
+    "scale": 1
+  }
+}

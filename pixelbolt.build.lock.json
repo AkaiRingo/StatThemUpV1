@@ -180,6 +180,105 @@
           }
         }
       }
+    },
+    "ui_button": {
+      "outputs": {
+        "still src/assets/sprites/ui_button_normal.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:e2984a03c0fb0d3b1cba595d5a1561c6f17d06c3d9df5299552f6d0a445fa7ad",
+          "files": {
+            "src/assets/sprites/ui_button_normal.png": "sha256:0856b10ddc80d7c6905b07c3b1f1627e76f6cfab0dde4a12ee5beedaaa713d08"
+          }
+        },
+        "still src/assets/sprites/ui_button_hover.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:ff0ddf594865a5fd568beb5d86e6ecd82bbae60cc118f5fc4d853aee20e26d61",
+          "files": {
+            "src/assets/sprites/ui_button_hover.png": "sha256:5355d5c41728919f3175fd1c8784e1d87704aa0a739da93e057f2fdf2faed555"
+          }
+        },
+        "still src/assets/sprites/ui_button_focus.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:eecf163889b08b000e6cc4240c12096aa1ffcc8fda8155bd083c5d1aae2da14d",
+          "files": {
+            "src/assets/sprites/ui_button_focus.png": "sha256:afeb09058d4fc25fee4b2a061d62e745df48439ced1ab32f5624f5cd2bb19d00"
+          }
+        },
+        "still src/assets/sprites/ui_button_pressed.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:28bf4e6e005c552db2ee5b81106ee9f0d1efe3625d97f913d29f7f96e9f8d0b6",
+          "files": {
+            "src/assets/sprites/ui_button_pressed.png": "sha256:13b0c5d0461765415bd1bb809b372a586a0c8673d0d4a91b6c405ee585cd24f1"
+          }
+        },
+        "still src/assets/sprites/ui_button_disabled.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7c5d1b5b4ef324ffaac22b18a927b64a263cfe07171e67f9927b5c7a0611f1e7",
+          "files": {
+            "src/assets/sprites/ui_button_disabled.png": "sha256:5065226cf15a8d043c83eb4c4f7269b72ca8fd89cd463f821d5cd990d3b0284b"
+          }
+        },
+        "still src/assets/sprites/ui_button_accent_normal.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:b1a32e80e2e9e3df14d9dc3421e42a890db30be7fe6c14c5383d88c8f6a8478b",
+          "files": {
+            "src/assets/sprites/ui_button_accent_normal.png": "sha256:70d511885e2396d1a958d0b8627597742d093bf857b16d2ef552698bd9a3fe0e"
+          }
+        },
+        "still src/assets/sprites/ui_button_accent_hover.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:13d8e42bdf9e6fe10f7be97e7a0010de28ec816d74ffc3359f6f8a9f89be95d2",
+          "files": {
+            "src/assets/sprites/ui_button_accent_hover.png": "sha256:9b895e662ab656affe6b7fbafe9a963b0be36ffac25873b623630239cbfc63fb"
+          }
+        },
+        "still src/assets/sprites/ui_button_accent_pressed.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:733ce65ec1b62a20a2188d396f58fd36d03b02a70c37e75cc02306f89dfd30eb",
+          "files": {
+            "src/assets/sprites/ui_button_accent_pressed.png": "sha256:4141cc83dd8eec2fec50894e0dd085122b06f67101735971dca198020d9ef1ed"
+          }
+        },
+        "aseprite raw/work/sprites/ui_button.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:030adbfe6ec20c03829e3e4e31186147365046f9bf2c545cfb3e3b5697dd4c18",
+          "files": {
+            "raw/work/sprites/ui_button.aseprite": "sha256:58aba5354457e127d089bbf273a5cb2645679f492602002361bd5f34d56b2655"
+          }
+        }
+      }
+    },
+    "ui_panel": {
+      "outputs": {
+        "still src/assets/sprites/ui_panel_dialog.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:bc8cd5d538fff2f73b961ad549e5175b9f8bd207f7a5fa282fb23fc189b94055",
+          "files": {
+            "src/assets/sprites/ui_panel_dialog.png": "sha256:273d6c7fe017d3b01a587dd1b9084d5efc0bfa5e9f9455671afb46a30db5b738"
+          }
+        },
+        "still src/assets/sprites/ui_panel_inset.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:2dd0c518e10b1d053e423a906408625ba625c73cb61d167a3c25b20b2338c656",
+          "files": {
+            "src/assets/sprites/ui_panel_inset.png": "sha256:a971800424c7c54e674c1e95e5312e27a8220db40a718bf31bbec66c4d006a01"
+          }
+        },
+        "still src/assets/sprites/ui_panel_accent.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:fd2b36b1f8b6c8c1ad31e66379ab62e9dfb8f50c1af8a87ad288bb389b1909ca",
+          "files": {
+            "src/assets/sprites/ui_panel_accent.png": "sha256:5842156f186b8504ff1e8258f9b6edb88d1f09336c25ec899bfbdc38c78758ae"
+          }
+        },
+        "aseprite raw/work/sprites/ui_panel.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:30d5a60b82a5290de306243feb7bc1703b1f29dc3b705c7062a6433d57c0ed94",
+          "files": {
+            "raw/work/sprites/ui_panel.aseprite": "sha256:6b3d09cfefc084fd253d2d124fa530175e3bffefd152a52967d06801e1fc5996"
+          }
+        }
+      }
     }
   }
 }

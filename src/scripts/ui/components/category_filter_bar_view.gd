@@ -84,20 +84,25 @@ func _ensure_buttons_built() -> void:
 	_button_group = ButtonGroup.new()
 	_button_group.allow_unpress = false
 
-	var normal_style: StyleBoxFlat = _create_tab_style(
-		Color(0.14, 0.14, 0.16, 0.9),
-		Color(0.28, 0.28, 0.34, 0.8),
-		2
+	var normal_style: StyleBoxTexture = _create_pixel_tab_style(
+		"res://assets/sprites/ui_button_normal.png",
+		10.0,
+		14.0
 	)
-	var hover_style: StyleBoxFlat = _create_tab_style(
-		Color(0.24, 0.24, 0.28, 1.0),
-		Color(0.45, 0.45, 0.55, 0.9),
-		2
+	var hover_style: StyleBoxTexture = _create_pixel_tab_style(
+		"res://assets/sprites/ui_button_hover.png",
+		10.0,
+		14.0
 	)
-	var pressed_style: StyleBoxFlat = _create_tab_style(
-		Color(0.7557433, 0.17026162, 0.31203234, 1.0),
-		Color(0.95, 0.88, 0.92, 0.95),
-		3
+	var pressed_style: StyleBoxTexture = _create_pixel_tab_style(
+		"res://assets/sprites/ui_button_accent_normal.png",
+		10.0,
+		14.0
+	)
+	var hover_pressed_style: StyleBoxTexture = _create_pixel_tab_style(
+		"res://assets/sprites/ui_button_accent_hover.png",
+		10.0,
+		14.0
 	)
 
 	for filter_val: int in _get_filter_order():
@@ -119,6 +124,7 @@ func _ensure_buttons_built() -> void:
 		btn.add_theme_stylebox_override(&"normal", normal_style)
 		btn.add_theme_stylebox_override(&"hover", hover_style)
 		btn.add_theme_stylebox_override(&"pressed", pressed_style)
+		btn.add_theme_stylebox_override(&"hover_pressed", hover_pressed_style)
 		btn.add_theme_stylebox_override(&"focus", pressed_style)
 
 		add_child(btn)
@@ -130,22 +136,22 @@ func _ensure_buttons_built() -> void:
 		_buttons_by_filter[filter_val] = btn
 
 
-func _create_tab_style(bg_color: Color, border_color: Color, border_width: int) -> StyleBoxFlat:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = bg_color
-	style.border_color = border_color
-	style.border_width_left = border_width
-	style.border_width_top = border_width
-	style.border_width_right = border_width
-	style.border_width_bottom = border_width
-	style.corner_radius_top_left = 8
-	style.corner_radius_top_right = 8
-	style.corner_radius_bottom_left = 8
-	style.corner_radius_bottom_right = 8
-	style.content_margin_left = 10.0
-	style.content_margin_top = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_bottom = 10.0
+func _create_pixel_tab_style(
+	tex_path: String,
+	content_top: float,
+	content_bottom: float
+) -> StyleBoxTexture:
+	var style: StyleBoxTexture = StyleBoxTexture.new()
+	if ResourceLoader.exists(tex_path):
+		style.texture = ResourceLoader.load(tex_path) as Texture2D
+	style.texture_margin_left = 20.0
+	style.texture_margin_top = 20.0
+	style.texture_margin_right = 20.0
+	style.texture_margin_bottom = 24.0
+	style.content_margin_left = 12.0
+	style.content_margin_top = content_top
+	style.content_margin_right = 12.0
+	style.content_margin_bottom = content_bottom
 	return style
 
 

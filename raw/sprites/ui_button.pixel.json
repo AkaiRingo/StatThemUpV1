@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "name": "ui_button",
+  "width": 16,
+  "height": 16,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "normal",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "button",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkk.",
+                "kHhhhhhhhhhhhhbk",
+                "khmmmmmmmmmmmmsk",
+                "khmhmmmmmmmmhmsk",
+                "khmmmmmmmmmmmmsk",
+                "khmmmmmmmmmmmmsk",
+                "khmmmmmmmmmmmmsk",
+                "khmmmmmmmmmmmmsk",
+                "khmmmmmmmmmmmmsk",
+                "khmmmmmmmmmmmmsk",
+                "khmhmmmmmmmmhmsk",
+                "khmmmmmmmmmmmmsk",
+                "kbsssssssssssssk",
+                "kssssssssssssssk",
+                "kDDDDDDDDDDDDDDk",
+                ".kkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hover",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "button",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkk.",
+                "kwHHHHHHHHHHHHhk",
+                "kHbbbbbbbbbbbbmk",
+                "kHbHbbbbbbbbHbmk",
+                "kHbbbbbbbbbbbbmk",
+                "kHbbbbbbbbbbbbmk",
+                "kHbbbbbbbbbbbbmk",
+                "kHbbbbbbbbbbbbmk",
+                "kHbbbbbbbbbbbbmk",
+                "kHbbbbbbbbbbbbmk",
+                "kHbHbbbbbbbbHbmk",
+                "kHbbbbbbbbbbbbmk",
+                "khmmmmmmmmmmmmmk",
+                "kmmmmmmmmmmmmmmk",
+                "kssssssssssssssk",
+                ".kkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "focus",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "button",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkk.",
+                "kpAAAAAAAAAAAApk",
+                "kAmmmmmmmmmmmmak",
+                "kAmpmmmmmmmmpmak",
+                "kAmmmmmmmmmmmmak",
+                "kAmmmmmmmmmmmmak",
+                "kAmmmmmmmmmmmmak",
+                "kAmmmmmmmmmmmmak",
+                "kAmmmmmmmmmmmmak",
+                "kAmmmmmmmmmmmmak",
+                "kAmpmmmmmmmmpmak",
+                "kAmmmmmmmmmmmmak",
+                "kAssssssssssssak",
+                "kaccccccccccccak",
+                "kaccccccccccccak",
+                ".kkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pressed",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "button",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "................",
+                ".kkkkkkkkkkkkkk.",
+                "kDDDDDDDDDDDDDDk",
+                "ksmmmmmmmmmmmmsk",
+                "ksmhmmmmmmmmhmsk",
+                "ksmmmmmmmmmmmmsk",
+                "ksmmmmmmmmmmmmsk",
+                "ksmmmmmmmmmmmmsk",
+                "ksmmmmmmmmmmmmsk",
+                "ksmmmmmmmmmmmmsk",
+                "ksmmmmmmmmmmmmsk",
+                "ksmhmmmmmmmmhmsk",
+                "ksmmmmmmmmmmmmsk",
+                "ksmmmmmmmmmmmmsk",
+                "kDDDDDDDDDDDDDDk",
+                ".kkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "disabled",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "button",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkk.",
+                "kZZZZZZZZZZZZZZk",
+                "kZzzzzzzzzzzzzDk",
+                "kZzZzzzzzzzzZzDk",
+                "kZzzzzzzzzzzzzDk",
+                "kZzzzzzzzzzzzzDk",
+                "kZzzzzzzzzzzzzDk",
+                "kZzzzzzzzzzzzzDk",
+                "kZzzzzzzzzzzzzDk",
+                "kZzzzzzzzzzzzzDk",
+                "kZzZzzzzzzzzZzDk",
+                "kZzzzzzzzzzzzzDk",
+                "kzzzzzzzzzzzzzzk",
+                "kDDDDDDDDDDDDDDk",
+                "kDDDDDDDDDDDDDDk",
+                ".kkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accent_normal",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "button",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkk.",
+                "kwppppppppppppAk",
+                "kpaaaaaaaaaaaack",
+                "kpapaaaaaaaaapck",
+                "kpaaaaaaaaaaaack",
+                "kpaaaaaaaaaaaack",
+                "kpaaaaaaaaaaaack",
+                "kpaaaaaaaaaaaack",
+                "kpaaaaaaaaaaaack",
+                "kpaaaaaaaaaaaack",
+                "kpapaaaaaaaaapck",
+                "kpaaaaaaaaaaaack",
+                "kAccccccccccccck",
+                "kcccccccccccccck",
+                "kCCCCCCCCCCCCCCk",
+                ".kkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accent_hover",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "button",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkkkkkkkk.",
+                "kwpppppppppppppk",
+                "kpAAAAAAAAAAAAak",
+                "kpAwAAAAAAAAwAak",
+                "kpAAAAAAAAAAAAak",
+                "kpAAAAAAAAAAAAak",
+                "kpAAAAAAAAAAAAak",
+                "kpAAAAAAAAAAAAak",
+                "kpAAAAAAAAAAAAak",
+                "kpAAAAAAAAAAAAak",
+                "kpAwAAAAAAAAwAak",
+                "kpAAAAAAAAAAAAak",
+                "kpaaaaaaaaaaaaak",
+                "kaaaaaaaaaaaaaak",
+                "kcccccccccccccck",
+                ".kkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accent_pressed",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "button",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "................",
+                ".kkkkkkkkkkkkkk.",
+                "kCCCCCCCCCCCCCCk",
+                "kcaaaaaaaaaaaack",
+                "kcaAaaaaaaaaAack",
+                "kcaaaaaaaaaaaack",
+                "kcaaaaaaaaaaaack",
+                "kcaaaaaaaaaaaack",
+                "kcaaaaaaaaaaaack",
+                "kcaaaaaaaaaaaack",
+                "kcaaaaaaaaaaaack",
+                "kcaAaaaaaaaaAack",
+                "kcaaaaaaaaaaaack",
+                "kcaaaaaaaaaaaack",
+                "kCCCCCCCCCCCCCCk",
+                ".kkkkkkkkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 4,
+    "padding": 1,
+    "scale": 1
+  }
+}

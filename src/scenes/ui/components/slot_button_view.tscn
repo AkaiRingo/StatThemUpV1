@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/ui/components/slot_button_view.gd" id="1_slot_btn"]
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_slot_root"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_empty_bg"]
 bg_color = Color(0.14, 0.14, 0.16, 0.85)
 border_width_left = 2
@@ -26,6 +28,7 @@ custom_minimum_size = Vector2(148, 148)
 offset_right = 148.0
 offset_bottom = 148.0
 mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxEmpty_slot_root")
 script = ExtResource("1_slot_btn")
 
 [node name="Background" type="PanelContainer" parent="."]

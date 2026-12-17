@@ -63,18 +63,14 @@ func _apply_data() -> void:
 	_cancel_button.text = _cancel_text
 	if _destructive:
 		_apply_destructive_style()
+	else:
+		_confirm_button.theme_type_variation = &""
+		theme_type_variation = &""
 
 
 func _apply_destructive_style() -> void:
-	var normal_style: StyleBoxFlat = StyleBoxFlat.new()
-	normal_style.bg_color = Color(0.68, 0.16, 0.22, 1.0)
-	var hover_style: StyleBoxFlat = StyleBoxFlat.new()
-	hover_style.bg_color = Color(0.78, 0.22, 0.28, 1.0)
-	var pressed_style: StyleBoxFlat = StyleBoxFlat.new()
-	pressed_style.bg_color = Color(0.5, 0.12, 0.17, 1.0)
-	_confirm_button.add_theme_stylebox_override(&"normal", normal_style)
-	_confirm_button.add_theme_stylebox_override(&"hover", hover_style)
-	_confirm_button.add_theme_stylebox_override(&"pressed", pressed_style)
+	_confirm_button.theme_type_variation = &"AccentButton"
+	theme_type_variation = &"AccentPanel"
 
 
 func _on_cancel_pressed() -> void:

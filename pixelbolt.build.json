@@ -120,6 +120,79 @@
           "aseprite": "raw/work/icons/icon_category_misc.aseprite"
         }
       ]
+    },
+    {
+      "name": "ui_button",
+      "file": "raw/sprites/ui_button.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/ui_button_normal.png",
+          "frame": "normal",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_button_hover.png",
+          "frame": "hover",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_button_focus.png",
+          "frame": "focus",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_button_pressed.png",
+          "frame": "pressed",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_button_disabled.png",
+          "frame": "disabled",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_button_accent_normal.png",
+          "frame": "accent_normal",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_button_accent_hover.png",
+          "frame": "accent_hover",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_button_accent_pressed.png",
+          "frame": "accent_pressed",
+          "scale": 4
+        },
+        {
+          "aseprite": "raw/work/sprites/ui_button.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "ui_panel",
+      "file": "raw/sprites/ui_panel.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/ui_panel_dialog.png",
+          "frame": "dialog",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_panel_inset.png",
+          "frame": "inset",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_panel_accent.png",
+          "frame": "accent",
+          "scale": 4
+        },
+        {
+          "aseprite": "raw/work/sprites/ui_panel.aseprite"
+        }
+      ]
     }
   ]
 }

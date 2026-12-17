@@ -1,21 +1,105 @@
 [gd_resource type="Theme" format=3 uid="uid://d151bcllylakr"]
 
 [ext_resource type="FontFile" uid="uid://dokwfxtw8ebx1" path="res://assets/fonts/m5x7.ttf" id="1_font"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_normal.png" id="2_btn_normal"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_hover.png" id="3_btn_hover"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_focus.png" id="4_btn_focus"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_pressed.png" id="5_btn_pressed"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_disabled.png" id="6_btn_disabled"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_accent_normal.png" id="7_accent_normal"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_accent_hover.png" id="8_accent_hover"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_accent_pressed.png" id="9_accent_pressed"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_panel_dialog.png" id="10_panel_dialog"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_panel_inset.png" id="11_panel_inset"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_panel_accent.png" id="12_panel_accent"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_disabled"]
-bg_color = Color(0.15, 0.15, 0.15, 0.6)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+texture = ExtResource("6_btn_disabled")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_focus"]
-bg_color = Color(0.44484326, 0.4448433, 0.4448433, 1)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_focus"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+texture = ExtResource("4_btn_focus")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
-bg_color = Color(0.33660764, 0.3366076, 0.3366076, 1)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_hover"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+texture = ExtResource("3_btn_hover")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_normal"]
-bg_color = Color(0.2285108, 0.22851083, 0.22851068, 1)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_normal"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+texture = ExtResource("2_btn_normal")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
-bg_color = Color(0.16, 0.16, 0.16, 1)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_pressed"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+texture = ExtResource("5_btn_pressed")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_normal"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+texture = ExtResource("7_accent_normal")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_hover"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+texture = ExtResource("8_accent_hover")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_pressed"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+texture = ExtResource("9_accent_pressed")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_check_transparent"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
@@ -35,38 +119,96 @@ content_margin_top = 12.0
 content_margin_bottom = 12.0
 bg_color = Color(0.16, 0.16, 0.16, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_bg"]
-bg_color = Color(0.07484534, 0.07484525, 0.07484526, 1)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_dialog"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+texture = ExtResource("10_panel_dialog")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
+texture_margin_bottom = 24.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
-bg_color = Color(0.7557433, 0.17026162, 0.31203234, 1)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_inset"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+texture = ExtResource("11_panel_inset")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_accent"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+texture = ExtResource("12_panel_accent")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_separator"]
+color = Color(0.27451, 0.305882, 0.411765, 0.85)
+thickness = 4
 
 [resource]
 default_font = ExtResource("1_font")
 default_font_size = 48
-Button/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
-Button/styles/focus = SubResource("StyleBoxFlat_button_focus")
-Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
-Button/styles/normal = SubResource("StyleBoxFlat_button_normal")
-Button/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+AccentButton/base_type = &"Button"
+AccentButton/styles/disabled = SubResource("StyleBoxTexture_button_disabled")
+AccentButton/styles/focus = SubResource("StyleBoxTexture_accent_normal")
+AccentButton/styles/hover = SubResource("StyleBoxTexture_accent_hover")
+AccentButton/styles/normal = SubResource("StyleBoxTexture_accent_normal")
+AccentButton/styles/pressed = SubResource("StyleBoxTexture_accent_pressed")
+AccentPanel/base_type = &"PanelContainer"
+AccentPanel/styles/panel = SubResource("StyleBoxTexture_panel_accent")
+Button/colors/font_color = Color(0.95, 0.94, 0.97, 1)
+Button/colors/font_disabled_color = Color(0.55, 0.57, 0.65, 0.85)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+Button/colors/font_pressed_color = Color(0.9, 0.88, 0.93, 1)
+Button/constants/outline_size = 4
+Button/styles/disabled = SubResource("StyleBoxTexture_button_disabled")
+Button/styles/focus = SubResource("StyleBoxTexture_button_focus")
+Button/styles/hover = SubResource("StyleBoxTexture_button_hover")
+Button/styles/normal = SubResource("StyleBoxTexture_button_normal")
+Button/styles/pressed = SubResource("StyleBoxTexture_button_pressed")
 CheckBox/styles/focus = SubResource("StyleBoxFlat_check_transparent")
 CheckBox/styles/hover = SubResource("StyleBoxFlat_check_transparent")
 CheckBox/styles/normal = SubResource("StyleBoxFlat_check_transparent")
 CheckButton/styles/focus = SubResource("StyleBoxFlat_check_transparent")
 CheckButton/styles/hover = SubResource("StyleBoxFlat_check_transparent")
 CheckButton/styles/normal = SubResource("StyleBoxFlat_check_transparent")
+HSeparator/styles/separator = SubResource("StyleBoxLine_separator")
 HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_grabber_area")
 HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_grabber_highlight")
 HSlider/styles/slider = SubResource("StyleBoxFlat_slider_bg")
+InsetPanel/base_type = &"PanelContainer"
+InsetPanel/styles/panel = SubResource("StyleBoxTexture_panel_inset")
 MarginContainer/constants/margin_bottom = 12
 MarginContainer/constants/margin_left = 12
 MarginContainer/constants/margin_right = 12
 MarginContainer/constants/margin_top = 12
-OptionButton/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
-OptionButton/styles/focus = SubResource("StyleBoxFlat_button_focus")
-OptionButton/styles/hover = SubResource("StyleBoxFlat_button_hover")
-OptionButton/styles/normal = SubResource("StyleBoxFlat_button_normal")
-OptionButton/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
-PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel_bg")
-TabBar/styles/tab_selected = SubResource("StyleBoxFlat_tab_selected")
-TabContainer/styles/panel = SubResource("StyleBoxFlat_panel_bg")
+OptionButton/colors/font_color = Color(0.95, 0.94, 0.97, 1)
+OptionButton/colors/font_disabled_color = Color(0.55, 0.57, 0.65, 0.85)
+OptionButton/colors/font_focus_color = Color(1, 1, 1, 1)
+OptionButton/colors/font_hover_color = Color(1, 1, 1, 1)
+OptionButton/colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+OptionButton/colors/font_pressed_color = Color(0.9, 0.88, 0.93, 1)
+OptionButton/constants/outline_size = 4
+OptionButton/styles/disabled = SubResource("StyleBoxTexture_button_disabled")
+OptionButton/styles/focus = SubResource("StyleBoxTexture_button_focus")
+OptionButton/styles/hover = SubResource("StyleBoxTexture_button_hover")
+OptionButton/styles/normal = SubResource("StyleBoxTexture_button_normal")
+OptionButton/styles/pressed = SubResource("StyleBoxTexture_button_pressed")
+PanelContainer/styles/panel = SubResource("StyleBoxTexture_panel_dialog")
+TabBar/styles/tab_hovered = SubResource("StyleBoxTexture_button_hover")
+TabBar/styles/tab_selected = SubResource("StyleBoxTexture_accent_normal")
+TabBar/styles/tab_unselected = SubResource("StyleBoxTexture_button_normal")
+TabContainer/styles/panel = SubResource("StyleBoxTexture_panel_dialog")

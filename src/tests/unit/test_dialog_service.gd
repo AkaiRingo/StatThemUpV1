@@ -44,6 +44,85 @@ func test_autoload_and_theme_configured() -> void:
 		"Custom project font should be set to res://assets/fonts/m5x7.ttf."
 	)
 
+	var theme_res: Theme = ResourceLoader.load("res://default_theme.tres") as Theme
+	assert_not_null(theme_res)
+	for state_name: StringName in [&"normal", &"hover", &"pressed", &"focus", &"disabled"]:
+		var btn_style: StyleBox = theme_res.get_stylebox(state_name, &"Button")
+		assert_true(btn_style is StyleBoxTexture, "Button.%s should be StyleBoxTexture" % state_name)
+		var tex_style: StyleBoxTexture = btn_style as StyleBoxTexture
+		assert_not_null(tex_style.texture)
+		assert_eq(tex_style.texture.get_size(), Vector2(64, 64))
+		assert_almost_eq(tex_style.texture_margin_left, 20.0, 0.01)
+		assert_almost_eq(tex_style.texture_margin_bottom, 24.0, 0.01)
+
+	var opt_normal: StyleBox = theme_res.get_stylebox(&"normal", &"OptionButton")
+	assert_true(opt_normal is StyleBoxTexture, "OptionButton.normal should be StyleBoxTexture")
+
+	assert_eq(theme_res.get_type_variation_base(&"AccentButton"), &"Button")
+	var accent_normal: StyleBox = theme_res.get_stylebox(&"normal", &"AccentButton")
+	assert_true(accent_normal is StyleBoxTexture, "AccentButton.normal should be StyleBoxTexture")
+	assert_eq(
+		(accent_normal as StyleBoxTexture).texture.resource_path,
+		"res://assets/sprites/ui_button_accent_normal.png"
+	)
+
+	var panel_style: StyleBox = theme_res.get_stylebox(&"panel", &"PanelContainer")
+	assert_true(panel_style is StyleBoxTexture, "PanelContainer.panel should be StyleBoxTexture")
+	var panel_tex_style: StyleBoxTexture = panel_style as StyleBoxTexture
+	assert_not_null(panel_tex_style.texture)
+	assert_eq(panel_tex_style.texture.resource_path, "res://assets/sprites/ui_panel_dialog.png")
+	assert_eq(panel_tex_style.texture.get_size(), Vector2(96, 96))
+	assert_almost_eq(panel_tex_style.texture_margin_left, 24.0, 0.01)
+	assert_almost_eq(panel_tex_style.content_margin_left, 16.0, 0.01)
+
+	var tab_panel_style: StyleBox = theme_res.get_stylebox(&"panel", &"TabContainer")
+	assert_true(tab_panel_style is StyleBoxTexture, "TabContainer.panel should be StyleBoxTexture")
+	assert_eq(
+		(tab_panel_style as StyleBoxTexture).texture.resource_path,
+		"res://assets/sprites/ui_panel_dialog.png"
+	)
+
+	assert_eq(theme_res.get_type_variation_base(&"InsetPanel"), &"PanelContainer")
+	var inset_style: StyleBox = theme_res.get_stylebox(&"panel", &"InsetPanel")
+	assert_true(inset_style is StyleBoxTexture, "InsetPanel.panel should be StyleBoxTexture")
+	var inset_tex_style: StyleBoxTexture = inset_style as StyleBoxTexture
+	assert_eq(inset_tex_style.texture.resource_path, "res://assets/sprites/ui_panel_inset.png")
+	assert_eq(inset_tex_style.texture.get_size(), Vector2(96, 96))
+	assert_almost_eq(inset_tex_style.texture_margin_left, 20.0, 0.01)
+
+	assert_eq(theme_res.get_type_variation_base(&"AccentPanel"), &"PanelContainer")
+	var accent_panel_style: StyleBox = theme_res.get_stylebox(&"panel", &"AccentPanel")
+	assert_true(accent_panel_style is StyleBoxTexture, "AccentPanel.panel should be StyleBoxTexture")
+	var accent_panel_tex: StyleBoxTexture = accent_panel_style as StyleBoxTexture
+	assert_eq(accent_panel_tex.texture.resource_path, "res://assets/sprites/ui_panel_accent.png")
+	assert_eq(accent_panel_tex.texture.get_size(), Vector2(96, 96))
+	assert_almost_eq(accent_panel_tex.texture_margin_left, 24.0, 0.01)
+
+	var sep_style: StyleBox = theme_res.get_stylebox(&"separator", &"HSeparator")
+	assert_true(sep_style is StyleBoxLine, "HSeparator.separator should be StyleBoxLine")
+	assert_eq((sep_style as StyleBoxLine).thickness, 4)
+
+	var slot_packed: PackedScene = load("res://scenes/ui/components/slot_button_view.tscn") as PackedScene
+	assert_not_null(slot_packed)
+	var slot_inst: SlotButtonView = slot_packed.instantiate() as SlotButtonView
+	add_child_autofree(slot_inst)
+	assert_true(
+		slot_inst.get_theme_stylebox(&"panel") is StyleBoxEmpty,
+		"SlotButtonView root PanelContainer should override panel with StyleBoxEmpty."
+	)
+
+	var confirm_packed: PackedScene = load("res://scenes/ui/dialogs/confirm_dialog_view.tscn") as PackedScene
+	assert_not_null(confirm_packed)
+	var confirm_destr: ConfirmDialogView = confirm_packed.instantiate() as ConfirmDialogView
+	add_child_autofree(confirm_destr)
+	confirm_destr.init_data({"destructive": true})
+	assert_eq(confirm_destr.theme_type_variation, &"AccentPanel")
+
+	var confirm_plain: ConfirmDialogView = confirm_packed.instantiate() as ConfirmDialogView
+	add_child_autofree(confirm_plain)
+	confirm_plain.init_data({"destructive": false})
+	assert_eq(confirm_plain.theme_type_variation, &"")
+
 
 func test_open_mounts_content_sets_layer_and_hides_back_at_depth_one() -> void:
 	watch_signals(Dialogs)

@@ -23,8 +23,8 @@ static var instance: ToastService = null
 var _layer: CanvasLayer = null
 var _safe_area: SafeAreaContainer = null
 var _panel: PanelContainer = null
+var _accent_bar: ColorRect = null
 var _label: Label = null
-var _panel_style: StyleBoxFlat = null
 var _dismiss_timer: Timer = null
 var _tween: Tween = null
 
@@ -155,27 +155,38 @@ func _build_ui() -> void:
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_panel.visible = false
-
-	_panel_style = StyleBoxFlat.new()
-	_panel_style.bg_color = Color(0.08, 0.08, 0.1, 0.94)
-	_panel_style.border_width_left = 10
-	_panel_style.border_width_top = 2
-	_panel_style.border_width_right = 2
-	_panel_style.border_width_bottom = 2
-	_panel_style.border_color = _accent_for_kind(Kind.INFO)
-	_panel_style.content_margin_left = 24.0
-	_panel_style.content_margin_right = 24.0
-	_panel_style.content_margin_top = 18.0
-	_panel_style.content_margin_bottom = 18.0
-	_panel.add_theme_stylebox_override(&"panel", _panel_style)
 	_safe_area.add_child(_panel)
+
+	var inner_margin: MarginContainer = MarginContainer.new()
+	inner_margin.name = "ToastMargin"
+	inner_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner_margin.add_theme_constant_override(&"margin_left", 8)
+	inner_margin.add_theme_constant_override(&"margin_top", 4)
+	inner_margin.add_theme_constant_override(&"margin_right", 12)
+	inner_margin.add_theme_constant_override(&"margin_bottom", 4)
+	_panel.add_child(inner_margin)
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.name = "ToastRow"
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_theme_constant_override(&"separation", 16)
+	inner_margin.add_child(hbox)
+
+	_accent_bar = ColorRect.new()
+	_accent_bar.name = "AccentBar"
+	_accent_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_accent_bar.custom_minimum_size = Vector2(12.0, 0.0)
+	_accent_bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_accent_bar.color = _accent_for_kind(Kind.INFO)
+	hbox.add_child(_accent_bar)
 
 	_label = Label.new()
 	_label.name = "ToastLabel"
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_panel.add_child(_label)
+	hbox.add_child(_label)
 
 	_dismiss_timer = Timer.new()
 	_dismiss_timer.name = "DismissTimer"
@@ -190,7 +201,8 @@ func _present_toast(message: String, duration_sec: float, kind: Kind) -> void:
 	_kill_tween()
 	_is_showing = true
 	_active_message = message
-	_panel_style.border_color = _accent_for_kind(kind)
+	if _accent_bar != null:
+		_accent_bar.color = _accent_for_kind(kind)
 	_label.text = message
 	_panel.visible = true
 	_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
