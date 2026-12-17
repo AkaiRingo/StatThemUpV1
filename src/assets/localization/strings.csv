@@ -96,3 +96,101 @@ PARTY_STATUS_DEBUFFS,Debuffs,Debuffs
 PARTY_STATUS_NONE,No active status effects.,Keine aktiven Statuseffekte.
 PARTY_STATUS_TURNS,"%d turns","%d Runden"
 PARTY_STATUS_TURN,"1 turn","1 Runde"
+SKILL_MANA_CD_FMT,"MP %d | CD %d","MP %d | Abklingzeit %d"
+SKILL_SHIELD_BASH_NAME,Shield Bash,Schildschlag
+SKILL_SHIELD_BASH_DESC,"Strikes an enemy with the shield and may stun for 1 turn.","Trifft einen Gegner mit dem Schild und kann ihn 1 Runde betäuben."
+SKILL_IRON_BASTION_NAME,Iron Bastion,Eisenbastion
+SKILL_IRON_BASTION_DESC,"Gains Taunt, Defense Up, and a protective shield.","Gewährt Spott, Erhöhte Abwehr und einen Schutzschild."
+SKILL_VALIANT_CLEAVE_NAME,Valiant Cleave,Tapferer Hieb
+SKILL_VALIANT_CLEAVE_DESC,"Cleaves all enemies and lowers their attack power.","Trifft alle Gegner und verringert deren Angriffskraft."
+SKILL_FIREBALL_NAME,Fireball,Feuerball
+SKILL_FIREBALL_DESC,"Hurls a blazing orb that inflicts Burn.","Schleudert einen Feuerball, der Verbrennung verursacht."
+SKILL_FROST_NOVA_NAME,Frost Nova,Frostnova
+SKILL_FROST_NOVA_DESC,"Blasts all enemies with ice and slows their Initiative.","Trifft alle Gegner mit Eis und verlangsamt ihre Initiative."
+SKILL_ARCANE_METEOR_NAME,Arcane Meteor,Arkaner Meteor
+SKILL_ARCANE_METEOR_DESC,"Drops a meteor on all enemies, shattering defenses.","Lässt einen Meteor auf alle Gegner fallen und senkt ihre Abwehr."
+SKILL_PIERCING_SHOT_NAME,Piercing Shot,Durchschlagsschuss
+SKILL_PIERCING_SHOT_DESC,"High-crit shot that pierces a single target's defense.","Kritischer Präzisionsschuss, der die gegnerische Abwehr senkt."
+SKILL_VENOM_VOLLEY_NAME,Venom Volley,Giftpfeilsalve
+SKILL_VENOM_VOLLEY_DESC,"Rains poisoned arrows over all enemies.","Lässt vergiftete Pfeile auf alle Gegner niederregnen."
+SKILL_WIND_STRIDE_NAME,Wind Stride,Windschritt
+SKILL_WIND_STRIDE_DESC,"Boosts all allies' Initiative and Attack power.","Erhöht Initiative und Angriffskraft aller Verbündeten."
+SKILL_HOLY_MEND_NAME,Holy Mend,Heilige Heilung
+SKILL_HOLY_MEND_DESC,"Restores the weakest ally's HP and cleanses 1 debuff.","Heilt den schwächsten Verbündeten und entfernt 1 Debuff."
+SKILL_RADIANT_AEGIS_NAME,Radiant Aegis,Strahlende Ägis
+SKILL_RADIANT_AEGIS_DESC,"Grants Regeneration and a shield to all allies.","Gewährt allen Verbündeten Regeneration und einen Schild."
+SKILL_SANCTUARY_LIGHT_NAME,Sanctuary Light,Licht des Refugiums
+SKILL_SANCTUARY_LIGHT_DESC,"Heals all allies, raises Defense, and cleanses 1 debuff.","Heilt alle Verbündeten, erhöht ihre Abwehr und reinigt 1 Debuff."
+SKILL_ENEMY_BRUTAL_CLEAVE_NAME,Brutal Cleave,Brutaler Hieb
+SKILL_ENEMY_BRUTAL_CLEAVE_DESC,"Heavy strike that reduces target defense.","Wuchtiger Hieb, der die Abwehr des Ziels senkt."
+SKILL_ENEMY_POISON_SPIT_NAME,Venom Bolt,Giftbolzen
+SKILL_ENEMY_POISON_SPIT_DESC,"Inflicts stackable poison damage over time.","Verursacht stapelbaren Giftschaden über Zeit."
+SKILL_ENEMY_DARK_MEND_NAME,Dark Mend,Dunkle Heilung
+SKILL_ENEMY_DARK_MEND_DESC,"Heals an injured ally and empowers their attack.","Heilt einen verletzten Verbündeten und stärkt dessen Angriff."
+SKILL_ENEMY_CATACLYSM_NAME,Boss Cataclysm,Kataklysmus
+SKILL_ENEMY_CATACLYSM_DESC,"Devastating boss assault striking the entire party.","Verheerender Bossangriff auf die gesamte Gruppe."
+STATUS_TAUNT_NAME,Taunt,Spott
+STATUS_TAUNT_DESC,"Forces single-target enemies to attack this unit.","Zwingt Einzelziel-Gegner, diese Einheit anzugreifen."
+STATUS_DEF_UP_NAME,Defense Up,Abwehr +
+STATUS_DEF_UP_DESC,"Increases Physical and Magic Defense by 30%.","Erhöht Physische und Magische Abwehr um 30%."
+STATUS_ATK_UP_NAME,Attack Up,Angriff +
+STATUS_ATK_UP_DESC,"Increases Physical and Magic Damage by 25%.","Erhöht Physischen und Magischen Schaden um 25%."
+STATUS_HASTE_NAME,Haste,Eile
+STATUS_HASTE_DESC,"Increases Initiative by 30% and Attack Speed.","Erhöht Initiative um 30% und Angriffstempo."
+STATUS_REGEN_NAME,Regeneration,Regeneration
+STATUS_REGEN_DESC,"Restores HP at the start of each turn.","Stellt zu Beginn jeder Runde LP wieder her."
+STATUS_SHIELD_NAME,Shield,Schild
+STATUS_SHIELD_DESC,"Absorbs incoming damage before HP.","Absorbiert eingehenden Schaden vor den LP."
+STATUS_STUN_NAME,Stunned,Betäubt
+STATUS_STUN_DESC,"Cannot act during its next turn.","Kann im nächsten Zug nicht handeln."
+STATUS_BURN_NAME,Burn,Verbrennung
+STATUS_BURN_DESC,"Deals Fire damage each turn (stacks up to 3).","Verursacht jede Runde Feuerschaden (bis zu 3-fach stapelbar)."
+STATUS_POISON_NAME,Poison,Gift
+STATUS_POISON_DESC,"Deals Poison damage each turn (stacks up to 3).","Verursacht jede Runde Giftschaden (bis zu 3-fach stapelbar)."
+STATUS_SLOW_NAME,Slow,Verlangsamt
+STATUS_SLOW_DESC,"Reduces Initiative by 30% and Attack Speed.","Verringert Initiative um 30% und Angriffstempo."
+STATUS_DEF_DOWN_NAME,Defense Down,Abwehr -
+STATUS_DEF_DOWN_DESC,"Reduces Physical and Magic Defense by 25%.","Verringert Physische und Magische Abwehr um 25%."
+STATUS_ATK_DOWN_NAME,Attack Down,Angriff -
+STATUS_ATK_DOWN_DESC,"Reduces Physical and Magic Damage by 25%.","Verringert Physischen und Magischen Schaden um 25%."
+TARGET_TYPE_SINGLE_ENEMY,Single Enemy,Einzelner Gegner
+TARGET_TYPE_ALL_ENEMIES,All Enemies,Alle Gegner
+TARGET_TYPE_SELF,Self,Selbst
+TARGET_TYPE_SINGLE_ALLY,Single Ally,Einzelner Verbündeter
+TARGET_TYPE_LOWEST_HP_ALLY,Lowest HP Ally,Schwächster Verbündeter
+TARGET_TYPE_ALL_ALLIES,All Allies,Alle Verbündeten
+TARGET_PREF_FRONT_FIRST,Targets: Frontline,Ziel: Frontreihe
+TARGET_PREF_BACKLINE_FIRST,Targets: Backline,Ziel: Rückreihe
+TARGET_PREF_LOWEST_HP,Targets: Lowest HP,Ziel: Wenigste LP
+TARGET_PREF_HIGHEST_DAMAGE,Targets: Highest ATK,Ziel: Höchster Angriff
+TARGET_PREF_HIGHEST_INITIATIVE,Targets: Highest Init,Ziel: Höchste Initiative
+TARGET_PREF_RANDOM,Targets: Random,Ziel: Zufällig
+ENEMY_GOBLIN_RAIDER_NAME,Goblin Raider,Goblin-Plünderer
+ENEMY_FOREST_ARCHER_NAME,Briar Archer,Dornen-Schütze
+ENEMY_SWAMP_SHAMAN_NAME,Mire Shaman,Sumpf-Schamane
+ENEMY_SKELETON_GUARD_NAME,Crypt Guard,Krypta-Wächter
+ENEMY_CRYPT_ASSASSIN_NAME,Shade Assassin,Schatten-Assassine
+ENEMY_ASH_PYROMANCER_NAME,Ash Pyromancer,Asche-Pyromant
+ENEMY_FROST_STALKER_NAME,Frost Stalker,Frost-Pirschjäger
+ENEMY_OBSIDIAN_SENTINEL_NAME,Obsidian Sentinel,Obsidian-Wächter
+ENEMY_BOSS_BRIAR_WARLORD_NAME,Briar Warlord,Dornen-Kriegsherr
+ENEMY_BOSS_ASH_LICH_NAME,Ashen Lich,Asche-Lich
+ENEMY_BOSS_OBSIDIAN_TYRANT_NAME,Obsidian Tyrant,Obsidian-Tyrann
+MAP_WHISPERING_WOODS_NAME,Whispering Woods,Flüsterwald
+MAP_WHISPERING_WOODS_DESC,"Sun-dappled forest trails overrun by raiders and briar beasts.","Sonnige Waldpfade voller Plünderer und Dornenbestien."
+MAP_ASHEN_CRYPT_NAME,Ashen Crypt,Aschekrypta
+MAP_ASHEN_CRYPT_DESC,"Cinder-choked catacombs guarded by undead blades and pyromancers.","Veraschete Katakomben voller Untoter und Pyromanten."
+MAP_OBSIDIAN_CITADEL_NAME,Obsidian Citadel,Obsidian-Zitadelle
+MAP_OBSIDIAN_CITADEL_DESC,"A volcanic fortress crowning the abyss where the Tyrant reigns.","Vulkanfestung über dem Abgrund, beherrscht vom Tyrannen."
+WORLD_MAP_STAGE_FMT,Stage %s-%d,Abschnitt %s-%d
+WORLD_MAP_BOSS_BADGE,BOSS,BOSS
+WORLD_MAP_RECOMMENDED_LV,Rec. Lv. %d,Empf. Lv. %d
+WORLD_MAP_ENEMIES,Enemies,Gegner
+WORLD_MAP_REWARDS,Rewards,Belohnungen
+WORLD_MAP_DROPS,Possible Drops,Mögliche Beute
+WORLD_MAP_START_BATTLE,Battle,Kampf starten
+WORLD_MAP_LOCKED,Locked,Gesperrt
+WORLD_MAP_CLEARED,Cleared,Abgeschlossen
+WORLD_MAP_TIER_FMT,Tier %d,Stufe %d
+WORLD_MAP_EXP_FMT,+%d EXP,+%d EP
+WORLD_MAP_AURUM_FMT,+%d Aurum,+%d Aurum

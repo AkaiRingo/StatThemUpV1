@@ -278,6 +278,14 @@ func test_character_detail_view_ui_visuals_stats_equipment_dialogs_and_cleanup()
 	assert_not_null(visuals)
 	assert_not_null(visuals.get_layer_texture("body"))
 
+	# Verify 3 active mage class skills are populated inside SkillsContainer
+	var skill_btns: Array[SlotButtonView] = detail.get_skill_slot_buttons()
+	assert_eq(skill_btns.size(), 3)
+	for sk_btn: SlotButtonView in skill_btns:
+		assert_not_null(sk_btn.get_placeholder_icon())
+		assert_true(sk_btn.is_placeholder_visible())
+		assert_false((sk_btn.get_node("%TextureButton") as TextureButton).tooltip_text.is_empty())
+
 	# Localization change updates JobCrestIcon tooltip live
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame

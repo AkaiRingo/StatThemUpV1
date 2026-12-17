@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_skill_frost_nova",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "...........kk...........",
+                "..........kQQk..........",
+                ".........kQWWQk.........",
+                "....kk...kaQQak...kk....",
+                "...kQQk..knqqnk..kQQk...",
+                "...kQqqk.kaQQak.kqqQk...",
+                "....kqqqkkaQQakkqqqk....",
+                ".....kaqQQQWWQQQqaak....",
+                "....kknaqQWWWWQqqankk...",
+                "..kkQQaQWWWWWWWWQQaQQkk.",
+                ".kQWWWWWWQQWWQQWWWWWWQk.",
+                "..kkQQaQWWWWWWWWQQaQQkk.",
+                "....kknaqQWWWWQqqankk...",
+                ".....kaqQQQWWQQQqaak....",
+                "....kqqqkkaQQakkqqqk....",
+                "...kQqqk.kaQQak.kqqQk...",
+                "...kQQk..knqqnk..kQQk...",
+                "....kk...kaQQak...kk....",
+                ".........kQWWQk.........",
+                "..........kQQk..........",
+                "...........kk...........",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

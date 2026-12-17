@@ -23,6 +23,10 @@ func get_crest_icon_texture() -> Texture2D:
 	return definition.get_crest_icon_texture() if definition != null else null
 
 
+func get_skills() -> Array[SkillDefinition]:
+	return definition.get_skills() if definition != null else SkillDefinition.get_skills_for_class(ClassVisualProfile.DEFAULT_CLASS_ID)
+
+
 func get_total_stats() -> StatGroup:
 	if _total_stats != null:
 		return _total_stats

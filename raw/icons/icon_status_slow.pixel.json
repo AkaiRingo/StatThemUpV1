@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "name": "icon_status_slow",
+  "width": 16,
+  "height": 16,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "................",
+                "......kkkk......",
+                ".....kaQQak.....",
+                ".....kaqqak.....",
+                ".....kannak.....",
+                ".....kannak.....",
+                "..kkkannakkk....",
+                ".kQQaannaaqqk...",
+                ".kqQaaaaaaqQk...",
+                "..kqQaaaaqqk....",
+                "...kqQaaqqk.....",
+                "....kqaqqk......",
+                ".....kqqk.......",
+                "......kk........",
+                "................",
+                "................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_skill_radiant_aegis",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                ".........kkkkkk.........",
+                "......kkkeWWWWekkk......",
+                "....kkeYYYYYYYYYYekk....",
+                "...keYYQQQQQQQQQQYYek...",
+                "..keYQQWWWWWWWWWWQQYek..",
+                "..keYQWWqqqWWqqqWWQYek..",
+                ".keYQQWqqqWWWWqqqWQQYek.",
+                ".keYQQqaaqWWWWqaaqQQYek.",
+                ".keYQQqaaWWWWWWaaqQQYek.",
+                ".keYQQqaaqWWWWqaaqQQYek.",
+                ".keYQQWqqqqWWqqqqWQQYek.",
+                "..keYQWWqqqqqqqqWWQYek..",
+                "..keYQQqqqaaaaqqqQQYek..",
+                "...keYQQqaaaaaaqQQYek...",
+                "...keYYqqaaaaaaqqYYek...",
+                "....keYYqaaaaaaqYYek....",
+                ".....keYYqaaaaqYYek.....",
+                "......keYYqaqYYek.......",
+                ".......keYYYYYek........",
+                "........keYYYek.........",
+                ".........kkykk..........",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

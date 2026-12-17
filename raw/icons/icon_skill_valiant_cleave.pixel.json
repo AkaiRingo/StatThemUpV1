@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_skill_valiant_cleave",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                ".................kkkk...",
+                "...........kkk..kwWwk...",
+                ".........kkeeYkkwWSSk...",
+                ".......kkeYYYYkwWSSk....",
+                "......keYyykkkWWSSk.....",
+                ".....keYk.kWWWSsmk......",
+                "....keYk.kWWWSsmk.......",
+                "....kYk.kWWWSsmk..kk....",
+                "...keYk.kWWSsmk..kcck...",
+                "...kYk..kWSsmk..kcrrk...",
+                "...kYk.kWSsmk...kcrk....",
+                "..kYYk.kWSsk...kcrrk....",
+                "..kYk.kkksk...kcrrk.....",
+                "..kYkkYYYsk..kcrrk......",
+                "..kkkkYeeYk.kcrrk.......",
+                "....kbYeeYkkcrrk........",
+                "...kbBYykkkkrrk.........",
+                "..kbBbk.................",
+                ".kyYyk..................",
+                ".kYYk...................",
+                "..kk....................",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

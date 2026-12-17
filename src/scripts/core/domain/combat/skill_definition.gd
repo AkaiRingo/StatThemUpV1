@@ -1,0 +1,361 @@
+class_name SkillDefinition
+extends RefCounted
+
+## Static definition of an active hero or enemy combat skill, including mana cost, cooldown, targeting, and effects.
+
+var id: String = ""
+var class_id: String = ""
+var slot_index: int = 0
+var name_key: String = ""
+var description_key: String = ""
+var icon_path: String = ""
+var mana_cost: int = 0
+var cooldown_turns: int = 0
+var target_type: CombatEnums.TargetType = CombatEnums.TargetType.SINGLE_ENEMY
+var effects: Array[SkillEffectData] = []
+
+static var _hero_catalog: Array[SkillDefinition] = []
+static var _enemy_catalog: Array[SkillDefinition] = []
+static var _by_id: Dictionary = {}
+static var _by_class: Dictionary = {}
+
+
+func _init(p_config: Dictionary = {}) -> void:
+	id = str(p_config.get("id", ""))
+	class_id = str(p_config.get("class_id", ""))
+	slot_index = int(p_config.get("slot_index", 0))
+	name_key = str(p_config.get("name_key", ""))
+	description_key = str(p_config.get("description_key", ""))
+	icon_path = str(p_config.get("icon_path", ""))
+	mana_cost = maxi(0, int(p_config.get("mana_cost", 0)))
+	cooldown_turns = maxi(0, int(p_config.get("cooldown_turns", 0)))
+	target_type = int(p_config.get("target_type", CombatEnums.TargetType.SINGLE_ENEMY)) as CombatEnums.TargetType
+	var raw_effects: Variant = p_config.get("effects", [])
+	if raw_effects is Array:
+		for item: Variant in raw_effects as Array:
+			if item is SkillEffectData:
+				effects.append(item as SkillEffectData)
+
+
+func get_localized_name() -> String:
+	return str(TranslationServer.translate(name_key)) if not name_key.is_empty() else id
+
+
+func get_localized_description() -> String:
+	return str(TranslationServer.translate(description_key)) if not description_key.is_empty() else ""
+
+
+func get_icon_texture() -> Texture2D:
+	if icon_path.is_empty() or not ResourceLoader.exists(icon_path):
+		return null
+	return ResourceLoader.load(icon_path) as Texture2D
+
+
+func to_card_slot_dict(cooldown: int = 0, reserved: bool = false, disabled: bool = false) -> Dictionary:
+	return {
+		"id": id,
+		"name_key": name_key,
+		"description_key": description_key,
+		"icon_path": icon_path,
+		"cooldown": maxi(0, cooldown),
+		"reserved": reserved,
+		"disabled": disabled,
+	}
+
+
+static func get_by_id(skill_id: String) -> SkillDefinition:
+	_ensure_catalog()
+	return _by_id.get(skill_id, null) as SkillDefinition
+
+
+static func get_skills_for_class(p_class_id: String) -> Array[SkillDefinition]:
+	_ensure_catalog()
+	var normalized: String = ClassVisualProfile.normalize_class_id(p_class_id)
+	var list: Variant = _by_class.get(normalized, [])
+	var out: Array[SkillDefinition] = []
+	if list is Array:
+		for skill: Variant in list as Array:
+			if skill is SkillDefinition:
+				out.append(skill as SkillDefinition)
+	return out
+
+
+static func all_hero_skills() -> Array[SkillDefinition]:
+	_ensure_catalog()
+	return _hero_catalog.duplicate()
+
+
+static func all_enemy_skills() -> Array[SkillDefinition]:
+	_ensure_catalog()
+	return _enemy_catalog.duplicate()
+
+
+static func _ensure_catalog() -> void:
+	if not _hero_catalog.is_empty():
+		return
+
+	var hero_configs: Array[Dictionary] = [
+		# Knight (3 active skills)
+		{
+			"id": "knight_shield_bash",
+			"class_id": "knight",
+			"slot_index": 0,
+			"name_key": "SKILL_SHIELD_BASH_NAME",
+			"description_key": "SKILL_SHIELD_BASH_DESC",
+			"icon_path": "res://assets/icons/icon_skill_shield_bash.png",
+			"mana_cost": 20,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.SINGLE_ENEMY,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.PHYSICAL, StatEnums.Type.P_DAMAGE, 1.35),
+				SkillEffectData.apply_status("stun", 1, 0.60),
+			],
+		},
+		{
+			"id": "knight_iron_bastion",
+			"class_id": "knight",
+			"slot_index": 1,
+			"name_key": "SKILL_IRON_BASTION_NAME",
+			"description_key": "SKILL_IRON_BASTION_DESC",
+			"icon_path": "res://assets/icons/icon_skill_iron_bastion.png",
+			"mana_cost": 25,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.SELF,
+			"effects": [
+				SkillEffectData.apply_status("taunt", 2, 1.0),
+				SkillEffectData.apply_status("def_up", 2, 1.0),
+				SkillEffectData.shield(StatEnums.Type.MAX_HEALTH, 0.25, 2),
+			],
+		},
+		{
+			"id": "knight_valiant_cleave",
+			"class_id": "knight",
+			"slot_index": 2,
+			"name_key": "SKILL_VALIANT_CLEAVE_NAME",
+			"description_key": "SKILL_VALIANT_CLEAVE_DESC",
+			"icon_path": "res://assets/icons/icon_skill_valiant_cleave.png",
+			"mana_cost": 35,
+			"cooldown_turns": 4,
+			"target_type": CombatEnums.TargetType.ALL_ENEMIES,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.PHYSICAL, StatEnums.Type.P_DAMAGE, 1.15),
+				SkillEffectData.apply_status("atk_down", 2, 1.0),
+			],
+		},
+		# Mage (3 active skills)
+		{
+			"id": "mage_fireball",
+			"class_id": "mage",
+			"slot_index": 0,
+			"name_key": "SKILL_FIREBALL_NAME",
+			"description_key": "SKILL_FIREBALL_DESC",
+			"icon_path": "res://assets/icons/icon_skill_fireball.png",
+			"mana_cost": 20,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.SINGLE_ENEMY,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.FIRE, StatEnums.Type.M_DAMAGE, 1.50),
+				SkillEffectData.apply_status("burn", 2, 1.0),
+			],
+		},
+		{
+			"id": "mage_frost_nova",
+			"class_id": "mage",
+			"slot_index": 1,
+			"name_key": "SKILL_FROST_NOVA_NAME",
+			"description_key": "SKILL_FROST_NOVA_DESC",
+			"icon_path": "res://assets/icons/icon_skill_frost_nova.png",
+			"mana_cost": 30,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.ALL_ENEMIES,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.ICE, StatEnums.Type.M_DAMAGE, 1.05),
+				SkillEffectData.apply_status("slow", 2, 1.0),
+			],
+		},
+		{
+			"id": "mage_arcane_meteor",
+			"class_id": "mage",
+			"slot_index": 2,
+			"name_key": "SKILL_ARCANE_METEOR_NAME",
+			"description_key": "SKILL_ARCANE_METEOR_DESC",
+			"icon_path": "res://assets/icons/icon_skill_arcane_meteor.png",
+			"mana_cost": 45,
+			"cooldown_turns": 4,
+			"target_type": CombatEnums.TargetType.ALL_ENEMIES,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.MAGICAL, StatEnums.Type.M_DAMAGE, 1.65),
+				SkillEffectData.apply_status("def_down", 2, 1.0),
+			],
+		},
+		# Ranger (3 active skills)
+		{
+			"id": "ranger_piercing_shot",
+			"class_id": "ranger",
+			"slot_index": 0,
+			"name_key": "SKILL_PIERCING_SHOT_NAME",
+			"description_key": "SKILL_PIERCING_SHOT_DESC",
+			"icon_path": "res://assets/icons/icon_skill_piercing_shot.png",
+			"mana_cost": 18,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.SINGLE_ENEMY,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.PHYSICAL, StatEnums.Type.P_DAMAGE, 1.55, 0, 20),
+				SkillEffectData.apply_status("def_down", 2, 1.0),
+			],
+		},
+		{
+			"id": "ranger_venom_volley",
+			"class_id": "ranger",
+			"slot_index": 1,
+			"name_key": "SKILL_VENOM_VOLLEY_NAME",
+			"description_key": "SKILL_VENOM_VOLLEY_DESC",
+			"icon_path": "res://assets/icons/icon_skill_venom_volley.png",
+			"mana_cost": 28,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.ALL_ENEMIES,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.POISON, StatEnums.Type.P_DAMAGE, 1.00),
+				SkillEffectData.apply_status("poison", 3, 1.0),
+			],
+		},
+		{
+			"id": "ranger_wind_stride",
+			"class_id": "ranger",
+			"slot_index": 2,
+			"name_key": "SKILL_WIND_STRIDE_NAME",
+			"description_key": "SKILL_WIND_STRIDE_DESC",
+			"icon_path": "res://assets/icons/icon_skill_wind_stride.png",
+			"mana_cost": 25,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.ALL_ALLIES,
+			"effects": [
+				SkillEffectData.apply_status("haste", 2, 1.0),
+				SkillEffectData.apply_status("atk_up", 2, 1.0),
+			],
+		},
+		# Cleric (3 active skills)
+		{
+			"id": "cleric_holy_mend",
+			"class_id": "cleric",
+			"slot_index": 0,
+			"name_key": "SKILL_HOLY_MEND_NAME",
+			"description_key": "SKILL_HOLY_MEND_DESC",
+			"icon_path": "res://assets/icons/icon_skill_holy_mend.png",
+			"mana_cost": 20,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.LOWEST_HP_ALLY,
+			"effects": [
+				SkillEffectData.heal(StatEnums.Type.M_DAMAGE, 1.45, 0.15),
+				SkillEffectData.cleanse(1),
+			],
+		},
+		{
+			"id": "cleric_radiant_aegis",
+			"class_id": "cleric",
+			"slot_index": 1,
+			"name_key": "SKILL_RADIANT_AEGIS_NAME",
+			"description_key": "SKILL_RADIANT_AEGIS_DESC",
+			"icon_path": "res://assets/icons/icon_skill_radiant_aegis.png",
+			"mana_cost": 30,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.ALL_ALLIES,
+			"effects": [
+				SkillEffectData.apply_status("regen", 2, 1.0),
+				SkillEffectData.shield(StatEnums.Type.MAX_HEALTH, 0.20, 2),
+			],
+		},
+		{
+			"id": "cleric_sanctuary_light",
+			"class_id": "cleric",
+			"slot_index": 2,
+			"name_key": "SKILL_SANCTUARY_LIGHT_NAME",
+			"description_key": "SKILL_SANCTUARY_LIGHT_DESC",
+			"icon_path": "res://assets/icons/icon_skill_sanctuary_light.png",
+			"mana_cost": 40,
+			"cooldown_turns": 4,
+			"target_type": CombatEnums.TargetType.ALL_ALLIES,
+			"effects": [
+				SkillEffectData.heal(StatEnums.Type.M_DAMAGE, 1.15),
+				SkillEffectData.apply_status("def_up", 2, 1.0),
+				SkillEffectData.cleanse(1),
+			],
+		},
+	]
+
+	for cfg: Dictionary in hero_configs:
+		var skill: SkillDefinition = SkillDefinition.new(cfg)
+		_hero_catalog.append(skill)
+		_by_id[skill.id] = skill
+		if not _by_class.has(skill.class_id):
+			_by_class[skill.class_id] = []
+		(_by_class[skill.class_id] as Array).append(skill)
+
+	var enemy_configs: Array[Dictionary] = [
+		{
+			"id": "enemy_brutal_cleave",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_BRUTAL_CLEAVE_NAME",
+			"description_key": "SKILL_ENEMY_BRUTAL_CLEAVE_DESC",
+			"icon_path": "res://assets/icons/icon_skill_valiant_cleave.png",
+			"mana_cost": 20,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.SINGLE_ENEMY,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.PHYSICAL, StatEnums.Type.P_DAMAGE, 1.35),
+				SkillEffectData.apply_status("def_down", 2, 0.75),
+			],
+		},
+		{
+			"id": "enemy_poison_spit",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_POISON_SPIT_NAME",
+			"description_key": "SKILL_ENEMY_POISON_SPIT_DESC",
+			"icon_path": "res://assets/icons/icon_skill_venom_volley.png",
+			"mana_cost": 20,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.SINGLE_ENEMY,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.POISON, StatEnums.Type.P_DAMAGE, 1.15),
+				SkillEffectData.apply_status("poison", 3, 1.0),
+			],
+		},
+		{
+			"id": "enemy_dark_mend",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_DARK_MEND_NAME",
+			"description_key": "SKILL_ENEMY_DARK_MEND_DESC",
+			"icon_path": "res://assets/icons/icon_skill_holy_mend.png",
+			"mana_cost": 24,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.LOWEST_HP_ALLY,
+			"effects": [
+				SkillEffectData.heal(StatEnums.Type.M_DAMAGE, 1.25, 0.12),
+				SkillEffectData.apply_status("atk_up", 2, 1.0),
+			],
+		},
+		{
+			"id": "enemy_boss_cataclysm",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_CATACLYSM_NAME",
+			"description_key": "SKILL_ENEMY_CATACLYSM_DESC",
+			"icon_path": "res://assets/icons/icon_skill_arcane_meteor.png",
+			"mana_cost": 35,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.ALL_ENEMIES,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.FIRE, StatEnums.Type.M_DAMAGE, 1.30),
+				SkillEffectData.apply_status("burn", 2, 1.0),
+				SkillEffectData.apply_status("slow", 2, 0.75),
+			],
+		},
+	]
+
+	for e_cfg: Dictionary in enemy_configs:
+		var enemy_skill: SkillDefinition = SkillDefinition.new(e_cfg)
+		_enemy_catalog.append(enemy_skill)
+		_by_id[enemy_skill.id] = enemy_skill

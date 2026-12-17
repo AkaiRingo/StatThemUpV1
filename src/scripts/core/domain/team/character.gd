@@ -85,6 +85,12 @@ func get_total_stats() -> StatGroup:
 	return _total_stats
 
 
+func get_skills() -> Array[SkillDefinition]:
+	if job != null:
+		return job.get_skills()
+	return SkillDefinition.get_skills_for_class(base_class_id)
+
+
 func spend_stat_point(stat_type: StatEnums.Type, amount: int = 1) -> bool:
 	if amount <= 0 or StatEnums.get_category(stat_type) != StatEnums.Category.PRIMARY:
 		return false

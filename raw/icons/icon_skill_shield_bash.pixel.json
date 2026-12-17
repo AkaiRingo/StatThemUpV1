@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_skill_shield_bash",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "......kkkkkk......kk....",
+                "....kkwSSSSskk...kee....",
+                "...kwSSmmmmSSsk..keY....",
+                "..kwSmMMMMMMmsSk........",
+                "..kSmMMYYYYMMmsSk..kk...",
+                "..kSmMYeeeeYMmsSk.kee...",
+                ".kSmMMYYeWYYMMmsSkYYk...",
+                ".kSmMMYYYYYYMMmsSkkk....",
+                ".kSmMMMsYYsMMMmsSk......",
+                ".kSmMMmsYYsmMMmsSk.kke..",
+                "..kSmMMsYYsmMMmsSkkeeY..",
+                "..kSmMMmsmmMMmsSk.kyk...",
+                "..kSmMMMMMMMMmsSk.......",
+                "...kwSmMMMMMMmsSk..kk...",
+                "...kSsmMMMMMMmsk..keY...",
+                "....kSsmsmmssmk....kk...",
+                ".....kSsmmmmsk..........",
+                "......kSsmmsk...........",
+                ".......kSSmk............",
+                "........kmk.............",
+                ".........k..............",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

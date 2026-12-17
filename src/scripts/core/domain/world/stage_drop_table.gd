@@ -1,0 +1,281 @@
+class_name StageDropTable
+extends RefCounted
+
+## Stage- and tier-scaled loot table rolling real ItemQuantityPairs through ItemRegistry.
+
+var entries: Array[StageDropEntry] = []
+var base_roll_count: int = 2
+var boss_bonus_rolls: int = 2
+
+
+func _init(
+	p_entries: Array[StageDropEntry] = [],
+	p_base_roll_count: int = 2,
+	p_boss_bonus_rolls: int = 2
+) -> void:
+	entries = p_entries.duplicate()
+	base_roll_count = maxi(1, p_base_roll_count)
+	boss_bonus_rolls = maxi(0, p_boss_bonus_rolls)
+
+
+func get_rarity_weights_for_stage(map_tier: int, stage_number: int, is_boss: bool) -> Dictionary:
+	var tier: int = maxi(1, map_tier)
+	var stage: int = clampi(stage_number, 1, 30)
+	var progress: float = clampf(float((tier - 1) * 30 + (stage - 1)) / 89.0, 0.0, 1.0)
+
+	var common_w: float = maxf(0.10, 0.72 - progress * 0.56 - (0.14 if is_boss else 0.0))
+	var uncommon_w: float = 0.24 + progress * 0.20 + (0.10 if is_boss else 0.0)
+	var rare_w: float = (0.06 + progress * 0.28 + (0.16 if is_boss else 0.0)) if (tier > 1 or stage >= 3 or is_boss) else 0.0
+	var epic_w: float = maxf(0.0, 0.02 + progress * 0.20 + (0.14 if is_boss else 0.0)) if (tier >= 2 or stage >= 10 or is_boss) else 0.0
+	var legendary_w: float = maxf(0.0, (progress - 0.22) * 0.16 + (0.08 if is_boss else 0.0)) if (tier >= 3 or (tier >= 2 and (stage >= 15 or is_boss))) else 0.0
+	var mythic_w: float = maxf(0.0, (progress - 0.52) * 0.10 + (0.05 if is_boss else 0.0)) if (tier >= 3 and (stage >= 20 or is_boss)) else 0.0
+
+	return {
+		ItemEnums.RarityType.COMMON: common_w,
+		ItemEnums.RarityType.UNCOMMON: uncommon_w,
+		ItemEnums.RarityType.RARE: rare_w,
+		ItemEnums.RarityType.EPIC: epic_w,
+		ItemEnums.RarityType.LEGENDARY: legendary_w,
+		ItemEnums.RarityType.MYTHIC: mythic_w,
+	}
+
+
+func get_eligible_entries(stage_number: int, is_boss: bool) -> Array[StageDropEntry]:
+	var clamped_stage: int = maxi(1, stage_number)
+	var out: Array[StageDropEntry] = []
+	for entry: StageDropEntry in entries:
+		if entry == null or entry.item_definition_id.is_empty():
+			continue
+		if clamped_stage < entry.min_stage:
+			continue
+		if entry.boss_only and not is_boss:
+			continue
+		out.append(entry)
+	return out
+
+
+func get_preview_entries(
+	registry: ItemRegistry,
+	map_tier: int,
+	stage_number: int,
+	is_boss: bool
+) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
+	var eligible: Array[StageDropEntry] = get_eligible_entries(stage_number, is_boss)
+
+	for entry: StageDropEntry in eligible:
+		var def: ItemDefinition = registry.get_definition(entry.item_definition_id) if registry != null else null
+		if def == null:
+			continue
+		var qty_bonus: int = _get_quantity_scale_bonus(def, map_tier, stage_number, is_boss)
+		var min_q: int = entry.min_quantity
+		var max_q: int = entry.max_quantity + qty_bonus
+		if not def.is_stackable():
+			min_q = 1
+			max_q = 1
+
+		var unlocked_rarities: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, weights)
+		var eff_min_rarity: ItemEnums.RarityType = unlocked_rarities[0]
+		var eff_max_rarity: ItemEnums.RarityType = unlocked_rarities[unlocked_rarities.size() - 1]
+		out.append({
+			"item_definition_id": entry.item_definition_id,
+			"definition": def,
+			"min_quantity": min_q,
+			"max_quantity": max_q,
+			"min_rarity": eff_min_rarity,
+			"max_rarity": eff_max_rarity,
+			"boss_only": entry.boss_only,
+		})
+	return out
+
+
+func roll_drops(
+	registry: ItemRegistry,
+	map_tier: int,
+	stage_number: int,
+	is_boss: bool,
+	rng: RandomNumberGenerator = null
+) -> Array[ItemQuantityPair]:
+	var out: Array[ItemQuantityPair] = []
+	if registry == null:
+		return out
+
+	var eligible: Array[StageDropEntry] = get_eligible_entries(stage_number, is_boss)
+	if eligible.is_empty():
+		return out
+
+	var local_rng: RandomNumberGenerator = rng
+	if local_rng == null:
+		local_rng = RandomNumberGenerator.new()
+		local_rng.randomize()
+
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
+	var roll_total: int = base_roll_count + (boss_bonus_rolls if is_boss else 0)
+	var merged_stackables: Dictionary = {}
+
+	for _r: int in range(roll_total):
+		var chosen_entry: StageDropEntry = _pick_weighted_entry(eligible, local_rng)
+		if chosen_entry == null:
+			continue
+		var def: ItemDefinition = registry.get_definition(chosen_entry.item_definition_id)
+		if def == null:
+			continue
+
+		var rolled_rarity: ItemEnums.RarityType = _pick_rarity_for_entry(chosen_entry, rarity_weights, local_rng)
+		var qty_bonus: int = _get_quantity_scale_bonus(def, map_tier, stage_number, is_boss)
+		var qty: int = 1
+		if def.is_stackable():
+			qty = clampi(
+				local_rng.randi_range(chosen_entry.min_quantity, chosen_entry.max_quantity + qty_bonus),
+				1,
+				def.max_stack_size
+			)
+
+		if def.is_stackable():
+			var merge_key: String = "%s:%d" % [chosen_entry.item_definition_id, int(rolled_rarity)]
+			if merged_stackables.has(merge_key):
+				var existing_pair: ItemQuantityPair = merged_stackables[merge_key] as ItemQuantityPair
+				existing_pair.quantity = mini(def.max_stack_size, existing_pair.quantity + qty)
+				continue
+			var stack_item: Item = registry.create_item_from_record(
+				GameConfig.generate_id(),
+				chosen_entry.item_definition_id,
+				rolled_rarity,
+				{}
+			)
+			if stack_item != null:
+				var pair: ItemQuantityPair = ItemQuantityPair.new(stack_item, qty)
+				merged_stackables[merge_key] = pair
+				out.append(pair)
+		else:
+			var gear_item: Item = registry.create_item_from_record(
+				GameConfig.generate_id(),
+				chosen_entry.item_definition_id,
+				rolled_rarity,
+				{}
+			)
+			if gear_item != null:
+				out.append(ItemQuantityPair.new(gear_item, 1))
+
+	return out
+
+
+func _get_quantity_scale_bonus(
+	def: ItemDefinition,
+	map_tier: int,
+	stage_number: int,
+	is_boss: bool
+) -> int:
+	if def == null or not def.is_stackable():
+		return 0
+	var tier_bonus: int = maxi(0, map_tier - 1)
+	var stage_bonus: int = int(floor(float(maxi(0, stage_number - 1)) / 10.0))
+	var boss_extra: int = 1 if is_boss else 0
+	return tier_bonus + stage_bonus + boss_extra
+
+
+func _get_unlocked_rarities_for_entry(
+	entry: StageDropEntry,
+	rarity_weights: Dictionary
+) -> Array[ItemEnums.RarityType]:
+	var active: Array[ItemEnums.RarityType] = []
+	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
+		if int(rt) < int(entry.min_rarity) or int(rt) > int(entry.max_rarity):
+			continue
+		if float(rarity_weights.get(rt, 0.0)) > 0.0:
+			active.append(rt)
+	if active.is_empty():
+		active.append(entry.min_rarity)
+	return active
+
+
+func _pick_weighted_entry(pool: Array[StageDropEntry], rng: RandomNumberGenerator) -> StageDropEntry:
+	var total_weight: float = 0.0
+	for entry: StageDropEntry in pool:
+		total_weight += maxf(0.01, entry.weight)
+	if total_weight <= 0.0:
+		return pool[0]
+	var roll: float = rng.randf() * total_weight
+	var accum: float = 0.0
+	for entry: StageDropEntry in pool:
+		accum += maxf(0.01, entry.weight)
+		if roll <= accum:
+			return entry
+	return pool[pool.size() - 1]
+
+
+func _pick_rarity_for_entry(
+	entry: StageDropEntry,
+	rarity_weights: Dictionary,
+	rng: RandomNumberGenerator
+) -> ItemEnums.RarityType:
+	var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, rarity_weights)
+	var total_w: float = 0.0
+	for rt: ItemEnums.RarityType in unlocked:
+		total_w += maxf(0.0, float(rarity_weights.get(rt, 0.0)))
+	if total_w <= 0.0:
+		return unlocked[0]
+	var roll: float = rng.randf() * total_w
+	var accum: float = 0.0
+	for rt: ItemEnums.RarityType in unlocked:
+		accum += maxf(0.0, float(rarity_weights.get(rt, 0.0)))
+		if roll <= accum:
+			return rt
+	return unlocked[unlocked.size() - 1]
+
+
+static func create_for_tier(map_tier: int) -> StageDropTable:
+	var tier: int = maxi(1, map_tier)
+	var helm_min_rarity: ItemEnums.RarityType = ItemEnums.RarityType.COMMON
+	var helm_max_rarity: ItemEnums.RarityType = ItemEnums.RarityType.RARE
+	if tier == 2:
+		helm_min_rarity = ItemEnums.RarityType.UNCOMMON
+		helm_max_rarity = ItemEnums.RarityType.LEGENDARY
+	elif tier >= 3:
+		helm_min_rarity = ItemEnums.RarityType.RARE
+		helm_max_rarity = ItemEnums.RarityType.MYTHIC
+
+	var entries: Array[StageDropEntry] = [
+		StageDropEntry.new({
+			"item_definition_id": "mat_apple",
+			"weight": 4.0,
+			"min_quantity": 1,
+			"max_quantity": 2 + (tier - 1),
+			"min_stage": 1,
+			"boss_only": false,
+			"min_rarity": ItemEnums.RarityType.COMMON,
+			"max_rarity": ItemEnums.RarityType.UNCOMMON if tier == 1 else ItemEnums.RarityType.RARE,
+		}),
+		StageDropEntry.new({
+			"item_definition_id": "mat_iron_scrap",
+			"weight": 3.0,
+			"min_quantity": 1,
+			"max_quantity": 2 + (tier - 1),
+			"min_stage": 1,
+			"boss_only": false,
+			"min_rarity": ItemEnums.RarityType.COMMON,
+			"max_rarity": ItemEnums.RarityType.EPIC if tier >= 2 else ItemEnums.RarityType.RARE,
+		}),
+		StageDropEntry.new({
+			"item_definition_id": "eq_iron_helm",
+			"weight": 1.25 + float(tier - 1) * 0.4,
+			"min_quantity": 1,
+			"max_quantity": 1,
+			"min_stage": 3 if tier == 1 else 1,
+			"boss_only": false,
+			"min_rarity": helm_min_rarity,
+			"max_rarity": helm_max_rarity,
+		}),
+		StageDropEntry.new({
+			"item_definition_id": "eq_iron_helm",
+			"weight": 2.6,
+			"min_quantity": 1,
+			"max_quantity": 1,
+			"min_stage": 10,
+			"boss_only": true,
+			"min_rarity": ItemEnums.RarityType.RARE if tier == 1 else ItemEnums.RarityType.EPIC,
+			"max_rarity": ItemEnums.RarityType.MYTHIC if tier >= 3 else ItemEnums.RarityType.LEGENDARY,
+		}),
+	]
+	return StageDropTable.new(entries, 2, 2)

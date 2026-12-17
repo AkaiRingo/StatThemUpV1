@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_skill_sanctuary_light",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "...........kk...........",
+                "..........kWWk..........",
+                "....kk....kWWk....kk....",
+                "...keek...keek...keek...",
+                "....keek..kYYk..keek....",
+                ".....keek.kYYk.keek.....",
+                "......kkk.keek.kkk......",
+                "........kkeWWekk........",
+                "..kk...keWWWWWWek...kk..",
+                ".keek.keWWYYYYWWek.keek.",
+                ".kWWk.keWYYYYYYWek.kWWk.",
+                "..kk..keWYYWWYYWek..kk..",
+                "......keWYYYYYYWek......",
+                ".......keWWYYWWek.......",
+                "........keWWWWek........",
+                ".....kk.kkeWWekk.kk.....",
+                "....keek..kYYk..keek....",
+                ".....kk..kYYYYk..kk.....",
+                "........keYYYYek........",
+                ".......keeeeeek.........",
+                ".......kkkkkkkkkk.......",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

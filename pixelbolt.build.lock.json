@@ -895,6 +895,438 @@
           }
         }
       }
+    },
+    "icon_skill_shield_bash": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_shield_bash.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:26a9b3f2863ca181d1049bf6551c8f4b4209014d5bb1d7a1e4d2643dc5ff2593",
+          "files": {
+            "src/assets/icons/icon_skill_shield_bash.png": "sha256:1cb91da1361bc0aeb83d7e46df7feb2b16d01b22cc9c04fa863eeb2153e19a8d"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_shield_bash.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:1960161821688cde10fa5c29ce5dbe081132ad02e92adebe32e159ff3b26eb83",
+          "files": {
+            "raw/work/icons/icon_skill_shield_bash.aseprite": "sha256:0847b13e90c2d1a436e915f9057e24ee85f2633e44e7c000da047417f7d8e6c2"
+          }
+        }
+      }
+    },
+    "icon_skill_iron_bastion": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_iron_bastion.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:ecf1024b7130ea3b1d0b7200c3bf7a24fe30661ca97a9bb95c800861f4f94607",
+          "files": {
+            "src/assets/icons/icon_skill_iron_bastion.png": "sha256:62a9f80a333ec0fa8731fee30fbe1a23f6ae0cb951884766603e6a1e3760ba90"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_iron_bastion.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:615d38b1b8a776241cad9e4952f1a340170d1f9ecb57a0b80052b56ac7c6e291",
+          "files": {
+            "raw/work/icons/icon_skill_iron_bastion.aseprite": "sha256:baea90cec883303e526086c7b14d28b8080b22735951df9c9ca23c0b6f538ea9"
+          }
+        }
+      }
+    },
+    "icon_skill_valiant_cleave": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_valiant_cleave.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:2e5a2acbe05a88788c1da5533b81f94b8e8f76ae0f5f8f4bb315c25b263ef7c3",
+          "files": {
+            "src/assets/icons/icon_skill_valiant_cleave.png": "sha256:71d84f9e6a5ccfba07c287e62a8c64f06d4ed7530482746c66b3f445abbb499a"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_valiant_cleave.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:e6de6458bf283b304bcc929560a1e7259ff48fb1fb0180d3c230dcea06d42b80",
+          "files": {
+            "raw/work/icons/icon_skill_valiant_cleave.aseprite": "sha256:da21751dba8a1b8aeddd18d31dd69f915745b7064927bff28d78f349c6fdbfed"
+          }
+        }
+      }
+    },
+    "icon_skill_fireball": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_fireball.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:4eca6137e3198cf1ece4fbb54f92e1cca175f4e42e077fbfb357345d09ee57d6",
+          "files": {
+            "src/assets/icons/icon_skill_fireball.png": "sha256:8c918e17caa0fa185e63b20611444a373c96e0a320a90e73cf1ef31bd8f27f26"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_fireball.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:779252526d2b2b59a75fa3adead76564f59ca3adaccbd45a6c13cc674eb30b55",
+          "files": {
+            "raw/work/icons/icon_skill_fireball.aseprite": "sha256:558a3c786120b581eacdeffac55ef81c1c1370abc3aa1b2cbcb696e95e65becd"
+          }
+        }
+      }
+    },
+    "icon_skill_frost_nova": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_frost_nova.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:648b9fec495de943c534dbd8c27ec741eda7ae073fe0cb879c821801309316b4",
+          "files": {
+            "src/assets/icons/icon_skill_frost_nova.png": "sha256:92fd03c61c2f41feeeaee7f7472fdc2e7395d627f1791a4c3ff35776aa4925a7"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_frost_nova.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7a945ce8b113e2e13e14f980ead55290f3ee02de83177fb617a00da95851f08f",
+          "files": {
+            "raw/work/icons/icon_skill_frost_nova.aseprite": "sha256:38c0aa6e8b722770191f91e1b22e312519b0cd5862ae7810e3ac3beeeed5d1ce"
+          }
+        }
+      }
+    },
+    "icon_skill_arcane_meteor": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_arcane_meteor.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:177931698e2391ebaa4d20c92a2ab45b1072f8718758ae4a5e244097fded3d6a",
+          "files": {
+            "src/assets/icons/icon_skill_arcane_meteor.png": "sha256:b8516f084ef419791febf5c8605d53a1a5dfa9a9281ffecc557f055c72ecc5c6"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_arcane_meteor.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:8711cff150bc3ae9ac9e82488fffc9b17ee17c5058dfb75e1b715c9389723c5d",
+          "files": {
+            "raw/work/icons/icon_skill_arcane_meteor.aseprite": "sha256:6b846150d16e7e3f22a6d8587152a8d3c84303841b3dc85143d24c83159f449b"
+          }
+        }
+      }
+    },
+    "icon_skill_piercing_shot": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_piercing_shot.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:629fecaa4f34e1bb086baa04605b47bd9f320286f544dd7af047caa1377d2c76",
+          "files": {
+            "src/assets/icons/icon_skill_piercing_shot.png": "sha256:4c79de7d8dbf84a46d425875411bc296c65a91abe0f68b1bbc79b7b9b32bab58"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_piercing_shot.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:b97d524f4e2e20fe8b1899cc49cdc5e70624dd1c919fa3b768b270e7fdfa3a7d",
+          "files": {
+            "raw/work/icons/icon_skill_piercing_shot.aseprite": "sha256:5ad408c1ddd176b706304cf8c5aa29ca6554f0ca6c5a29e27a88c8da47a79186"
+          }
+        }
+      }
+    },
+    "icon_skill_venom_volley": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_venom_volley.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:5cbd2027e5d6df8e75107de28beaf3c774232fa84ea4e3759d6a7007a8a9b9e8",
+          "files": {
+            "src/assets/icons/icon_skill_venom_volley.png": "sha256:3d6d3214869fa027f6d06a630e66fc96a1baf0133e092879a17d291cbc627743"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_venom_volley.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c1f6ab3107bf70429f89c78bb40cbb923e8ffbd97bbd914ea92ae412d4bade63",
+          "files": {
+            "raw/work/icons/icon_skill_venom_volley.aseprite": "sha256:fb6242ebe4a3f09eeba6e13b21bebafaf6825115a941c668fdd55876f50678ea"
+          }
+        }
+      }
+    },
+    "icon_skill_wind_stride": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_wind_stride.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:f94ec214fae294d996ccc6e21d2be5b39bcf0eb4e5853af47e02ed52a0add1f8",
+          "files": {
+            "src/assets/icons/icon_skill_wind_stride.png": "sha256:39e52a2dbbc6f761cd76ea1b6931fbac461f8fc2ebc1d6e156fa9fcb74006d83"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_wind_stride.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d73266082595ca850ade768155d303cade2566b907fb06aba12ed0dccf84a7c0",
+          "files": {
+            "raw/work/icons/icon_skill_wind_stride.aseprite": "sha256:e1b771e097ef9f5cd1880c091b70a3df2b19913e4ab7d937380d9df964d5bb74"
+          }
+        }
+      }
+    },
+    "icon_skill_holy_mend": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_holy_mend.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:b49f12f4f97159ab20cac3c5ac053c70a8804cc4805647f7c0aaf9484f2d36f4",
+          "files": {
+            "src/assets/icons/icon_skill_holy_mend.png": "sha256:f31fb611e55c59c9d94ada16018b8e8b7adf69453e1e63f913e90d8935305595"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_holy_mend.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d5cd3a29ddba1e2017f4f2185c9ca7832964accaa177e9801adc1c7efe356390",
+          "files": {
+            "raw/work/icons/icon_skill_holy_mend.aseprite": "sha256:ebc46f7d54e49eaad911b6ef2755415edd81576a2387fc6ebe9d88dcd2ed7bb1"
+          }
+        }
+      }
+    },
+    "icon_skill_radiant_aegis": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_radiant_aegis.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d4a53608ec2e701c4dc40144b0bfc60ee3da211058cd311b8c5ec5ddb3782efe",
+          "files": {
+            "src/assets/icons/icon_skill_radiant_aegis.png": "sha256:71d9066681fb121296fe59f3161417db50f48cc2f2697cc641acacb54207ca0f"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_radiant_aegis.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7ddd1d361282e9b1c1deaf3e2866fd505900ad5ad7558bb0e61c5c073f4a08e9",
+          "files": {
+            "raw/work/icons/icon_skill_radiant_aegis.aseprite": "sha256:d46a252af5e5c2b0ef51ee019994eac590334af14abb322d679ec8a9ae9f7c7b"
+          }
+        }
+      }
+    },
+    "icon_skill_sanctuary_light": {
+      "outputs": {
+        "still src/assets/icons/icon_skill_sanctuary_light.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:247a47f33e04b13eeb8272c109898197b9dd4a96c9df2a6ab93f44bbbf9fca45",
+          "files": {
+            "src/assets/icons/icon_skill_sanctuary_light.png": "sha256:a25c9094afd16bf5c54ea23d3d18595d3be658054881a6e75b96f0e7d8b87560"
+          }
+        },
+        "aseprite raw/work/icons/icon_skill_sanctuary_light.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:f913dfa723a81d1a2a2711eca8df720f135a3768c267790626dbdc433501a667",
+          "files": {
+            "raw/work/icons/icon_skill_sanctuary_light.aseprite": "sha256:99460597585f549cf4f80b0dc40fe5d452260fa839bf5d65c556d38967ccc4c9"
+          }
+        }
+      }
+    },
+    "icon_status_taunt": {
+      "outputs": {
+        "still src/assets/icons/icon_status_taunt.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:549ab6cc8bbb30149f5ea5478edb0bfd7252dd79676b805dcf52ea69d22a69a0",
+          "files": {
+            "src/assets/icons/icon_status_taunt.png": "sha256:f66c0afc09fe08cf646b4e9e12e6e9c02cf5d0a82d488d59954eebdfe7fdbe88"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_taunt.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:dd741e922a20e0c2b4d6e7d723dc33e0801d4e8e85b2fcea112db5a77734d219",
+          "files": {
+            "raw/work/icons/icon_status_taunt.aseprite": "sha256:9acf7c4d24d02bf4b8c0c023516c78a113d223a42202b9276b57fc61790ca2a3"
+          }
+        }
+      }
+    },
+    "icon_status_def_up": {
+      "outputs": {
+        "still src/assets/icons/icon_status_def_up.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:48286833e80abfc288d34c4326d833ff6d59c3ecb96f45aedf61a53a3d5551cd",
+          "files": {
+            "src/assets/icons/icon_status_def_up.png": "sha256:16eaac1dd5a33b7df0db8408ff2b1f8020760b6053ea55be94ffcbb90e4ddfb6"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_def_up.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:448a4f99fe29fbcd0c104c664000d6bb06c648b01ae57cd024b5c352eadae4dd",
+          "files": {
+            "raw/work/icons/icon_status_def_up.aseprite": "sha256:8fe7ee1662780f0c1adcbddf757600fb8e503a1c428a541c30eb0e50ea79d8fd"
+          }
+        }
+      }
+    },
+    "icon_status_atk_up": {
+      "outputs": {
+        "still src/assets/icons/icon_status_atk_up.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:685acc7538fa799bc50069531624c0d10d8792920098d7ccb3d5db33206b78cb",
+          "files": {
+            "src/assets/icons/icon_status_atk_up.png": "sha256:a590d8f41d5fc5dc752858a41c199adc30967361d0451c83cd788d6c738784e2"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_atk_up.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:6bd8aaef12a7ec695bdcfb57e3f1039b6db8b4a86353bdc25561f71578e7e730",
+          "files": {
+            "raw/work/icons/icon_status_atk_up.aseprite": "sha256:06f16c898da99c56f2b0f1565588b07cc59631897f2601dff105065210e0d339"
+          }
+        }
+      }
+    },
+    "icon_status_haste": {
+      "outputs": {
+        "still src/assets/icons/icon_status_haste.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:972e8ca388e73f9096803868fd58a40ddfc42655a48278de70c29009d23dd841",
+          "files": {
+            "src/assets/icons/icon_status_haste.png": "sha256:13f7c37ae5c7345809306c28423f665fea785537db0121f96ec5c64f76df9913"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_haste.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d78ce905d2f807491e47a1c81bef1c780b1424830a6b26dae1831694144d419e",
+          "files": {
+            "raw/work/icons/icon_status_haste.aseprite": "sha256:da23283f59a57cd9f6fe8aa478a3a76a4380d8c679b0c9e490c20975dfc3bc1a"
+          }
+        }
+      }
+    },
+    "icon_status_regen": {
+      "outputs": {
+        "still src/assets/icons/icon_status_regen.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:12565215053e128bf659498347c15464cf51b2562e40fcaab26e5d05b4f4e596",
+          "files": {
+            "src/assets/icons/icon_status_regen.png": "sha256:9c57102a08a4d13b5a0f96a7ec8ffb51b8c1727ce2e428f95936e07ac3c22191"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_regen.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:07319c5ca13c0398a5b2581eb81ccdd9af81d90f6ae34c0df66fc3467c85cc31",
+          "files": {
+            "raw/work/icons/icon_status_regen.aseprite": "sha256:b2ab3f6375ecb6e2670f86ad2a675f8c80f92bd4553f7591becf696e1fe4e135"
+          }
+        }
+      }
+    },
+    "icon_status_shield": {
+      "outputs": {
+        "still src/assets/icons/icon_status_shield.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:e530d6aad8a9ac3408037c8a31bdcc9a880d3492ad392bd3ff3514470ebb8013",
+          "files": {
+            "src/assets/icons/icon_status_shield.png": "sha256:95a1919269825b433f726011d4ade5432a5ba54ab6ae748ed0333a1cf156e8f6"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_shield.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c18543be6bef97a6369ecce15a9ce97303a77b09213be0428ab38728be0bcc20",
+          "files": {
+            "raw/work/icons/icon_status_shield.aseprite": "sha256:a082e4353b3830bc5578701b5ba7f16da2fec54a417bf3af2a77d7b211ea2c5c"
+          }
+        }
+      }
+    },
+    "icon_status_stun": {
+      "outputs": {
+        "still src/assets/icons/icon_status_stun.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:f889742bd26e215482bd79e4e37704712f996130396aa1d7cd391fde8887195f",
+          "files": {
+            "src/assets/icons/icon_status_stun.png": "sha256:2b6f07ee0afc8fdcc758624b52e8257cdb2ad33b5e453eb3069857ea9d53ccbf"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_stun.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:954986162625933a7a3d7045efc60c183cdeb39d01fae4d3418c1fb68adb38fb",
+          "files": {
+            "raw/work/icons/icon_status_stun.aseprite": "sha256:cb263ed1cb6f54e6361a437ead10e7444d03c321b2034e52970979b4843266fc"
+          }
+        }
+      }
+    },
+    "icon_status_burn": {
+      "outputs": {
+        "still src/assets/icons/icon_status_burn.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:da5bc267a692fdbce7cee6d10fd17954677065e105e537d6ef711c3d8c68a1cd",
+          "files": {
+            "src/assets/icons/icon_status_burn.png": "sha256:6ea573d1107024e55f061bbc5511211066651cba186613223cb0cef06f20448b"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_burn.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:2144aebdb634d3bbff435150cd68cab1728d0574fbe5186030547e29dba3d8b9",
+          "files": {
+            "raw/work/icons/icon_status_burn.aseprite": "sha256:d6eac392a5f5324b6f61455414183906d6d67c9974823f2d8c4dac39c2a2ec21"
+          }
+        }
+      }
+    },
+    "icon_status_poison": {
+      "outputs": {
+        "still src/assets/icons/icon_status_poison.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d6dc247aa5b5df83758b093529fa62b37aaef89bee6cb1e48821e5177abe8852",
+          "files": {
+            "src/assets/icons/icon_status_poison.png": "sha256:7679592e484ca3b483ffe2dee8c1eb795d512caaa0196be95b4b6161b77f9cfe"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_poison.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:1e54d5b68a0e5007bd83f11d38cb6a83600490b2ece41ca0453fc49a280916b0",
+          "files": {
+            "raw/work/icons/icon_status_poison.aseprite": "sha256:ba4c6987f623564ef6a60a0ed5dc1434c4b672fba424cf578b9a821ec3595ab5"
+          }
+        }
+      }
+    },
+    "icon_status_slow": {
+      "outputs": {
+        "still src/assets/icons/icon_status_slow.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a89a9f007191578f3ab8e2c2cca38b2b3bd70f8e1a96a135e7bd61231f540e12",
+          "files": {
+            "src/assets/icons/icon_status_slow.png": "sha256:ecf0bab52995bad34d1a5b70e170daa64e4196ff131c8670c30765a79d9d152b"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_slow.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:139e4897a6d7a408f85d860f8f5ccd1f558b96b7aebb9de2da6705a9d5071da6",
+          "files": {
+            "raw/work/icons/icon_status_slow.aseprite": "sha256:1a7622741d102844e74d40531276254673b70888c167a7d0df969db1e84c0e60"
+          }
+        }
+      }
+    },
+    "icon_status_def_down": {
+      "outputs": {
+        "still src/assets/icons/icon_status_def_down.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:70fca610d3886a3055fca2c38162e47d806d8ae52b0ba84996bc88de3b3a21d1",
+          "files": {
+            "src/assets/icons/icon_status_def_down.png": "sha256:d271d0283d808b76c1d865799223fc0cc51f3d45c47893c6801cee1bd95577aa"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_def_down.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c472d7ac5e15cbdd6ae4cdfa3d08f36de0eb4add64da701f2feb3df01d2059ee",
+          "files": {
+            "raw/work/icons/icon_status_def_down.aseprite": "sha256:60648c98dcef4c85e996c58c566520b501affe51018a7463da42570fae669442"
+          }
+        }
+      }
+    },
+    "icon_status_atk_down": {
+      "outputs": {
+        "still src/assets/icons/icon_status_atk_down.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c76b138a1c14e4e3ae68cc715eb0f48e8d4fbd7ecb5b2a4865e4120366fbb874",
+          "files": {
+            "src/assets/icons/icon_status_atk_down.png": "sha256:966b9442d3bb8bbc34522a2eeae22edab41eac5d0c970b897ef8aa1d89c50528"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_atk_down.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:6d88ff6da24897db6e39c6bb5f810dc579af9d776120a79ae0c929d10df76adb",
+          "files": {
+            "raw/work/icons/icon_status_atk_down.aseprite": "sha256:e2449102625a35b7e8a14614080b33391aaee9b0367a505a842da18e0e28f6f6"
+          }
+        }
+      }
     }
   }
 }

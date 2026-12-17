@@ -46,10 +46,14 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	assert_lt(card.get_character_visuals().global_position.y, card.get_card_frame().global_position.y)
 	assert_lt(card.get_character_visuals().position.y, card.get_card_frame().position.y)
 
-	# Crest, Name, and Level
+	# Crest, Name, and Level + auto-populated 3 Knight skills
 	assert_not_null((card.get_node("%ClassCrestIcon") as TextureRect).texture)
 	assert_eq((card.get_node("%NameLabel") as Label).text, "Mona")
 	assert_eq((card.get_node("%LevelLabel") as Label).text, "Lv.%d" % mona.progression.level)
+	for slot_idx: int in range(PartyUnitCard.SKILL_SLOT_COUNT):
+		var auto_slot: PanelContainer = card.get_skill_slot_node(slot_idx)
+		assert_true((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).visible)
+		assert_not_null((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).texture)
 
 	# Continuous blue ManaBar sits directly above continuous green HpBar
 	var mana_bar: ProgressBar = card.get_mana_bar()

@@ -61,7 +61,7 @@ func init(character: Character) -> void:
 		_has_hp_override = false
 		_has_mana_override = false
 		_status_effects.clear()
-		_skill_slots_data = [{}, {}, {}]
+		_skill_slots_data = _build_default_skill_slots(character)
 	_connect_character_signals()
 	_apply_data()
 
@@ -447,3 +447,15 @@ func _resolve_texture(raw_tex: Variant, path: String) -> Texture2D:
 	if not path.is_empty() and ResourceLoader.exists(path):
 		return ResourceLoader.load(path) as Texture2D
 	return null
+
+
+func _build_default_skill_slots(character: Character) -> Array[Dictionary]:
+	var slots: Array[Dictionary] = [{}, {}, {}]
+	if character == null:
+		return slots
+	var skills: Array[SkillDefinition] = character.get_skills()
+	for i: int in range(mini(SKILL_SLOT_COUNT, skills.size())):
+		var skill: SkillDefinition = skills[i]
+		if skill != null:
+			slots[i] = skill.to_card_slot_dict()
+	return slots

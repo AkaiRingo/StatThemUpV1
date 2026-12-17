@@ -631,6 +631,198 @@
           "aseprite": "raw/work/sprites/char_equipment.aseprite"
         }
       ]
+    },
+    {
+      "name": "icon_skill_shield_bash",
+      "file": "raw/icons/icon_skill_shield_bash.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_shield_bash.png" },
+        { "aseprite": "raw/work/icons/icon_skill_shield_bash.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_iron_bastion",
+      "file": "raw/icons/icon_skill_iron_bastion.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_iron_bastion.png" },
+        { "aseprite": "raw/work/icons/icon_skill_iron_bastion.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_valiant_cleave",
+      "file": "raw/icons/icon_skill_valiant_cleave.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_valiant_cleave.png" },
+        { "aseprite": "raw/work/icons/icon_skill_valiant_cleave.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_fireball",
+      "file": "raw/icons/icon_skill_fireball.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_fireball.png" },
+        { "aseprite": "raw/work/icons/icon_skill_fireball.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_frost_nova",
+      "file": "raw/icons/icon_skill_frost_nova.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_frost_nova.png" },
+        { "aseprite": "raw/work/icons/icon_skill_frost_nova.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_arcane_meteor",
+      "file": "raw/icons/icon_skill_arcane_meteor.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_arcane_meteor.png" },
+        { "aseprite": "raw/work/icons/icon_skill_arcane_meteor.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_piercing_shot",
+      "file": "raw/icons/icon_skill_piercing_shot.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_piercing_shot.png" },
+        { "aseprite": "raw/work/icons/icon_skill_piercing_shot.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_venom_volley",
+      "file": "raw/icons/icon_skill_venom_volley.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_venom_volley.png" },
+        { "aseprite": "raw/work/icons/icon_skill_venom_volley.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_wind_stride",
+      "file": "raw/icons/icon_skill_wind_stride.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_wind_stride.png" },
+        { "aseprite": "raw/work/icons/icon_skill_wind_stride.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_holy_mend",
+      "file": "raw/icons/icon_skill_holy_mend.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_holy_mend.png" },
+        { "aseprite": "raw/work/icons/icon_skill_holy_mend.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_radiant_aegis",
+      "file": "raw/icons/icon_skill_radiant_aegis.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_radiant_aegis.png" },
+        { "aseprite": "raw/work/icons/icon_skill_radiant_aegis.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_skill_sanctuary_light",
+      "file": "raw/icons/icon_skill_sanctuary_light.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_skill_sanctuary_light.png" },
+        { "aseprite": "raw/work/icons/icon_skill_sanctuary_light.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_taunt",
+      "file": "raw/icons/icon_status_taunt.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_taunt.png" },
+        { "aseprite": "raw/work/icons/icon_status_taunt.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_def_up",
+      "file": "raw/icons/icon_status_def_up.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_def_up.png" },
+        { "aseprite": "raw/work/icons/icon_status_def_up.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_atk_up",
+      "file": "raw/icons/icon_status_atk_up.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_atk_up.png" },
+        { "aseprite": "raw/work/icons/icon_status_atk_up.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_haste",
+      "file": "raw/icons/icon_status_haste.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_haste.png" },
+        { "aseprite": "raw/work/icons/icon_status_haste.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_regen",
+      "file": "raw/icons/icon_status_regen.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_regen.png" },
+        { "aseprite": "raw/work/icons/icon_status_regen.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_shield",
+      "file": "raw/icons/icon_status_shield.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_shield.png" },
+        { "aseprite": "raw/work/icons/icon_status_shield.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_stun",
+      "file": "raw/icons/icon_status_stun.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_stun.png" },
+        { "aseprite": "raw/work/icons/icon_status_stun.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_burn",
+      "file": "raw/icons/icon_status_burn.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_burn.png" },
+        { "aseprite": "raw/work/icons/icon_status_burn.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_poison",
+      "file": "raw/icons/icon_status_poison.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_poison.png" },
+        { "aseprite": "raw/work/icons/icon_status_poison.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_slow",
+      "file": "raw/icons/icon_status_slow.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_slow.png" },
+        { "aseprite": "raw/work/icons/icon_status_slow.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_def_down",
+      "file": "raw/icons/icon_status_def_down.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_def_down.png" },
+        { "aseprite": "raw/work/icons/icon_status_def_down.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_atk_down",
+      "file": "raw/icons/icon_status_atk_down.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_atk_down.png" },
+        { "aseprite": "raw/work/icons/icon_status_atk_down.aseprite" }
+      ]
     }
   ]
 }

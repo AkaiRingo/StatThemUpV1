@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_skill_holy_mend",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                ".........kkkkkk.........",
+                "........keeeeeek........",
+                "...kk...keWWWWek...kk...",
+                "..kllk..keWWWWek..keek..",
+                "...kk...keWYYWek...kk...",
+                "........keWYYWek........",
+                "..kkkkkkkeWYYWekkkkkkk..",
+                ".keeeeeeeeWYYWeeeeeeeek.",
+                ".keWWWWWWWWWWWWWWWWWWek.",
+                ".keWYYYYYYYYYYYYYYYYWek.",
+                ".keWYYYYYWWWWWWYYYYYWek.",
+                ".keWYYYYYWWWWWWYYYYYWek.",
+                ".keeeeeeeeWYYWeeeeeeeek.",
+                "..kkkkkkkeWYYWekkkkkkk..",
+                "........keWYYWek........",
+                "...kk...keWYYWek...kk...",
+                "..keek..keWWWWek..kllk..",
+                "...kk...keWWWWek...kk...",
+                "........keYYYYek........",
+                ".........kkkkkk.........",
+                "........................",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

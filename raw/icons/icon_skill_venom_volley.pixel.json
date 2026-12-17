@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_skill_venom_volley",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "......kk..........kk....",
+                ".....klgk........klgk...",
+                "....kllgk..kk....klgk...",
+                ".....kglk.klgk..kbk.....",
+                "......kskkllgk.kbk......",
+                ".......kskkglkkbk.......",
+                "........kskkskbk........",
+                "...kk....kbkbksk...kk...",
+                "..klgk...kbkbksk..klgk..",
+                "..kllgk.kbkbksk...kglk..",
+                "...kglkkbkbksk.....kk...",
+                "....kkkkkkbkk...........",
+                ".....kGGklk.............",
+                "....kGllgk..............",
+                "...kbkglk...............",
+                "..kbk.kk................",
+                ".kbk....................",
+                ".kk.....kk..............",
+                ".......klgk.............",
+                ".......kGGk.............",
+                "........kk..............",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

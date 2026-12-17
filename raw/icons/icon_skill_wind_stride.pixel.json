@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_skill_wind_stride",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "............kkkk........",
+                "..........kkWWWWk.......",
+                ".........kWWQQQqk.......",
+                "........kWWQqaaqk.......",
+                "..kkkk..kWqqk...........",
+                ".kWWWWkkkQQqk...kkk.....",
+                "kWWQQQQQQQqk..kkQQQk....",
+                ".kqqaaaQQqk..kQQqqak....",
+                "..kkkkkqqqk.kQqqak......",
+                ".......kkkk.kqqk..kkk...",
+                "....kkkkkkkkqqk..kllgk..",
+                "...kQQQQQQQQqk..kllggk..",
+                "..kQQqaakkkkk..kggGk....",
+                "..kqaak...kkkkkggGk.....",
+                "...kkk...kQWWWWQQk......",
+                "........kQQqqaaaak......",
+                ".......kQqqkkkkkk.......",
+                "........kkkk............",
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

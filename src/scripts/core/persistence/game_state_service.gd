@@ -29,6 +29,7 @@ var _inventory_id: String = InventoryRepository.PLAYER_INVENTORY_ID
 var _team_id: String = TeamRepository.PLAYER_TEAM_ID
 var _inventory: Inventory = null
 var _team: Team = null
+var _world_map_progress: WorldMapProgress = WorldMapProgress.new()
 var _is_loading: bool = false
 var _is_team_loading: bool = false
 var _dirty: bool = false
@@ -104,6 +105,10 @@ func get_inventory() -> Inventory:
 
 func get_team() -> Team:
 	return _team
+
+
+func get_world_map_progress() -> WorldMapProgress:
+	return _world_map_progress
 
 
 func is_dirty() -> bool:
@@ -216,6 +221,7 @@ func reset_game_state() -> bool:
 	_is_team_loading = true
 	_inventory = _create_initial_inventory()
 	_team = _create_initial_team()
+	_world_map_progress = WorldMapProgress.new()
 	if db != null:
 		ok = InventoryRepository.save_inventory(db, _inventory) and ok
 		ok = TeamRepository.save_team(db, _team) and ok

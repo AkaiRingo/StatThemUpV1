@@ -70,9 +70,18 @@ func open_inventory(inventory: Inventory = null) -> DialogView:
 	return _open_dialog(inventory_dialog_scene, target_inventory)
 
 
-func open_map() -> DialogView:
+func open_map(progress: WorldMapProgress = null) -> DialogView:
+	var target_progress: WorldMapProgress = progress
+	var game_state: GameStateService = _get_game_state()
+	if target_progress == null and game_state != null:
+		target_progress = game_state.get_world_map_progress()
 	map_requested.emit()
-	return _open_dialog(world_map_dialog_scene)
+	var dialog: DialogView = _open_dialog(world_map_dialog_scene, target_progress)
+	if dialog != null and dialog.get_content_container().get_child_count() > 0:
+		var map_view: WorldMapView = dialog.get_content_container().get_child(0) as WorldMapView
+		if map_view != null and game_state != null and game_state.get_registry() != null:
+			map_view.set_item_registry(game_state.get_registry())
+	return dialog
 
 
 func open_menu() -> DialogView:

@@ -45,6 +45,10 @@ func get_crest_icon_texture() -> Texture2D:
 	return ResourceLoader.load(crest_icon_path) as Texture2D
 
 
+func get_skills() -> Array[SkillDefinition]:
+	return SkillDefinition.get_skills_for_class(id)
+
+
 static func all_class_ids() -> Array[String]:
 	var out: Array[String] = []
 	for cid: String in ClassVisualProfile.KNOWN_CLASSES:

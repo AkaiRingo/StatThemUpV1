@@ -16,6 +16,7 @@ const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/ite
 @onready var _all_stats_button: Button = %AllStatsButton
 @onready var _available_stat_points_badge: Control = %AvailableStatPointsBadge
 @onready var _available_stat_points_label: Label = %AvailableStatPointsLabel
+@onready var _skills_container: HBoxContainer = %SkillsContainer
 @onready var _equipment_container: EquipmentGroupView = %EquipmentContainer
 
 var _character: Character = null
@@ -61,6 +62,16 @@ func get_equipment_container() -> EquipmentGroupView:
 
 func get_job_crest_icon() -> TextureRect:
 	return _job_crest_icon
+
+
+func get_skill_slot_buttons() -> Array[SlotButtonView]:
+	var out: Array[SlotButtonView] = []
+	if _skills_container == null:
+		return out
+	for child: Node in _skills_container.get_children():
+		if child is SlotButtonView:
+			out.append(child as SlotButtonView)
+	return out
 
 
 func get_simple_stats() -> Array[Stat]:
@@ -111,6 +122,7 @@ func _apply_data() -> void:
 		_job_crest_icon.visible = false
 		_job_crest_icon.tooltip_text = ""
 		_available_stat_points_badge.visible = false
+		_clear_skill_slots()
 		return
 
 	_name_label.text = _character.display_name if not _character.display_name.is_empty() else tr("CHARACTER_DETAIL_TITLE")
@@ -122,6 +134,7 @@ func _apply_data() -> void:
 	_simple_stat_container.set_dialog_service(_dialogs_override)
 	_simple_stat_container.init(get_simple_stats())
 	_equipment_container.init(_character.equipment_group)
+	_populate_skill_slots()
 	_update_stat_points_badge()
 
 
@@ -131,6 +144,39 @@ func _refresh_localized_texts() -> void:
 	if _character.display_name.is_empty():
 		_name_label.text = tr("CHARACTER_DETAIL_TITLE")
 	_job_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""
+	_populate_skill_slots()
+
+
+func _clear_skill_slots() -> void:
+	for slot_btn: SlotButtonView in get_skill_slot_buttons():
+		slot_btn.init(null)
+		slot_btn.set_placeholder_icon(null)
+		var tex_btn: TextureButton = slot_btn.get_node_or_null("%TextureButton") as TextureButton
+		if tex_btn != null:
+			tex_btn.tooltip_text = ""
+
+
+func _populate_skill_slots() -> void:
+	var buttons: Array[SlotButtonView] = get_skill_slot_buttons()
+	var skills: Array[SkillDefinition] = _character.get_skills() if _character != null else []
+	for i: int in range(buttons.size()):
+		var slot_btn: SlotButtonView = buttons[i]
+		slot_btn.init(null)
+		var skill: SkillDefinition = skills[i] if i < skills.size() else null
+		var tex_btn: TextureButton = slot_btn.get_node_or_null("%TextureButton") as TextureButton
+		if skill != null:
+			slot_btn.set_placeholder_icon(skill.get_icon_texture())
+			if tex_btn != null:
+				var meta_line: String = tr("SKILL_MANA_CD_FMT") % [skill.mana_cost, skill.cooldown_turns]
+				tex_btn.tooltip_text = "%s\n%s\n%s" % [
+					skill.get_localized_name(),
+					meta_line,
+					skill.get_localized_description(),
+				]
+		else:
+			slot_btn.set_placeholder_icon(null)
+			if tex_btn != null:
+				tex_btn.tooltip_text = ""
 
 
 func _update_stat_points_badge() -> void:
