@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3 uid="uid://bq3axrcdl4f2p"]
 
-[ext_resource type="Script" path="res://scripts/core/domain/inventory/material_definition.gd" id="1_mat_def"]
-[ext_resource type="Texture2D" path="res://assets/icons/icon_iron_scrap.png" id="2_icon"]
-[ext_resource type="Resource" path="res://data/rarities/all_rarities_profile.tres" id="3_profile"]
+[ext_resource type="Script" uid="uid://cdbbaen4qfqg4" path="res://scripts/core/domain/inventory/material_definition.gd" id="1_mat_def"]
+[ext_resource type="Texture2D" uid="uid://c6h0f68oyup4f" path="res://assets/icons/icon_iron_scrap.png" id="2_icon"]
+[ext_resource type="Resource" uid="uid://bxjdwt1e5qbjn" path="res://data/rarities/all_rarities_profile.tres" id="3_profile"]
 
 [resource]
 script = ExtResource("1_mat_def")

@@ -1,16 +1,15 @@
-[gd_resource type="Resource" script_class="ArmorDefinition" format=3]
+[gd_resource type="Resource" script_class="ArmorDefinition" format=3 uid="uid://kj015vfkdiox"]
 
-[ext_resource type="Script" path="res://scripts/core/domain/inventory/armor_definition.gd" id="1_armor_def"]
-[ext_resource type="Texture2D" path="res://assets/icons/icon_iron_helm.png" id="2_icon"]
-[ext_resource type="Resource" path="res://data/rarities/all_rarities_profile.tres" id="3_profile"]
-[ext_resource type="Script" path="res://scripts/core/domain/inventory/scrap_profile.gd" id="4_scrap_profile"]
-[ext_resource type="Script" path="res://scripts/core/domain/inventory/scrap_yield_entry.gd" id="5_scrap_entry"]
-[ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="6_iron_scrap"]
+[ext_resource type="Script" uid="uid://dd0pnw0m1d4t4" path="res://scripts/core/domain/inventory/armor_definition.gd" id="1_armor_def"]
+[ext_resource type="Texture2D" uid="uid://bn3f11od8vjeb" path="res://assets/icons/icon_iron_helm.png" id="2_icon"]
+[ext_resource type="Resource" uid="uid://bxjdwt1e5qbjn" path="res://data/rarities/all_rarities_profile.tres" id="3_profile"]
+[ext_resource type="Script" uid="uid://c4sbcwjl6ubjo" path="res://scripts/core/domain/inventory/scrap_profile.gd" id="4_scrap_profile"]
+[ext_resource type="Script" uid="uid://bwfs7nysbulk8" path="res://scripts/core/domain/inventory/scrap_yield_entry.gd" id="5_scrap_entry"]
+[ext_resource type="Resource" uid="uid://bq3axrcdl4f2p" path="res://data/items/mat_iron_scrap.tres" id="6_iron_scrap"]
 
 [sub_resource type="Resource" id="Resource_scrap_iron"]
 script = ExtResource("5_scrap_entry")
 item_definition = ExtResource("6_iron_scrap")
-rarity_type = 1
 quantity = 2
 
 [sub_resource type="Resource" id="Resource_scrap_profile"]
@@ -19,20 +18,18 @@ base_entries = Array[ExtResource("5_scrap_entry")]([SubResource("Resource_scrap_
 
 [resource]
 script = ExtResource("1_armor_def")
-id = "eq_iron_helm"
-display_name = "ITEM_EQ_IRON_HELM_NAME"
-description = "ITEM_EQ_IRON_HELM_DESC"
-max_stack_size = 1
-category = 4
-sell_price_raw = 50
-buy_price_raw = 120
-thumbnail = ExtResource("2_icon")
-rarity_profile = ExtResource("3_profile")
 base_stats = Dictionary[int, int]({
 0: 10,
 1: 7,
 16: 7,
 17: 10
 })
-slot = 0
 scrap_profile = SubResource("Resource_scrap_profile")
+id = "eq_iron_helm"
+display_name = "ITEM_EQ_IRON_HELM_NAME"
+description = "ITEM_EQ_IRON_HELM_DESC"
+category = 4
+sell_price_raw = 50
+buy_price_raw = 120
+thumbnail = ExtResource("2_icon")
+rarity_profile = ExtResource("3_profile")

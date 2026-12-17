@@ -143,6 +143,17 @@ func test_autoload_and_theme_configured() -> void:
 		slot_inst.get_theme_stylebox(&"panel") is StyleBoxEmpty,
 		"SlotButtonView root PanelContainer should override panel with StyleBoxEmpty."
 	)
+	var badge_node: PanelContainer = slot_inst.get_node("TextureButton/QuantityControl/BadgePanel") as PanelContainer
+	assert_not_null(badge_node)
+	assert_eq(badge_node.theme_type_variation, &"")
+	assert_true(
+		badge_node.get_theme_stylebox(&"panel") is StyleBoxEmpty,
+		"SlotButtonView BadgePanel should use StyleBoxEmpty without a card backdrop."
+	)
+	var qty_label: Label = slot_inst.get_node("%QuantityLabel") as Label
+	assert_not_null(qty_label)
+	assert_eq(qty_label.get_theme_font_size(&"font_size"), 48)
+	assert_eq(qty_label.get_theme_constant(&"outline_size"), 8)
 
 	var confirm_packed: PackedScene = load("res://scenes/ui/dialogs/confirm_dialog_view.tscn") as PackedScene
 	assert_not_null(confirm_packed)

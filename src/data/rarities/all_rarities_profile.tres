@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="RarityProfile" format=3]
+[gd_resource type="Resource" script_class="RarityProfile" format=3 uid="uid://bxjdwt1e5qbjn"]
 
-[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity_profile.gd" id="1_profile"]
-[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity.gd" id="2_rarity"]
+[ext_resource type="Script" uid="uid://b8tg7w868mq7h" path="res://scripts/core/domain/inventory/rarity_profile.gd" id="1_profile"]
+[ext_resource type="Script" uid="uid://4sgcjq0anucs" path="res://scripts/core/domain/inventory/rarity.gd" id="2_rarity"]
 [ext_resource type="Resource" path="res://data/rarities/common.tres" id="3_common"]
 [ext_resource type="Resource" path="res://data/rarities/uncommon.tres" id="4_uncommon"]
 [ext_resource type="Resource" path="res://data/rarities/rare.tres" id="5_rare"]
 [ext_resource type="Resource" path="res://data/rarities/epic.tres" id="6_epic"]
-[ext_resource type="Resource" path="res://data/rarities/legendary.tres" id="7_legendary"]
-[ext_resource type="Resource" path="res://data/rarities/mythic.tres" id="8_mythic"]
+[ext_resource type="Resource" uid="uid://x1ydvnw86rpm" path="res://data/rarities/legendary.tres" id="7_legendary"]
+[ext_resource type="Resource" uid="uid://crdk6r5msirem" path="res://data/rarities/mythic.tres" id="8_mythic"]
 
 [resource]
 script = ExtResource("1_profile")

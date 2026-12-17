@@ -1,20 +1,20 @@
 [gd_resource type="Theme" format=3 uid="uid://d151bcllylakr"]
 
 [ext_resource type="FontFile" uid="uid://dokwfxtw8ebx1" path="res://assets/fonts/m5x7.ttf" id="1_font"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_normal.png" id="2_btn_normal"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_hover.png" id="3_btn_hover"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_focus.png" id="4_btn_focus"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_pressed.png" id="5_btn_pressed"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_disabled.png" id="6_btn_disabled"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_accent_normal.png" id="7_accent_normal"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_accent_hover.png" id="8_accent_hover"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_button_accent_pressed.png" id="9_accent_pressed"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_panel_dialog.png" id="10_panel_dialog"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_panel_inset.png" id="11_panel_inset"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_panel_accent.png" id="12_panel_accent"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_arrow_down.png" id="13_arrow_down"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_radio_checked.png" id="14_radio_checked"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui_radio_unchecked.png" id="15_radio_unchecked"]
+[ext_resource type="Texture2D" uid="uid://do02lusgdujpk" path="res://assets/sprites/ui_button_normal.png" id="2_btn_normal"]
+[ext_resource type="Texture2D" uid="uid://b3epvfnldscdr" path="res://assets/sprites/ui_button_hover.png" id="3_btn_hover"]
+[ext_resource type="Texture2D" uid="uid://c1eg12d0vthk4" path="res://assets/sprites/ui_button_focus.png" id="4_btn_focus"]
+[ext_resource type="Texture2D" uid="uid://cvmynhjw06qb6" path="res://assets/sprites/ui_button_pressed.png" id="5_btn_pressed"]
+[ext_resource type="Texture2D" uid="uid://ch0mi0js1yf6m" path="res://assets/sprites/ui_button_disabled.png" id="6_btn_disabled"]
+[ext_resource type="Texture2D" uid="uid://da5ajg11ci6d0" path="res://assets/sprites/ui_button_accent_normal.png" id="7_accent_normal"]
+[ext_resource type="Texture2D" uid="uid://b0076yatrn1om" path="res://assets/sprites/ui_button_accent_hover.png" id="8_accent_hover"]
+[ext_resource type="Texture2D" uid="uid://coanfv2174vbl" path="res://assets/sprites/ui_button_accent_pressed.png" id="9_accent_pressed"]
+[ext_resource type="Texture2D" uid="uid://cp38lmcbm4bcg" path="res://assets/sprites/ui_panel_dialog.png" id="10_panel_dialog"]
+[ext_resource type="Texture2D" uid="uid://ccjmkvvjs4npc" path="res://assets/sprites/ui_panel_inset.png" id="11_panel_inset"]
+[ext_resource type="Texture2D" uid="uid://c6ts43bp87lj2" path="res://assets/sprites/ui_panel_accent.png" id="12_panel_accent"]
+[ext_resource type="Texture2D" uid="uid://ddhc6ask43yh5" path="res://assets/sprites/ui_arrow_down.png" id="13_arrow_down"]
+[ext_resource type="Texture2D" uid="uid://caeh1ypka5nmw" path="res://assets/sprites/ui_radio_checked.png" id="14_radio_checked"]
+[ext_resource type="Texture2D" uid="uid://ddqahmusm2jfo" path="res://assets/sprites/ui_radio_unchecked.png" id="15_radio_unchecked"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
 content_margin_left = 16.0
@@ -25,6 +25,50 @@ texture = ExtResource("6_btn_disabled")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
 texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_normal"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+texture = ExtResource("7_accent_normal")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_hover"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+texture = ExtResource("8_accent_hover")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_pressed"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+texture = ExtResource("9_accent_pressed")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_accent"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+texture = ExtResource("12_panel_accent")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
 texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_focus"]
@@ -71,41 +115,12 @@ texture_margin_top = 20.0
 texture_margin_right = 20.0
 texture_margin_bottom = 24.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_normal"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-texture = ExtResource("7_accent_normal")
-texture_margin_left = 20.0
-texture_margin_top = 20.0
-texture_margin_right = 20.0
-texture_margin_bottom = 24.0
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_hover"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-texture = ExtResource("8_accent_hover")
-texture_margin_left = 20.0
-texture_margin_top = 20.0
-texture_margin_right = 20.0
-texture_margin_bottom = 24.0
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_pressed"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
-texture = ExtResource("9_accent_pressed")
-texture_margin_left = 20.0
-texture_margin_top = 20.0
-texture_margin_right = 20.0
-texture_margin_bottom = 24.0
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_check_transparent"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_separator"]
+color = Color(0.27451, 0.305882, 0.411765, 0.85)
+thickness = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_grabber_area"]
 content_margin_top = 12.0
@@ -122,17 +137,6 @@ content_margin_top = 12.0
 content_margin_bottom = 12.0
 bg_color = Color(0.16, 0.16, 0.16, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_dialog"]
-content_margin_left = 16.0
-content_margin_top = 16.0
-content_margin_right = 16.0
-content_margin_bottom = 16.0
-texture = ExtResource("10_panel_dialog")
-texture_margin_left = 24.0
-texture_margin_top = 24.0
-texture_margin_right = 24.0
-texture_margin_bottom = 24.0
-
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_inset"]
 content_margin_left = 12.0
 content_margin_top = 12.0
@@ -144,22 +148,7 @@ texture_margin_top = 20.0
 texture_margin_right = 20.0
 texture_margin_bottom = 20.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_accent"]
-content_margin_left = 16.0
-content_margin_top = 16.0
-content_margin_right = 16.0
-content_margin_bottom = 16.0
-texture = ExtResource("12_panel_accent")
-texture_margin_left = 24.0
-texture_margin_top = 24.0
-texture_margin_right = 24.0
-texture_margin_bottom = 24.0
-
-[sub_resource type="StyleBoxLine" id="StyleBoxLine_separator"]
-color = Color(0.27451, 0.305882, 0.411765, 0.85)
-thickness = 4
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_popup_panel"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_dialog"]
 content_margin_left = 16.0
 content_margin_top = 16.0
 content_margin_right = 16.0
@@ -179,6 +168,17 @@ texture = ExtResource("3_btn_hover")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
 texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_popup_panel"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+texture = ExtResource("10_panel_dialog")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
 texture_margin_bottom = 24.0
 
 [resource]

@@ -412,6 +412,12 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	var starter: StarterInventoryConfig = ResourceLoader.load("res://data/starter_inventory.tres") as StarterInventoryConfig
 	var catalog_registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
 
+	var expected_size: int = starter.inventory_size
+	var expected_aurum: int = starter.starting_aurum
+	var expected_apple_qty: int = starter.items[0].quantity
+	var expected_scrap_qty: int = starter.items[1].quantity
+	var expected_helm_rarity: ItemEnums.RarityType = starter.items[2].rarity_type
+
 	var audio_a: AudioManager = AudioManager.new(2)
 	var haptics_a: HapticsService = HapticsService.new()
 	var settings_a: AppSettingsService = AppSettingsService.new(TEST_DB, audio_a, haptics_a)
@@ -427,20 +433,20 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	add_child_autofree(gs_a)
 
 	var inv_a: Inventory = gs_a.get_inventory()
-	assert_eq(inv_a.size, 48)
-	assert_eq(inv_a.wallet.aurum, 500)
+	assert_eq(inv_a.size, expected_size)
+	assert_eq(inv_a.wallet.aurum, expected_aurum)
 	assert_eq(inv_a.stacks.size(), 3)
 	assert_eq(inv_a.stacks[0].item.definition.id, "mat_apple")
-	assert_eq(inv_a.stacks[0].quantity, 5)
+	assert_eq(inv_a.stacks[0].quantity, expected_apple_qty)
 	assert_eq(inv_a.stacks[1].item.definition.id, "mat_iron_scrap")
-	assert_eq(inv_a.stacks[1].quantity, 10)
+	assert_eq(inv_a.stacks[1].quantity, expected_scrap_qty)
 	assert_eq(inv_a.stacks[2].item.definition.id, "eq_iron_helm")
-	assert_eq(inv_a.stacks[2].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[2].item.rarity.rarity_type, expected_helm_rarity)
 
 	# Mutate inventory and verify reload does NOT duplicate starter items.
 	inv_a.wallet.try_add_aurum(250)
 	inv_a.try_remove_item(ItemQuantityPair.new(inv_a.stacks[0].item, 2))
-	assert_eq(inv_a.stacks[0].quantity, 3)
+	assert_eq(inv_a.stacks[0].quantity, expected_apple_qty - 2)
 
 	remove_child(gs_a)
 	remove_child(settings_a)
@@ -460,23 +466,23 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	add_child_autofree(gs_b)
 
 	var inv_b: Inventory = gs_b.get_inventory()
-	assert_eq(inv_b.wallet.aurum, 750)
+	assert_eq(inv_b.wallet.aurum, expected_aurum + 250)
 	assert_eq(inv_b.stacks.size(), 3)
 	assert_eq(inv_b.stacks[0].item.definition.id, "mat_apple")
-	assert_eq(inv_b.stacks[0].quantity, 3)
+	assert_eq(inv_b.stacks[0].quantity, expected_apple_qty - 2)
 	assert_eq(inv_b.stacks[1].item.definition.id, "mat_iron_scrap")
-	assert_eq(inv_b.stacks[1].quantity, 10)
+	assert_eq(inv_b.stacks[1].quantity, expected_scrap_qty)
 	assert_eq(inv_b.stacks[2].item.definition.id, "eq_iron_helm")
 
 	# Resetting settings clears DB inventory and re-seeds cleanly from starter config.
 	assert_true(settings_b.reset_all_settings())
 	var inv_reset: Inventory = gs_b.get_inventory()
-	assert_eq(inv_reset.wallet.aurum, 500)
+	assert_eq(inv_reset.wallet.aurum, expected_aurum)
 	assert_eq(inv_reset.stacks.size(), 3)
 	assert_eq(inv_reset.stacks[0].item.definition.id, "mat_apple")
-	assert_eq(inv_reset.stacks[0].quantity, 5)
+	assert_eq(inv_reset.stacks[0].quantity, expected_apple_qty)
 	assert_eq(inv_reset.stacks[1].item.definition.id, "mat_iron_scrap")
-	assert_eq(inv_reset.stacks[1].quantity, 10)
+	assert_eq(inv_reset.stacks[1].quantity, expected_scrap_qty)
 	assert_eq(inv_reset.stacks[2].item.definition.id, "eq_iron_helm")
 
 
@@ -509,7 +515,7 @@ func test_starter_inventory_upgrades_legacy_empty_db_and_respects_emptied_invent
 	add_child_autofree(gs_a)
 
 	var inv_a: Inventory = gs_a.get_inventory()
-	assert_eq(inv_a.wallet.aurum, 500)
+	assert_eq(inv_a.wallet.aurum, starter.starting_aurum)
 	assert_eq(inv_a.stacks.size(), 3)
 	assert_eq(inv_a.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_a.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -522,7 +528,7 @@ func test_starter_inventory_upgrades_legacy_empty_db_and_respects_emptied_invent
 		pairs_to_remove.append(ItemQuantityPair.new(stack.item, stack.quantity))
 	for pair: ItemQuantityPair in pairs_to_remove:
 		assert_true(inv_a.try_remove_item(pair).is_success)
-	assert_true(inv_a.wallet.try_remove_aurum(500).is_success)
+	assert_true(inv_a.wallet.try_remove_aurum(starter.starting_aurum).is_success)
 	assert_eq(inv_a.stacks.size(), 0)
 	assert_eq(inv_a.wallet.aurum, 0)
 
