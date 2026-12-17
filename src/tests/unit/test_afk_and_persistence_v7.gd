@@ -1,9 +1,12 @@
 extends GutTest
 
-## Unit & UI tests for Meilenstein 4:
-## AfkState UTC timing & remainder carryover, extendable cap, clock-skew guard,
-## AfkService reward settlement & auto-claim target switching, SQLite v6->v7 migration,
-## GameStateService persistence/reset, WorldMapView %SetAfkButton, AfkDialogView, and BattleStageView %AfkButton.
+## Unit & UI tests for offline-only AFK farming:
+## - AFK does not tick while player is in-game; accrues UTC elapsed time only while away
+## - Remainder seconds carry over across partial claims without rounding loss
+## - Clock-skew safety and extendable 8h default cap (1..24h)
+## - Automatic current-stage targeting and auto-claim when leaving at a different stage
+## - SQLite v6->v7 migration, quit/reopen & pause/resume lifecycle settlement, and reset
+## - Removal of manual SetAfkButton / SetHighestButton, BattleStageView location sync, and AfkDialogView
 
 const AFK_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/afk_dialog_view.tscn")
 const WORLD_MAP_SCENE: PackedScene = preload("res://scenes/ui/dialogs/world_map_view.tscn")
@@ -27,78 +30,87 @@ func after_each() -> void:
 	await get_tree().process_frame
 
 
-func test_afk_utc_remainder_preservation_clock_skew_and_extendable_cap() -> void:
-	var progress: WorldMapProgress = WorldMapProgress.new()
+func test_afk_does_not_tick_in_game_and_accrues_only_while_away() -> void:
 	var afk: AfkState = AfkState.new()
 	var t0: int = 1_700_000_000
 
-	# Uncleared stage must be rejected as an AFK target
-	assert_false(afk.start_or_set_target("map_whispering_woods", 1, progress, t0))
-	assert_false(afk.is_active)
+	# In-game (is_away == false): advancing wall-clock by 10 hours accumulates 0 seconds
+	var in_game_start: Dictionary = afk.compute_progress(t0 + 36000)
+	assert_false(afk.is_away)
+	assert_false(bool(in_game_start["is_away"]))
+	assert_eq(int(in_game_start["raw_elapsed_seconds"]), 0)
+	assert_eq(int(in_game_start["elapsed_seconds"]), 0)
+	assert_eq(int(in_game_start["victories_ready"]), 0)
+	assert_eq(afk.consume_claimed_victories(t0 + 36000), 0)
 
-	progress.mark_stage_cleared("map_whispering_woods", 2)
-	assert_true(afk.start_or_set_target("map_whispering_woods", 1, progress, t0))
-	assert_true(afk.is_active)
+	# Leaving at Stage 1-2 starts an offline session; negative clock skew adds 0 seconds
+	assert_true(afk.begin_offline_session("map_whispering_woods", 2, t0))
+	assert_true(afk.is_away)
 	assert_eq(afk.target_map_id, "map_whispering_woods")
-	assert_eq(afk.target_stage, 1)
-	assert_eq(afk.cap_hours, AfkState.DEFAULT_CAP_HOURS)
+	assert_eq(afk.target_stage, 2)
+	assert_eq(afk.away_since_utc, t0)
+	assert_eq(afk.end_offline_session(t0 - 600), 0)
+	assert_false(afk.is_away)
+	assert_eq(afk.accumulated_seconds, 0)
 
-	# Negative clock skew safety (now_utc < last_claim_utc)
-	var skew_info: Dictionary = afk.compute_progress(t0 - 600)
-	assert_eq(int(skew_info["raw_elapsed_seconds"]), 0)
-	assert_eq(int(skew_info["victories_ready"]), 0)
-	assert_eq(afk.consume_claimed_victories(t0 - 600), 0)
-
-	# 1.5h elapsed (5400s): 1 victory ready, 1800s remainder carried across claim
+	# Leave at t0, return 1.5h (5400s) later -> banks 5400s (1 victory + 1800s remainder)
+	assert_true(afk.begin_offline_session("map_whispering_woods", 2, t0))
 	var t1: int = t0 + 5400
-	var info_1: Dictionary = afk.compute_progress(t1)
-	assert_eq(int(info_1["victories_ready"]), 1)
-	assert_eq(int(info_1["remainder_seconds"]), 1800)
-	assert_eq(int(info_1["seconds_to_next_victory"]), 1800)
-	assert_false(bool(info_1["is_capped"]))
+	assert_eq(afk.end_offline_session(t1), 5400)
+	assert_false(afk.is_away)
+	assert_eq(afk.accumulated_seconds, 5400)
 
-	assert_eq(afk.consume_claimed_victories(t1), 1)
-	assert_eq(afk.last_claim_utc, t1)
-	assert_eq(afk.remainder_seconds, 1800)
+	# Staying in-game for 5 more hours keeps banked seconds frozen at 5400
+	var t_in_game: int = t1 + 18000
+	var frozen_info: Dictionary = afk.compute_progress(t_in_game)
+	assert_false(bool(frozen_info["is_away"]))
+	assert_eq(int(frozen_info["raw_elapsed_seconds"]), 0)
+	assert_eq(int(frozen_info["elapsed_seconds"]), 5400)
+	assert_eq(int(frozen_info["victories_ready"]), 1)
+	assert_eq(int(frozen_info["remainder_seconds"]), 1800)
 
-	# +0.5h later (t1 + 1800): 1800s carried + 1800s elapsed = 3600s -> 1 victory ready, 0 remainder lost
-	var t2: int = t1 + 1800
-	var info_2: Dictionary = afk.compute_progress(t2)
-	assert_eq(int(info_2["victories_ready"]), 1)
-	assert_eq(int(info_2["remainder_seconds"]), 0)
-	assert_eq(afk.consume_claimed_victories(t2), 1)
-	assert_eq(afk.remainder_seconds, 0)
+	# Claim 1 victory -> preserves exact 1800s remainder
+	assert_eq(afk.consume_claimed_victories(t_in_game), 1)
+	assert_eq(afk.accumulated_seconds, 1800)
 
-	# Re-selecting the same active target keeps current session timestamps intact
-	afk.remainder_seconds = 900
-	assert_true(afk.start_or_set_target("map_whispering_woods", 1, progress, t2 + 5000))
-	assert_eq(afk.last_claim_utc, t2)
-	assert_eq(afk.remainder_seconds, 900)
-	afk.remainder_seconds = 0
+	# Leave again for 0.5h (1800s) -> 1800 carried + 1800 offline = 3600s (1 victory, 0 remainder lost)
+	var t2: int = t_in_game
+	var t3: int = t2 + 1800
+	assert_true(afk.begin_offline_session("map_whispering_woods", 2, t2))
+	assert_eq(afk.end_offline_session(t3), 1800)
+	var completed_info: Dictionary = afk.compute_progress(t3)
+	assert_eq(int(completed_info["victories_ready"]), 1)
+	assert_eq(int(completed_info["remainder_seconds"]), 0)
+	assert_eq(afk.consume_claimed_victories(t3), 1)
+	assert_eq(afk.accumulated_seconds, 0)
 
-	# Default 8h cap clamps 10h elapsed (36000s) down to 8 victories
-	var t_10h: int = t2 + 36000
-	var capped_info: Dictionary = afk.compute_progress(t_10h)
-	assert_eq(int(capped_info["elapsed_seconds"]), 8 * AfkState.SECONDS_PER_VICTORY)
+	# Default 8h cap clamps 10h away down to 8 victories
+	assert_true(afk.begin_offline_session("map_whispering_woods", 2, t3))
+	var t_after_10h: int = t3 + 36000
+	assert_eq(afk.end_offline_session(t_after_10h), 8 * AfkState.SECONDS_PER_VICTORY)
+	var capped_info: Dictionary = afk.compute_progress(t_after_10h)
 	assert_eq(int(capped_info["victories_ready"]), 8)
 	assert_true(bool(capped_info["is_capped"]))
 	assert_eq(int(capped_info["seconds_to_next_victory"]), 0)
 
-	# Extending cap by +4h -> 12h cap allows all 10 victories at 10h
+	# Extending cap by +4h -> 12h cap allows accumulating 2 more victories
 	afk.extend_cap_hours(4)
 	assert_eq(afk.cap_hours, 12)
-	var extended_info: Dictionary = afk.compute_progress(t_10h)
-	assert_eq(int(extended_info["victories_ready"]), 10)
-	assert_false(bool(extended_info["is_capped"]))
+	assert_true(afk.begin_offline_session("map_whispering_woods", 2, t_after_10h))
+	var t_after_12h: int = t_after_10h + 7200
+	assert_eq(afk.end_offline_session(t_after_12h), 7200)
+	assert_eq(afk.get_victories_ready(t_after_12h), 10)
+	assert_false(bool(afk.compute_progress(t_after_12h)["is_capped"]))
 
 	# Clamping bounds [MIN_CAP_HOURS..MAX_CAP_HOURS]
 	afk.extend_cap_hours(50)
 	assert_eq(afk.cap_hours, AfkState.MAX_CAP_HOURS)
 	afk.set_cap_hours(0)
 	assert_eq(afk.cap_hours, AfkState.MIN_CAP_HOURS)
+	assert_true(afk.accumulated_seconds <= AfkState.MIN_CAP_HOURS * AfkState.SECONDS_PER_VICTORY)
 
 
-func test_afk_service_reward_settlement_and_auto_claim_on_target_switch() -> void:
+func test_afk_service_uses_current_stage_and_auto_claims_on_stage_change_leave() -> void:
 	var registry: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
 	var hero_0: Character = Character.new("h0", "Mona", 0, "", 0, "knight")
 	var hero_1: Character = Character.new("h1", "Aria", 0, "", 0, "mage")
@@ -110,26 +122,40 @@ func test_afk_service_reward_settlement_and_auto_claim_on_target_switch() -> voi
 	])
 	var inv: Inventory = Inventory.new(40, Wallet.new(0))
 	var progress: WorldMapProgress = WorldMapProgress.new()
-	progress.mark_stage_cleared("map_whispering_woods", 3)
-
-	var highest: Dictionary = AfkService.find_highest_cleared_stage(progress)
-	assert_eq(str(highest["map_id"]), "map_whispering_woods")
-	assert_eq(int(highest["stage_number"]), 3)
+	progress.mark_stage_cleared("map_whispering_woods", 1)
+	assert_true(progress.select_stage("map_whispering_woods", 2))
 
 	var afk: AfkState = AfkState.new()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 98765
 	var t0: int = 1_700_000_000
-	assert_true(afk.start_or_set_target("map_whispering_woods", 2, progress, t0))
 
+	# Leaving uses player's current stage (Stage 1-2) automatically
+	var start_res: Dictionary = AfkService.begin_offline_at_current_stage(
+		afk,
+		progress,
+		team,
+		inv,
+		registry,
+		t0,
+		rng
+	)
+	assert_true(bool(start_res["ok"]))
+	assert_null(start_res["auto_claim"])
+	assert_true(afk.is_away)
+	assert_eq(afk.target_map_id, "map_whispering_woods")
+	assert_eq(afk.target_stage, 2)
+
+	# Return 2.5h later -> bank 9000s -> Claim rewards settles EXP, Aurum, drops, and preserves 1800s
+	var t1: int = t0 + 9000
+	assert_eq(afk.end_offline_session(t1), 9000)
 	var enc2: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(2)
-	var t1: int = t0 + 9000 # 2.5h -> 2 victories + 1800s remainder
-	var preview: Dictionary = AfkService.preview_rewards(afk, t1)
+	var preview: Dictionary = AfkService.preview_rewards(afk, progress, t1)
 	assert_eq(int(preview["victories_ready"]), 2)
 	assert_eq(int(preview["pending_exp"]), 2 * enc2.exp_reward)
 	assert_eq(int(preview["pending_aurum"]), 2 * enc2.aurum_reward)
 
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 98765
-	var claim_res: AfkClaimResult = AfkService.claim_rewards(afk, team, inv, registry, t1, rng)
+	var claim_res: AfkClaimResult = AfkService.claim_rewards(afk, team, inv, registry, t1, rng, progress)
 	assert_eq(claim_res.victories_claimed, 2)
 	assert_eq(claim_res.map_id, "map_whispering_woods")
 	assert_eq(claim_res.stage_number, 2)
@@ -144,12 +170,17 @@ func test_afk_service_reward_settlement_and_auto_claim_on_target_switch() -> voi
 	assert_eq(reserve_hero.progression.level, 1)
 	assert_eq(reserve_hero.progression.experience, 0)
 
-	# Switching target at t1 + 1800 (+0.5h + 1800s remainder = 1h = 1 victory on stage 2) auto-claims first
-	var t2: int = t1 + 1800
-	var switch_res: Dictionary = AfkService.switch_target_with_auto_claim(
+	# Leave again on Stage 1-2 for 1h (total banked = 5400s: 1 victory + 1800s), return without claiming,
+	# advance to Stage 1-3, then leave -> auto-claims Stage 1-2's victory first and starts at 1-3
+	assert_true(bool(AfkService.begin_offline_at_current_stage(afk, progress, team, inv, registry, t1, rng)["ok"]))
+	var t2: int = t1 + 3600
+	assert_eq(afk.end_offline_session(t2), 3600)
+	assert_eq(afk.accumulated_seconds, 5400)
+
+	progress.mark_stage_cleared("map_whispering_woods", 2)
+	assert_true(progress.select_stage("map_whispering_woods", 3))
+	var leave_new_stage: Dictionary = AfkService.begin_offline_at_current_stage(
 		afk,
-		"map_whispering_woods",
-		3,
 		progress,
 		team,
 		inv,
@@ -157,19 +188,19 @@ func test_afk_service_reward_settlement_and_auto_claim_on_target_switch() -> voi
 		t2,
 		rng
 	)
-	assert_true(bool(switch_res["ok"]))
-	var auto_claim: AfkClaimResult = switch_res["auto_claim"] as AfkClaimResult
+	assert_true(bool(leave_new_stage["ok"]))
+	var auto_claim: AfkClaimResult = leave_new_stage["auto_claim"] as AfkClaimResult
 	assert_not_null(auto_claim)
 	assert_eq(auto_claim.victories_claimed, 1)
 	assert_eq(auto_claim.stage_number, 2)
 	assert_eq(inv.wallet.aurum, 3 * enc2.aurum_reward)
+	assert_true(afk.is_away)
 	assert_eq(afk.target_map_id, "map_whispering_woods")
 	assert_eq(afk.target_stage, 3)
-	assert_eq(afk.last_claim_utc, t2)
-	assert_eq(afk.remainder_seconds, 0)
+	assert_eq(afk.accumulated_seconds, 1800)
 
 
-func test_sqlite_v6_to_v7_migration_and_gamestate_persistence() -> void:
+func test_sqlite_v6_to_v7_migration_offline_quit_reopen_and_pause_resume() -> void:
 	# 1. Verify v6 -> v7 upgrade creates world_map_progress & afk_sessions
 	var db: DatabaseService = DatabaseService.new(TEST_DB)
 	assert_true(db.open(6), "Opening DB at v6 failed: %s" % db.last_error)
@@ -189,39 +220,58 @@ func test_sqlite_v6_to_v7_migration_and_gamestate_persistence() -> void:
 	assert_eq(v7_tables.size(), 2)
 	db.close()
 
-	# 2. Verify GameStateService auto-saves WorldMapProgress & AfkState and restores cleanly across sessions
+	# 2. Simulate leaving the game at Stage 1-5 and returning 2.5h later via fresh GameStateService
 	DatabaseService.remove_database_files(TEST_DB)
 	var registry: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var clock_box: Array[int] = [1_700_010_000]
+	var clock_fn: Callable = func() -> int: return clock_box[0]
 
 	var audio_a: AudioManager = AudioManager.new(2)
 	var haptics_a: HapticsService = HapticsService.new()
 	var settings_a: AppSettingsService = AppSettingsService.new(TEST_DB, audio_a, haptics_a)
-	var gs_a: GameStateService = GameStateService.new(settings_a, registry)
+	var gs_a: GameStateService = GameStateService.new(
+		settings_a,
+		registry,
+		InventoryRepository.PLAYER_INVENTORY_ID,
+		null,
+		TeamRepository.PLAYER_TEAM_ID,
+		null,
+		WorldAfkRepository.PLAYER_WORLD_ID,
+		WorldAfkRepository.PLAYER_AFK_ID,
+		clock_fn
+	)
 	add_child_autofree(audio_a)
 	add_child_autofree(haptics_a)
 	add_child_autofree(settings_a)
 	add_child_autofree(gs_a)
 
 	var prog_a: WorldMapProgress = gs_a.get_world_map_progress()
-	var afk_a: AfkState = gs_a.get_afk_state()
-	assert_not_null(prog_a)
-	assert_not_null(afk_a)
-
-	var t_saved: int = 1_700_010_000
-	prog_a.mark_stage_cleared("map_whispering_woods", 5)
-	assert_true(afk_a.start_or_set_target("map_whispering_woods", 5, prog_a, t_saved))
-	afk_a.remainder_seconds = 1234
-	afk_a.set_cap_hours(12)
-	assert_false(gs_a.is_world_dirty())
-	assert_false(gs_a.is_afk_dirty())
+	prog_a.mark_stage_cleared("map_whispering_woods", 4)
+	assert_true(prog_a.select_stage("map_whispering_woods", 5))
+	assert_true(gs_a.handle_app_quit())
+	assert_true(gs_a.get_afk_state().is_away)
+	assert_eq(gs_a.get_afk_state().target_stage, 5)
+	assert_eq(gs_a.get_afk_state().away_since_utc, 1_700_010_000)
 
 	remove_child(gs_a)
 	remove_child(settings_a)
 
+	# Player reopens the game 2.5h (9000s) later
+	clock_box[0] += 9000
 	var audio_b: AudioManager = AudioManager.new(2)
 	var haptics_b: HapticsService = HapticsService.new()
 	var settings_b: AppSettingsService = AppSettingsService.new(TEST_DB, audio_b, haptics_b)
-	var gs_b: GameStateService = GameStateService.new(settings_b, registry)
+	var gs_b: GameStateService = GameStateService.new(
+		settings_b,
+		registry,
+		InventoryRepository.PLAYER_INVENTORY_ID,
+		null,
+		TeamRepository.PLAYER_TEAM_ID,
+		null,
+		WorldAfkRepository.PLAYER_WORLD_ID,
+		WorldAfkRepository.PLAYER_AFK_ID,
+		clock_fn
+	)
 	add_child_autofree(audio_b)
 	add_child_autofree(haptics_b)
 	add_child_autofree(settings_b)
@@ -229,19 +279,43 @@ func test_sqlite_v6_to_v7_migration_and_gamestate_persistence() -> void:
 
 	var prog_b: WorldMapProgress = gs_b.get_world_map_progress()
 	var afk_b: AfkState = gs_b.get_afk_state()
-	assert_eq(prog_b.get_highest_cleared_stage("map_whispering_woods"), 5)
-	assert_true(afk_b.is_active)
+	assert_eq(prog_b.selected_stage, 5)
+	assert_false(afk_b.is_away)
 	assert_eq(afk_b.target_map_id, "map_whispering_woods")
 	assert_eq(afk_b.target_stage, 5)
-	assert_eq(afk_b.last_claim_utc, t_saved)
-	assert_eq(afk_b.remainder_seconds, 1234)
-	assert_eq(afk_b.cap_hours, 12)
+	assert_eq(afk_b.accumulated_seconds, 9000)
+	assert_eq(afk_b.get_victories_ready(clock_box[0]), 2)
+	assert_true(gs_b.consume_pending_offline_popup())
+	assert_false(gs_b.consume_pending_offline_popup())
 
-	# 3. Reset wipes world progress & AFK state in memory and in DB
+	# Advancing clock by 10h while remaining in-game does NOT add AFK time
+	clock_box[0] += 36000
+	assert_eq(afk_b.accumulated_seconds, 9000)
+	assert_eq(afk_b.get_victories_ready(clock_box[0]), 2)
+
+	# Pause -> +0.5h (1800s) -> Resume banks the 1800s remainder -> 3 victories ready and emits signal
+	var ended_events: Array = []
+	gs_b.afk_offline_session_ended.connect(func(added: int, ready: int) -> void:
+		ended_events.append([added, ready])
+	)
+	assert_true(gs_b.handle_app_paused())
+	assert_true(afk_b.is_away)
+	clock_box[0] += 1800
+	assert_eq(gs_b.handle_app_resumed(), 1800)
+	assert_false(afk_b.is_away)
+	assert_eq(afk_b.accumulated_seconds, 10800)
+	assert_eq(afk_b.get_victories_ready(clock_box[0]), 3)
+	assert_eq(ended_events.size(), 1)
+	assert_eq(ended_events[0][0], 1800)
+	assert_eq(ended_events[0][1], 3)
+
+	# 3. Reset wipes world progress & AFK state cleanly
 	assert_true(settings_b.reset_all_settings())
 	assert_eq(gs_b.get_world_map_progress().get_highest_cleared_stage("map_whispering_woods"), 0)
-	assert_false(gs_b.get_afk_state().is_active)
+	assert_false(gs_b.get_afk_state().is_away)
+	assert_eq(gs_b.get_afk_state().accumulated_seconds, 0)
 	assert_eq(gs_b.get_afk_state().cap_hours, AfkState.DEFAULT_CAP_HOURS)
+	assert_false(gs_b.consume_pending_offline_popup())
 
 	remove_child(gs_b)
 	remove_child(settings_b)
@@ -256,10 +330,11 @@ func test_sqlite_v6_to_v7_migration_and_gamestate_persistence() -> void:
 	add_child_autofree(gs_c)
 
 	assert_eq(gs_c.get_world_map_progress().get_highest_cleared_stage("map_whispering_woods"), 0)
-	assert_false(gs_c.get_afk_state().is_active)
+	assert_false(gs_c.get_afk_state().is_away)
+	assert_eq(gs_c.get_afk_state().accumulated_seconds, 0)
 
 
-func test_world_map_set_afk_afk_dialog_view_and_battle_stage_button() -> void:
+func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> void:
 	var registry: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
 	var progress: WorldMapProgress = WorldMapProgress.new()
 	var afk: AfkState = AfkState.new()
@@ -274,59 +349,44 @@ func test_world_map_set_afk_afk_dialog_view_and_battle_stage_button() -> void:
 	host.size = Vector2(1000.0, 1000.0)
 	add_child_autofree(host)
 
-	# 1. WorldMapView %SetAfkButton enabled only on cleared stages
+	# 1. WorldMapView has no manual SetAfkButton
 	var map_view: WorldMapView = WORLD_MAP_SCENE.instantiate() as WorldMapView
 	map_view.init(progress, registry)
-	map_view.set_afk_state(afk)
 	host.add_child(map_view)
 	await get_tree().process_frame
-
-	var set_afk_btn: Button = map_view.get_node("%SetAfkButton") as Button
-	assert_true(set_afk_btn.disabled, "Uncleared stage 1 cannot be set as AFK target.")
-
-	progress.mark_stage_cleared("map_whispering_woods", 1)
-	await get_tree().process_frame
-	assert_false(set_afk_btn.disabled)
-	assert_eq(set_afk_btn.text, tr("WORLD_MAP_SET_AFK"))
-
-	var selected_targets: Array = []
-	map_view.afk_target_selected.connect(func(m_id: String, st: int) -> void:
-		selected_targets.append([m_id, st])
-	)
-	set_afk_btn.pressed.emit()
-	await get_tree().process_frame
-	assert_eq(selected_targets.size(), 1)
-	assert_eq(selected_targets[0][0], "map_whispering_woods")
-	assert_eq(selected_targets[0][1], 1)
-	assert_true(afk.is_active)
-	assert_eq(afk.target_stage, 1)
-	assert_true(set_afk_btn.disabled)
-	assert_eq(set_afk_btn.text, tr("WORLD_MAP_AFK_ACTIVE"))
+	assert_null(map_view.get_node_or_null("%SetAfkButton"))
 
 	host.remove_child(map_view)
 	map_view.queue_free()
 	await get_tree().process_frame
-	assert_false(afk.changed.is_connected(Callable(map_view, "_on_afk_state_changed")))
-	assert_false(progress.changed.is_connected(Callable(map_view, "_on_progress_changed")))
 
-	# 2. AfkDialogView displays target, rate, 8h cap badge, DE localization, and claims to RewardView
+	# 2. AfkDialogView has no manual SetHighestButton, explains offline-only behavior while empty,
+	#    displays banked offline rewards after returning, supports EN/DE live localization, and claims to RewardView
 	var dlg_view: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
 	host.add_child(dlg_view)
 	dlg_view.init(afk, progress, team, inv, registry, local_dialogs)
-	var t_start: int = afk.last_claim_utc
-	dlg_view.set_clock_override(t_start + 7200)
 	await get_tree().process_frame
 
-	assert_eq((dlg_view.get_node("%CapBadgeLabel") as Label).text, tr("AFK_CAP_FMT") % 8)
-	assert_eq((dlg_view.get_node("%VictoriesReadyLabel") as Label).text, tr("AFK_VICTORIES_READY_FMT") % 2)
+	assert_null(dlg_view.get_node_or_null("%SetHighestButton"))
 	var claim_btn: Button = dlg_view.get_node("%ClaimButton") as Button
+	assert_true(claim_btn.disabled)
+	assert_eq((dlg_view.get_node("%TimerLabel") as Label).text, tr("AFK_OFFLINE_ONLY_HINT"))
+	assert_eq((dlg_view.get_node("%CapBadgeLabel") as Label).text, "Cap: 8h")
+
+	# Bank 2h offline
+	var t0: int = 1_700_000_000
+	assert_true(afk.begin_offline_session("map_whispering_woods", 1, t0))
+	assert_eq(afk.end_offline_session(t0 + 7200), 7200)
+	await get_tree().process_frame
+
 	assert_false(claim_btn.disabled)
+	assert_eq((dlg_view.get_node("%VictoriesReadyLabel") as Label).text, "Ready: 2 Victories")
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq((dlg_view.get_node("%TitleLabel") as Label).text, "AFK_TITLE")
 	assert_eq((dlg_view.get_node("%CapBadgeLabel") as Label).text, "Limit: 8h")
 	assert_true((dlg_view.get_node("%VictoriesReadyLabel") as Label).text.contains("Bereit: 2"))
+	assert_true((dlg_view.get_node("%TargetStageLabel") as Label).text.begins_with("Ziel:"))
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 
@@ -352,18 +412,27 @@ func test_world_map_set_afk_afk_dialog_view_and_battle_stage_button() -> void:
 	assert_false(afk.changed.is_connected(Callable(dlg_view, "_on_state_changed")))
 	assert_false(progress.changed.is_connected(Callable(dlg_view, "_on_state_changed")))
 
-	# 3. BattleStageView %AfkButton opens AfkDialogView in DialogService
+	# 3. BattleStageView syncs current stage to WorldMapProgress and shows AFK (N) badge when victories are banked
+	progress.mark_stage_cleared("map_whispering_woods", 1)
 	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
 	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
 	host.add_child(battle_stage)
 	await get_tree().process_frame
 
 	battle_stage.bind_services(null, null, local_dialogs, team, inv, registry, progress, afk)
-	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	battle_stage.load_stage_preview("map_whispering_woods", 2)
 	await get_tree().process_frame
+	assert_eq(progress.selected_map_id, "map_whispering_woods")
+	assert_eq(progress.selected_stage, 2)
 
 	var afk_hud_btn: Button = battle_stage.get_node("%AfkButton") as Button
-	assert_false(afk_hud_btn.disabled)
+	assert_eq(afk_hud_btn.text, tr("AFK_BTN_SHORT"))
+
+	assert_true(afk.begin_offline_session("map_whispering_woods", 2, t0 + 7200))
+	assert_eq(afk.end_offline_session(t0 + 14400), 7200)
+	await get_tree().process_frame
+	assert_eq(afk_hud_btn.text, tr("AFK_BTN_READY_FMT") % 2)
+
 	afk_hud_btn.pressed.emit()
 	await get_tree().process_frame
 

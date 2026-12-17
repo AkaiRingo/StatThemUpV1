@@ -68,6 +68,12 @@ func set_primary_add_disabled(disabled: bool) -> void:
 			view.set_add_disabled(disabled)
 
 
+func set_remaining_available_points(remaining: int) -> void:
+	for view: PrimaryStatView in _primary_views:
+		if view != null:
+			view.set_remaining_available_points(remaining)
+
+
 func reset_spent_points() -> void:
 	_spent_stat_points.clear()
 	for view: PrimaryStatView in _primary_views:

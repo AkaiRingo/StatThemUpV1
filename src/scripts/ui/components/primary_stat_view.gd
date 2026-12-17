@@ -1,7 +1,7 @@
 class_name PrimaryStatView
 extends HBoxContainer
 
-## Primary stat row pairing an interactive StatView with +/- stat point allocation controls.
+## Primary stat row pairing an interactive StatView with -, +, and Max stat point allocation controls.
 
 signal value_changed(stat: Stat, spent_points: int)
 
@@ -9,11 +9,13 @@ signal value_changed(stat: Stat, spent_points: int)
 @onready var _subtract_button: Button = %SubtractButton
 @onready var _spent_label: Label = %SpentStatPointsLabel
 @onready var _add_button: Button = %AddButton
+@onready var _max_button: Button = %MaxButton
 
 var _character: Character = null
 var _stat: Stat = null
 var _use_long_name: bool = false
 var _spent: int = 0
+var _remaining_available_points: int = 0
 var _dialogs_override: DialogService = null
 
 
@@ -53,28 +55,56 @@ func get_spent_points() -> int:
 	return _spent
 
 
+func set_remaining_available_points(remaining: int) -> void:
+	_remaining_available_points = maxi(0, remaining)
+	set_add_disabled(_remaining_available_points <= 0)
+
+
 func set_add_disabled(disabled: bool) -> void:
-	if is_node_ready() and _add_button != null:
-		_add_button.disabled = disabled
+	if is_node_ready():
+		if _add_button != null:
+			_add_button.disabled = disabled
+		if _max_button != null:
+			_max_button.disabled = disabled
+
+
+func add_points(amount: int) -> void:
+	if _character == null or _character.progression == null or _stat == null:
+		return
+	var clamped: int = mini(maxi(0, amount), _remaining_available_points)
+	if clamped <= 0:
+		return
+	_spent += clamped
+	_remaining_available_points = maxi(0, _remaining_available_points - clamped)
+	_spent_label.text = str(_spent)
+	_subtract_button.disabled = (_spent <= 0)
+	set_add_disabled(_remaining_available_points <= 0)
+	value_changed.emit(_stat, _spent)
 
 
 func reset() -> void:
 	_spent = 0
+	if _character != null and _character.progression != null:
+		_remaining_available_points = maxi(0, _character.progression.available_stat_points)
+	else:
+		_remaining_available_points = 0
 	if not is_node_ready():
 		return
 	_spent_label.text = "0"
 	_subtract_button.disabled = true
-	if _character != null and _character.progression != null:
-		_add_button.disabled = _character.progression.available_stat_points <= 0
+	set_add_disabled(_remaining_available_points <= 0)
 
 
 func _ready() -> void:
 	ButtonFeedback.attach(_subtract_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_add_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_max_button, "ui_click", HapticsService.Preset.TAP)
 	if not _subtract_button.pressed.is_connected(_on_subtract_pressed):
 		_subtract_button.pressed.connect(_on_subtract_pressed)
 	if not _add_button.pressed.is_connected(_on_add_pressed):
 		_add_button.pressed.connect(_on_add_pressed)
+	if not _max_button.pressed.is_connected(_on_max_pressed):
+		_max_button.pressed.connect(_on_max_pressed)
 	_apply_data()
 
 
@@ -83,6 +113,8 @@ func _exit_tree() -> void:
 		_subtract_button.pressed.disconnect(_on_subtract_pressed)
 	if _add_button != null and is_instance_valid(_add_button) and _add_button.pressed.is_connected(_on_add_pressed):
 		_add_button.pressed.disconnect(_on_add_pressed)
+	if _max_button != null and is_instance_valid(_max_button) and _max_button.pressed.is_connected(_on_max_pressed):
+		_max_button.pressed.disconnect(_on_max_pressed)
 
 
 func _apply_data() -> void:
@@ -96,23 +128,22 @@ func _apply_data() -> void:
 
 
 func _on_add_pressed() -> void:
-	if _character == null or _character.progression == null or _stat == null:
-		return
-	if _spent >= _character.progression.available_stat_points:
-		return
-	_spent += 1
-	_spent_label.text = str(_spent)
-	_subtract_button.disabled = false
-	_add_button.disabled = (_spent >= _character.progression.available_stat_points)
-	value_changed.emit(_stat, _spent)
+	add_points(1)
+
+
+func _on_max_pressed() -> void:
+	add_points(_remaining_available_points)
 
 
 func _on_subtract_pressed() -> void:
 	if _stat == null or _spent <= 0:
 		return
 	_spent -= 1
+	if _character != null and _character.progression != null:
+		_remaining_available_points = mini(_character.progression.available_stat_points, _remaining_available_points + 1)
+	else:
+		_remaining_available_points += 1
 	_spent_label.text = str(_spent)
 	_subtract_button.disabled = (_spent <= 0)
-	if _character != null and _character.progression != null:
-		_add_button.disabled = (_spent >= _character.progression.available_stat_points)
+	set_add_disabled(_remaining_available_points <= 0)
 	value_changed.emit(_stat, _spent)

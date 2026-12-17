@@ -22,7 +22,7 @@ corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
 
 [node name="AfkDialogView" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 520)
+custom_minimum_size = Vector2(0, 440)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -128,12 +128,6 @@ autowrap_mode = 3
 [node name="Spacer" type="Control" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
-
-[node name="SetHighestButton" type="Button" parent="MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 72)
-layout_mode = 2
-text = "AFK_SET_HIGHEST_CLEARED"
 
 [node name="ClaimButton" type="Button" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true

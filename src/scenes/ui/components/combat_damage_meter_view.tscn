@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/combat_damage_meter_view.gd" id="1_damage_meter"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_meter_bg"]
+bg_color = Color(0.08, 0.09, 0.14, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22, 0.25, 0.35, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[node name="CombatDamageMeterView" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 190)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_meter_bg")
+script = ExtResource("1_damage_meter")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 20
+text = "BATTLE_METER_TITLE"
+vertical_alignment = 1
+clip_text = true
+
+[node name="DmgTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "BATTLE_METER_DMG"
+
+[node name="HealTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "BATTLE_METER_HEAL"
+
+[node name="TakenTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "BATTLE_METER_TAKEN"
+
+[node name="ColumnsRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="HeroesColumn" type="VBoxContainer" parent="MarginContainer/RootVBox/ColumnsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="HeroesHeaderLabel" type="Label" parent="MarginContainer/RootVBox/ColumnsRow/HeroesColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.86, 0.98, 1)
+theme_override_font_sizes/font_size = 19
+text = "Party · 0"
+clip_text = true
+
+[node name="HeroesScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/ColumnsRow/HeroesColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="HeroesRows" type="VBoxContainer" parent="MarginContainer/RootVBox/ColumnsRow/HeroesColumn/HeroesScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Divider" type="ColorRect" parent="MarginContainer/RootVBox/ColumnsRow"]
+custom_minimum_size = Vector2(2, 0)
+layout_mode = 2
+color = Color(0.24, 0.28, 0.38, 0.9)
+
+[node name="EnemiesColumn" type="VBoxContainer" parent="MarginContainer/RootVBox/ColumnsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="EnemiesHeaderLabel" type="Label" parent="MarginContainer/RootVBox/ColumnsRow/EnemiesColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.64, 0.56, 1)
+theme_override_font_sizes/font_size = 19
+text = "Enemies · 0"
+clip_text = true
+
+[node name="EnemiesScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/ColumnsRow/EnemiesColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="EnemiesRows" type="VBoxContainer" parent="MarginContainer/RootVBox/ColumnsRow/EnemiesColumn/EnemiesScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4

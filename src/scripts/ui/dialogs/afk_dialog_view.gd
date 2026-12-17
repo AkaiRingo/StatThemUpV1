@@ -1,11 +1,10 @@
 class_name AfkDialogView
 extends PanelContainer
 
-## Dialog displaying active AFK target stage, UTC timer & extendable cap, pending victories,
-## and one-tap Claim / Highest-Cleared-Stage targeting with RewardView loot preview.
+## Dialog displaying the player's current stage AFK rate, offline-banked AFK progress & cap,
+## and one-tap Claim settlement with RewardView loot preview.
 
 signal rewards_claimed(result: AfkClaimResult)
-signal target_changed(map_id: String, stage_number: int)
 
 const REWARD_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/reward_view.tscn")
 
@@ -16,7 +15,6 @@ const REWARD_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/reward_v
 @onready var _timer_label: Label = %TimerLabel
 @onready var _victories_ready_label: Label = %VictoriesReadyLabel
 @onready var _pending_rewards_label: Label = %PendingRewardsLabel
-@onready var _set_highest_button: Button = %SetHighestButton
 @onready var _claim_button: Button = %ClaimButton
 
 var _afk_state: AfkState = null
@@ -27,7 +25,6 @@ var _registry: ItemRegistry = null
 var _dialogs_override: DialogService = null
 var _clock_override_utc: int = -1
 var _last_claim_result: AfkClaimResult = null
-var _tick_accum: float = 0.0
 
 
 func init(
@@ -88,30 +85,17 @@ func refresh() -> void:
 		return
 
 	_cap_badge_label.text = tr("AFK_CAP_FMT") % _afk_state.cap_hours
-	var preview: Dictionary = AfkService.preview_rewards(_afk_state, _clock_override_utc)
-	var active: bool = bool(preview.get("is_active", false))
-
-	var highest: Dictionary = AfkService.find_highest_cleared_stage(_progress)
-	_set_highest_button.disabled = highest.is_empty()
-	_set_highest_button.text = tr("AFK_SET_HIGHEST_CLEARED")
-	_claim_button.text = tr("AFK_CLAIM")
-
-	if not active:
-		_target_stage_label.text = tr("AFK_NO_TARGET")
-		_rate_label.text = tr("AFK_NO_CLEARED_STAGE") if highest.is_empty() else (tr("AFK_RATE_FMT") % [0, 0])
-		_elapsed_progress_bar.max_value = float(AfkState.SECONDS_PER_VICTORY)
-		_elapsed_progress_bar.value = 0.0
-		_timer_label.text = ""
-		_victories_ready_label.text = tr("AFK_VICTORIES_READY_FMT") % 0
-		_pending_rewards_label.text = ""
-		_claim_button.disabled = true
-		return
-
-	var map_def: MapDefinition = MapDefinition.get_by_id(_afk_state.target_map_id)
-	var map_name: String = map_def.get_localized_name() if map_def != null else _afk_state.target_map_id
+	var preview: Dictionary = AfkService.preview_rewards(_afk_state, _progress, _clock_override_utc)
+	var eff_map_id: String = str(preview.get("map_id", ""))
+	var eff_stage: int = maxi(1, int(preview.get("stage_number", 1)))
+	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
+	var map_name: String = map_def.get_localized_name() if map_def != null else eff_map_id
 	var tier_str: String = str(map_def.tier) if map_def != null else "1"
-	var stage_label: String = tr("WORLD_MAP_STAGE_FMT") % [tier_str, _afk_state.target_stage]
-	_target_stage_label.text = tr("AFK_TARGET_FMT") % [map_name, stage_label]
+	var stage_label: String = tr("WORLD_MAP_STAGE_FMT") % [tier_str, eff_stage]
+
+	var elapsed_sec: int = int(preview.get("elapsed_seconds", 0))
+	var stage_fmt: String = tr("AFK_TARGET_FMT") if elapsed_sec > 0 else tr("AFK_CURRENT_STAGE_FMT")
+	_target_stage_label.text = stage_fmt % [map_name, stage_label]
 
 	var exp_hr: int = int(preview.get("exp_per_hour", 0))
 	var aurum_hr: int = int(preview.get("aurum_per_hour", 0))
@@ -119,30 +103,35 @@ func refresh() -> void:
 
 	var is_capped: bool = bool(preview.get("is_capped", false))
 	var remainder_sec: int = int(preview.get("remainder_seconds", 0))
-	var secs_to_next: int = int(preview.get("seconds_to_next_victory", 0))
+	var secs_to_next: int = int(preview.get("seconds_to_next_victory", AfkState.SECONDS_PER_VICTORY))
 	_elapsed_progress_bar.max_value = float(AfkState.SECONDS_PER_VICTORY)
 	_elapsed_progress_bar.value = float(AfkState.SECONDS_PER_VICTORY) if is_capped else float(remainder_sec)
+
 	if is_capped:
 		_timer_label.text = tr("AFK_CAPPED_TAG")
+	elif elapsed_sec > 0:
+		_timer_label.text = tr("AFK_BANKED_TIME_FMT") % [_format_duration_hms(elapsed_sec), _format_duration_hms(secs_to_next)]
 	else:
-		_timer_label.text = tr("AFK_NEXT_IN_FMT") % _format_duration_hms(secs_to_next)
+		_timer_label.text = tr("AFK_OFFLINE_ONLY_HINT")
 
 	var victories: int = int(preview.get("victories_ready", 0))
 	_victories_ready_label.text = tr("AFK_VICTORIES_READY_FMT") % victories
 	var pend_exp: int = int(preview.get("pending_exp", 0))
 	var pend_aurum: int = int(preview.get("pending_aurum", 0))
-	_pending_rewards_label.text = "%s   |   %s" % [
-		tr("WORLD_MAP_EXP_FMT") % pend_exp,
-		tr("WORLD_MAP_AURUM_FMT") % pend_aurum,
-	]
+	_pending_rewards_label.visible = (victories > 0)
+	_pending_rewards_label.text = (
+		"%s   |   %s" % [
+			tr("WORLD_MAP_EXP_FMT") % pend_exp,
+			tr("WORLD_MAP_AURUM_FMT") % pend_aurum,
+		]
+	) if victories > 0 else ""
+
+	_claim_button.text = tr("AFK_CLAIM")
 	_claim_button.disabled = (victories <= 0)
 
 
 func _ready() -> void:
-	ButtonFeedback.attach(_set_highest_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_claim_button, "ui_click", HapticsService.Preset.CONFIRM)
-	if not _set_highest_button.pressed.is_connected(_on_set_highest_button_pressed):
-		_set_highest_button.pressed.connect(_on_set_highest_button_pressed)
 	if not _claim_button.pressed.is_connected(_on_claim_button_pressed):
 		_claim_button.pressed.connect(_on_claim_button_pressed)
 
@@ -154,8 +143,6 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_disconnect_domain_signals()
-	if _set_highest_button != null and is_instance_valid(_set_highest_button) and _set_highest_button.pressed.is_connected(_on_set_highest_button_pressed):
-		_set_highest_button.pressed.disconnect(_on_set_highest_button_pressed)
 	if _claim_button != null and is_instance_valid(_claim_button) and _claim_button.pressed.is_connected(_on_claim_button_pressed):
 		_claim_button.pressed.disconnect(_on_claim_button_pressed)
 
@@ -163,16 +150,6 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		refresh()
-
-
-func _process(delta: float) -> void:
-	if _clock_override_utc >= 0 or _afk_state == null or not _afk_state.is_active:
-		return
-	_tick_accum += delta
-	if _tick_accum < 1.0:
-		return
-	_tick_accum = 0.0
-	refresh()
 
 
 func _connect_domain_signals() -> void:
@@ -193,32 +170,6 @@ func _on_state_changed() -> void:
 	refresh()
 
 
-func _on_set_highest_button_pressed() -> void:
-	var highest: Dictionary = AfkService.find_highest_cleared_stage(_progress)
-	if highest.is_empty():
-		return
-	var map_id: String = str(highest["map_id"])
-	var stage_num: int = int(highest["stage_number"])
-	var switch_res: Dictionary = AfkService.switch_target_with_auto_claim(
-		_afk_state,
-		map_id,
-		stage_num,
-		_progress,
-		_team,
-		_inventory,
-		_registry,
-		_clock_override_utc
-	)
-	if bool(switch_res.get("ok", false)):
-		target_changed.emit(map_id, stage_num)
-		var toasts_svc: ToastService = _resolve_toasts()
-		if toasts_svc != null:
-			var m_def: MapDefinition = MapDefinition.get_by_id(map_id)
-			var st_txt: String = tr("WORLD_MAP_STAGE_FMT") % [str(m_def.tier if m_def != null else 1), stage_num]
-			toasts_svc.show_message(tr("AFK_TARGET_SET_TOAST_FMT") % st_txt)
-		refresh()
-
-
 func _on_claim_button_pressed() -> void:
 	if _afk_state == null:
 		return
@@ -227,7 +178,9 @@ func _on_claim_button_pressed() -> void:
 		_team,
 		_inventory,
 		_registry,
-		_clock_override_utc
+		_clock_override_utc,
+		null,
+		_progress
 	)
 	_last_claim_result = res
 	refresh()

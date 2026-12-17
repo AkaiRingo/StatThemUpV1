@@ -8,7 +8,6 @@ signal battle_started(map_id: String, stage_number: int)
 signal battle_completed(result: CombatResult)
 
 const TOKEN_SCENE: PackedScene = preload("res://scenes/ui/components/battle_unit_token.tscn")
-const REWARD_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/reward_view.tscn")
 const AFK_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/afk_dialog_view.tscn")
 const SPEED_OPTIONS: Array[float] = [1.0, 1.5, 2.0]
 const BASE_TURN_INTERVAL_SEC: float = 0.55
@@ -26,10 +25,11 @@ const BASE_TURN_INTERVAL_SEC: float = 0.55
 @onready var _outcome_overlay: CenterContainer = %OutcomeOverlay
 @onready var _outcome_title_label: Label = %OutcomeTitleLabel
 @onready var _outcome_details_label: Label = %OutcomeDetailsLabel
-@onready var _view_loot_button: Button = %ViewLootButton
+@onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
 @onready var _retry_button: Button = %RetryButton
 @onready var _next_stage_button: Button = %NextStageButton
 @onready var _combat_log_label: Label = %CombatLogLabel
+@onready var _damage_meter: CombatDamageMeterView = %DamageMeter
 
 var _engine: CombatEngine = null
 var _party_bar: PartyBarView = null
@@ -50,7 +50,6 @@ var _current_stage: int = 1
 var _running: bool = false
 var _speed_index: int = 0
 var _step_accum: float = 0.0
-var _afk_ui_accum: float = 0.0
 var _last_result: CombatResult = null
 
 
@@ -75,6 +74,8 @@ func bind_services(
 	_afk_override = afk_override
 	_connect_service_signals()
 	_update_afk_button_text()
+	if is_node_ready() and _outcome_loot_grid != null:
+		_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
 
 
 func load_stage_preview(map_id: String, stage_number: int) -> void:
@@ -90,6 +91,10 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 
 	_current_map_id = map_def.id
 	_current_stage = clampi(stage_number, 1, map_def.stage_count)
+	var prog_obj: WorldMapProgress = _resolve_progress()
+	if prog_obj != null and prog_obj.is_stage_unlocked(_current_map_id, _current_stage):
+		if prog_obj.selected_map_id != _current_map_id or prog_obj.selected_stage != _current_stage:
+			prog_obj.select_stage(_current_map_id, _current_stage)
 	var encounter: StageEncounter = map_def.build_encounter(_current_stage)
 	var team_obj: Team = _resolve_team()
 	var members: Array[Member] = team_obj.active_members if team_obj != null else []
@@ -97,13 +102,14 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 	_disconnect_engine_signals()
 	_engine = CombatEngine.new()
 	_engine.auto_battle = _auto_button.button_pressed if is_node_ready() else true
-	_connect_engine_signals()
 	_engine.setup(members, encounter)
+	_connect_engine_signals()
 
 	_rebuild_tokens()
 	_sync_all_ui(true)
 	if is_node_ready():
 		_outcome_overlay.visible = false
+		_clear_outcome_loot_grid()
 		_combat_log_label.text = tr("BATTLE_READY_HINT")
 
 
@@ -120,6 +126,7 @@ func start_battle(map_id: String = "", stage_number: int = -1) -> void:
 	_step_accum = 0.0
 	if is_node_ready():
 		_outcome_overlay.visible = false
+		_outcome_loot_grid.visible = false
 	_sync_action_button_text()
 	battle_started.emit(_current_map_id, _current_stage)
 
@@ -168,6 +175,10 @@ func get_enemy_tokens() -> Array[BattleUnitToken]:
 	return _enemy_tokens.duplicate()
 
 
+func get_damage_meter() -> CombatDamageMeterView:
+	return _damage_meter
+
+
 func get_speed_multiplier() -> float:
 	return SPEED_OPTIONS[_speed_index]
 
@@ -177,7 +188,6 @@ func _ready() -> void:
 	ButtonFeedback.attach(_speed_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_afk_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_action_button, "ui_click", HapticsService.Preset.CONFIRM)
-	ButtonFeedback.attach(_view_loot_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_retry_button, "ui_click", HapticsService.Preset.CONFIRM)
 	ButtonFeedback.attach(_next_stage_button, "ui_click", HapticsService.Preset.CONFIRM)
 
@@ -189,8 +199,6 @@ func _ready() -> void:
 		_afk_button.pressed.connect(_on_afk_button_pressed)
 	if not _action_button.pressed.is_connected(_on_action_button_pressed):
 		_action_button.pressed.connect(_on_action_button_pressed)
-	if not _view_loot_button.pressed.is_connected(_on_view_loot_button_pressed):
-		_view_loot_button.pressed.connect(_on_view_loot_button_pressed)
 	if not _retry_button.pressed.is_connected(_on_retry_button_pressed):
 		_retry_button.pressed.connect(_on_retry_button_pressed)
 	if not _next_stage_button.pressed.is_connected(_on_next_stage_button_pressed):
@@ -198,6 +206,8 @@ func _ready() -> void:
 	if not _arena_canvas.resized.is_connected(_layout_tokens):
 		_arena_canvas.resized.connect(_layout_tokens)
 
+	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
+	_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
 	_update_speed_button_text()
 	_sync_all_ui(true)
 
@@ -217,8 +227,6 @@ func _exit_tree() -> void:
 		_afk_button.pressed.disconnect(_on_afk_button_pressed)
 	if _action_button != null and is_instance_valid(_action_button) and _action_button.pressed.is_connected(_on_action_button_pressed):
 		_action_button.pressed.disconnect(_on_action_button_pressed)
-	if _view_loot_button != null and is_instance_valid(_view_loot_button) and _view_loot_button.pressed.is_connected(_on_view_loot_button_pressed):
-		_view_loot_button.pressed.disconnect(_on_view_loot_button_pressed)
 	if _retry_button != null and is_instance_valid(_retry_button) and _retry_button.pressed.is_connected(_on_retry_button_pressed):
 		_retry_button.pressed.disconnect(_on_retry_button_pressed)
 	if _next_stage_button != null and is_instance_valid(_next_stage_button) and _next_stage_button.pressed.is_connected(_on_next_stage_button_pressed):
@@ -233,10 +241,6 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
-	_afk_ui_accum += delta
-	if _afk_ui_accum >= 1.0:
-		_afk_ui_accum = 0.0
-		_update_afk_button_text()
 	if not _running or _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
 		return
 	var step_interval: float = BASE_TURN_INTERVAL_SEC / get_speed_multiplier()
@@ -340,18 +344,6 @@ func _on_action_button_pressed() -> void:
 			start_battle()
 		else:
 			resume_battle()
-
-
-func _on_view_loot_button_pressed() -> void:
-	if _last_result == null or _last_result.granted_stacks.is_empty():
-		return
-	var dialogs_svc: DialogService = _resolve_dialogs()
-	if dialogs_svc == null:
-		return
-	var reward_view: RewardView = REWARD_VIEW_SCENE.instantiate() as RewardView
-	reward_view.set_dialog_service(dialogs_svc)
-	reward_view.init(_last_result.granted_stacks)
-	dialogs_svc.open(reward_view, true)
 
 
 func _on_retry_button_pressed() -> void:
@@ -492,12 +484,13 @@ func _sync_all_ui(update_labels: bool) -> void:
 				stage_str += " [%s]" % tr("WORLD_MAP_BOSS_BADGE")
 			_stage_title_label.text = "%s · %s" % [map_def.get_localized_name(), stage_str]
 		_auto_button.text = tr("BATTLE_AUTO")
-		_view_loot_button.text = tr("BATTLE_VIEW_LOOT")
 		_retry_button.text = tr("BATTLE_RETRY")
 		_next_stage_button.text = tr("BATTLE_NEXT_STAGE")
 		_update_speed_button_text()
 		_update_afk_button_text()
 		_sync_action_button_text()
+		if _outcome_overlay.visible and _last_result != null:
+			_show_outcome_overlay()
 
 	for token: BattleUnitToken in _hero_tokens:
 		token.sync_from_unit()
@@ -506,6 +499,13 @@ func _sync_all_ui(update_labels: bool) -> void:
 
 	_sync_boss_bar()
 	_sync_party_bar()
+	if _damage_meter != null:
+		var h_list: Array[CombatUnit] = []
+		var e_list: Array[CombatUnit] = []
+		if _engine != null:
+			h_list = _engine.heroes
+			e_list = _engine.enemies
+		_damage_meter.sync_from_units(h_list, e_list)
 
 
 func _sync_boss_bar() -> void:
@@ -551,14 +551,35 @@ func _show_outcome_overlay() -> void:
 		var exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _last_result.exp_awarded
 		var aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _last_result.aurum_awarded
 		_outcome_details_label.text = "%s   |   %s" % [exp_txt, aurum_txt]
-		_view_loot_button.visible = not _last_result.granted_stacks.is_empty()
+		var has_loot: bool = not _last_result.granted_stacks.is_empty()
+		if has_loot:
+			_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
+			_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
+			var grid_height: float = 176.0 if _last_result.granted_stacks.size() <= 4 else 332.0
+			_outcome_loot_grid.set_grid_min_height(grid_height)
+			_outcome_loot_grid.init(
+				_last_result.granted_stacks,
+				_last_result.granted_stacks.size(),
+				tr("BATTLE_VIEW_LOOT"),
+				null,
+				false
+			)
+			_outcome_loot_grid.visible = true
+		else:
+			_clear_outcome_loot_grid()
 		_next_stage_button.visible = not _get_next_stage_location().is_empty()
 	else:
 		_outcome_title_label.text = tr("BATTLE_DEFEAT")
 		_outcome_title_label.add_theme_color_override("font_color", Color(0.95, 0.38, 0.38, 1))
 		_outcome_details_label.text = ""
-		_view_loot_button.visible = false
+		_clear_outcome_loot_grid()
 		_next_stage_button.visible = false
+
+
+func _clear_outcome_loot_grid() -> void:
+	_outcome_loot_grid.visible = false
+	var empty_stacks: Array[ItemStack] = []
+	_outcome_loot_grid.init(empty_stacks, 0)
 
 
 func _update_speed_button_text() -> void:
@@ -573,11 +594,10 @@ func _update_afk_button_text() -> void:
 	if _afk_button == null or not is_node_ready():
 		return
 	var afk_obj: AfkState = _resolve_afk_state()
-	if afk_obj == null or not afk_obj.is_active:
+	if afk_obj == null:
 		_afk_button.text = tr("AFK_BTN_SHORT")
 		return
-	var info: Dictionary = afk_obj.compute_progress()
-	var victories: int = int(info.get("victories_ready", 0))
+	var victories: int = afk_obj.get_victories_ready()
 	_afk_button.text = (tr("AFK_BTN_READY_FMT") % victories) if victories > 0 else tr("AFK_BTN_SHORT")
 
 

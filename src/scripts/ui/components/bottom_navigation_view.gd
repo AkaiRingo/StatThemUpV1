@@ -88,8 +88,6 @@ func open_map(progress: WorldMapProgress = null) -> DialogView:
 				map_view.battle_requested.connect(_on_world_map_battle_requested)
 			if game_state != null and game_state.get_registry() != null:
 				map_view.set_item_registry(game_state.get_registry())
-			if game_state != null and game_state.get_afk_state() != null:
-				map_view.set_afk_state(game_state.get_afk_state())
 	return dialog
 
 

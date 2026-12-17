@@ -1,53 +1,76 @@
 class_name AfkService
 extends RefCounted
 
-## Orchestrates AFK reward previews, fixed cleared-stage target switching, and exact reward settlement.
+## Orchestrates automatic offline AFK reward previews, current-stage offline session start,
+## auto-claiming banked victories across stage changes, and reward settlement.
 
 
-static func find_highest_cleared_stage(progress: WorldMapProgress) -> Dictionary:
-	if progress == null:
-		return {}
-	var maps: Array[MapDefinition] = MapDefinition.all_maps()
-	for i: int in range(maps.size() - 1, -1, -1):
-		var map_def: MapDefinition = maps[i]
-		var cleared_stage: int = progress.get_highest_cleared_stage(map_def.id)
-		if cleared_stage >= 1:
+static func _resolve_current_progress_stage(progress: WorldMapProgress) -> Dictionary:
+	if progress != null and not progress.selected_map_id.is_empty():
+		var sel_map: MapDefinition = MapDefinition.get_by_id(progress.selected_map_id)
+		if sel_map != null:
 			return {
-				"map_id": map_def.id,
-				"stage_number": clampi(cleared_stage, 1, map_def.stage_count),
+				"map_id": sel_map.id,
+				"stage_number": clampi(progress.selected_stage, 1, sel_map.stage_count),
 			}
+	var first_map: MapDefinition = MapDefinition.get_first_map()
+	if first_map != null:
+		return {
+			"map_id": first_map.id,
+			"stage_number": 1,
+		}
 	return {}
 
 
-static func preview_rewards(afk_state: AfkState, now_utc: int = -1) -> Dictionary:
+static func resolve_effective_stage(afk_state: AfkState, progress: WorldMapProgress) -> Dictionary:
+	if afk_state != null and (afk_state.is_away or afk_state.accumulated_seconds > 0) and not afk_state.target_map_id.is_empty():
+		var afk_map: MapDefinition = MapDefinition.get_by_id(afk_state.target_map_id)
+		if afk_map != null:
+			return {
+				"map_id": afk_map.id,
+				"stage_number": clampi(afk_state.target_stage, 1, afk_map.stage_count),
+			}
+	return _resolve_current_progress_stage(progress)
+
+
+static func preview_rewards(
+	afk_state: AfkState,
+	progress: WorldMapProgress = null,
+	now_utc: int = -1
+) -> Dictionary:
+	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
+	var eff_map_id: String = str(stage_info.get("map_id", ""))
+	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
+	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
+	var enc: StageEncounter = map_def.build_encounter(eff_stage) if map_def != null else null
+	var exp_hr: int = enc.exp_reward if enc != null else 0
+	var aurum_hr: int = enc.aurum_reward if enc != null else 0
+
 	if afk_state == null:
 		return {
-			"is_active": false,
-			"map_id": "",
-			"stage_number": 1,
-			"encounter": null,
+			"is_away": false,
+			"map_id": eff_map_id,
+			"stage_number": eff_stage,
+			"encounter": enc,
 			"elapsed_seconds": 0,
+			"raw_elapsed_seconds": 0,
 			"cap_seconds": AfkState.DEFAULT_CAP_HOURS * AfkState.SECONDS_PER_VICTORY,
 			"victories_ready": 0,
 			"remainder_seconds": 0,
 			"seconds_to_next_victory": AfkState.SECONDS_PER_VICTORY,
 			"is_capped": false,
-			"exp_per_hour": 0,
-			"aurum_per_hour": 0,
+			"exp_per_hour": exp_hr,
+			"aurum_per_hour": aurum_hr,
 			"pending_exp": 0,
 			"pending_aurum": 0,
 		}
 
 	var prog_info: Dictionary = afk_state.compute_progress(now_utc)
-	var map_def: MapDefinition = MapDefinition.get_by_id(afk_state.target_map_id) if bool(prog_info["is_active"]) else null
-	var enc: StageEncounter = map_def.build_encounter(afk_state.target_stage) if map_def != null else null
-	var exp_hr: int = enc.exp_reward if enc != null else 0
-	var aurum_hr: int = enc.aurum_reward if enc != null else 0
 	var victories: int = int(prog_info["victories_ready"])
 
 	var out: Dictionary = prog_info.duplicate()
-	out["map_id"] = afk_state.target_map_id
-	out["stage_number"] = afk_state.target_stage
+	out["map_id"] = eff_map_id
+	out["stage_number"] = eff_stage
 	out["encounter"] = enc
 	out["exp_per_hour"] = exp_hr
 	out["aurum_per_hour"] = aurum_hr
@@ -62,30 +85,34 @@ static func claim_rewards(
 	inventory: Inventory,
 	registry: ItemRegistry,
 	now_utc: int = -1,
-	rng: RandomNumberGenerator = null
+	rng: RandomNumberGenerator = null,
+	progress: WorldMapProgress = null
 ) -> AfkClaimResult:
+	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
+	var eff_map_id: String = str(stage_info.get("map_id", ""))
+	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
 	if afk_state == null:
 		return AfkClaimResult.new()
 
 	var resolved_now: int = now_utc if now_utc >= 0 else int(Time.get_unix_time_from_system())
 	var pre_info: Dictionary = afk_state.compute_progress(resolved_now)
-	if not bool(pre_info["is_active"]) or int(pre_info["victories_ready"]) <= 0:
+	if int(pre_info["victories_ready"]) <= 0:
 		return AfkClaimResult.new({
-			"map_id": afk_state.target_map_id,
-			"stage_number": afk_state.target_stage,
+			"map_id": eff_map_id,
+			"stage_number": eff_stage,
 			"remainder_seconds_preserved": int(pre_info.get("remainder_seconds", 0)),
 		})
 
-	var map_def: MapDefinition = MapDefinition.get_by_id(afk_state.target_map_id)
+	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id)
 	if map_def == null:
 		return AfkClaimResult.new()
-	var encounter: StageEncounter = map_def.build_encounter(afk_state.target_stage)
+	var encounter: StageEncounter = map_def.build_encounter(eff_stage)
 	var victories: int = afk_state.consume_claimed_victories(resolved_now)
 	if victories <= 0:
 		return AfkClaimResult.new({
-			"map_id": afk_state.target_map_id,
-			"stage_number": afk_state.target_stage,
-			"remainder_seconds_preserved": afk_state.remainder_seconds,
+			"map_id": eff_map_id,
+			"stage_number": eff_stage,
+			"remainder_seconds_preserved": afk_state.accumulated_seconds,
 		})
 
 	var total_exp: int = victories * encounter.exp_reward
@@ -139,10 +166,10 @@ static func claim_rewards(
 
 	return AfkClaimResult.new({
 		"victories_claimed": victories,
-		"map_id": afk_state.target_map_id,
-		"stage_number": afk_state.target_stage,
+		"map_id": eff_map_id,
+		"stage_number": eff_stage,
 		"elapsed_seconds_consumed": victories * AfkState.SECONDS_PER_VICTORY,
-		"remainder_seconds_preserved": afk_state.remainder_seconds,
+		"remainder_seconds_preserved": afk_state.accumulated_seconds,
 		"exp_awarded": total_exp,
 		"aurum_awarded": total_aurum,
 		"dropped_pairs": combined_pairs,
@@ -151,10 +178,8 @@ static func claim_rewards(
 	})
 
 
-static func switch_target_with_auto_claim(
+static func begin_offline_at_current_stage(
 	afk_state: AfkState,
-	new_map_id: String,
-	new_stage: int,
 	progress: WorldMapProgress,
 	team: Team,
 	inventory: Inventory,
@@ -162,15 +187,26 @@ static func switch_target_with_auto_claim(
 	now_utc: int = -1,
 	rng: RandomNumberGenerator = null
 ) -> Dictionary:
-	if afk_state == null or progress == null or not progress.is_stage_cleared(new_map_id, new_stage):
+	if afk_state == null:
+		return {"ok": false, "auto_claim": null}
+	if afk_state.is_away:
+		return {"ok": true, "auto_claim": null}
+
+	var cur_info: Dictionary = _resolve_current_progress_stage(progress)
+	if cur_info.is_empty():
 		return {"ok": false, "auto_claim": null}
 
+	var cur_map_id: String = str(cur_info["map_id"])
+	var cur_stage: int = int(cur_info["stage_number"])
 	var resolved_now: int = now_utc if now_utc >= 0 else int(Time.get_unix_time_from_system())
-	var auto_claim_res: AfkClaimResult = null
-	if afk_state.is_active and (afk_state.target_map_id != new_map_id or afk_state.target_stage != new_stage):
-		var pre: Dictionary = afk_state.compute_progress(resolved_now)
-		if int(pre["victories_ready"]) > 0:
-			auto_claim_res = claim_rewards(afk_state, team, inventory, registry, resolved_now, rng)
 
-	var ok: bool = afk_state.start_or_set_target(new_map_id, new_stage, progress, resolved_now)
+	var auto_claim_res: AfkClaimResult = null
+	if (
+		afk_state.accumulated_seconds >= AfkState.SECONDS_PER_VICTORY
+		and not afk_state.target_map_id.is_empty()
+		and (afk_state.target_map_id != cur_map_id or afk_state.target_stage != cur_stage)
+	):
+		auto_claim_res = claim_rewards(afk_state, team, inventory, registry, resolved_now, rng, progress)
+
+	var ok: bool = afk_state.begin_offline_session(cur_map_id, cur_stage, resolved_now)
 	return {"ok": ok, "auto_claim": auto_claim_res}

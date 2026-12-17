@@ -76,7 +76,7 @@ func _update_available_points() -> void:
 	var total_spent: int = _unit_stats_container.get_total_spent_points()
 	var remaining: int = maxi(0, _character.progression.available_stat_points - total_spent)
 	_available_stat_points_value_label.text = str(remaining)
-	_unit_stats_container.set_primary_add_disabled(remaining <= 0)
+	_unit_stats_container.set_remaining_available_points(remaining)
 	_reset_button.disabled = (total_spent <= 0)
 	_save_button.disabled = (total_spent <= 0)
 

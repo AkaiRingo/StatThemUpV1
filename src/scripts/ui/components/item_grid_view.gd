@@ -18,6 +18,8 @@ var _heading: String = ""
 var _compare_item: ItemStack = null
 var _has_data: bool = false
 var _allow_actions: bool = true
+var _grid_min_height: float = -1.0
+var _slot_alignment: FlowContainer.AlignmentMode = FlowContainer.ALIGNMENT_BEGIN
 var _dialogs_override: DialogService = null
 
 
@@ -56,9 +58,31 @@ func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
 
 
+func set_grid_min_height(height: float) -> void:
+	_grid_min_height = height
+	if is_node_ready() and _item_stack_grid_view != null and _grid_min_height >= 0.0:
+		_item_stack_grid_view.custom_minimum_size.y = _grid_min_height
+
+
+func set_slot_alignment(alignment: FlowContainer.AlignmentMode) -> void:
+	_slot_alignment = alignment
+	if is_node_ready() and _item_stack_grid_view != null:
+		_item_stack_grid_view.set_slot_alignment(_slot_alignment)
+
+
+func get_slots() -> Array[SlotButtonView]:
+	if is_node_ready() and _item_stack_grid_view != null:
+		return _item_stack_grid_view.get_slots()
+	var empty: Array[SlotButtonView] = []
+	return empty
+
+
 func _ready() -> void:
 	if not _item_stack_grid_view.item_stack_clicked.is_connected(_on_item_stack_clicked):
 		_item_stack_grid_view.item_stack_clicked.connect(_on_item_stack_clicked)
+	_item_stack_grid_view.set_slot_alignment(_slot_alignment)
+	if _grid_min_height >= 0.0:
+		_item_stack_grid_view.custom_minimum_size.y = _grid_min_height
 	_apply_data()
 
 

@@ -5,12 +5,11 @@ extends Control
 ## SceneRouter, and pixelfx VFX playback.
 
 const EXAMPLE_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/example_dialog_view.tscn")
-const SETTINGS_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/settings_dialog_view.tscn")
+const AFK_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/afk_dialog_view.tscn")
 const DEMO_TRANSITION_SCENE_PATH: String = "res://scenes/demo_transition.tscn"
 const VFX_PREVIEW_SCALE: Vector2 = Vector2(4.0, 4.0)
 
 @onready var _vfx_stage: Node2D = %VfxStage
-@onready var _settings_button: Button = %SettingsButton
 @onready var _open_dialog_button: Button = %OpenDialogButton
 @onready var _confirm_demo_button: Button = %ConfirmDemoButton
 @onready var _toast_demo_button: Button = %ToastDemoButton
@@ -25,7 +24,6 @@ var _loop_vfx_player: VfxPlayer = null
 
 
 func _ready() -> void:
-	ButtonFeedback.attach(_settings_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_open_dialog_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_confirm_demo_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_toast_demo_button, "ui_click", HapticsService.Preset.CONFIRM)
@@ -33,8 +31,6 @@ func _ready() -> void:
 	ButtonFeedback.attach(_play_burst_vfx_button, "", HapticsService.Preset.MEDIUM, false, true)
 	ButtonFeedback.attach(_toggle_loop_vfx_button, "ui_click", HapticsService.Preset.TAP)
 
-	if not _settings_button.pressed.is_connected(_on_settings_button_pressed):
-		_settings_button.pressed.connect(_on_settings_button_pressed)
 	if not _open_dialog_button.pressed.is_connected(_on_open_dialog_button_pressed):
 		_open_dialog_button.pressed.connect(_on_open_dialog_button_pressed)
 	if not _confirm_demo_button.pressed.is_connected(_on_confirm_demo_button_pressed):
@@ -55,20 +51,25 @@ func _ready() -> void:
 	if _battle_stage != null:
 		var gs: GameStateService = _resolve_game_state()
 		var dlgs: DialogService = _resolve_dialogs()
+		if gs != null and not gs.afk_offline_session_ended.is_connected(_on_afk_offline_session_ended):
+			gs.afk_offline_session_ended.connect(_on_afk_offline_session_ended)
 		_battle_stage.bind_services(_party_bar, gs, dlgs)
 		var prog: WorldMapProgress = gs.get_world_map_progress() if gs != null else null
 		var map_id: String = prog.selected_map_id if prog != null and not prog.selected_map_id.is_empty() else "map_whispering_woods"
 		var stage_num: int = prog.selected_stage if prog != null else 1
 		_battle_stage.load_stage_preview(map_id, stage_num)
+		if gs != null and DisplayServer.get_name() != "headless" and gs.consume_pending_offline_popup():
+			call_deferred("_open_afk_dialog_if_idle")
 
 
 func _exit_tree() -> void:
+	var gs: GameStateService = _resolve_game_state()
+	if gs != null and is_instance_valid(gs) and gs.afk_offline_session_ended.is_connected(_on_afk_offline_session_ended):
+		gs.afk_offline_session_ended.disconnect(_on_afk_offline_session_ended)
 	if _party_bar != null and is_instance_valid(_party_bar) and _party_bar.skill_slot_selected.is_connected(_on_party_skill_slot_selected):
 		_party_bar.skill_slot_selected.disconnect(_on_party_skill_slot_selected)
 	if _bottom_nav != null and is_instance_valid(_bottom_nav) and _bottom_nav.battle_requested.is_connected(_on_battle_requested):
 		_bottom_nav.battle_requested.disconnect(_on_battle_requested)
-	if _settings_button != null and _settings_button.pressed.is_connected(_on_settings_button_pressed):
-		_settings_button.pressed.disconnect(_on_settings_button_pressed)
 	if _open_dialog_button != null and _open_dialog_button.pressed.is_connected(_on_open_dialog_button_pressed):
 		_open_dialog_button.pressed.disconnect(_on_open_dialog_button_pressed)
 	if _confirm_demo_button != null and _confirm_demo_button.pressed.is_connected(_on_confirm_demo_button_pressed):
@@ -93,12 +94,6 @@ func _stop_loop_vfx() -> void:
 		_loop_vfx_player.stop_effect()
 		_loop_vfx_player.queue_free()
 	_loop_vfx_player = null
-
-
-func _on_settings_button_pressed() -> void:
-	var dialogs_svc: DialogService = DialogService.instance
-	if dialogs_svc != null:
-		dialogs_svc.open_scene(SETTINGS_DIALOG_SCENE)
 
 
 func _on_open_dialog_button_pressed() -> void:
@@ -156,6 +151,34 @@ func _on_toggle_loop_vfx_button_pressed() -> void:
 func _on_battle_requested(map_id: String, stage_number: int) -> void:
 	if _battle_stage != null:
 		_battle_stage.start_battle(map_id, stage_number)
+
+
+func _on_afk_offline_session_ended(_added_seconds: int, victories_ready: int) -> void:
+	if DisplayServer.get_name() == "headless" or victories_ready <= 0:
+		return
+	var gs: GameStateService = _resolve_game_state()
+	if gs != null:
+		gs.consume_pending_offline_popup()
+	call_deferred("_open_afk_dialog_if_idle")
+
+
+func _open_afk_dialog_if_idle() -> void:
+	if not is_inside_tree():
+		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	var gs: GameStateService = _resolve_game_state()
+	if dialogs_svc == null or gs == null or dialogs_svc.is_open():
+		return
+	var afk_view: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
+	afk_view.init(
+		gs.get_afk_state(),
+		gs.get_world_map_progress(),
+		gs.get_team(),
+		gs.get_inventory(),
+		gs.get_registry(),
+		dialogs_svc
+	)
+	dialogs_svc.open(afk_view, false)
 
 
 func _on_party_skill_slot_selected(character: Character, slot_index: int) -> void:

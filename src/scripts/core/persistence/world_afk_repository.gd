@@ -102,11 +102,11 @@ static func save_afk_state(
 	)
 	return db.execute(sql, [
 		resolved_id,
-		1 if afk_state.is_active else 0,
+		1 if afk_state.is_away else 0,
 		afk_state.target_map_id,
 		afk_state.target_stage,
-		afk_state.last_claim_utc,
-		afk_state.remainder_seconds,
+		afk_state.away_since_utc,
+		afk_state.accumulated_seconds,
 		afk_state.cap_hours,
 		now_utc,
 	])
@@ -128,11 +128,11 @@ static func load_afk_state(
 		return null
 
 	return AfkState.new({
-		"is_active": int(row.get("is_active", 0)) == 1,
+		"is_away": int(row.get("is_active", 0)) == 1,
 		"target_map_id": str(row.get("target_map_id", "")),
 		"target_stage": maxi(1, int(row.get("target_stage", 1))),
-		"last_claim_utc": maxi(0, int(row.get("last_claim_utc", 0))),
-		"remainder_seconds": maxi(0, int(row.get("remainder_seconds", 0))),
+		"away_since_utc": maxi(0, int(row.get("last_claim_utc", 0))),
+		"accumulated_seconds": maxi(0, int(row.get("remainder_seconds", 0))),
 		"cap_hours": clampi(int(row.get("cap_hours", AfkState.DEFAULT_CAP_HOURS)), AfkState.MIN_CAP_HOURS, AfkState.MAX_CAP_HOURS),
 	})
 

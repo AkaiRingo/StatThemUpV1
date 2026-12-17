@@ -162,6 +162,22 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 72)
 layout_mode = 2
 
+[node name="DebugOverlayRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="DebugOverlayLabel" type="Label" parent="MarginContainer/VBoxContainer/DebugOverlayRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_DEBUG_OVERLAY"
+
+[node name="DebugOverlayCheckButton" type="CheckButton" parent="MarginContainer/VBoxContainer/DebugOverlayRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 72)
+layout_mode = 2
+
 [node name="BottomSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 
@@ -173,6 +189,7 @@ theme_override_constants/separation = 16
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 0
 text = "v1.0.0"
 
 [node name="ResetDataButton" type="Button" parent="MarginContainer/VBoxContainer/FooterRow"]

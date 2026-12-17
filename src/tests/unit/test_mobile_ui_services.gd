@@ -14,6 +14,7 @@ func before_each() -> void:
 	Haptics.reset_defaults()
 	DebugOverlay.hide_overlay()
 	DebugOverlay.set_safe_area_guide_enabled(false)
+	DebugOverlay.set_debug_mode_unlocked(false)
 	DebugOverlay.clear_logs()
 	SafeAreaContainer.set_desktop_simulation(false, SafeAreaContainer.DEFAULT_SIMULATED_INSETS, get_tree())
 	TranslationServer.set_locale("en")
@@ -25,6 +26,7 @@ func after_each() -> void:
 	Haptics.reset_defaults()
 	DebugOverlay.hide_overlay()
 	DebugOverlay.set_safe_area_guide_enabled(false)
+	DebugOverlay.set_debug_mode_unlocked(false)
 	DebugOverlay.clear_logs()
 	SafeAreaContainer.set_desktop_simulation(false, SafeAreaContainer.DEFAULT_SIMULATED_INSETS, get_tree())
 	TranslationServer.set_locale("en")
@@ -212,46 +214,103 @@ func test_debug_overlay_gestures_safe_area_guide_and_logs() -> void:
 	dbg.set_process_input(false)
 	watch_signals(dbg)
 
+	assert_false(dbg.is_debug_mode_unlocked())
 	assert_false(dbg.is_overlay_visible())
 
-	# F12 toggles overlay on/off.
+	# F12 unlocks debug mode and toggles overlay on/off (desktop).
 	var key_f12: InputEventKey = InputEventKey.new()
 	key_f12.keycode = KEY_F12
 	key_f12.pressed = true
 	dbg._input(key_f12)
+	assert_true(dbg.is_debug_mode_unlocked())
 	assert_true(dbg.is_overlay_visible())
 	dbg._input(key_f12)
 	assert_false(dbg.is_overlay_visible())
 
-	# 5 rapid taps in top-right corner toggle overlay on.
+	dbg.set_debug_mode_unlocked(false)
+	assert_false(dbg.is_debug_mode_unlocked())
+
+	# Old corner-tap and 3-finger touch gestures must no longer open DebugOverlay.
 	var vp_size: Vector2 = dbg.get_viewport().get_visible_rect().size
 	var corner_pos: Vector2 = Vector2(vp_size.x * 0.92, vp_size.y * 0.06)
-	for i: int in range(DebugOverlayService.CORNER_TAP_COUNT):
+	for _i: int in range(5):
 		var tap_down: InputEventScreenTouch = InputEventScreenTouch.new()
 		tap_down.index = 0
 		tap_down.pressed = true
 		tap_down.position = corner_pos
 		dbg._input(tap_down)
-		var tap_up: InputEventScreenTouch = InputEventScreenTouch.new()
-		tap_up.index = 0
-		tap_up.pressed = false
-		tap_up.position = corner_pos
-		dbg._input(tap_up)
-	assert_true(dbg.is_overlay_visible(), "5 corner taps should toggle DebugOverlay visible.")
+	assert_false(dbg.is_overlay_visible(), "Corner taps must no longer open DebugOverlay.")
 
-	# 3-finger simultaneous touch toggles overlay off.
 	for finger_idx: int in range(3):
 		var touch_down: InputEventScreenTouch = InputEventScreenTouch.new()
 		touch_down.index = finger_idx
 		touch_down.pressed = true
 		touch_down.position = Vector2(200.0 + float(finger_idx) * 40.0, 400.0)
 		dbg._input(touch_down)
-	assert_false(dbg.is_overlay_visible(), "3-finger touch should toggle DebugOverlay hidden.")
-	for finger_idx: int in range(3):
-		var touch_up: InputEventScreenTouch = InputEventScreenTouch.new()
-		touch_up.index = finger_idx
-		touch_up.pressed = false
-		dbg._input(touch_up)
+	assert_false(dbg.is_overlay_visible(), "3-finger touch must no longer open DebugOverlay.")
+
+	# 5x Version tap in SettingsDialogView unlocks debug mode & reveals DebugOverlayRow toggle.
+	var audio_svc: AudioManager = AudioManager.new(2)
+	var haptics_svc: HapticsService = HapticsService.new()
+	var settings_svc: AppSettingsService = AppSettingsService.new(TEST_SETTINGS_DIALOG_DB, audio_svc, haptics_svc)
+	var toasts_svc: ToastService = ToastService.new()
+	add_child_autofree(audio_svc)
+	add_child_autofree(haptics_svc)
+	add_child_autofree(settings_svc)
+	add_child_autofree(toasts_svc)
+
+	var settings_view: SettingsDialogView = SETTINGS_DIALOG_SCENE.instantiate() as SettingsDialogView
+	settings_view.set_services(audio_svc, haptics_svc, settings_svc, toasts_svc, dbg)
+	add_child(settings_view)
+	await get_tree().process_frame
+
+	var dbg_row: HBoxContainer = settings_view.get_node("%DebugOverlayRow") as HBoxContainer
+	var dbg_check: CheckButton = settings_view.get_node("%DebugOverlayCheckButton") as CheckButton
+	var ver_lbl: Label = settings_view.get_node("%VersionLabel") as Label
+	assert_false(dbg_row.visible, "DebugOverlayRow must stay hidden until unlocked.")
+
+	# Emulated mouse from touch (-1) must not double-count.
+	for _e: int in range(5):
+		var emulated_ev: InputEventMouseButton = InputEventMouseButton.new()
+		emulated_ev.button_index = MOUSE_BUTTON_LEFT
+		emulated_ev.pressed = true
+		emulated_ev.device = -1
+		ver_lbl.gui_input.emit(emulated_ev)
+	assert_false(dbg.is_debug_mode_unlocked())
+
+	for tap_num: int in range(4):
+		var click_ev: InputEventMouseButton = InputEventMouseButton.new()
+		click_ev.button_index = MOUSE_BUTTON_LEFT
+		click_ev.pressed = true
+		click_ev.device = 0
+		ver_lbl.gui_input.emit(click_ev)
+		assert_false(dbg.is_debug_mode_unlocked(), "Tap %d should not unlock yet." % (tap_num + 1))
+
+	assert_true(toasts_svc.is_showing())
+	assert_true(toasts_svc.get_active_message().contains("1"))
+
+	var fifth_ev: InputEventMouseButton = InputEventMouseButton.new()
+	fifth_ev.button_index = MOUSE_BUTTON_LEFT
+	fifth_ev.pressed = true
+	fifth_ev.device = 0
+	ver_lbl.gui_input.emit(fifth_ev)
+
+	assert_true(dbg.is_debug_mode_unlocked())
+	assert_true(dbg.is_overlay_visible(), "5th Version tap should unlock and open DebugOverlay.")
+	assert_true(dbg_row.visible)
+	assert_true(dbg_check.button_pressed)
+
+	dbg_check.button_pressed = false
+	assert_false(dbg.is_overlay_visible(), "Toggling DebugOverlayCheckButton off should hide DebugOverlay.")
+	dbg_check.button_pressed = true
+	assert_true(dbg.is_overlay_visible(), "Toggling DebugOverlayCheckButton on should show DebugOverlay.")
+	dbg.hide_overlay()
+	assert_false(dbg_check.button_pressed, "Hiding DebugOverlay externally should sync CheckButton.")
+
+	remove_child(settings_view)
+	settings_view.queue_free()
+	await get_tree().process_frame
+	assert_false(dbg.visibility_changed.is_connected(Callable(settings_view, "_on_debug_overlay_state_changed")))
 
 	# Safe area guide syncs desktop simulation.
 	dbg.set_safe_area_guide_enabled(true)

@@ -486,3 +486,84 @@ func test_all_stats_view_allocation_reset_save_and_cleanup() -> void:
 	assert_false(save_btn.pressed.is_connected(Callable(view, "_on_save_button_pressed")))
 	assert_false(hero.progression.stat_points_changed.is_connected(Callable(view, "_on_character_points_changed")))
 	view.queue_free()
+
+
+func test_all_stats_view_max_button_allocates_remaining_points() -> void:
+	var hero: Character = Character.new("c_max", "Aria", 0, "", 5, "mage")
+	var str_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value()
+	var end_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.ENDURANCE).get_value()
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(960.0, 1200.0)
+	host.size = Vector2(960.0, 1200.0)
+	add_child_autofree(host)
+
+	var view: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
+	view.set_dialog_service(local_dialogs)
+	view.init(hero)
+	host.add_child(view)
+	await get_tree().process_frame
+
+	var unit_stats: UnitStatsContainerView = view.get_unit_stats_container()
+	var str_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.STRENGTH)
+	var end_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.ENDURANCE)
+	var str_max_btn: Button = str_row.get_node("%MaxButton") as Button
+	var end_max_btn: Button = end_row.get_node("%MaxButton") as Button
+	var pts_label: Label = view.get_node("%AvailableStatPointsValueLabel") as Label
+	var reset_btn: Button = view.get_node("%ResetButton") as Button
+	var save_btn: Button = view.get_node("%SaveButton") as Button
+
+	assert_false(str_max_btn.disabled)
+	assert_false(end_max_btn.disabled)
+	assert_eq(pts_label.text, "5")
+
+	# Pressing Max allocates all 5 points into STRENGTH cleanly
+	str_max_btn.pressed.emit()
+	assert_eq(str_row.get_spent_points(), 5)
+	assert_eq(pts_label.text, "0")
+	assert_true((str_row.get_node("%AddButton") as Button).disabled)
+	assert_true(str_max_btn.disabled)
+	assert_true(end_max_btn.disabled)
+
+	# Reset restores 5 points & re-enables Max buttons
+	reset_btn.pressed.emit()
+	assert_eq(pts_label.text, "5")
+	assert_eq(str_row.get_spent_points(), 0)
+	assert_false(str_max_btn.disabled)
+	assert_false(end_max_btn.disabled)
+
+	# Allocate 2 END first, then Max STR -> allocates only the 3 remaining points
+	(end_row.get_node("%AddButton") as Button).pressed.emit()
+	(end_row.get_node("%AddButton") as Button).pressed.emit()
+	assert_eq(pts_label.text, "3")
+	str_max_btn.pressed.emit()
+	assert_eq(str_row.get_spent_points(), 3)
+	assert_eq(end_row.get_spent_points(), 2)
+	assert_eq(pts_label.text, "0")
+	assert_true(str_max_btn.disabled)
+	assert_true(end_max_btn.disabled)
+
+	# Decrement 1 STR -> 1 remaining, Max END fills remaining cleanly
+	(str_row.get_node("%SubtractButton") as Button).pressed.emit()
+	assert_eq(pts_label.text, "1")
+	assert_false(end_max_btn.disabled)
+	end_max_btn.pressed.emit()
+	assert_eq(str_row.get_spent_points(), 2)
+	assert_eq(end_row.get_spent_points(), 3)
+	assert_eq(pts_label.text, "0")
+
+	# Save persists exact totals to Character & leaves Max disabled with 0 left
+	save_btn.pressed.emit()
+	assert_eq(hero.progression.available_stat_points, 0)
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), str_before + 2)
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.ENDURANCE).get_value(), end_before + 3)
+	assert_true(str_max_btn.disabled)
+	assert_true(end_max_btn.disabled)
+
+	host.remove_child(view)
+	assert_false(str_max_btn.pressed.is_connected(Callable(str_row, "_on_max_pressed")))
+	view.queue_free()
+	await get_tree().process_frame

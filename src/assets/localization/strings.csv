@@ -214,17 +214,23 @@ BATTLE_DEFEATED_TAG,KO,KO
 AFK_TITLE,AFK Farming,AFK-Farmen
 AFK_BTN_SHORT,AFK,AFK
 AFK_BTN_READY_FMT,AFK (%d),AFK (%d)
-AFK_NO_TARGET,No active AFK stage,Kein aktiver AFK-Abschnitt
-AFK_NO_CLEARED_STAGE,Clear a stage first to unlock AFK farming.,Schließe zuerst einen Abschnitt ab für AFK-Farmen.
+AFK_CURRENT_STAGE_FMT,Current Stage: %s (%s),Aktueller Abschnitt: %s (%s)
 AFK_TARGET_FMT,Target: %s (%s),Ziel: %s (%s)
 AFK_RATE_FMT,"Rate: 1 Victory / Hour   |   +%d EXP, +%d Aurum /h","Rate: 1 Sieg / Stunde   |   +%d EP, +%d Aurum /h"
 AFK_CAP_FMT,Cap: %dh,Limit: %dh
 AFK_VICTORIES_READY_FMT,Ready: %d Victories,Bereit: %d Siege
-AFK_NEXT_IN_FMT,Next victory in %s,Nächster Sieg in %s
+AFK_BANKED_TIME_FMT,Offline time: %s (next victory in %s),Offline-Zeit: %s (nächster Sieg in %s)
+AFK_OFFLINE_ONLY_HINT,AFK runs automatically while you are away from the game.,AFK läuft automatisch, sobald du das Spiel verlässt.
 AFK_CAPPED_TAG,Cap Reached!,Limit erreicht!
 AFK_CLAIM,Claim Rewards,Belohnungen abholen
-AFK_SET_HIGHEST_CLEARED,Use Highest Cleared Stage,Höchsten abgeschlossenen Abschnitt wählen
 AFK_CLAIMED_TOAST_FMT,"Claimed %d victories (+%d EXP, +%d Aurum)","%d Siege abgeholt (+%d EP, +%d Aurum)"
-AFK_TARGET_SET_TOAST_FMT,AFK Target set to %s,AFK-Ziel gesetzt: %s
-WORLD_MAP_SET_AFK,Set AFK Target,Als AFK-Ziel
-WORLD_MAP_AFK_ACTIVE,AFK Active,AFK Aktiv
+BATTLE_METER_TITLE,Combat Meter,Kampfstatistik
+BATTLE_METER_DMG,DMG Done,Schaden
+BATTLE_METER_HEAL,Healing,Heilung
+BATTLE_METER_TAKEN,DMG Taken,Erlitten
+BATTLE_METER_HEROES_FMT,Party · %d,Team · %d
+BATTLE_METER_ENEMIES_FMT,Enemies · %d,Gegner · %d
+SETTINGS_DEBUG_OVERLAY,Debug Overlay,Debug-Overlay
+SETTINGS_DEBUG_TAPS_FMT,%d more taps for Debug Mode,Noch %d× tippen für Debug-Modus
+SETTINGS_DEBUG_UNLOCKED,Debug Mode unlocked,Debug-Modus freigeschaltet
+BTN_MAX,Max,Max

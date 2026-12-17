@@ -88,6 +88,18 @@ func get_hero_unit_for_character(character: Character) -> CombatUnit:
 	return null
 
 
+func get_unit_by_uid(unit_uid: String) -> CombatUnit:
+	if unit_uid.is_empty():
+		return null
+	for unit: CombatUnit in heroes:
+		if unit != null and unit.uid == unit_uid:
+			return unit
+	for unit: CombatUnit in enemies:
+		if unit != null and unit.uid == unit_uid:
+			return unit
+	return null
+
+
 func update_auto_reservations() -> void:
 	for unit: CombatUnit in heroes:
 		if unit == null or not unit.is_alive():
@@ -327,13 +339,28 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 		if inst.definition.kind == CombatEnums.StatusKind.BURN or inst.definition.kind == CombatEnums.StatusKind.POISON:
 			var dmg: int = maxi(1, inst.potency * inst.stacks)
 			var dmg_res: Dictionary = actor.apply_damage(dmg)
-			total_dot += int(dmg_res.get("hp_damage", 0))
+			var dot_hp: int = int(dmg_res.get("hp_damage", 0))
+			var dot_shield: int = int(dmg_res.get("shield_absorbed", 0))
+			var dot_total: int = dot_hp + dot_shield
+			total_dot += dot_hp
+			if dot_total > 0:
+				actor.record_damage_taken(dot_total)
+				var dot_src: CombatUnit = get_unit_by_uid(inst.source_id)
+				if dot_src != null:
+					dot_src.record_damage_done(dot_total)
 			if bool(dmg_res.get("killed", false)):
 				killed = true
 				break
 		elif inst.definition.kind == CombatEnums.StatusKind.REGEN and actor.is_alive():
 			var heal_amt: int = inst.potency if inst.potency > 0 else maxi(1, int(round(float(actor.max_hp) * 0.08)))
-			total_hot += actor.apply_heal(heal_amt)
+			var hot_healed: int = actor.apply_heal(heal_amt)
+			total_hot += hot_healed
+			if hot_healed > 0:
+				var hot_src: CombatUnit = get_unit_by_uid(inst.source_id)
+				if hot_src != null:
+					hot_src.record_healing_done(hot_healed)
+				else:
+					actor.record_healing_done(hot_healed)
 
 	if total_dot > 0:
 		var dot_evt: CombatActionEvent = CombatActionEvent.new({
@@ -564,7 +591,10 @@ func _execute_skill_cast(
 						+ fx.flat_value
 						+ int(round(float(tgt.max_hp) * fx.target_max_hp_ratio))
 					)
-					t_heal += tgt.apply_heal(heal_amt)
+					var healed_amt: int = tgt.apply_heal(heal_amt)
+					t_heal += healed_amt
+					if actor != null and healed_amt > 0:
+						actor.record_healing_done(healed_amt)
 				CombatEnums.SkillEffectKind.APPLY_STATUS:
 					if not tgt.is_alive():
 						continue
@@ -696,12 +726,19 @@ func _resolve_damage_hit(
 
 	var final_raw: int = maxi(1, int(round(dmg_float)))
 	var dmg_res: Dictionary = target.apply_damage(final_raw)
+	var hp_dealt: int = int(dmg_res["hp_damage"])
+	var shield_dealt: int = int(dmg_res["shield_absorbed"])
+	var total_dealt: int = hp_dealt + shield_dealt
+	if total_dealt > 0:
+		if actor != null:
+			actor.record_damage_done(total_dealt)
+		target.record_damage_taken(total_dealt)
 	return {
 		"is_dodged": false,
 		"is_crit": is_crit,
 		"is_blocked": is_blocked,
-		"hp_damage": int(dmg_res["hp_damage"]),
-		"shield_absorbed": int(dmg_res["shield_absorbed"]),
+		"hp_damage": hp_dealt,
+		"shield_absorbed": shield_dealt,
 		"raw_post_mitigation": final_raw,
 		"killed": bool(dmg_res["killed"]),
 	}

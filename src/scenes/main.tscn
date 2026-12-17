@@ -39,21 +39,6 @@ base_margin_bottom = 24
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="TopBar" type="HBoxContainer" parent="SafeArea/LayoutVBox" unique_id=1920360744]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="TitleLabel" type="Label" parent="SafeArea/LayoutVBox/TopBar" unique_id=652620346]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "APP_TITLE"
-
-[node name="SettingsButton" type="Button" parent="SafeArea/LayoutVBox/TopBar" unique_id=453387023]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 84)
-layout_mode = 2
-text = "BTN_SETTINGS"
-
 [node name="CenterContainer" type="CenterContainer" parent="SafeArea/LayoutVBox" unique_id=106299314]
 visible = false
 layout_mode = 2

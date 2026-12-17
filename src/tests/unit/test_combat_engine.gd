@@ -232,3 +232,50 @@ func test_status_ticks_shield_cleanse_victory_defeat_and_reward_settlement() -> 
 	lose_engine.setup([solo_lvl1], boss_enc, rng)
 	var lose_res: CombatResult = lose_engine.run_to_completion(200)
 	assert_eq(lose_res.outcome, CombatResult.Outcome.DEFEAT)
+
+
+func test_combat_unit_damage_healing_and_taken_metrics_and_conservation() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1337
+	var team_heroes: Array[Member] = [
+		Member.new(Character.new("cm0", "Mona", 1200, "", -1, "knight"), true, 0),
+		Member.new(Character.new("cm1", "Aria", 1200, "", -1, "mage"), true, 1),
+		Member.new(Character.new("cm2", "Felix", 1200, "", -1, "ranger"), true, 2),
+		Member.new(Character.new("cm3", "Clara", 1200, "", -1, "cleric"), true, 3),
+	]
+	var boss_enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(10)
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup(team_heroes, boss_enc, rng)
+
+	var res: CombatResult = engine.run_to_completion(120)
+	assert_gt(res.turns_taken, 0)
+
+	var total_hero_dmg: int = 0
+	var total_hero_heal: int = 0
+	var total_hero_taken: int = 0
+	for h: CombatUnit in engine.heroes:
+		assert_true(h.damage_done >= 0)
+		assert_true(h.healing_done >= 0)
+		assert_true(h.damage_taken >= 0)
+		total_hero_dmg += h.damage_done
+		total_hero_heal += h.healing_done
+		total_hero_taken += h.damage_taken
+
+	var total_enemy_dmg: int = 0
+	var total_enemy_taken: int = 0
+	for e: CombatUnit in engine.enemies:
+		assert_true(e.damage_done >= 0)
+		assert_true(e.damage_taken >= 0)
+		total_enemy_dmg += e.damage_done
+		total_enemy_taken += e.damage_taken
+
+	assert_gt(total_hero_dmg, 0)
+	assert_gt(total_enemy_dmg, 0)
+	assert_gt(total_hero_heal, 0)
+	assert_eq(total_hero_dmg, total_enemy_taken, "Sum of hero damage done must match enemy damage taken.")
+	assert_eq(total_enemy_dmg, total_hero_taken, "Sum of enemy damage done must match hero damage taken.")
+
+	engine.heroes[0].reset_combat_metrics()
+	assert_eq(engine.heroes[0].damage_done, 0)
+	assert_eq(engine.heroes[0].healing_done, 0)
+	assert_eq(engine.heroes[0].damage_taken, 0)

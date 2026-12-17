@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/components/battle_stage_view.gd" id="1_battle_stage"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/item_grid_view.tscn" id="2_item_grid"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/combat_damage_meter_view.tscn" id="3_damage_meter"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_root"]
 bg_color = Color(0.10, 0.11, 0.16, 0.96)
@@ -155,8 +157,10 @@ show_percentage = false
 [node name="ArenaPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
 unique_name_in_owner = true
 clip_contents = true
+custom_minimum_size = Vector2(0, 260)
 layout_mode = 2
 size_flags_vertical = 3
+size_flags_stretch_ratio = 1.28
 theme_override_styles/panel = SubResource("StyleBoxFlat_arena_bg")
 
 [node name="ArenaBackdrop" type="Control" parent="MarginContainer/RootVBox/ArenaPanel"]
@@ -195,7 +199,7 @@ visible = false
 layout_mode = 2
 
 [node name="OutcomeBanner" type="PanelContainer" parent="MarginContainer/RootVBox/ArenaPanel/OutcomeOverlay"]
-custom_minimum_size = Vector2(560, 220)
+custom_minimum_size = Vector2(720, 220)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_outcome_banner")
 
@@ -227,17 +231,16 @@ theme_override_font_sizes/font_size = 24
 text = ""
 horizontal_alignment = 1
 
+[node name="OutcomeLootGrid" parent="MarginContainer/RootVBox/ArenaPanel/OutcomeOverlay/OutcomeBanner/MarginContainer/VBoxContainer" instance=ExtResource("2_item_grid")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
 [node name="ButtonsRow" type="HBoxContainer" parent="MarginContainer/RootVBox/ArenaPanel/OutcomeOverlay/OutcomeBanner/MarginContainer/VBoxContainer"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 12
-
-[node name="ViewLootButton" type="Button" parent="MarginContainer/RootVBox/ArenaPanel/OutcomeOverlay/OutcomeBanner/MarginContainer/VBoxContainer/ButtonsRow"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(140, 56)
-layout_mode = 2
-text = "BATTLE_VIEW_LOOT"
 
 [node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/ArenaPanel/OutcomeOverlay/OutcomeBanner/MarginContainer/VBoxContainer/ButtonsRow"]
 unique_name_in_owner = true
@@ -260,3 +263,9 @@ theme_override_font_sizes/font_size = 22
 text = "BATTLE_READY_HINT"
 horizontal_alignment = 1
 clip_text = true
+
+[node name="DamageMeter" parent="MarginContainer/RootVBox" instance=ExtResource("3_damage_meter")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.72

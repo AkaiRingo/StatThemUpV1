@@ -10,6 +10,7 @@ signal team_loaded(team: Team)
 signal team_saved(team: Team)
 signal world_progress_loaded(progress: WorldMapProgress)
 signal afk_state_loaded(afk_state: AfkState)
+signal afk_offline_session_ended(added_seconds: int, victories_ready: int)
 signal state_reset()
 
 const DEFAULT_CATALOG_PATH: String = "res://data/item_catalog.tres"
@@ -43,6 +44,8 @@ var _dirty: bool = false
 var _team_dirty: bool = false
 var _world_dirty: bool = false
 var _afk_dirty: bool = false
+var _clock_provider: Callable = Callable()
+var _has_pending_offline_popup: bool = false
 
 
 func _init(
@@ -53,7 +56,8 @@ func _init(
 	p_team_id: String = TeamRepository.PLAYER_TEAM_ID,
 	p_starter_team_config: StarterTeamConfig = null,
 	p_world_id: String = WorldAfkRepository.PLAYER_WORLD_ID,
-	p_afk_id: String = WorldAfkRepository.PLAYER_AFK_ID
+	p_afk_id: String = WorldAfkRepository.PLAYER_AFK_ID,
+	p_clock_provider: Callable = Callable()
 ) -> void:
 	_settings = p_settings
 	_registry = p_registry
@@ -64,6 +68,7 @@ func _init(
 	_starter_team_config = p_starter_team_config
 	_world_id = p_world_id if not p_world_id.is_empty() else WorldAfkRepository.PLAYER_WORLD_ID
 	_afk_id = p_afk_id if not p_afk_id.is_empty() else WorldAfkRepository.PLAYER_AFK_ID
+	_clock_provider = p_clock_provider
 
 
 func _ready() -> void:
@@ -90,6 +95,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_inside_tree() and self == get_node_or_null("/root/GameState") and DisplayServer.get_name() != "headless":
+		if _afk_state != null and not _afk_state.is_away and _get_db() != null:
+			handle_app_quit()
 	if _settings != null and is_instance_valid(_settings) and _settings.data_reset.is_connected(_on_settings_data_reset):
 		_settings.data_reset.disconnect(_on_settings_data_reset)
 	if _dirty and _get_db() != null:
@@ -106,6 +114,16 @@ func _exit_tree() -> void:
 	_disconnect_afk_signals()
 	if instance == self:
 		instance = null
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			handle_app_paused()
+		NOTIFICATION_APPLICATION_RESUMED:
+			handle_app_resumed()
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			handle_app_quit()
 
 
 func get_registry() -> ItemRegistry:
@@ -150,6 +168,59 @@ func is_world_dirty() -> bool:
 
 func is_afk_dirty() -> bool:
 	return _afk_dirty
+
+
+func set_clock_provider(provider: Callable) -> void:
+	_clock_provider = provider
+
+
+func consume_pending_offline_popup() -> bool:
+	var pending: bool = _has_pending_offline_popup
+	_has_pending_offline_popup = false
+	return pending
+
+
+func handle_app_paused(now_utc: int = -1) -> bool:
+	if _afk_state == null:
+		return false
+	var resolved_now: int = _now_utc(now_utc)
+	var res: Dictionary = AfkService.begin_offline_at_current_stage(
+		_afk_state,
+		_world_map_progress,
+		_team,
+		_inventory,
+		_registry,
+		resolved_now
+	)
+	if _dirty and _get_db() != null:
+		save_inventory()
+	if _team_dirty and _get_db() != null:
+		save_team()
+	if _world_dirty and _get_db() != null:
+		save_world_progress()
+	if _get_db() != null:
+		save_afk_state()
+	if _settings != null and is_instance_valid(_settings):
+		_settings.flush_for_background()
+	return bool(res.get("ok", false))
+
+
+func handle_app_resumed(now_utc: int = -1) -> int:
+	if _afk_state == null or not _afk_state.is_away:
+		return 0
+	var resolved_now: int = _now_utc(now_utc)
+	var added: int = _afk_state.end_offline_session(resolved_now)
+	if _get_db() != null:
+		save_afk_state()
+	var v_ready: int = _afk_state.get_victories_ready(resolved_now)
+	if v_ready > 0:
+		_has_pending_offline_popup = true
+	afk_offline_session_ended.emit(added, v_ready)
+	return added
+
+
+func handle_app_quit(now_utc: int = -1) -> bool:
+	return handle_app_paused(now_utc)
 
 
 func load_or_create_inventory() -> Inventory:
@@ -266,8 +337,15 @@ func load_or_create_afk_state() -> AfkState:
 
 	var db: DatabaseService = _get_db()
 	var loaded: AfkState = WorldAfkRepository.load_afk_state(db, _afk_id)
+	var resumed_added: int = 0
+	var ended_offline: bool = false
 	if loaded == null:
 		loaded = AfkState.new()
+		if db != null:
+			WorldAfkRepository.save_afk_state(db, loaded, _afk_id)
+	elif loaded.is_away:
+		resumed_added = loaded.end_offline_session(_now_utc())
+		ended_offline = true
 		if db != null:
 			WorldAfkRepository.save_afk_state(db, loaded, _afk_id)
 
@@ -276,6 +354,10 @@ func load_or_create_afk_state() -> AfkState:
 	_is_afk_loading = false
 	_afk_dirty = false
 	afk_state_loaded.emit(_afk_state)
+	if ended_offline:
+		var v_ready: int = _afk_state.get_victories_ready(_now_utc())
+		_has_pending_offline_popup = (v_ready > 0)
+		afk_offline_session_ended.emit(resumed_added, v_ready)
 	return _afk_state
 
 
@@ -345,6 +427,7 @@ func reset_game_state() -> bool:
 	_team_dirty = false
 	_world_dirty = false
 	_afk_dirty = false
+	_has_pending_offline_popup = false
 	inventory_loaded.emit(_inventory)
 	team_loaded.emit(_team)
 	world_progress_loaded.emit(_world_map_progress)
@@ -385,6 +468,14 @@ func _get_db() -> DatabaseService:
 	if _settings != null and is_instance_valid(_settings) and _settings.is_ready():
 		return _settings.get_database()
 	return null
+
+
+func _now_utc(override_utc: int = -1) -> int:
+	if override_utc >= 0:
+		return override_utc
+	if _clock_provider.is_valid():
+		return int(_clock_provider.call())
+	return int(Time.get_unix_time_from_system())
 
 
 func _connect_inventory_signals() -> void:

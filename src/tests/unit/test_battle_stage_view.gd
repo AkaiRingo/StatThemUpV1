@@ -12,11 +12,13 @@ const TEST_DB: String = "user://test_battle_stage.db"
 func before_each() -> void:
 	_remove_test_db()
 	Dialogs.close_all()
+	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 
 
 func after_each() -> void:
 	Dialogs.close_all()
+	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 	_remove_test_db()
 
@@ -106,7 +108,7 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	assert_gt(battle_stage.get_engine().turn_number, 0)
 
 
-func test_battle_stage_victory_settles_loot_and_opens_reward_dialog() -> void:
+func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 	var team: Team = Team.new([
 		Member.new(Character.new("w0", "Mona", 2500, "", -1, "knight"), true, 0),
 		Member.new(Character.new("w1", "Aria", 2500, "", -1, "mage"), true, 1),
@@ -149,17 +151,122 @@ func test_battle_stage_victory_settles_loot_and_opens_reward_dialog() -> void:
 	assert_true(prog.is_stage_cleared("map_whispering_woods", 1))
 	assert_gt(inv.wallet.aurum, 0)
 	assert_true((battle_stage.get_node("%OutcomeOverlay") as Control).visible)
+	assert_null(battle_stage.get_node_or_null("%ViewLootButton"))
 
-	var loot_btn: Button = battle_stage.get_node("%ViewLootButton") as Button
-	assert_true(loot_btn.visible)
-	loot_btn.pressed.emit()
+	var loot_grid: ItemGridView = battle_stage.get_node("%OutcomeLootGrid") as ItemGridView
+	assert_not_null(loot_grid)
+	assert_true(loot_grid.visible)
+	var slots: Array[SlotButtonView] = loot_grid.get_slots()
+	assert_gt(slots.size(), 0)
+	assert_eq(slots.size(), finished_results[0].granted_stacks.size())
+	assert_eq(slots[0].get_data(), finished_results[0].granted_stacks[0])
+
+	slots[0].pressed.emit()
 	await get_tree().process_frame
 
 	var dlg: DialogView = local_dialogs.get_current_dialog()
 	assert_not_null(dlg)
-	assert_true(dlg.get_content_container().get_child(0) is RewardView)
+	assert_true(dlg.get_content_container().get_child(0) is ItemStackDetailView)
 	local_dialogs.close_all()
 	await get_tree().process_frame
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((battle_stage.get_node("%OutcomeTitleLabel") as Label).text, "Sieg!")
+	assert_eq((loot_grid.get_node("%HeadingLabel") as Label).text, "Beute")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	battle_stage.start_battle()
+	await get_tree().process_frame
+	assert_false((battle_stage.get_node("%OutcomeOverlay") as Control).visible)
+	assert_false(loot_grid.visible)
+	battle_stage.pause_battle()
+
+
+func test_battle_stage_damage_meter_tracks_dmg_heal_taken_and_tab_switching() -> void:
+	var team: Team = Team.new([
+		Member.new(Character.new("dm0", "Mona", 600, "", 0, "knight"), true, 0),
+		Member.new(Character.new("dm1", "Aria", 600, "", 0, "mage"), true, 1),
+		Member.new(Character.new("dm2", "Felix", 600, "", 0, "ranger"), true, 2),
+		Member.new(Character.new("dm3", "Clara", 600, "", 0, "cleric"), true, 3),
+	])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1000.0, 1000.0)
+	host.size = Vector2(1000.0, 1000.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, local_dialogs, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+
+	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
+	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	assert_not_null(meter)
+	assert_gt(meter.get_index(), arena_panel.get_index())
+	assert_eq(meter.get_hero_row_count(), 4)
+	assert_eq(meter.get_enemy_row_count(), battle_stage.get_engine().enemies.size())
+
+	for h_entry: Dictionary in meter.get_hero_entry_dicts():
+		assert_eq(int(h_entry["value"]), 0)
+
+	for _t: int in range(20):
+		if battle_stage.get_engine().outcome != CombatResult.Outcome.ONGOING:
+			break
+		battle_stage.step_battle_turn()
+	await get_tree().process_frame
+
+	var dmg_heroes: Array[Dictionary] = meter.get_hero_entry_dicts()
+	var dmg_enemies: Array[Dictionary] = meter.get_enemy_entry_dicts()
+	assert_eq(dmg_heroes.size(), 4)
+	assert_eq(dmg_enemies.size(), battle_stage.get_engine().enemies.size())
+	var hero_dmg_sum: int = 0
+	for i: int in range(dmg_heroes.size()):
+		hero_dmg_sum += int(dmg_heroes[i]["value"])
+		if i + 1 < dmg_heroes.size():
+			assert_true(int(dmg_heroes[i]["value"]) >= int(dmg_heroes[i + 1]["value"]))
+	assert_gt(hero_dmg_sum, 0)
+
+	(meter.get_node("%HealTabButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(meter.get_metric(), CombatDamageMeterView.Metric.HEALING_DONE)
+
+	(meter.get_node("%TakenTabButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(meter.get_metric(), CombatDamageMeterView.Metric.DAMAGE_TAKEN)
+	var taken_enemies: Array[Dictionary] = meter.get_enemy_entry_dicts()
+	var enemy_taken_sum: int = 0
+	for i: int in range(taken_enemies.size()):
+		enemy_taken_sum += int(taken_enemies[i]["value"])
+		if i + 1 < taken_enemies.size():
+			assert_true(int(taken_enemies[i]["value"]) >= int(taken_enemies[i + 1]["value"]))
+	assert_eq(enemy_taken_sum, hero_dmg_sum)
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((meter.get_node("%DmgTabButton") as Button).text, "Schaden")
+	assert_eq((meter.get_node("%HealTabButton") as Button).text, "Heilung")
+	assert_eq((meter.get_node("%TakenTabButton") as Button).text, "Erlitten")
+	assert_true((meter.get_node("%HeroesHeaderLabel") as Label).text.begins_with("Team · "))
+	assert_true((meter.get_node("%EnemiesHeaderLabel") as Label).text.begins_with("Gegner · "))
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	for reset_entry: Dictionary in meter.get_hero_entry_dicts():
+		assert_eq(int(reset_entry["value"]), 0)
 
 
 func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
@@ -175,10 +282,20 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_not_null(battle_stage)
 	assert_not_null(party_bar)
 	assert_not_null(bottom_nav)
+	assert_null(main_inst.get_node_or_null("SafeArea/LayoutVBox/TopBar"))
+	assert_null(main_inst.get_node_or_null("%SettingsButton"))
 	assert_false(demo_container.visible)
 	assert_false(battle_stage.is_running(), "main.tscn must stay in preview mode until user starts or launches from Map.")
 	assert_eq(party_bar.get_index(), bottom_nav.get_index() - 1)
 	assert_eq(battle_stage.get_hero_tokens().size(), GameState.get_team().active_member_count)
+
+	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
+	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	assert_not_null(meter)
+	assert_true(meter.visible)
+	assert_lt(arena_panel.size.y, battle_stage.size.y)
+	assert_gt(meter.global_position.y, arena_panel.global_position.y)
+	assert_lt(meter.global_position.y, party_bar.global_position.y)
 
 	# Opening WorldMap and pressing Battle starts Combat cleanly and closes dialog
 	var map_dlg: DialogView = bottom_nav.open_map()

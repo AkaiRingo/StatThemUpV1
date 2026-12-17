@@ -11,6 +11,7 @@ const SLOT_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/slot_
 
 var _items: Array[ItemStack] = []
 var _slot_count: int = 0
+var _slot_alignment: FlowContainer.AlignmentMode = FlowContainer.ALIGNMENT_BEGIN
 var _slots: Array[SlotButtonView] = []
 var _slot_callbacks: Array[Dictionary] = []
 
@@ -30,11 +31,19 @@ func init_data(data: Variant) -> void:
 		init(_to_item_stack_array(data))
 
 
+func set_slot_alignment(alignment: FlowContainer.AlignmentMode) -> void:
+	_slot_alignment = alignment
+	if is_node_ready() and _slot_container != null:
+		_slot_container.alignment = _slot_alignment
+
+
 func get_slots() -> Array[SlotButtonView]:
 	return _slots.duplicate()
 
 
 func _ready() -> void:
+	if _slot_container != null:
+		_slot_container.alignment = _slot_alignment
 	_apply_data()
 
 

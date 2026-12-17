@@ -41,3 +41,10 @@ custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 offset_transform_enabled = true
 text = "+"
+
+[node name="MaxButton" type="Button" parent="ControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 64)
+layout_mode = 2
+offset_transform_enabled = true
+text = "BTN_MAX"

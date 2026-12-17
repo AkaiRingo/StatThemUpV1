@@ -22,6 +22,9 @@ var status_effects: Array[StatusEffectInstance] = []
 var reserved_skill_slot: int = -1
 var reserved_is_manual: bool = false
 var is_boss: bool = false
+var damage_done: int = 0
+var healing_done: int = 0
+var damage_taken: int = 0
 
 
 static func from_member(member: Member, p_slot_idx: int) -> CombatUnit:
@@ -195,6 +198,24 @@ func gain_mana(amount: int) -> int:
 	var gained: int = mini(max_mana - current_mana, amount)
 	current_mana += gained
 	return gained
+
+
+func record_damage_done(amount: int) -> void:
+	damage_done += maxi(0, amount)
+
+
+func record_healing_done(amount: int) -> void:
+	healing_done += maxi(0, amount)
+
+
+func record_damage_taken(amount: int) -> void:
+	damage_taken += maxi(0, amount)
+
+
+func reset_combat_metrics() -> void:
+	damage_done = 0
+	healing_done = 0
+	damage_taken = 0
 
 
 func spend_mana(amount: int) -> bool:

@@ -2,16 +2,15 @@ class_name DebugOverlayService
 extends Node
 
 ## In-app mobile debug overlay (debug builds only) on UiLayers.DEBUG_OVERLAY.
-## Toggle via F12, 5 rapid taps in the top-right corner, or 3-finger touch.
+## Toggle via F12 (desktop) or 5 rapid taps on the Version label in Settings.
 
 signal visibility_changed(visible: bool)
 signal safe_area_guide_changed(enabled: bool)
+signal debug_mode_unlocked_changed(unlocked: bool)
 signal log_recorded(entry: String)
 
-const CORNER_TAP_COUNT: int = 5
-const CORNER_TAP_WINDOW_MS: int = 1200
-const CORNER_ZONE_X_MIN: float = 0.78
-const CORNER_ZONE_Y_MAX: float = 0.14
+const VERSION_TAP_COUNT: int = 5
+const VERSION_TAP_WINDOW_MS: int = 2000
 const MAX_LOG_ENTRIES: int = 24
 const REFRESH_INTERVAL_SEC: float = 0.25
 const GODOT_LOG_PATH: String = "user://logs/godot.log"
@@ -47,9 +46,8 @@ var _overlay_visible: bool = false
 var _safe_area_guide_enabled: bool = false
 var _metrics_timer_acc: float = 0.0
 
-var _active_touches: Dictionary = {}
-var _three_finger_latched: bool = false
-var _corner_tap_times: Array[int] = []
+var _debug_mode_unlocked: bool = false
+var _version_tap_times: Array[int] = []
 var _ring_logs: Array[String] = []
 var _file_logs: Array[String] = []
 
@@ -105,6 +103,40 @@ func is_overlay_visible() -> bool:
 
 func is_safe_area_guide_enabled() -> bool:
 	return _safe_area_guide_enabled
+
+
+func is_debug_mode_unlocked() -> bool:
+	return _debug_mode_unlocked
+
+
+func set_debug_mode_unlocked(unlocked: bool) -> void:
+	var target: bool = unlocked and is_feature_available()
+	if _debug_mode_unlocked == target:
+		return
+	_debug_mode_unlocked = target
+	_version_tap_times.clear()
+	if not _debug_mode_unlocked:
+		if _safe_area_guide_enabled:
+			set_safe_area_guide_enabled(false)
+		hide_overlay()
+	debug_mode_unlocked_changed.emit(_debug_mode_unlocked)
+
+
+func register_version_tap(now_ms: int = -1) -> Dictionary:
+	if not is_feature_available():
+		return {"unlocked": false, "remaining": 0, "just_unlocked": false}
+	if _debug_mode_unlocked:
+		return {"unlocked": true, "remaining": 0, "just_unlocked": false}
+	var resolved_ms: int = now_ms if now_ms >= 0 else Time.get_ticks_msec()
+	_prune_version_taps(resolved_ms)
+	_version_tap_times.append(resolved_ms)
+	var remaining: int = maxi(0, VERSION_TAP_COUNT - _version_tap_times.size())
+	if remaining <= 0:
+		_version_tap_times.clear()
+		set_debug_mode_unlocked(true)
+		show_overlay()
+		return {"unlocked": true, "remaining": 0, "just_unlocked": true}
+	return {"unlocked": false, "remaining": remaining, "just_unlocked": false}
 
 
 func show_overlay() -> void:
@@ -268,43 +300,17 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key_ev: InputEventKey = event as InputEventKey
 		if key_ev.pressed and not key_ev.echo and key_ev.keycode == KEY_F12:
+			if not _debug_mode_unlocked:
+				set_debug_mode_unlocked(true)
 			toggle_overlay()
-	elif event is InputEventScreenTouch:
-		var touch_ev: InputEventScreenTouch = event as InputEventScreenTouch
-		if touch_ev.pressed:
-			_active_touches[touch_ev.index] = touch_ev.position
-			if _active_touches.size() >= 3 and not _three_finger_latched:
-				_three_finger_latched = true
-				_corner_tap_times.clear()
-				toggle_overlay()
-				return
-			if _active_touches.size() == 1 and not _three_finger_latched:
-				var vp_size: Vector2 = _get_viewport_size()
-				if _is_in_corner_zone(touch_ev.position, vp_size):
-					var now_ms: int = Time.get_ticks_msec()
-					_prune_corner_taps(now_ms)
-					_corner_tap_times.append(now_ms)
-					if _corner_tap_times.size() >= CORNER_TAP_COUNT:
-						_corner_tap_times.clear()
-						toggle_overlay()
-		else:
-			_active_touches.erase(touch_ev.index)
-			if _active_touches.is_empty():
-				_three_finger_latched = false
 
 
-func _is_in_corner_zone(pos: Vector2, vp_size: Vector2) -> bool:
-	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
-		return false
-	return pos.x >= vp_size.x * CORNER_ZONE_X_MIN and pos.y <= vp_size.y * CORNER_ZONE_Y_MAX
-
-
-func _prune_corner_taps(now_ms: int) -> void:
+func _prune_version_taps(now_ms: int) -> void:
 	var kept: Array[int] = []
-	for ts: int in _corner_tap_times:
-		if now_ms - ts <= CORNER_TAP_WINDOW_MS:
+	for ts: int in _version_tap_times:
+		if now_ms - ts <= VERSION_TAP_WINDOW_MS:
 			kept.append(ts)
-	_corner_tap_times = kept
+	_version_tap_times = kept
 
 
 func _get_viewport_size() -> Vector2:
