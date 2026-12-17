@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_category_armor",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/items.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".....kkkk......kkkk.....",
+                "...kkSSiiSSkkSSssmmkk...",
+                "..kSSssqqnnYYnnNNmmMMk..",
+                "..kSsqqqnnnYYnnNNNmmMk..",
+                "..kSsqqnnnnYYnnNNNmmMk..",
+                "..kSsnnqqeeYYeeNNNmmMk..",
+                "..kSsnneeYYYYYYyyNmmMk..",
+                "..kSsnnnnqqYYyyNNNmmMk..",
+                "..kSsnnnnnnYYyNNNNmmMk..",
+                "..kSsnnnnnnYYyNNNNmmMk..",
+                "...kSsnnnnnYYyNNNmmMk...",
+                "...kSsnnnnnYYyNNNmmMk...",
+                "....kSsnnnnYYyNNmmMk....",
+                "....kSsnnnnYYyNNmmMk....",
+                ".....kSsnnnYYyNmmMk.....",
+                "......kSsnnYYymmmk......",
+                ".......kSsnYYmmmk.......",
+                "........kSSymmmk........",
+                ".........kSmmMk.........",
+                "..........kMMk..........",
+                "...........kk...........",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

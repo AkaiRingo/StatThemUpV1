@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/material_definition.gd" id="1_mat_def"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_apple.png" id="2_icon"]
+[ext_resource type="Resource" path="res://data/rarities/all_rarities_profile.tres" id="3_profile"]
+
+[resource]
+script = ExtResource("1_mat_def")
+id = "mat_apple"
+display_name = "ITEM_MAT_APPLE_NAME"
+description = "ITEM_MAT_APPLE_DESC"
+max_stack_size = 999
+category = 1
+sell_price_raw = 100
+buy_price_raw = 200
+thumbnail = ExtResource("2_icon")
+rarity_profile = ExtResource("3_profile")

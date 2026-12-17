@@ -1,9 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/dialogs/inventory_view.gd" id="1_inventory_view"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/item_stack_grid_view.tscn" id="2_stack_grid"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/sort_options_view.tscn" id="3_sort_opts"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/category_filter_bar_view.tscn" id="4_cat_filter"]
 
 [node name="InventoryView" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 240)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -20,9 +22,58 @@ theme_override_constants/margin_bottom = 24
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 20
 
 [node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "NAV_INVENTORY"
+
+[node name="StatusRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SpaceLabel" type="Label" parent="MarginContainer/VBoxContainer/StatusRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0/48"
+
+[node name="AurumRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/StatusRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="AurumTitleLabel" type="Label" parent="MarginContainer/VBoxContainer/StatusRow/AurumRow"]
+layout_mode = 2
+text = "INVENTORY_AURUM"
+
+[node name="Aurum" type="Label" parent="MarginContainer/VBoxContainer/StatusRow/AurumRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0"
+
+[node name="ItemStackGridView" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_stack_grid")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 620)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="EmptyFilterLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+text = "INVENTORY_FILTER_EMPTY"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="SortOptionsView" parent="MarginContainer/VBoxContainer" instance=ExtResource("3_sort_opts")]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 2
+
+[node name="CategoryFilterBarView" parent="MarginContainer/VBoxContainer" instance=ExtResource("4_cat_filter")]
+unique_name_in_owner = true
+layout_mode = 2

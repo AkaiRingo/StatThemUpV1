@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="StarterInventoryConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/starter_inventory_config.gd" id="1_starter"]
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/starter_item_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/items/mat_apple.tres" id="3_apple"]
+[ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="4_iron_scrap"]
+[ext_resource type="Resource" path="res://data/items/eq_iron_helm.tres" id="5_helm"]
+
+[sub_resource type="Resource" id="Resource_starter_apple"]
+script = ExtResource("2_entry")
+definition = ExtResource("3_apple")
+rarity_type = 1
+quantity = 5
+
+[sub_resource type="Resource" id="Resource_starter_iron_scrap"]
+script = ExtResource("2_entry")
+definition = ExtResource("4_iron_scrap")
+rarity_type = 1
+quantity = 10
+
+[sub_resource type="Resource" id="Resource_starter_helm"]
+script = ExtResource("2_entry")
+definition = ExtResource("5_helm")
+rarity_type = 3
+quantity = 1
+
+[resource]
+script = ExtResource("1_starter")
+inventory_size = 48
+starting_aurum = 500
+items = Array[ExtResource("2_entry")]([SubResource("Resource_starter_apple"), SubResource("Resource_starter_iron_scrap"), SubResource("Resource_starter_helm")])

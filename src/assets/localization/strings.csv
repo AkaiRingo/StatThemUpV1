@@ -38,3 +38,16 @@ NAV_TEAM,Team,Team
 NAV_INVENTORY,Inventory,Inventar
 NAV_MAP,Map,Karte
 NAV_MENU,Menu,Menü
+INVENTORY_AURUM,Aurum,Aurum
+SORT_NAME,Name,Name
+SORT_CATEGORY,Category,Kategorie
+SORT_RARITY,Rarity,Seltenheit
+SORT_ASC,Ascending,Aufsteigend
+SORT_DESC,Descending,Absteigend
+ITEM_SELL,Sell:,Verkauf:
+ITEM_BUY,Buy:,Kauf:
+BTN_EQUIP,Equip,Ausrüsten
+BTN_SCRAP,Scrap,Zerlegen
+BTN_USE,Use,Benutzen
+REWARD_TITLE,Reward,Belohnung
+INVENTORY_FILTER_EMPTY,"No items in this category.","Keine Items in dieser Kategorie."

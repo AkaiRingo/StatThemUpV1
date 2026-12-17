@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Rarity" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity.gd" id="1_rarity"]
+
+[resource]
+script = ExtResource("1_rarity")
+rarity_type = 2
+drop_weight = 0.4
+default_modifier_value = 1.1
+price_modifier = 2.0

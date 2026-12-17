@@ -25,10 +25,20 @@ const DEFAULT_MENU_SCENE: PackedScene = preload("res://scenes/ui/dialogs/menu_vi
 @onready var _menu_button: Button = %MenuButton
 
 var _dialogs_override: DialogService = null
+var _inventory: Inventory = null
+var _game_state_override: GameStateService = null
 
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+
+
+func set_inventory(inventory: Inventory) -> void:
+	_inventory = inventory
+
+
+func set_game_state(service: GameStateService) -> void:
+	_game_state_override = service
 
 
 func open_team() -> DialogView:
@@ -36,9 +46,16 @@ func open_team() -> DialogView:
 	return _open_dialog(team_dialog_scene)
 
 
-func open_inventory() -> DialogView:
+func open_inventory(inventory: Inventory = null) -> DialogView:
+	var target_inventory: Inventory = inventory
+	if target_inventory == null:
+		target_inventory = _inventory
+	if target_inventory == null:
+		var game_state: GameStateService = _get_game_state()
+		if game_state != null:
+			target_inventory = game_state.get_inventory()
 	inventory_requested.emit()
-	return _open_dialog(inventory_dialog_scene)
+	return _open_dialog(inventory_dialog_scene, target_inventory)
 
 
 func open_map() -> DialogView:
@@ -82,6 +99,13 @@ func _get_dialogs() -> DialogService:
 		return _dialogs_override
 	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
 	return node if node != null else DialogService.instance
+
+
+func _get_game_state() -> GameStateService:
+	if _game_state_override != null:
+		return _game_state_override
+	var node: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+	return node if node != null else GameStateService.instance
 
 
 func _open_dialog(scene: PackedScene, data: Variant = null, on_close: Callable = Callable()) -> DialogView:

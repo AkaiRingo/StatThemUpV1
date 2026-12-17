@@ -1,0 +1,89 @@
+keys,en,de
+ITEM_MAT_APPLE_NAME,Apple,Apfel
+ITEM_MAT_APPLE_DESC,"A crisp red apple.","Ein knackiger roter Apfel."
+ITEM_MAT_IRON_SCRAP_NAME,Iron Scrap,Eisenschrott
+ITEM_MAT_IRON_SCRAP_DESC,"Salvaged metal from scrapped gear.","Wiederverwertetes Metall aus zerlegter Ausrüstung."
+ITEM_EQ_IRON_HELM_NAME,Iron Helm,Eisenhelm
+ITEM_EQ_IRON_HELM_DESC,"Sturdy starter iron helmet.","Robuster Eisenhelm für den Einstieg."
+RARITY_COMMON,Common,Gewöhnlich
+RARITY_UNCOMMON,Uncommon,Ungewöhnlich
+RARITY_RARE,Rare,Selten
+RARITY_EPIC,Epic,Episch
+RARITY_LEGENDARY,Legendary,Legendär
+RARITY_MYTHIC,Mythic,Mythisch
+SLOT_HEAD,Head,Kopf
+SLOT_CHEST,Chest,Brust
+SLOT_LEGS,Legs,Beine
+SLOT_MAIN_HAND,Main Hand,Haupthand
+SLOT_HANDS,Hands,Hände
+SLOT_OFF_HAND,Off Hand,Nebenhand
+SLOT_RING_LEFT,Ring Left,Linker Ring
+SLOT_NECKLACE,Necklace,Halskette
+SLOT_RING_RIGHT,Ring Right,Rechter Ring
+ITEM_CATEGORY_ALL,All,Alle
+ITEM_CATEGORY_CONSUMABLE,Consumable,Verbrauchsgut
+ITEM_CATEGORY_MATERIAL,Material,Material
+ITEM_CATEGORY_QUEST,Quest,Quest
+ITEM_CATEGORY_MISC,Misc,Sonstiges
+ITEM_CATEGORY_ARMOR,Armor,Rüstung
+ITEM_CATEGORY_WEAPON,Weapon,Waffe
+STAT_MAX_HEALTH_LONG,Max Health,Max. Leben
+STAT_MAX_HEALTH_SHORT,HP Max,LP Max
+STAT_MAX_MANA_LONG,Max Mana,Max. Mana
+STAT_MAX_MANA_SHORT,MP Max,MP Max
+STAT_HEALTH_REGENERATION_LONG,Health Regeneration,Lebensregeneration
+STAT_HEALTH_REGENERATION_SHORT,HP Reg,LP Reg
+STAT_MANA_REGENERATION_LONG,Mana Regeneration,Manaregeneration
+STAT_MANA_REGENERATION_SHORT,MP Reg,MP Reg
+STAT_P_DAMAGE_LONG,Physical Damage,Physischer Schaden
+STAT_P_DAMAGE_SHORT,P.Dmg,P.Sch
+STAT_M_DAMAGE_LONG,Magical Damage,Magischer Schaden
+STAT_M_DAMAGE_SHORT,M.Dmg,M.Sch
+STAT_CRIT_CHANCE_LONG,Critical Chance,Kritische Chance
+STAT_CRIT_CHANCE_SHORT,Crit%,Krit%
+STAT_CRIT_DAMAGE_LONG,Critical Damage,Kritischer Schaden
+STAT_CRIT_DAMAGE_SHORT,Crit Dmg,Krit Sch
+STAT_ATTACK_SPEED_LONG,Attack Speed,Angriffstempo
+STAT_ATTACK_SPEED_SHORT,Atk Spd,Ang.Tmp
+STAT_AIM_LONG,Aim,Präzision
+STAT_AIM_SHORT,Aim,Präz
+STAT_P_DEFENSE_LONG,Physical Defense,Physische Verteidigung
+STAT_P_DEFENSE_SHORT,P.Def,P.Vert
+STAT_M_DEFENSE_LONG,Magical Defense,Magische Verteidigung
+STAT_M_DEFENSE_SHORT,M.Def,M.Vert
+STAT_CRIT_RESISTANCE_LONG,Critical Resistance,Krit-Resistenz
+STAT_CRIT_RESISTANCE_SHORT,Crit Res,Krit Res
+STAT_BLOCK_CHANCE_LONG,Block Chance,Blockchance
+STAT_BLOCK_CHANCE_SHORT,Block%,Block%
+STAT_EVASION_LONG,Evasion,Ausweichen
+STAT_EVASION_SHORT,Eva,Ausw
+STAT_MOVEMENT_SPEED_LONG,Movement Speed,Lauftempo
+STAT_MOVEMENT_SPEED_SHORT,Mov Spd,Lauf.Tmp
+STAT_STRENGTH_LONG,Strength,Stärke
+STAT_STRENGTH_SHORT,Str,Stä
+STAT_ENDURANCE_LONG,Endurance,Ausdauer
+STAT_ENDURANCE_SHORT,End,Aus
+STAT_INTELLIGENCE_LONG,Intelligence,Intelligenz
+STAT_INTELLIGENCE_SHORT,Int,Int
+STAT_WISDOM_LONG,Wisdom,Weisheit
+STAT_WISDOM_SHORT,Wis,Wei
+STAT_DEXTERITY_LONG,Dexterity,Geschicklichkeit
+STAT_DEXTERITY_SHORT,Dex,Ges
+STAT_FIRE_DAMAGE_LONG,Fire Damage,Feuerschaden
+STAT_FIRE_DAMAGE_SHORT,Fire Dmg,Feuer Sch
+STAT_FIRE_RESISTANCE_LONG,Fire Resistance,Feuerresistenz
+STAT_FIRE_RESISTANCE_SHORT,Fire Res,Feuer Res
+STAT_POISON_DAMAGE_LONG,Poison Damage,Giftschaden
+STAT_POISON_DAMAGE_SHORT,Psn Dmg,Gift Sch
+STAT_POISON_RESISTANCE_LONG,Poison Resistance,Giftresistenz
+STAT_POISON_RESISTANCE_SHORT,Psn Res,Gift Res
+MOD_BASE,Base,Basis
+MOD_JOB,Job,Klasse
+MOD_EQUIPMENT,Equipment,Ausrüstung
+MOD_PASSIVE,Passive,Passiv
+MOD_BUFF,Buff,Buff
+MOD_PRIMARY,Primary,Primär
+MOD_STAT_SPENDING,Stat Spending,Attributpunkte
+MOD_GENERIC,Generic,Allgemein
+MOD_RARITY,Rarity,Seltenheit
+MOD_UPGRADE,Upgrade,Aufwertung

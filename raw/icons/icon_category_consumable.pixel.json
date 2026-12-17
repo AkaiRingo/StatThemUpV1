@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_category_consumable",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/items.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".........kkkkkk.........",
+                "........ktbbbbBk........",
+                "........ktbbbbBk........",
+                ".......kkSSSSsskk.......",
+                "......kSSiqssSSsmk......",
+                ".......kkSiqssskk.......",
+                "........kSiqqssk........",
+                ".......kkSiqqsskk.......",
+                ".....kkSSiqqqssSSkk.....",
+                "....kSSiqppppppppSSk....",
+                "...kSipwwpccccccccrSk...",
+                "...kSiwwpccccccccccrk...",
+                "...kSiwpcccccccccccRk...",
+                "...kSppcccccccccccRRk...",
+                "...kSccccccccccccrRRk...",
+                "....kcccccccccccrRRk....",
+                "....kcrrrrrrrrrrRRk.....",
+                ".....kcrRRRRRRRRRk......",
+                "......kkRRRRRRRkk.......",
+                "........kkkkkkk.........",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

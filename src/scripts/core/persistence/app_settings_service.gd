@@ -10,6 +10,9 @@ signal locale_changed(locale: String)
 signal data_reset()
 
 const SETTINGS_KEY_LOCALE: String = "app.locale"
+const SETTINGS_KEY_INVENTORY_SORT_PRIMARY: String = "inventory.sort_primary"
+const SETTINGS_KEY_INVENTORY_SORT_SECONDARY: String = "inventory.sort_secondary"
+const SETTINGS_KEY_INVENTORY_SORT_DIRECTION: String = "inventory.sort_direction"
 const DEFAULT_LOCALE: String = "en"
 const SUPPORTED_LOCALES: Array[String] = ["en", "de"]
 
@@ -168,6 +171,54 @@ func reset_all_settings() -> bool:
 func get_app_version() -> String:
 	var raw_ver: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0")).strip_edges()
 	return raw_ver if not raw_ver.is_empty() else "1.0.0"
+
+
+func load_inventory_sorting() -> Dictionary:
+	var default_primary: ItemEnums.SortProperty = ItemEnums.SortProperty.NAME
+	var default_secondary: ItemEnums.SortProperty = ItemEnums.SortProperty.NAME
+	var default_direction: ItemEnums.SortDirection = ItemEnums.SortDirection.ASCENDING
+
+	if _db == null or not _db.is_open():
+		return {
+			"primary": default_primary,
+			"secondary": default_secondary,
+			"direction": default_direction,
+		}
+
+	var raw_primary: String = _db.get_value(SETTINGS_KEY_INVENTORY_SORT_PRIMARY, str(int(default_primary)))
+	var raw_secondary: String = _db.get_value(SETTINGS_KEY_INVENTORY_SORT_SECONDARY, str(int(default_secondary)))
+	var raw_direction: String = _db.get_value(SETTINGS_KEY_INVENTORY_SORT_DIRECTION, str(int(default_direction)))
+
+	var valid_props: Array[ItemEnums.SortProperty] = ItemEnums.all_sort_properties()
+	var valid_dirs: Array[ItemEnums.SortDirection] = ItemEnums.all_sort_directions()
+
+	var parsed_primary: int = int(raw_primary) if raw_primary.is_valid_int() else int(default_primary)
+	var parsed_secondary: int = int(raw_secondary) if raw_secondary.is_valid_int() else int(default_secondary)
+	var parsed_direction: int = int(raw_direction) if raw_direction.is_valid_int() else int(default_direction)
+
+	var primary: ItemEnums.SortProperty = parsed_primary as ItemEnums.SortProperty if valid_props.has(parsed_primary as ItemEnums.SortProperty) else default_primary
+	var secondary: ItemEnums.SortProperty = parsed_secondary as ItemEnums.SortProperty if valid_props.has(parsed_secondary as ItemEnums.SortProperty) else default_secondary
+	var direction: ItemEnums.SortDirection = parsed_direction as ItemEnums.SortDirection if valid_dirs.has(parsed_direction as ItemEnums.SortDirection) else default_direction
+
+	return {
+		"primary": primary,
+		"secondary": secondary,
+		"direction": direction,
+	}
+
+
+func save_inventory_sorting(
+	primary: ItemEnums.SortProperty,
+	secondary: ItemEnums.SortProperty,
+	direction: ItemEnums.SortDirection
+) -> bool:
+	if _db == null or not _db.is_open():
+		return false
+	var ok: bool = true
+	ok = _db.set_value(SETTINGS_KEY_INVENTORY_SORT_PRIMARY, str(int(primary))) and ok
+	ok = _db.set_value(SETTINGS_KEY_INVENTORY_SORT_SECONDARY, str(int(secondary))) and ok
+	ok = _db.set_value(SETTINGS_KEY_INVENTORY_SORT_DIRECTION, str(int(direction))) and ok
+	return ok
 
 
 static func normalize_locale(raw_locale: String) -> String:

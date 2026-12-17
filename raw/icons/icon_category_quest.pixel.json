@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_category_quest",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/items.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                "....kkkkkkkkkkkkkkk.....",
+                "...keeYYYYYYYYYYYYyk....",
+                "..keYYYYYYYYYYYYybByk...",
+                "..kYYYYYYYYYYYYyyBbyk...",
+                "...kkkkttttttttkkkkk....",
+                ".....keYYYYYYYYyyk......",
+                ".....keYYbbbbbbYyk......",
+                ".....keYYYYYYYYyyk......",
+                ".....keYYbbbbbYYyk......",
+                ".....keYYYYYYYYyyk......",
+                ".....keYYbbbbYYyyk......",
+                ".....keYYYYYYkkkkk......",
+                ".....keYYYYYkpcccrk.....",
+                ".....keYYYYkppcccrRk....",
+                "...kkkkttttkpcccrRRk....",
+                "..keeYYYYYYkccrrRRkk....",
+                "..keYYYYYYYYkrrrRkyk....",
+                "..kYYYYYYYYYYkkkkByk....",
+                "...kkkkkkkkkkkkkkk......",
+                "........................",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

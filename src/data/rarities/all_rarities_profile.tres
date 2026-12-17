@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RarityProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity.gd" id="2_rarity"]
+[ext_resource type="Resource" path="res://data/rarities/common.tres" id="3_common"]
+[ext_resource type="Resource" path="res://data/rarities/uncommon.tres" id="4_uncommon"]
+[ext_resource type="Resource" path="res://data/rarities/rare.tres" id="5_rare"]
+[ext_resource type="Resource" path="res://data/rarities/epic.tres" id="6_epic"]
+[ext_resource type="Resource" path="res://data/rarities/legendary.tres" id="7_legendary"]
+[ext_resource type="Resource" path="res://data/rarities/mythic.tres" id="8_mythic"]
+
+[resource]
+script = ExtResource("1_profile")
+rarities = Array[ExtResource("2_rarity")]([ExtResource("3_common"), ExtResource("4_uncommon"), ExtResource("5_rare"), ExtResource("6_epic"), ExtResource("7_legendary"), ExtResource("8_mythic")])

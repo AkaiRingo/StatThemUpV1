@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/item_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity.gd" id="2_rarity"]
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/item_definition.gd" id="3_def"]
+[ext_resource type="Resource" path="res://data/rarities/common.tres" id="4_common"]
+[ext_resource type="Resource" path="res://data/rarities/uncommon.tres" id="5_uncommon"]
+[ext_resource type="Resource" path="res://data/rarities/rare.tres" id="6_rare"]
+[ext_resource type="Resource" path="res://data/rarities/epic.tres" id="7_epic"]
+[ext_resource type="Resource" path="res://data/rarities/legendary.tres" id="8_legendary"]
+[ext_resource type="Resource" path="res://data/rarities/mythic.tres" id="9_mythic"]
+[ext_resource type="Resource" path="res://data/items/mat_apple.tres" id="10_apple"]
+[ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="11_iron_scrap"]
+[ext_resource type="Resource" path="res://data/items/eq_iron_helm.tres" id="12_iron_helm"]
+
+[resource]
+script = ExtResource("1_catalog")
+rarities = Array[ExtResource("2_rarity")]([ExtResource("4_common"), ExtResource("5_uncommon"), ExtResource("6_rare"), ExtResource("7_epic"), ExtResource("8_legendary"), ExtResource("9_mythic")])
+definitions = Array[ExtResource("3_def")]([ExtResource("10_apple"), ExtResource("11_iron_scrap"), ExtResource("12_iron_helm")])

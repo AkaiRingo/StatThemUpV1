@@ -1,0 +1,185 @@
+{
+  "note": "Written by pixelbolt build: what it wrote, so it never replaces a file changed by hand. Commit it beside pixelbolt.build.json; don't edit it.",
+  "entries": {
+    "icon_apple": {
+      "outputs": {
+        "still src/assets/icons/icon_apple.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7d949092f9a26215be50101c4d6676ff790c3f42fc9f3cf2a6b0170e7e6b5271",
+          "files": {
+            "src/assets/icons/icon_apple.png": "sha256:1a73bc7ebcbade49e64cb2fdc8094274608c4d6326385070323916abea0b0bca"
+          }
+        },
+        "aseprite raw/work/icons/icon_apple.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:45e75138d7306d6729c86b436627197f65bbed95fa95897498917c47fe08b2fc",
+          "files": {
+            "raw/work/icons/icon_apple.aseprite": "sha256:d7e3185cc209c7a2a0e72e72ae5b0d16ec8590277a7148fd5f371a8aa340a3a2"
+          }
+        }
+      }
+    },
+    "icon_iron_scrap": {
+      "outputs": {
+        "still src/assets/icons/icon_iron_scrap.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a21fa7f5e865714e356815e60fd1c36bb58397375b9eefdb4d7ec3702f2480ff",
+          "files": {
+            "src/assets/icons/icon_iron_scrap.png": "sha256:d23087b2f5dc0b0463dbba35ff30581352a0ff91225f2d4739235e294371586c"
+          }
+        },
+        "aseprite raw/work/icons/icon_iron_scrap.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:45ae17c66247cde42f8108ca2511d8ab4aeadf05331946df17e1588a9a46b8d0",
+          "files": {
+            "raw/work/icons/icon_iron_scrap.aseprite": "sha256:f02bd3498ac0cef839940b48901cf125c7fab01ad10c41d7955200dbb1ad0068"
+          }
+        }
+      }
+    },
+    "icon_iron_helm": {
+      "outputs": {
+        "still src/assets/icons/icon_iron_helm.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:f046978c9dcf94dae79cfc8ee2cf2acbeb58896da3e93accd4549bcee4b22b85",
+          "files": {
+            "src/assets/icons/icon_iron_helm.png": "sha256:d1e123621ea708b0c5f1dc60a7c59c27aaf4108a75cec06fcebb105f83b7ad59"
+          }
+        },
+        "aseprite raw/work/icons/icon_iron_helm.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:0fd882ee3384289eeda411b3de333cb36082129966117a8ef7669b269d587b39",
+          "files": {
+            "raw/work/icons/icon_iron_helm.aseprite": "sha256:672e06f7efba44649c08ffef5cc661c8c95121e3889c8bda5127c54c0c14657c"
+          }
+        }
+      }
+    },
+    "icon_category_all": {
+      "outputs": {
+        "still src/assets/icons/icon_category_all.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:1ed78523e8fbd2c0989df5e2f8610f48fcfdcb4977fe23922f17b712eccf7b3d",
+          "files": {
+            "src/assets/icons/icon_category_all.png": "sha256:501b09c61e04816ef5623b68cedf962d899376c9e31aeea8fe736281ce314d87"
+          }
+        },
+        "aseprite raw/work/icons/icon_category_all.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:56ee1f1053ff8015a6114a41e2a2a7dbb4bd02eddcf4a2a6183fd029f68ac233",
+          "files": {
+            "raw/work/icons/icon_category_all.aseprite": "sha256:22adc9d71836ffd0ba568a0292880d296affb2ddde3d8033baa43a151f55a711"
+          }
+        }
+      }
+    },
+    "icon_category_weapon": {
+      "outputs": {
+        "still src/assets/icons/icon_category_weapon.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:420f883d30b65a8e72aeafe667f14c410e960d77c9ac943a8c3a8289d17f51f6",
+          "files": {
+            "src/assets/icons/icon_category_weapon.png": "sha256:3359d0f92cfca437a17d8bb1118cc7da890c0dd97bc3a65a6a1a7fe110eb771b"
+          }
+        },
+        "aseprite raw/work/icons/icon_category_weapon.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:dcbd6be8445efabc133df49739bdd6bd87af63262eee4b45f13984c57b2018ae",
+          "files": {
+            "raw/work/icons/icon_category_weapon.aseprite": "sha256:0d123b1002b13c6340f2381a18ba6c6e98cf6b4b12aadc392dccbb0e9427ab52"
+          }
+        }
+      }
+    },
+    "icon_category_armor": {
+      "outputs": {
+        "still src/assets/icons/icon_category_armor.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:3280bea2deae457d764a915d2eb286fd2b95524767928fee526369a6246d9733",
+          "files": {
+            "src/assets/icons/icon_category_armor.png": "sha256:da8fa280200dd619879fbf384ba84c5d26c26d93b6e393f1906bc711e2bf37a6"
+          }
+        },
+        "aseprite raw/work/icons/icon_category_armor.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7fe619d3d75ba0f2daf26e9d970fd1fdf0545732b75a465a54de38ccaeecc6cd",
+          "files": {
+            "raw/work/icons/icon_category_armor.aseprite": "sha256:9b762e3096925f6ce40741f52935588ece2ffaa0d78ccc8b9f25836b955c6468"
+          }
+        }
+      }
+    },
+    "icon_category_consumable": {
+      "outputs": {
+        "still src/assets/icons/icon_category_consumable.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:9faa6aea74fc097960af340c61010ca19e8ebd2edcfcaacbbe2940937a987de2",
+          "files": {
+            "src/assets/icons/icon_category_consumable.png": "sha256:c90812f89efab69131bf26e07425f4d3a1c156cfad1c46a8570a2100c107baad"
+          }
+        },
+        "aseprite raw/work/icons/icon_category_consumable.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c5121e443f97e3a271f744ee7e96c58ce52fcc61bef36ab840783b9e03c2ecd8",
+          "files": {
+            "raw/work/icons/icon_category_consumable.aseprite": "sha256:64ef383e155344b4421260620ac11b4bf20e43c6e87d89c4f59940dc402df351"
+          }
+        }
+      }
+    },
+    "icon_category_material": {
+      "outputs": {
+        "still src/assets/icons/icon_category_material.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7b6a71f92f0ec7b9bc660a253322ce2514474ee2146559bf65e07dcbf3f1cc4d",
+          "files": {
+            "src/assets/icons/icon_category_material.png": "sha256:13b67df2324cd6cd3f2456667f9b704ca263239722009ef1871c748a7addb039"
+          }
+        },
+        "aseprite raw/work/icons/icon_category_material.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:5433dc7d8a5fc92beea24f6b3c0cb8b2add7f3f61615cbf2bb053893bdc27ce7",
+          "files": {
+            "raw/work/icons/icon_category_material.aseprite": "sha256:4a841e392c656cf940e8b9ffe911457c9a3bc510614c37b6a446ac234a92b5a1"
+          }
+        }
+      }
+    },
+    "icon_category_quest": {
+      "outputs": {
+        "still src/assets/icons/icon_category_quest.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:04fd802618ecc29e6bffe6d9c6d3cf435309e1d8957c85128c472effa93f3d42",
+          "files": {
+            "src/assets/icons/icon_category_quest.png": "sha256:50dcb14262ad7804cdb28c65eb6f62b15c3118fb07ced8d69bab171ba8a03d11"
+          }
+        },
+        "aseprite raw/work/icons/icon_category_quest.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:20129ad010d385d6561f45fed7e3493d6f6b1b4fe935405b898015359a9c87a5",
+          "files": {
+            "raw/work/icons/icon_category_quest.aseprite": "sha256:e568bdaa4974edc8ccbab370132229f5fd8994a9757d9016f5dd818d9f02fc2b"
+          }
+        }
+      }
+    },
+    "icon_category_misc": {
+      "outputs": {
+        "still src/assets/icons/icon_category_misc.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:3f556458188777017108603d7df02e69c6023858f2d151df4a674d3f295dbd11",
+          "files": {
+            "src/assets/icons/icon_category_misc.png": "sha256:b8c1ed6af137a99268ae3c02c681134c1cd04b0328616c6f14271cf0a4586d88"
+          }
+        },
+        "aseprite raw/work/icons/icon_category_misc.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:063ba984259cc32459a7966db5c75747cbf5939f703a5a0eea374a537b33e794",
+          "files": {
+            "raw/work/icons/icon_category_misc.aseprite": "sha256:31b45b0d1878809e6dc65dcc4398f4176631bd998c5a48ca45fd918afc5d85c5"
+          }
+        }
+      }
+    }
+  }
+}

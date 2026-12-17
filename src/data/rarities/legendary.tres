@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Rarity" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity.gd" id="1_rarity"]
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity_stat_modifier.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_mod_hp"]
+script = ExtResource("2_mod")
+stat_type = 0
+value = 1.9
+
+[resource]
+script = ExtResource("1_rarity")
+rarity_type = 5
+drop_weight = 0.05
+rarity_stat_modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_mod_hp")])
+default_modifier_value = 1.8
+price_modifier = 6.0

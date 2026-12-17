@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/item_stack_compare_view.gd" id="1_compare_view"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/item_stack_detail_view.tscn" id="2_detail_view"]
+
+[node name="ItemStackCompareView" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+script = ExtResource("1_compare_view")
+
+[node name="ItemA" parent="." instance=ExtResource("2_detail_view")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ItemB" parent="." instance=ExtResource("2_detail_view")]
+unique_name_in_owner = true
+layout_mode = 2

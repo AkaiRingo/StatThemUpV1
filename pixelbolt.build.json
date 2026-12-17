@@ -1,4 +1,125 @@
 {
   "pixelbolt": "0.24.0",
-  "entries": []
+  "entries": [
+    {
+      "name": "icon_apple",
+      "file": "raw/icons/icon_apple.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_apple.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_apple.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_iron_scrap",
+      "file": "raw/icons/icon_iron_scrap.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_iron_scrap.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_iron_scrap.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_iron_helm",
+      "file": "raw/icons/icon_iron_helm.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_iron_helm.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_iron_helm.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_category_all",
+      "file": "raw/icons/icon_category_all.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_category_all.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_category_all.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_category_weapon",
+      "file": "raw/icons/icon_category_weapon.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_category_weapon.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_category_weapon.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_category_armor",
+      "file": "raw/icons/icon_category_armor.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_category_armor.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_category_armor.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_category_consumable",
+      "file": "raw/icons/icon_category_consumable.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_category_consumable.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_category_consumable.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_category_material",
+      "file": "raw/icons/icon_category_material.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_category_material.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_category_material.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_category_quest",
+      "file": "raw/icons/icon_category_quest.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_category_quest.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_category_quest.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_category_misc",
+      "file": "raw/icons/icon_category_misc.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_category_misc.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_category_misc.aseprite"
+        }
+      ]
+    }
+  ]
 }

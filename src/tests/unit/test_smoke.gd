@@ -135,9 +135,36 @@ func test_localization_en_and_de_loaded() -> void:
 	var prev_locale: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
 	assert_eq(TranslationServer.translate("BTN_SETTINGS"), "Settings")
+	assert_eq(TranslationServer.translate("ITEM_MAT_APPLE_NAME"), "Apple")
+	assert_eq(TranslationServer.translate("RARITY_RARE"), "Rare")
+	assert_eq(TranslationServer.translate("STAT_MAX_HEALTH_LONG"), "Max Health")
+	assert_eq(TranslationServer.translate("SLOT_HEAD"), "Head")
+	assert_eq(TranslationServer.translate("MOD_RARITY"), "Rarity")
+	assert_eq(TranslationServer.translate("ITEM_CATEGORY_ALL"), "All")
+	assert_eq(TranslationServer.translate("INVENTORY_FILTER_EMPTY"), "No items in this category.")
+
 	TranslationServer.set_locale("de")
 	assert_eq(TranslationServer.translate("BTN_SETTINGS"), "Einstellungen")
+	assert_eq(TranslationServer.translate("ITEM_MAT_APPLE_NAME"), "Apfel")
+	assert_eq(TranslationServer.translate("RARITY_RARE"), "Selten")
+	assert_eq(TranslationServer.translate("STAT_MAX_HEALTH_LONG"), "Max. Leben")
+	assert_eq(TranslationServer.translate("SLOT_HEAD"), "Kopf")
+	assert_eq(TranslationServer.translate("MOD_RARITY"), "Seltenheit")
+	assert_eq(TranslationServer.translate("ITEM_CATEGORY_ALL"), "Alle")
+	assert_eq(TranslationServer.translate("INVENTORY_FILTER_EMPTY"), "Keine Items in dieser Kategorie.")
 	TranslationServer.set_locale(prev_locale)
+
+	var filter_ids: Array[int] = [ItemEnums.FILTER_ALL]
+	for cat: ItemEnums.ItemCategory in ItemEnums.all_categories():
+		filter_ids.append(int(cat))
+	assert_eq(filter_ids.size(), 7)
+	for filter_id: int in filter_ids:
+		var icon_path: String = ItemEnums.get_category_icon_path(filter_id)
+		assert_false(icon_path.is_empty(), "Missing icon path for filter %d" % filter_id)
+		assert_true(ResourceLoader.exists(icon_path), "Missing icon asset: %s" % icon_path)
+		var tex: Texture2D = ResourceLoader.load(icon_path) as Texture2D
+		assert_not_null(tex)
+		assert_eq(tex.get_size(), Vector2(24, 24))
 
 
 func test_main_scene_loads_cleanly() -> void:
