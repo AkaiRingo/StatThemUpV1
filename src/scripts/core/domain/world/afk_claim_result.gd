@@ -1,0 +1,36 @@
+class_name AfkClaimResult
+extends RefCounted
+
+## Settlement payload produced when claiming accumulated AFK farming rewards.
+
+var victories_claimed: int = 0
+var map_id: String = ""
+var stage_number: int = 1
+var elapsed_seconds_consumed: int = 0
+var remainder_seconds_preserved: int = 0
+var exp_awarded: int = 0
+var aurum_awarded: int = 0
+var dropped_pairs: Array[ItemQuantityPair] = []
+var granted_stacks: Array[ItemStack] = []
+var inventory_overflow_count: int = 0
+
+
+func _init(p_config: Dictionary = {}) -> void:
+	victories_claimed = maxi(0, int(p_config.get("victories_claimed", 0)))
+	map_id = str(p_config.get("map_id", ""))
+	stage_number = maxi(1, int(p_config.get("stage_number", 1)))
+	elapsed_seconds_consumed = maxi(0, int(p_config.get("elapsed_seconds_consumed", 0)))
+	remainder_seconds_preserved = maxi(0, int(p_config.get("remainder_seconds_preserved", 0)))
+	exp_awarded = maxi(0, int(p_config.get("exp_awarded", 0)))
+	aurum_awarded = maxi(0, int(p_config.get("aurum_awarded", 0)))
+	var raw_pairs: Variant = p_config.get("dropped_pairs", [])
+	if raw_pairs is Array:
+		for p: Variant in raw_pairs as Array:
+			if p is ItemQuantityPair:
+				dropped_pairs.append(p as ItemQuantityPair)
+	var raw_stacks: Variant = p_config.get("granted_stacks", [])
+	if raw_stacks is Array:
+		for s: Variant in raw_stacks as Array:
+			if s is ItemStack:
+				granted_stacks.append(s as ItemStack)
+	inventory_overflow_count = maxi(0, int(p_config.get("inventory_overflow_count", 0)))

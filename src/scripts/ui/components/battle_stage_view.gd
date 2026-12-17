@@ -9,11 +9,13 @@ signal battle_completed(result: CombatResult)
 
 const TOKEN_SCENE: PackedScene = preload("res://scenes/ui/components/battle_unit_token.tscn")
 const REWARD_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/reward_view.tscn")
+const AFK_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/afk_dialog_view.tscn")
 const SPEED_OPTIONS: Array[float] = [1.0, 1.5, 2.0]
 const BASE_TURN_INTERVAL_SEC: float = 0.55
 
 @onready var _auto_button: Button = %AutoButton
 @onready var _speed_button: Button = %SpeedButton
+@onready var _afk_button: Button = %AfkButton
 @onready var _stage_title_label: Label = %StageTitleLabel
 @onready var _action_button: Button = %ActionButton
 @onready var _boss_hp_container: VBoxContainer = %BossHpContainer
@@ -37,6 +39,7 @@ var _team_override: Team = null
 var _inventory_override: Inventory = null
 var _registry_override: ItemRegistry = null
 var _progress_override: WorldMapProgress = null
+var _afk_override: AfkState = null
 
 var _hero_tokens: Array[BattleUnitToken] = []
 var _enemy_tokens: Array[BattleUnitToken] = []
@@ -47,6 +50,7 @@ var _current_stage: int = 1
 var _running: bool = false
 var _speed_index: int = 0
 var _step_accum: float = 0.0
+var _afk_ui_accum: float = 0.0
 var _last_result: CombatResult = null
 
 
@@ -57,7 +61,8 @@ func bind_services(
 	team_override: Team = null,
 	inventory_override: Inventory = null,
 	registry_override: ItemRegistry = null,
-	progress_override: WorldMapProgress = null
+	progress_override: WorldMapProgress = null,
+	afk_override: AfkState = null
 ) -> void:
 	_disconnect_service_signals()
 	_party_bar = party_bar
@@ -67,7 +72,9 @@ func bind_services(
 	_inventory_override = inventory_override
 	_registry_override = registry_override
 	_progress_override = progress_override
+	_afk_override = afk_override
 	_connect_service_signals()
+	_update_afk_button_text()
 
 
 func load_stage_preview(map_id: String, stage_number: int) -> void:
@@ -168,6 +175,7 @@ func get_speed_multiplier() -> float:
 func _ready() -> void:
 	ButtonFeedback.attach(_auto_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_speed_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_afk_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_action_button, "ui_click", HapticsService.Preset.CONFIRM)
 	ButtonFeedback.attach(_view_loot_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_retry_button, "ui_click", HapticsService.Preset.CONFIRM)
@@ -177,6 +185,8 @@ func _ready() -> void:
 		_auto_button.toggled.connect(_on_auto_button_toggled)
 	if not _speed_button.pressed.is_connected(_on_speed_button_pressed):
 		_speed_button.pressed.connect(_on_speed_button_pressed)
+	if not _afk_button.pressed.is_connected(_on_afk_button_pressed):
+		_afk_button.pressed.connect(_on_afk_button_pressed)
 	if not _action_button.pressed.is_connected(_on_action_button_pressed):
 		_action_button.pressed.connect(_on_action_button_pressed)
 	if not _view_loot_button.pressed.is_connected(_on_view_loot_button_pressed):
@@ -203,6 +213,8 @@ func _exit_tree() -> void:
 		_auto_button.toggled.disconnect(_on_auto_button_toggled)
 	if _speed_button != null and is_instance_valid(_speed_button) and _speed_button.pressed.is_connected(_on_speed_button_pressed):
 		_speed_button.pressed.disconnect(_on_speed_button_pressed)
+	if _afk_button != null and is_instance_valid(_afk_button) and _afk_button.pressed.is_connected(_on_afk_button_pressed):
+		_afk_button.pressed.disconnect(_on_afk_button_pressed)
 	if _action_button != null and is_instance_valid(_action_button) and _action_button.pressed.is_connected(_on_action_button_pressed):
 		_action_button.pressed.disconnect(_on_action_button_pressed)
 	if _view_loot_button != null and is_instance_valid(_view_loot_button) and _view_loot_button.pressed.is_connected(_on_view_loot_button_pressed):
@@ -221,6 +233,10 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_afk_ui_accum += delta
+	if _afk_ui_accum >= 1.0:
+		_afk_ui_accum = 0.0
+		_update_afk_button_text()
 	if not _running or _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
 		return
 	var step_interval: float = BASE_TURN_INTERVAL_SEC / get_speed_multiplier()
@@ -260,6 +276,9 @@ func _connect_service_signals() -> void:
 	var team_obj: Team = _resolve_team()
 	if team_obj != null and not team_obj.changed.is_connected(_on_team_changed):
 		team_obj.changed.connect(_on_team_changed)
+	var afk_obj: AfkState = _resolve_afk_state()
+	if afk_obj != null and not afk_obj.changed.is_connected(_update_afk_button_text):
+		afk_obj.changed.connect(_update_afk_button_text)
 
 
 func _disconnect_service_signals() -> void:
@@ -269,6 +288,9 @@ func _disconnect_service_signals() -> void:
 	var team_obj: Team = _resolve_team()
 	if team_obj != null and team_obj.changed.is_connected(_on_team_changed):
 		team_obj.changed.disconnect(_on_team_changed)
+	var afk_obj: AfkState = _resolve_afk_state()
+	if afk_obj != null and afk_obj.changed.is_connected(_update_afk_button_text):
+		afk_obj.changed.disconnect(_update_afk_button_text)
 
 
 func _on_team_reloaded(_new_team: Team) -> void:
@@ -290,6 +312,22 @@ func _on_auto_button_toggled(pressed_val: bool) -> void:
 func _on_speed_button_pressed() -> void:
 	_speed_index = (_speed_index + 1) % SPEED_OPTIONS.size()
 	_update_speed_button_text()
+
+
+func _on_afk_button_pressed() -> void:
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return
+	var afk_view: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
+	afk_view.init(
+		_resolve_afk_state(),
+		_resolve_progress(),
+		_resolve_team(),
+		_resolve_inventory(),
+		_resolve_registry(),
+		dialogs_svc
+	)
+	dialogs_svc.open(afk_view, false)
 
 
 func _on_action_button_pressed() -> void:
@@ -458,6 +496,7 @@ func _sync_all_ui(update_labels: bool) -> void:
 		_retry_button.text = tr("BATTLE_RETRY")
 		_next_stage_button.text = tr("BATTLE_NEXT_STAGE")
 		_update_speed_button_text()
+		_update_afk_button_text()
 		_sync_action_button_text()
 
 	for token: BattleUnitToken in _hero_tokens:
@@ -528,6 +567,18 @@ func _update_speed_button_text() -> void:
 	var mult: float = get_speed_multiplier()
 	var label_num: String = "1.5" if is_equal_approx(mult, 1.5) else str(int(round(mult)))
 	_speed_button.text = tr("BATTLE_SPEED_FMT") % label_num
+
+
+func _update_afk_button_text() -> void:
+	if _afk_button == null or not is_node_ready():
+		return
+	var afk_obj: AfkState = _resolve_afk_state()
+	if afk_obj == null or not afk_obj.is_active:
+		_afk_button.text = tr("AFK_BTN_SHORT")
+		return
+	var info: Dictionary = afk_obj.compute_progress()
+	var victories: int = int(info.get("victories_ready", 0))
+	_afk_button.text = (tr("AFK_BTN_READY_FMT") % victories) if victories > 0 else tr("AFK_BTN_SHORT")
 
 
 func _sync_action_button_text() -> void:
@@ -604,3 +655,10 @@ func _resolve_progress() -> WorldMapProgress:
 		return _progress_override
 	var gs: GameStateService = _resolve_game_state()
 	return gs.get_world_map_progress() if gs != null else null
+
+
+func _resolve_afk_state() -> AfkState:
+	if _afk_override != null:
+		return _afk_override
+	var gs: GameStateService = _resolve_game_state()
+	return gs.get_afk_state() if gs != null else null

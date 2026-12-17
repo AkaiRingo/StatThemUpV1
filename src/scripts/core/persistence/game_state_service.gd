@@ -8,6 +8,8 @@ signal inventory_loaded(inventory: Inventory)
 signal inventory_saved(inventory: Inventory)
 signal team_loaded(team: Team)
 signal team_saved(team: Team)
+signal world_progress_loaded(progress: WorldMapProgress)
+signal afk_state_loaded(afk_state: AfkState)
 signal state_reset()
 
 const DEFAULT_CATALOG_PATH: String = "res://data/item_catalog.tres"
@@ -27,13 +29,20 @@ var _starter_team_config: StarterTeamConfig = null
 var _use_default_resources: bool = true
 var _inventory_id: String = InventoryRepository.PLAYER_INVENTORY_ID
 var _team_id: String = TeamRepository.PLAYER_TEAM_ID
+var _world_id: String = WorldAfkRepository.PLAYER_WORLD_ID
+var _afk_id: String = WorldAfkRepository.PLAYER_AFK_ID
 var _inventory: Inventory = null
 var _team: Team = null
 var _world_map_progress: WorldMapProgress = WorldMapProgress.new()
+var _afk_state: AfkState = AfkState.new()
 var _is_loading: bool = false
 var _is_team_loading: bool = false
+var _is_world_loading: bool = false
+var _is_afk_loading: bool = false
 var _dirty: bool = false
 var _team_dirty: bool = false
+var _world_dirty: bool = false
+var _afk_dirty: bool = false
 
 
 func _init(
@@ -42,7 +51,9 @@ func _init(
 	p_inventory_id: String = InventoryRepository.PLAYER_INVENTORY_ID,
 	p_starter_config: StarterInventoryConfig = null,
 	p_team_id: String = TeamRepository.PLAYER_TEAM_ID,
-	p_starter_team_config: StarterTeamConfig = null
+	p_starter_team_config: StarterTeamConfig = null,
+	p_world_id: String = WorldAfkRepository.PLAYER_WORLD_ID,
+	p_afk_id: String = WorldAfkRepository.PLAYER_AFK_ID
 ) -> void:
 	_settings = p_settings
 	_registry = p_registry
@@ -51,6 +62,8 @@ func _init(
 	_inventory_id = p_inventory_id if not p_inventory_id.is_empty() else InventoryRepository.PLAYER_INVENTORY_ID
 	_team_id = p_team_id if not p_team_id.is_empty() else TeamRepository.PLAYER_TEAM_ID
 	_starter_team_config = p_starter_team_config
+	_world_id = p_world_id if not p_world_id.is_empty() else WorldAfkRepository.PLAYER_WORLD_ID
+	_afk_id = p_afk_id if not p_afk_id.is_empty() else WorldAfkRepository.PLAYER_AFK_ID
 
 
 func _ready() -> void:
@@ -72,6 +85,8 @@ func _ready() -> void:
 		_settings.data_reset.connect(_on_settings_data_reset)
 	load_or_create_inventory()
 	load_or_create_team()
+	load_or_create_world_progress()
+	load_or_create_afk_state()
 
 
 func _exit_tree() -> void:
@@ -81,8 +96,14 @@ func _exit_tree() -> void:
 		save_inventory()
 	if _team_dirty and _get_db() != null:
 		save_team()
+	if _world_dirty and _get_db() != null:
+		save_world_progress()
+	if _afk_dirty and _get_db() != null:
+		save_afk_state()
 	_disconnect_inventory_signals()
 	_disconnect_team_signals()
+	_disconnect_world_signals()
+	_disconnect_afk_signals()
 	if instance == self:
 		instance = null
 
@@ -111,12 +132,24 @@ func get_world_map_progress() -> WorldMapProgress:
 	return _world_map_progress
 
 
+func get_afk_state() -> AfkState:
+	return _afk_state
+
+
 func is_dirty() -> bool:
 	return _dirty
 
 
 func is_team_dirty() -> bool:
 	return _team_dirty
+
+
+func is_world_dirty() -> bool:
+	return _world_dirty
+
+
+func is_afk_dirty() -> bool:
+	return _afk_dirty
 
 
 func load_or_create_inventory() -> Inventory:
@@ -208,35 +241,114 @@ func save_team() -> bool:
 	return ok
 
 
+func load_or_create_world_progress() -> WorldMapProgress:
+	_disconnect_world_signals()
+	_is_world_loading = true
+
+	var db: DatabaseService = _get_db()
+	var loaded: WorldMapProgress = WorldAfkRepository.load_world_progress(db, _world_id)
+	if loaded == null:
+		loaded = WorldMapProgress.new()
+		if db != null:
+			WorldAfkRepository.save_world_progress(db, loaded, _world_id)
+
+	_world_map_progress = loaded
+	_connect_world_signals()
+	_is_world_loading = false
+	_world_dirty = false
+	world_progress_loaded.emit(_world_map_progress)
+	return _world_map_progress
+
+
+func load_or_create_afk_state() -> AfkState:
+	_disconnect_afk_signals()
+	_is_afk_loading = true
+
+	var db: DatabaseService = _get_db()
+	var loaded: AfkState = WorldAfkRepository.load_afk_state(db, _afk_id)
+	if loaded == null:
+		loaded = AfkState.new()
+		if db != null:
+			WorldAfkRepository.save_afk_state(db, loaded, _afk_id)
+
+	_afk_state = loaded
+	_connect_afk_signals()
+	_is_afk_loading = false
+	_afk_dirty = false
+	afk_state_loaded.emit(_afk_state)
+	return _afk_state
+
+
+func save_world_progress() -> bool:
+	if _world_map_progress == null:
+		return false
+	var db: DatabaseService = _get_db()
+	if db == null:
+		return false
+	var ok: bool = WorldAfkRepository.save_world_progress(db, _world_map_progress, _world_id)
+	if ok:
+		_world_dirty = false
+	return ok
+
+
+func save_afk_state() -> bool:
+	if _afk_state == null:
+		return false
+	var db: DatabaseService = _get_db()
+	if db == null:
+		return false
+	var ok: bool = WorldAfkRepository.save_afk_state(db, _afk_state, _afk_id)
+	if ok:
+		_afk_dirty = false
+	return ok
+
+
 func reset_game_state() -> bool:
 	_disconnect_inventory_signals()
 	_disconnect_team_signals()
+	_disconnect_world_signals()
+	_disconnect_afk_signals()
 	var db: DatabaseService = _get_db()
 	var ok: bool = true
 	if db != null:
 		ok = InventoryRepository.delete_inventory(db, _inventory_id)
 		ok = TeamRepository.delete_team(db, _team_id) and ok
+		ok = WorldAfkRepository.delete_world_progress(db, _world_id) and ok
+		ok = WorldAfkRepository.delete_afk_state(db, _afk_id) and ok
 
 	_is_loading = true
 	_is_team_loading = true
+	_is_world_loading = true
+	_is_afk_loading = true
 	_inventory = _create_initial_inventory()
 	_team = _create_initial_team()
 	_world_map_progress = WorldMapProgress.new()
+	_afk_state = AfkState.new()
 	if db != null:
 		ok = InventoryRepository.save_inventory(db, _inventory) and ok
 		ok = TeamRepository.save_team(db, _team) and ok
+		ok = WorldAfkRepository.save_world_progress(db, _world_map_progress, _world_id) and ok
+		ok = WorldAfkRepository.save_afk_state(db, _afk_state, _afk_id) and ok
 		if _has_starter_content():
 			ok = db.set_value(_starter_seeded_key(), "1") and ok
 		if _has_starter_team_content():
 			ok = db.set_value(_team_starter_seeded_key(), "1") and ok
 	_connect_inventory_signals()
 	_connect_team_signals()
+	_connect_world_signals()
+	_connect_afk_signals()
 	_is_loading = false
 	_is_team_loading = false
+	_is_world_loading = false
+	_is_afk_loading = false
 	_dirty = false
 	_team_dirty = false
+	_world_dirty = false
+	_afk_dirty = false
 	inventory_loaded.emit(_inventory)
 	team_loaded.emit(_team)
+	world_progress_loaded.emit(_world_map_progress)
+	afk_state_loaded.emit(_afk_state)
 	state_reset.emit()
 	return ok
 
@@ -329,6 +441,42 @@ func _on_team_changed() -> void:
 	_team_dirty = true
 	if auto_save:
 		save_team()
+
+
+func _connect_world_signals() -> void:
+	if _world_map_progress != null and not _world_map_progress.changed.is_connected(_on_world_progress_changed):
+		_world_map_progress.changed.connect(_on_world_progress_changed)
+
+
+func _disconnect_world_signals() -> void:
+	if _world_map_progress != null and _world_map_progress.changed.is_connected(_on_world_progress_changed):
+		_world_map_progress.changed.disconnect(_on_world_progress_changed)
+
+
+func _connect_afk_signals() -> void:
+	if _afk_state != null and not _afk_state.changed.is_connected(_on_afk_state_changed):
+		_afk_state.changed.connect(_on_afk_state_changed)
+
+
+func _disconnect_afk_signals() -> void:
+	if _afk_state != null and _afk_state.changed.is_connected(_on_afk_state_changed):
+		_afk_state.changed.disconnect(_on_afk_state_changed)
+
+
+func _on_world_progress_changed() -> void:
+	if _is_world_loading:
+		return
+	_world_dirty = true
+	if auto_save:
+		save_world_progress()
+
+
+func _on_afk_state_changed() -> void:
+	if _is_afk_loading:
+		return
+	_afk_dirty = true
+	if auto_save:
+		save_afk_state()
 
 
 func _on_settings_data_reset() -> void:

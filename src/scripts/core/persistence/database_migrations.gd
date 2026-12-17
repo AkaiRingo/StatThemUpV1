@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 6
+const LATEST_SCHEMA_VERSION: int = 7
 
 
 static func get_default_migrations() -> Dictionary:
@@ -14,6 +14,7 @@ static func get_default_migrations() -> Dictionary:
 		4: _v4_statements(),
 		5: _v5_statements(),
 		6: _v6_statements(),
+		7: _v7_statements(),
 	}
 
 
@@ -186,4 +187,26 @@ static func _v5_statements() -> Array[String]:
 static func _v6_statements() -> Array[String]:
 	return [
 		"ALTER TABLE team_members ADD COLUMN spent_stats_json TEXT NOT NULL DEFAULT '{}';",
+	]
+
+
+static func _v7_statements() -> Array[String]:
+	return [
+		"""CREATE TABLE IF NOT EXISTS world_map_progress (
+			id TEXT PRIMARY KEY,
+			cleared_stages_json TEXT NOT NULL DEFAULT '{}',
+			selected_map_id TEXT NOT NULL DEFAULT '',
+			selected_stage INTEGER NOT NULL DEFAULT 1,
+			updated_at_utc INTEGER NOT NULL
+		);""",
+		"""CREATE TABLE IF NOT EXISTS afk_sessions (
+			id TEXT PRIMARY KEY,
+			is_active INTEGER NOT NULL DEFAULT 0,
+			target_map_id TEXT NOT NULL DEFAULT '',
+			target_stage INTEGER NOT NULL DEFAULT 1,
+			last_claim_utc INTEGER NOT NULL DEFAULT 0,
+			remainder_seconds INTEGER NOT NULL DEFAULT 0,
+			cap_hours INTEGER NOT NULL DEFAULT 8,
+			updated_at_utc INTEGER NOT NULL
+		);""",
 	]

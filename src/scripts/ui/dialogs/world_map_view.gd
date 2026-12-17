@@ -6,6 +6,7 @@ extends PanelContainer
 
 signal stage_selected(map_id: String, stage_number: int)
 signal battle_requested(map_id: String, stage_number: int)
+signal afk_target_selected(map_id: String, stage_number: int)
 
 @onready var _progress_summary_label: Label = %ProgressSummaryLabel
 @onready var _map_tabs_container: HBoxContainer = %MapTabsContainer
@@ -19,10 +20,12 @@ signal battle_requested(map_id: String, stage_number: int)
 @onready var _rewards_label: Label = %RewardsLabel
 @onready var _drops_header_label: Label = %DropsHeaderLabel
 @onready var _drops_row: HBoxContainer = %DropsRow
+@onready var _set_afk_button: Button = %SetAfkButton
 @onready var _battle_button: Button = %BattleButton
 
 var _progress: WorldMapProgress = null
 var _registry: ItemRegistry = null
+var _afk_state: AfkState = null
 var _selected_map_id: String = ""
 var _selected_stage: int = 1
 var _current_encounter: StageEncounter = null
@@ -70,6 +73,17 @@ func init_data(data: Variant) -> void:
 func set_item_registry(registry: ItemRegistry) -> void:
 	_registry = registry
 	_apply_data()
+
+
+func set_afk_state(afk_state: AfkState) -> void:
+	_disconnect_afk_signals()
+	_afk_state = afk_state
+	_connect_afk_signals()
+	_apply_data()
+
+
+func get_afk_state() -> AfkState:
+	return _afk_state
 
 
 func get_progress() -> WorldMapProgress:
@@ -139,7 +153,10 @@ func select_stage(stage_number: int) -> bool:
 
 
 func _ready() -> void:
+	ButtonFeedback.attach(_set_afk_button, "ui_click", HapticsService.Preset.CONFIRM)
 	ButtonFeedback.attach(_battle_button, "ui_click", HapticsService.Preset.CONFIRM)
+	if not _set_afk_button.pressed.is_connected(_on_set_afk_button_pressed):
+		_set_afk_button.pressed.connect(_on_set_afk_button_pressed)
 	if not _battle_button.pressed.is_connected(_on_battle_button_pressed):
 		_battle_button.pressed.connect(_on_battle_button_pressed)
 
@@ -151,8 +168,23 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_disconnect_progress_signals()
-	_clear_map_tabs()
-	_clear_stage_buttons()
+	_disconnect_afk_signals()
+	for entry: Dictionary in _map_tab_callbacks:
+		var btn: Button = entry.get("button", null) as Button
+		var cb: Callable = entry.get("callback", Callable()) as Callable
+		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(cb):
+			btn.pressed.disconnect(cb)
+	_map_tab_callbacks.clear()
+	_map_tab_buttons.clear()
+	for entry: Dictionary in _stage_button_callbacks:
+		var btn: Button = entry.get("button", null) as Button
+		var cb: Callable = entry.get("callback", Callable()) as Callable
+		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(cb):
+			btn.pressed.disconnect(cb)
+	_stage_button_callbacks.clear()
+	_stage_buttons.clear()
+	if _set_afk_button != null and is_instance_valid(_set_afk_button) and _set_afk_button.pressed.is_connected(_on_set_afk_button_pressed):
+		_set_afk_button.pressed.disconnect(_on_set_afk_button_pressed)
 	if _battle_button != null and is_instance_valid(_battle_button) and _battle_button.pressed.is_connected(_on_battle_button_pressed):
 		_battle_button.pressed.disconnect(_on_battle_button_pressed)
 
@@ -186,6 +218,34 @@ func _on_battle_button_pressed() -> void:
 		return
 	stage_selected.emit(_selected_map_id, _selected_stage)
 	battle_requested.emit(_selected_map_id, _selected_stage)
+
+
+func _on_set_afk_button_pressed() -> void:
+	if _selected_map_id.is_empty() or _progress == null:
+		return
+	if not _progress.is_stage_cleared(_selected_map_id, _selected_stage):
+		return
+	if _afk_state == null:
+		_afk_state = _resolve_default_afk_state()
+		_connect_afk_signals()
+	var gs: GameStateService = _resolve_game_state()
+	var switch_res: Dictionary = AfkService.switch_target_with_auto_claim(
+		_afk_state,
+		_selected_map_id,
+		_selected_stage,
+		_progress,
+		gs.get_team() if gs != null else null,
+		gs.get_inventory() if gs != null else null,
+		_registry
+	)
+	if bool(switch_res.get("ok", false)):
+		afk_target_selected.emit(_selected_map_id, _selected_stage)
+		var toasts_svc: ToastService = _resolve_toasts()
+		if toasts_svc != null:
+			var m_def: MapDefinition = MapDefinition.get_by_id(_selected_map_id)
+			var st_txt: String = tr("WORLD_MAP_STAGE_FMT") % [str(m_def.tier if m_def != null else 1), _selected_stage]
+			toasts_svc.show_message(tr("AFK_TARGET_SET_TOAST_FMT") % st_txt)
+		_apply_data()
 
 
 func _apply_data() -> void:
@@ -325,6 +385,14 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 
 	var stage_unlocked: bool = _progress == null or _progress.is_stage_unlocked(map_def.id, _selected_stage)
 	_battle_button.disabled = not stage_unlocked
+
+	if _afk_state == null:
+		_afk_state = _resolve_default_afk_state()
+		_connect_afk_signals()
+	var is_cleared: bool = _progress != null and _progress.is_stage_cleared(map_def.id, _selected_stage)
+	var is_afk_here: bool = _afk_state != null and _afk_state.is_active and _afk_state.target_map_id == map_def.id and _afk_state.target_stage == _selected_stage
+	_set_afk_button.disabled = (not is_cleared) or is_afk_here
+	_set_afk_button.text = tr("WORLD_MAP_AFK_ACTIVE") if is_afk_here else tr("WORLD_MAP_SET_AFK")
 
 
 func _build_drop_preview_pill(entry: Dictionary) -> PanelContainer:
@@ -502,3 +570,32 @@ func _resolve_default_registry() -> ItemRegistry:
 	if gs != null and gs.get_registry() != null:
 		return gs.get_registry()
 	return ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+
+
+func _resolve_default_afk_state() -> AfkState:
+	var gs: GameStateService = _resolve_game_state()
+	if gs != null and gs.get_afk_state() != null:
+		return gs.get_afk_state()
+	return AfkState.new()
+
+
+func _resolve_toasts() -> ToastService:
+	if is_inside_tree():
+		var node: ToastService = get_node_or_null("/root/Toasts") as ToastService
+		if node != null:
+			return node
+	return ToastService.instance
+
+
+func _connect_afk_signals() -> void:
+	if _afk_state != null and not _afk_state.changed.is_connected(_on_afk_state_changed):
+		_afk_state.changed.connect(_on_afk_state_changed)
+
+
+func _disconnect_afk_signals() -> void:
+	if _afk_state != null and _afk_state.changed.is_connected(_on_afk_state_changed):
+		_afk_state.changed.disconnect(_on_afk_state_changed)
+
+
+func _on_afk_state_changed() -> void:
+	_apply_data()

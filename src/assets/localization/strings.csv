@@ -211,3 +211,20 @@ BATTLE_STUNNED,Stunned,Betäubt
 BATTLE_MULTI_HIT_FMT,"%dx Hits","%dx Treffer"
 BATTLE_READY_HINT,Ready - Press Start to battle,Bereit – Start zum Kämpfen drücken
 BATTLE_DEFEATED_TAG,KO,KO
+AFK_TITLE,AFK Farming,AFK-Farmen
+AFK_BTN_SHORT,AFK,AFK
+AFK_BTN_READY_FMT,AFK (%d),AFK (%d)
+AFK_NO_TARGET,No active AFK stage,Kein aktiver AFK-Abschnitt
+AFK_NO_CLEARED_STAGE,Clear a stage first to unlock AFK farming.,Schließe zuerst einen Abschnitt ab für AFK-Farmen.
+AFK_TARGET_FMT,Target: %s (%s),Ziel: %s (%s)
+AFK_RATE_FMT,"Rate: 1 Victory / Hour   |   +%d EXP, +%d Aurum /h","Rate: 1 Sieg / Stunde   |   +%d EP, +%d Aurum /h"
+AFK_CAP_FMT,Cap: %dh,Limit: %dh
+AFK_VICTORIES_READY_FMT,Ready: %d Victories,Bereit: %d Siege
+AFK_NEXT_IN_FMT,Next victory in %s,Nächster Sieg in %s
+AFK_CAPPED_TAG,Cap Reached!,Limit erreicht!
+AFK_CLAIM,Claim Rewards,Belohnungen abholen
+AFK_SET_HIGHEST_CLEARED,Use Highest Cleared Stage,Höchsten abgeschlossenen Abschnitt wählen
+AFK_CLAIMED_TOAST_FMT,"Claimed %d victories (+%d EXP, +%d Aurum)","%d Siege abgeholt (+%d EP, +%d Aurum)"
+AFK_TARGET_SET_TOAST_FMT,AFK Target set to %s,AFK-Ziel gesetzt: %s
+WORLD_MAP_SET_AFK,Set AFK Target,Als AFK-Ziel
+WORLD_MAP_AFK_ACTIVE,AFK Active,AFK Aktiv

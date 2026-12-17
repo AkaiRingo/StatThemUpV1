@@ -93,6 +93,12 @@ custom_minimum_size = Vector2(96, 56)
 layout_mode = 2
 text = "x1"
 
+[node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 56)
+layout_mode = 2
+text = "AFK_BTN_SHORT"
+
 [node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox/HudRow"]
 unique_name_in_owner = true
 layout_mode = 2
