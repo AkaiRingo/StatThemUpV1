@@ -120,7 +120,7 @@ func get_sprite_texture() -> Texture2D:
 func _create_default_base_stats() -> StatGroup:
 	return StatGroup.new(StatEnums.ModifierCategory.BASE, {
 		StatEnums.Type.MAX_HEALTH: 50,
-		StatEnums.Type.MAX_MANA: 20,
+		StatEnums.Type.MAX_MANA: 50,
 		StatEnums.Type.P_DAMAGE: 5,
 		StatEnums.Type.P_DEFENSE: 3,
 		StatEnums.Type.M_DEFENSE: 3,

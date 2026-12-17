@@ -1,0 +1,63 @@
+class_name CombatRewardService
+extends RefCounted
+
+## Settles victory progression, hero EXP, wallet Aurum, and ItemRegistry stage drops cleanly.
+
+
+static func settle_victory(
+	encounter: StageEncounter,
+	team: Team,
+	inventory: Inventory,
+	registry: ItemRegistry,
+	progress: WorldMapProgress,
+	rng: RandomNumberGenerator = null,
+	turns_taken: int = 0
+) -> CombatResult:
+	if encounter == null:
+		return CombatResult.new({"outcome": CombatResult.Outcome.VICTORY, "turns_taken": turns_taken})
+
+	if progress != null:
+		progress.mark_stage_cleared(encounter.map_id, encounter.stage_number)
+
+	if team != null and encounter.exp_reward > 0:
+		for member: Member in team.active_members:
+			if member != null and member.character != null and member.character.progression != null:
+				member.character.progression.add_experience(encounter.exp_reward)
+
+	if inventory != null and inventory.wallet != null and encounter.aurum_reward > 0:
+		inventory.wallet.try_add_aurum(encounter.aurum_reward)
+
+	var rolled_pairs: Array[ItemQuantityPair] = []
+	var granted_stacks: Array[ItemStack] = []
+	var overflow_count: int = 0
+
+	if encounter.drop_table != null and registry != null:
+		rolled_pairs = encounter.drop_table.roll_drops(
+			registry,
+			encounter.map_tier,
+			encounter.stage_number,
+			encounter.is_boss_stage,
+			rng
+		)
+		for pair: ItemQuantityPair in rolled_pairs:
+			if pair == null or pair.item == null or pair.quantity <= 0:
+				continue
+			if inventory != null:
+				var add_res: DomainResult = inventory.try_add_item(pair)
+				if add_res.is_failure():
+					overflow_count += 1
+					continue
+			var stack_obj: ItemStack = EquipmentStack.new(pair.item as Equipment) if pair.item is Equipment else ItemStack.new(pair.item, pair.quantity)
+			granted_stacks.append(stack_obj)
+
+	return CombatResult.new({
+		"outcome": CombatResult.Outcome.VICTORY,
+		"map_id": encounter.map_id,
+		"stage_number": encounter.stage_number,
+		"turns_taken": turns_taken,
+		"exp_awarded": encounter.exp_reward,
+		"aurum_awarded": encounter.aurum_reward,
+		"dropped_pairs": rolled_pairs,
+		"granted_stacks": granted_stacks,
+		"inventory_overflow_count": overflow_count,
+	})

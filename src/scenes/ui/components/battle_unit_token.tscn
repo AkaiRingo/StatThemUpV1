@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/battle_unit_token.gd" id="1_battle_token"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.08, 0.09, 0.13, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.25, 0.34, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_hero"]
+bg_color = Color(0.24, 0.80, 0.36, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gauge_fill"]
+bg_color = Color(0.95, 0.78, 0.26, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_left = 1
+corner_radius_bottom_right = 1
+
+[node name="BattleUnitToken" type="Control"]
+custom_minimum_size = Vector2(128, 152)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 128.0
+offset_bottom = 152.0
+mouse_filter = 2
+script = ExtResource("1_battle_token")
+
+[node name="TopHudVBox" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 8.0
+offset_right = 120.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="StatusDotsRow" type="HBoxContainer" parent="TopHudVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="HpBar" type="ProgressBar" parent="TopHudVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 11)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_hero")
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="GaugeBar" type="ProgressBar" parent="TopHudVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_gauge_fill")
+max_value = 1000.0
+show_percentage = false
+
+[node name="VisualPivot" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 14.0
+offset_top = 34.0
+offset_right = 114.0
+offset_bottom = 132.0
+pivot_offset = Vector2(50, 49)
+mouse_filter = 2
+
+[node name="CharacterVisuals" parent="VisualPivot" instance=ExtResource("2_char_visuals")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="NameLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 132.0
+offset_right = 128.0
+offset_bottom = 152.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.09, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3

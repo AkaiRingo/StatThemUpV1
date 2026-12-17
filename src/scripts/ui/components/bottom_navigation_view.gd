@@ -8,6 +8,7 @@ signal team_requested()
 signal inventory_requested()
 signal map_requested()
 signal menu_requested()
+signal battle_requested(map_id: String, stage_number: int)
 
 const DEFAULT_TEAM_SCENE: PackedScene = preload("res://scenes/ui/dialogs/team_view.tscn")
 const DEFAULT_INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/dialogs/inventory_view.tscn")
@@ -28,6 +29,7 @@ var _dialogs_override: DialogService = null
 var _inventory: Inventory = null
 var _team: Team = null
 var _game_state_override: GameStateService = null
+var _active_map_view: WorldMapView = null
 
 
 func set_dialog_service(service: DialogService) -> void:
@@ -76,11 +78,16 @@ func open_map(progress: WorldMapProgress = null) -> DialogView:
 	if target_progress == null and game_state != null:
 		target_progress = game_state.get_world_map_progress()
 	map_requested.emit()
+	_disconnect_active_map_view()
 	var dialog: DialogView = _open_dialog(world_map_dialog_scene, target_progress)
 	if dialog != null and dialog.get_content_container().get_child_count() > 0:
 		var map_view: WorldMapView = dialog.get_content_container().get_child(0) as WorldMapView
-		if map_view != null and game_state != null and game_state.get_registry() != null:
-			map_view.set_item_registry(game_state.get_registry())
+		if map_view != null:
+			_active_map_view = map_view
+			if not map_view.battle_requested.is_connected(_on_world_map_battle_requested):
+				map_view.battle_requested.connect(_on_world_map_battle_requested)
+			if game_state != null and game_state.get_registry() != null:
+				map_view.set_item_registry(game_state.get_registry())
 	return dialog
 
 
@@ -99,6 +106,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_disconnect_active_map_view()
 	for entry: Dictionary in _get_button_bindings():
 		var btn: Button = entry["button"] as Button
 		var handler: Callable = entry["handler"] as Callable
@@ -159,3 +167,17 @@ func _on_map_button_pressed() -> void:
 
 func _on_menu_button_pressed() -> void:
 	open_menu()
+
+
+func _disconnect_active_map_view() -> void:
+	if _active_map_view != null and is_instance_valid(_active_map_view):
+		if _active_map_view.battle_requested.is_connected(_on_world_map_battle_requested):
+			_active_map_view.battle_requested.disconnect(_on_world_map_battle_requested)
+	_active_map_view = null
+
+
+func _on_world_map_battle_requested(map_id: String, stage_number: int) -> void:
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc != null:
+		dialogs_svc.close_all()
+	battle_requested.emit(map_id, stage_number)

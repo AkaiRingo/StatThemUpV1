@@ -1,0 +1,757 @@
+class_name CombatEngine
+extends RefCounted
+
+## Turn-based action-gauge combat simulator supporting Initiative speed, ATTACK_SPEED
+## basic-attack multi-hits, triple Mana regen, TargetPreference/Taunt AI, and Reserved skill queuing.
+
+signal state_changed()
+signal action_resolved(event: CombatActionEvent)
+signal battle_finished(result: CombatResult)
+
+const ACTION_GAUGE_THRESHOLD: float = 1000.0
+const TURN_BASE_MANA_REGEN: int = 10
+const BASIC_ATTACK_MANA_GAIN: int = 12
+const BASIC_MULTI_HIT_BONUS_MANA: int = 4
+const ON_HIT_MANA_GAIN: int = 6
+const MAX_BASIC_HITS: int = 4
+const FOLLOWUP_HIT_MULTIPLIER: float = 0.65
+const MAX_TURNS: int = 200
+
+var encounter: StageEncounter = null
+var heroes: Array[CombatUnit] = []
+var enemies: Array[CombatUnit] = []
+var auto_battle: bool = true
+var turn_number: int = 0
+var outcome: CombatResult.Outcome = CombatResult.Outcome.ONGOING
+var rng: RandomNumberGenerator = null
+
+
+func setup(
+	members: Array[Member],
+	p_encounter: StageEncounter,
+	p_rng: RandomNumberGenerator = null
+) -> void:
+	encounter = p_encounter
+	turn_number = 0
+	outcome = CombatResult.Outcome.ONGOING
+	if p_rng != null:
+		rng = p_rng
+	else:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+
+	heroes.clear()
+	var h_idx: int = 0
+	for m: Member in members:
+		if m == null or m.character == null:
+			continue
+		heroes.append(CombatUnit.from_member(m, h_idx))
+		h_idx += 1
+
+	enemies.clear()
+	if encounter != null:
+		for e_idx: int in range(encounter.enemies.size()):
+			var enemy_def: EnemyDefinition = encounter.enemies[e_idx]
+			if enemy_def != null:
+				enemies.append(CombatUnit.from_enemy(enemy_def, encounter.map_tier, encounter.stage_number, e_idx))
+
+	update_auto_reservations()
+	state_changed.emit()
+
+
+func set_auto_battle(enabled: bool) -> void:
+	if auto_battle == enabled:
+		return
+	auto_battle = enabled
+	update_auto_reservations()
+	state_changed.emit()
+
+
+func request_reserve_skill(character: Character, slot_index: int) -> bool:
+	if character == null or outcome != CombatResult.Outcome.ONGOING:
+		return false
+	for unit: CombatUnit in heroes:
+		if unit.character == character:
+			var is_set: bool = unit.set_manual_reserve(slot_index)
+			update_auto_reservations()
+			state_changed.emit()
+			return is_set
+	return false
+
+
+func get_hero_unit_for_character(character: Character) -> CombatUnit:
+	if character == null:
+		return null
+	for unit: CombatUnit in heroes:
+		if unit.character == character:
+			return unit
+	return null
+
+
+func update_auto_reservations() -> void:
+	for unit: CombatUnit in heroes:
+		if unit == null or not unit.is_alive():
+			continue
+		if unit.reserved_is_manual:
+			continue
+		if not auto_battle:
+			unit.set_auto_reserve(-1)
+			continue
+		unit.set_auto_reserve(_choose_auto_hero_skill_slot(unit))
+
+
+func calculate_basic_attack_hits(attack_speed: int) -> int:
+	var spd: int = maxi(0, attack_speed)
+	var guaranteed: int = 1 + int(floor(float(spd) / 100.0))
+	if guaranteed >= MAX_BASIC_HITS:
+		return MAX_BASIC_HITS
+	var remainder: int = posmod(spd, 100)
+	var extra: int = 0
+	if remainder > 0 and rng != null:
+		var chance: float = float(remainder) / 100.0
+		if rng.randf() < chance:
+			extra = 1
+	return clampi(guaranteed + extra, 1, MAX_BASIC_HITS)
+
+
+func select_single_target(actor: CombatUnit, candidates: Array[CombatUnit]) -> CombatUnit:
+	var alive: Array[CombatUnit] = _alive_units(candidates)
+	if alive.is_empty():
+		return null
+
+	for c: CombatUnit in alive:
+		if c.has_taunt():
+			return c
+
+	if not actor.is_hero and actor.enemy_def != null:
+		match actor.enemy_def.target_preference:
+			CombatEnums.TargetPreference.FRONT_FIRST:
+				var front: CombatUnit = alive[0]
+				for c: CombatUnit in alive:
+					if c.formation_position.x > front.formation_position.x:
+						front = c
+				return front
+			CombatEnums.TargetPreference.BACKLINE_FIRST:
+				var back: CombatUnit = alive[0]
+				for c: CombatUnit in alive:
+					if c.formation_position.x < back.formation_position.x:
+						back = c
+				return back
+			CombatEnums.TargetPreference.LOWEST_HP:
+				var lowest: CombatUnit = alive[0]
+				for c: CombatUnit in alive:
+					var ratio_c: float = c.get_hp_ratio()
+					var ratio_low: float = lowest.get_hp_ratio()
+					if ratio_c < ratio_low or (is_equal_approx(ratio_c, ratio_low) and c.current_hp < lowest.current_hp):
+						lowest = c
+				return lowest
+			CombatEnums.TargetPreference.HIGHEST_DAMAGE:
+				var best_dmg: CombatUnit = alive[0]
+				var best_val: int = _max_offense_stat(best_dmg)
+				for c: CombatUnit in alive:
+					var v: int = _max_offense_stat(c)
+					if v > best_val:
+						best_val = v
+						best_dmg = c
+				return best_dmg
+			CombatEnums.TargetPreference.HIGHEST_INITIATIVE:
+				var fastest: CombatUnit = alive[0]
+				var fast_init: int = fastest.get_effective_initiative()
+				for c: CombatUnit in alive:
+					var ci: int = c.get_effective_initiative()
+					if ci > fast_init:
+						fast_init = ci
+						fastest = c
+				return fastest
+			CombatEnums.TargetPreference.RANDOM:
+				if rng != null:
+					return alive[rng.randi_range(0, alive.size() - 1)]
+				return alive[0]
+
+	return alive[0]
+
+
+func step_turn() -> CombatActionEvent:
+	if outcome != CombatResult.Outcome.ONGOING:
+		return null
+
+	if _check_battle_end() != CombatResult.Outcome.ONGOING:
+		return null
+
+	var actor: CombatUnit = _advance_gauge_and_pick_actor()
+	if actor == null:
+		return null
+
+	turn_number += 1
+	actor.tick_cooldowns()
+	var regen_stat: int = actor.get_effective_stat(StatEnums.Type.MANA_REGENERATION)
+	actor.gain_mana(TURN_BASE_MANA_REGEN + regen_stat)
+
+	var periodic_event: CombatActionEvent = _process_turn_start_statuses(actor)
+	if not actor.is_alive():
+		actor.tick_status_durations()
+		var res_after_dot: CombatResult.Outcome = _check_battle_end()
+		update_auto_reservations()
+		if periodic_event != null:
+			action_resolved.emit(periodic_event)
+		state_changed.emit()
+		if res_after_dot != CombatResult.Outcome.ONGOING:
+			_emit_battle_finished(res_after_dot)
+		return periodic_event
+
+	if actor.is_stunned():
+		actor.tick_status_durations()
+		var stun_evt: CombatActionEvent = CombatActionEvent.new({
+			"kind": CombatActionEvent.Kind.STUN_SKIP,
+			"turn_number": turn_number,
+			"actor_uid": actor.uid,
+			"actor_name": actor.display_name,
+			"hit_count": 0,
+			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "heal": 0, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
+			"summary": "%s (%s)" % [actor.display_name, TranslationServer.translate("BATTLE_STUNNED")],
+		})
+		var res_stun: CombatResult.Outcome = _check_battle_end()
+		update_auto_reservations()
+		action_resolved.emit(stun_evt)
+		state_changed.emit()
+		if res_stun != CombatResult.Outcome.ONGOING:
+			_emit_battle_finished(res_stun)
+		return stun_evt
+
+	var action_evt: CombatActionEvent = null
+	if actor.is_hero:
+		var chosen_slot: int = _resolve_hero_action_slot(actor)
+		if chosen_slot >= 0 and actor.can_use_skill(chosen_slot):
+			var chosen_skill: SkillDefinition = actor.skills[chosen_slot]
+			actor.clear_reservation()
+			action_evt = _execute_skill_cast(actor, chosen_slot, chosen_skill)
+		else:
+			action_evt = _execute_basic_attack(actor)
+	else:
+		var enemy_slot: int = _choose_enemy_skill_slot(actor)
+		if enemy_slot >= 0 and actor.can_use_skill(enemy_slot):
+			action_evt = _execute_skill_cast(actor, enemy_slot, actor.skills[enemy_slot])
+		else:
+			action_evt = _execute_basic_attack(actor)
+
+	actor.tick_status_durations()
+	var end_outcome: CombatResult.Outcome = _check_battle_end()
+	update_auto_reservations()
+	if action_evt != null:
+		action_resolved.emit(action_evt)
+	state_changed.emit()
+	if end_outcome != CombatResult.Outcome.ONGOING:
+		_emit_battle_finished(end_outcome)
+	return action_evt
+
+
+func run_to_completion(max_steps: int = MAX_TURNS) -> CombatResult:
+	var steps: int = 0
+	while outcome == CombatResult.Outcome.ONGOING and steps < max_steps:
+		if step_turn() == null:
+			break
+		steps += 1
+	if outcome == CombatResult.Outcome.ONGOING:
+		outcome = CombatResult.Outcome.DEFEAT
+		_emit_battle_finished(outcome)
+	return build_result()
+
+
+func build_result() -> CombatResult:
+	return CombatResult.new({
+		"outcome": outcome,
+		"map_id": encounter.map_id if encounter != null else "",
+		"stage_number": encounter.stage_number if encounter != null else 1,
+		"turns_taken": turn_number,
+		"exp_awarded": encounter.exp_reward if outcome == CombatResult.Outcome.VICTORY and encounter != null else 0,
+		"aurum_awarded": encounter.aurum_reward if outcome == CombatResult.Outcome.VICTORY and encounter != null else 0,
+	})
+
+
+func _advance_gauge_and_pick_actor() -> CombatUnit:
+	var all_alive: Array[CombatUnit] = []
+	for u: CombatUnit in heroes:
+		if u != null and u.is_alive():
+			all_alive.append(u)
+	for u: CombatUnit in enemies:
+		if u != null and u.is_alive():
+			all_alive.append(u)
+	if all_alive.is_empty():
+		return null
+
+	var min_dt: float = INF
+	var already_ready: bool = false
+	for u: CombatUnit in all_alive:
+		if u.action_gauge >= ACTION_GAUGE_THRESHOLD:
+			already_ready = true
+			break
+		var rate: float = maxf(1.0, float(u.get_effective_initiative()))
+		var dt: float = (ACTION_GAUGE_THRESHOLD - u.action_gauge) / rate
+		if dt < min_dt:
+			min_dt = dt
+
+	if not already_ready and min_dt < INF and min_dt > 0.0:
+		for u: CombatUnit in all_alive:
+			var rate: float = maxf(1.0, float(u.get_effective_initiative()))
+			u.action_gauge += rate * min_dt
+
+	var best: CombatUnit = all_alive[0]
+	for u: CombatUnit in all_alive:
+		if _compare_turn_priority(u, best):
+			best = u
+
+	best.action_gauge = maxf(0.0, best.action_gauge - ACTION_GAUGE_THRESHOLD)
+	return best
+
+
+func _compare_turn_priority(a: CombatUnit, b: CombatUnit) -> bool:
+	if absf(a.action_gauge - b.action_gauge) > 0.001:
+		return a.action_gauge > b.action_gauge
+	var init_a: int = a.get_effective_initiative()
+	var init_b: int = b.get_effective_initiative()
+	if init_a != init_b:
+		return init_a > init_b
+	if a.is_hero != b.is_hero:
+		return a.is_hero
+	return a.slot_index < b.slot_index
+
+
+func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
+	var total_dot: int = 0
+	var total_hot: int = 0
+	var killed: bool = false
+	var statuses_copy: Array[StatusEffectInstance] = actor.status_effects.duplicate()
+	for inst: StatusEffectInstance in statuses_copy:
+		if inst == null or inst.is_expired() or inst.definition == null:
+			continue
+		if inst.definition.kind == CombatEnums.StatusKind.BURN or inst.definition.kind == CombatEnums.StatusKind.POISON:
+			var dmg: int = maxi(1, inst.potency * inst.stacks)
+			var dmg_res: Dictionary = actor.apply_damage(dmg)
+			total_dot += int(dmg_res.get("hp_damage", 0))
+			if bool(dmg_res.get("killed", false)):
+				killed = true
+				break
+		elif inst.definition.kind == CombatEnums.StatusKind.REGEN and actor.is_alive():
+			var heal_amt: int = inst.potency if inst.potency > 0 else maxi(1, int(round(float(actor.max_hp) * 0.08)))
+			total_hot += actor.apply_heal(heal_amt)
+
+	if total_dot > 0:
+		var dot_evt: CombatActionEvent = CombatActionEvent.new({
+			"kind": CombatActionEvent.Kind.DOT_TICK,
+			"turn_number": turn_number,
+			"actor_uid": actor.uid,
+			"actor_name": actor.display_name,
+			"hit_count": 1,
+			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": total_dot, "shield_absorbed": 0, "heal": total_hot, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
+			"summary": "%s -%d HP" % [actor.display_name, total_dot],
+		})
+		if actor.is_alive():
+			action_resolved.emit(dot_evt)
+		return dot_evt
+
+	if total_hot > 0:
+		var hot_evt: CombatActionEvent = CombatActionEvent.new({
+			"kind": CombatActionEvent.Kind.HOT_TICK,
+			"turn_number": turn_number,
+			"actor_uid": actor.uid,
+			"actor_name": actor.display_name,
+			"hit_count": 1,
+			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "shield_absorbed": 0, "heal": total_hot, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
+			"summary": "%s +%d HP" % [actor.display_name, total_hot],
+		})
+		action_resolved.emit(hot_evt)
+		return hot_evt
+
+	return null
+
+
+func _resolve_hero_action_slot(unit: CombatUnit) -> int:
+	if unit.reserved_is_manual:
+		if unit.can_use_skill(unit.reserved_skill_slot):
+			return unit.reserved_skill_slot
+		return -1
+	if not auto_battle:
+		return -1
+	var auto_slot: int = _choose_auto_hero_skill_slot(unit)
+	if auto_slot >= 0 and unit.can_use_skill(auto_slot):
+		return auto_slot
+	return -1
+
+
+func _choose_auto_hero_skill_slot(unit: CombatUnit) -> int:
+	if unit == null or not unit.is_alive() or unit.skills.is_empty():
+		return -1
+
+	var lowest_ally_ratio: float = 1.0
+	for ally: CombatUnit in heroes:
+		if ally != null and ally.is_alive():
+			lowest_ally_ratio = minf(lowest_ally_ratio, ally.get_hp_ratio())
+
+	var class_id: String = unit.character.base_class_id if unit.character != null else ""
+	if class_id == "cleric" and lowest_ally_ratio < 0.72:
+		if unit.can_use_skill(0):
+			return 0
+		if unit.can_use_skill(2):
+			return 2
+		if unit.get_skill_cooldown(0) == 0:
+			return 0
+
+	if class_id == "knight" and not unit.has_taunt():
+		if unit.can_use_skill(1):
+			return 1
+		if unit.get_skill_cooldown(1) == 0 and unit.skills.size() > 1:
+			return 1
+
+	for idx: int in range(unit.skills.size() - 1, -1, -1):
+		if unit.can_use_skill(idx):
+			return idx
+
+	# Reserve an off-cooldown skill while charging mana so Reserved highlight appears organically
+	var best_wait_idx: int = -1
+	var smallest_mana_deficit: int = 999999
+	for idx: int in range(unit.skills.size() - 1, -1, -1):
+		if unit.get_skill_cooldown(idx) == 0:
+			var sk: SkillDefinition = unit.skills[idx]
+			if sk == null:
+				continue
+			var deficit: int = maxi(0, sk.mana_cost - unit.current_mana)
+			if deficit < smallest_mana_deficit:
+				smallest_mana_deficit = deficit
+				best_wait_idx = idx
+	return best_wait_idx
+
+
+func _choose_enemy_skill_slot(unit: CombatUnit) -> int:
+	if unit == null or unit.skills.is_empty():
+		return -1
+	for idx: int in range(unit.skills.size() - 1, -1, -1):
+		if unit.can_use_skill(idx):
+			return idx
+	return -1
+
+
+func _execute_basic_attack(actor: CombatUnit) -> CombatActionEvent:
+	var opponents: Array[CombatUnit] = enemies if actor.is_hero else heroes
+	var target: CombatUnit = select_single_target(actor, opponents)
+	if target == null:
+		return null
+
+	var hits: int = calculate_basic_attack_hits(actor.get_effective_attack_speed())
+	var use_magic: bool = actor.get_effective_stat(StatEnums.Type.M_DAMAGE) > actor.get_effective_stat(StatEnums.Type.P_DAMAGE)
+	var scaling_stat: StatEnums.Type = StatEnums.Type.M_DAMAGE if use_magic else StatEnums.Type.P_DAMAGE
+	var dmg_type: CombatEnums.DamageType = CombatEnums.DamageType.MAGICAL if use_magic else CombatEnums.DamageType.PHYSICAL
+
+	var total_hp_damage: int = 0
+	var total_shield_absorbed: int = 0
+	var any_crit: bool = false
+	var any_blocked: bool = false
+	var all_dodged: bool = true
+	var killed: bool = false
+	var landed_hits: int = 0
+
+	for hit_idx: int in range(hits):
+		if not target.is_alive():
+			break
+		var mult: float = 1.0 if hit_idx == 0 else FOLLOWUP_HIT_MULTIPLIER
+		var strike: Dictionary = _resolve_damage_hit(actor, target, dmg_type, scaling_stat, mult, 0, 0)
+		if not bool(strike["is_dodged"]):
+			all_dodged = false
+			landed_hits += 1
+			total_hp_damage += int(strike["hp_damage"])
+			total_shield_absorbed += int(strike["shield_absorbed"])
+			any_crit = any_crit or bool(strike["is_crit"])
+			any_blocked = any_blocked or bool(strike["is_blocked"])
+			if bool(strike["killed"]):
+				killed = true
+				break
+
+	var mana_gained: int = BASIC_ATTACK_MANA_GAIN + maxi(0, hits - 1) * BASIC_MULTI_HIT_BONUS_MANA
+	actor.gain_mana(mana_gained)
+	if landed_hits > 0 and target.is_alive():
+		target.gain_mana(ON_HIT_MANA_GAIN)
+
+	var summary_text: String = "%s -> %s" % [actor.display_name, target.display_name]
+	if all_dodged:
+		summary_text += " (%s)" % TranslationServer.translate("BATTLE_DODGE")
+	else:
+		summary_text += " -%d" % (total_hp_damage + total_shield_absorbed)
+		if hits > 1:
+			summary_text += " (%s)" % (TranslationServer.translate("BATTLE_MULTI_HIT_FMT") % hits)
+		elif any_crit:
+			summary_text += "!"
+
+	return CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.BASIC_ATTACK,
+		"turn_number": turn_number,
+		"actor_uid": actor.uid,
+		"actor_name": actor.display_name,
+		"hit_count": hits,
+		"targets": [{
+			"uid": target.uid,
+			"name": target.display_name,
+			"damage": total_hp_damage,
+			"shield_absorbed": total_shield_absorbed,
+			"heal": 0,
+			"is_crit": any_crit,
+			"is_dodged": all_dodged,
+			"is_blocked": any_blocked,
+			"statuses_applied": [],
+			"cleansed": 0,
+			"killed": killed,
+		}],
+		"summary": summary_text,
+	})
+
+
+func _execute_skill_cast(
+	actor: CombatUnit,
+	slot_idx: int,
+	skill: SkillDefinition
+) -> CombatActionEvent:
+	actor.spend_mana(skill.mana_cost)
+	actor.set_skill_cooldown(slot_idx, skill.cooldown_turns)
+
+	var resolved_targets: Array[CombatUnit] = _resolve_skill_targets(actor, skill.target_type)
+	var target_records: Array[Dictionary] = []
+
+	for tgt: CombatUnit in resolved_targets:
+		var t_dmg: int = 0
+		var t_shield_abs: int = 0
+		var t_heal: int = 0
+		var t_crit: bool = false
+		var t_dodged: bool = false
+		var t_blocked: bool = false
+		var t_killed: bool = false
+		var t_statuses: Array[String] = []
+		var t_cleansed: int = 0
+		var last_hit_damage: int = 0
+
+		for fx: SkillEffectData in skill.effects:
+			if fx == null:
+				continue
+			match fx.kind:
+				CombatEnums.SkillEffectKind.DAMAGE:
+					if not tgt.is_alive():
+						continue
+					var strike: Dictionary = _resolve_damage_hit(
+						actor,
+						tgt,
+						fx.damage_type,
+						fx.scaling_stat,
+						fx.multiplier,
+						fx.flat_value,
+						fx.bonus_crit_chance
+					)
+					if bool(strike["is_dodged"]):
+						t_dodged = true
+					else:
+						t_dmg += int(strike["hp_damage"])
+						t_shield_abs += int(strike["shield_absorbed"])
+						last_hit_damage = int(strike["raw_post_mitigation"])
+						t_crit = t_crit or bool(strike["is_crit"])
+						t_blocked = t_blocked or bool(strike["is_blocked"])
+						if bool(strike["killed"]):
+							t_killed = true
+						elif tgt.is_alive():
+							tgt.gain_mana(ON_HIT_MANA_GAIN)
+				CombatEnums.SkillEffectKind.HEAL:
+					if not tgt.is_alive():
+						continue
+					var actor_stat: int = actor.get_effective_stat(fx.scaling_stat)
+					var heal_amt: int = maxi(
+						1,
+						int(round(float(actor_stat) * fx.multiplier))
+						+ fx.flat_value
+						+ int(round(float(tgt.max_hp) * fx.target_max_hp_ratio))
+					)
+					t_heal += tgt.apply_heal(heal_amt)
+				CombatEnums.SkillEffectKind.APPLY_STATUS:
+					if not tgt.is_alive():
+						continue
+					if fx.status_chance < 1.0 and rng != null and rng.randf() > fx.status_chance:
+						continue
+					var st_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id(fx.status_id)
+					if st_def != null:
+						var potency: int = _compute_status_potency(actor, tgt, st_def, last_hit_damage)
+						tgt.apply_status(st_def, fx.status_duration, potency, actor.uid)
+						t_statuses.append(st_def.id)
+				CombatEnums.SkillEffectKind.SHIELD:
+					if not tgt.is_alive():
+						continue
+					var sh_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("shield")
+					if sh_def != null:
+						var base_val: int = actor.max_hp if fx.scaling_stat == StatEnums.Type.MAX_HEALTH else actor.get_effective_stat(fx.scaling_stat)
+						var sh_pot: int = maxi(1, int(round(float(base_val) * fx.multiplier)) + fx.flat_value)
+						tgt.apply_status(sh_def, fx.status_duration, sh_pot, actor.uid)
+						t_statuses.append(sh_def.id)
+				CombatEnums.SkillEffectKind.CLEANSE:
+					if tgt.is_alive():
+						t_cleansed += tgt.cleanse_debuffs(fx.cleanse_count)
+
+		target_records.append({
+			"uid": tgt.uid,
+			"name": tgt.display_name,
+			"damage": t_dmg,
+			"shield_absorbed": t_shield_abs,
+			"heal": t_heal,
+			"is_crit": t_crit,
+			"is_dodged": t_dodged and t_dmg == 0 and t_shield_abs == 0,
+			"is_blocked": t_blocked,
+			"statuses_applied": t_statuses,
+			"cleansed": t_cleansed,
+			"killed": t_killed,
+		})
+
+	var skill_label: String = skill.get_localized_name()
+	return CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.SKILL_CAST,
+		"turn_number": turn_number,
+		"actor_uid": actor.uid,
+		"actor_name": actor.display_name,
+		"skill_id": skill.id,
+		"skill_name": skill_label,
+		"hit_count": 1,
+		"targets": target_records,
+		"summary": "%s: %s" % [actor.display_name, skill_label],
+	})
+
+
+func _resolve_skill_targets(actor: CombatUnit, target_type: CombatEnums.TargetType) -> Array[CombatUnit]:
+	var allies: Array[CombatUnit] = heroes if actor.is_hero else enemies
+	var foes: Array[CombatUnit] = enemies if actor.is_hero else heroes
+	var out: Array[CombatUnit] = []
+	match target_type:
+		CombatEnums.TargetType.SELF:
+			if actor.is_alive():
+				out.append(actor)
+		CombatEnums.TargetType.ALL_ALLIES:
+			out = _alive_units(allies)
+		CombatEnums.TargetType.LOWEST_HP_ALLY:
+			var alive_allies: Array[CombatUnit] = _alive_units(allies)
+			if not alive_allies.is_empty():
+				var weakest: CombatUnit = alive_allies[0]
+				for a: CombatUnit in alive_allies:
+					if a.get_hp_ratio() < weakest.get_hp_ratio():
+						weakest = a
+				out.append(weakest)
+		CombatEnums.TargetType.SINGLE_ALLY:
+			var first_ally: Array[CombatUnit] = _alive_units(allies)
+			if not first_ally.is_empty():
+				out.append(first_ally[0])
+		CombatEnums.TargetType.ALL_ENEMIES:
+			out = _alive_units(foes)
+		_:
+			var single_foe: CombatUnit = select_single_target(actor, foes)
+			if single_foe != null:
+				out.append(single_foe)
+	return out
+
+
+func _resolve_damage_hit(
+	actor: CombatUnit,
+	target: CombatUnit,
+	damage_type: CombatEnums.DamageType,
+	scaling_stat: StatEnums.Type,
+	multiplier: float,
+	flat_value: int,
+	bonus_crit_chance: int
+) -> Dictionary:
+	var evasion: int = target.get_effective_stat(StatEnums.Type.EVASION)
+	var aim: int = actor.get_effective_stat(StatEnums.Type.AIM)
+	var net_dodge_pct: float = clampf(float(maxi(0, evasion - int(floor(float(aim) * 0.5)))) / 100.0, 0.0, 0.45)
+	if net_dodge_pct > 0.0 and rng != null and rng.randf() < net_dodge_pct:
+		return {
+			"is_dodged": true,
+			"is_crit": false,
+			"is_blocked": false,
+			"hp_damage": 0,
+			"shield_absorbed": 0,
+			"raw_post_mitigation": 0,
+			"killed": false,
+		}
+
+	var raw_offense: float = float(actor.get_effective_stat(scaling_stat)) * multiplier + float(flat_value)
+	var def_val: int = 0
+	if damage_type == CombatEnums.DamageType.PHYSICAL:
+		def_val = target.get_effective_stat(StatEnums.Type.P_DEFENSE)
+	elif damage_type != CombatEnums.DamageType.TRUE:
+		def_val = target.get_effective_stat(StatEnums.Type.M_DEFENSE)
+
+	var mitigation: float = 100.0 / (100.0 + float(maxi(0, def_val)) * 2.0)
+	var dmg_float: float = raw_offense * mitigation
+
+	var is_crit: bool = false
+	var crit_chance: int = actor.get_effective_stat(StatEnums.Type.CRIT_CHANCE) + bonus_crit_chance
+	var crit_prob: float = clampf(float(crit_chance) / 100.0, 0.0, 0.95)
+	if crit_prob > 0.0 and rng != null and rng.randf() < crit_prob:
+		is_crit = true
+		var crit_dmg_mult: float = maxf(1.2, float(actor.get_effective_stat(StatEnums.Type.CRIT_DAMAGE)) / 100.0)
+		dmg_float *= crit_dmg_mult
+
+	var is_blocked: bool = false
+	var block_prob: float = clampf(float(target.get_effective_stat(StatEnums.Type.BLOCK_CHANCE)) / 100.0, 0.0, 0.60)
+	if block_prob > 0.0 and rng != null and rng.randf() < block_prob:
+		is_blocked = true
+		dmg_float *= 0.55
+
+	var final_raw: int = maxi(1, int(round(dmg_float)))
+	var dmg_res: Dictionary = target.apply_damage(final_raw)
+	return {
+		"is_dodged": false,
+		"is_crit": is_crit,
+		"is_blocked": is_blocked,
+		"hp_damage": int(dmg_res["hp_damage"]),
+		"shield_absorbed": int(dmg_res["shield_absorbed"]),
+		"raw_post_mitigation": final_raw,
+		"killed": bool(dmg_res["killed"]),
+	}
+
+
+func _compute_status_potency(
+	actor: CombatUnit,
+	target: CombatUnit,
+	st_def: StatusEffectDefinition,
+	last_hit_damage: int
+) -> int:
+	if st_def.kind == CombatEnums.StatusKind.REGEN:
+		var actor_m: int = actor.get_effective_stat(StatEnums.Type.M_DAMAGE)
+		return maxi(6, int(round(float(target.max_hp) * 0.08)) + int(round(float(actor_m) * 0.25)))
+	if st_def.kind == CombatEnums.StatusKind.BURN or st_def.kind == CombatEnums.StatusKind.POISON:
+		if last_hit_damage > 0:
+			return maxi(4, int(round(float(last_hit_damage) * 0.30)))
+		var dot_stat: int = actor.get_effective_stat(
+			StatEnums.Type.M_DAMAGE if st_def.dot_damage_type == CombatEnums.DamageType.FIRE else StatEnums.Type.P_DAMAGE
+		)
+		return maxi(4, int(round(float(dot_stat) * 0.35)))
+	return 0
+
+
+func _check_battle_end() -> CombatResult.Outcome:
+	if _alive_units(enemies).is_empty():
+		outcome = CombatResult.Outcome.VICTORY
+		return outcome
+	if _alive_units(heroes).is_empty() or turn_number >= MAX_TURNS:
+		outcome = CombatResult.Outcome.DEFEAT
+		return outcome
+	outcome = CombatResult.Outcome.ONGOING
+	return outcome
+
+
+func _emit_battle_finished(final_outcome: CombatResult.Outcome) -> void:
+	outcome = final_outcome
+	battle_finished.emit(build_result())
+
+
+func _alive_units(list: Array[CombatUnit]) -> Array[CombatUnit]:
+	var out: Array[CombatUnit] = []
+	for u: CombatUnit in list:
+		if u != null and u.is_alive():
+			out.append(u)
+	return out
+
+
+func _max_offense_stat(unit: CombatUnit) -> int:
+	return maxi(
+		unit.get_effective_stat(StatEnums.Type.P_DAMAGE),
+		unit.get_effective_stat(StatEnums.Type.M_DAMAGE)
+	)

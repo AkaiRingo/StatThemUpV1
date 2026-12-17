@@ -1,0 +1,330 @@
+class_name CombatUnit
+extends RefCounted
+
+## Live battle participant wrapping either an active Team Member or a scaled EnemyDefinition.
+
+var uid: String = ""
+var display_name: String = ""
+var is_hero: bool = true
+var slot_index: int = 0
+var formation_position: Vector2 = Vector2(0.5, 0.5)
+var character: Character = null
+var enemy_def: EnemyDefinition = null
+var base_stats: StatGroup = null
+var max_hp: int = 1
+var current_hp: int = 1
+var max_mana: int = 1
+var current_mana: int = 0
+var action_gauge: float = 0.0
+var skills: Array[SkillDefinition] = []
+var skill_cooldowns: Array[int] = []
+var status_effects: Array[StatusEffectInstance] = []
+var reserved_skill_slot: int = -1
+var reserved_is_manual: bool = false
+var is_boss: bool = false
+
+
+static func from_member(member: Member, p_slot_idx: int) -> CombatUnit:
+	var unit: CombatUnit = CombatUnit.new()
+	unit.is_hero = true
+	unit.slot_index = maxi(0, p_slot_idx)
+	var ch: Character = member.character if member != null else null
+	unit.character = ch
+	unit.uid = ch.id if ch != null and not ch.id.is_empty() else "hero_%d" % unit.slot_index
+	unit.display_name = ch.display_name if ch != null else "Hero"
+	if member != null and member.has_formation_position():
+		unit.formation_position = member.formation_position
+	else:
+		unit.formation_position = Team.get_default_formation_position(unit.slot_index)
+
+	var stats: StatGroup = ch.get_total_stats() if ch != null else StatGroup.new(StatEnums.ModifierCategory.BASE)
+	unit.base_stats = stats
+	var hp_stat: Stat = stats.get_by_type(StatEnums.Type.MAX_HEALTH)
+	var mana_stat: Stat = stats.get_by_type(StatEnums.Type.MAX_MANA)
+	unit.max_hp = maxi(1, hp_stat.get_value() if hp_stat != null else 100)
+	unit.current_hp = unit.max_hp
+	unit.max_mana = maxi(1, mana_stat.get_value() if mana_stat != null else 50)
+	unit.current_mana = clampi(int(floor(float(unit.max_mana) * 0.5)), 0, unit.max_mana)
+	unit.skills = ch.get_skills() if ch != null else []
+	unit.skill_cooldowns.resize(unit.skills.size())
+	unit.skill_cooldowns.fill(0)
+	return unit
+
+
+static func from_enemy(
+	enemy: EnemyDefinition,
+	map_tier: int,
+	stage_number: int,
+	p_slot_idx: int
+) -> CombatUnit:
+	var unit: CombatUnit = CombatUnit.new()
+	unit.is_hero = false
+	unit.slot_index = maxi(0, p_slot_idx)
+	unit.enemy_def = enemy
+	unit.is_boss = enemy != null and enemy.is_boss
+	unit.uid = "%s_%d" % [enemy.id if enemy != null else "enemy", unit.slot_index]
+	unit.display_name = enemy.get_localized_name() if enemy != null else "Enemy"
+	unit.formation_position = _compute_enemy_formation_pos(enemy, unit.slot_index)
+
+	var stats: StatGroup = enemy.build_scaled_stats(map_tier, stage_number) if enemy != null else StatGroup.new(StatEnums.ModifierCategory.BASE)
+	unit.base_stats = stats
+	var hp_stat: Stat = stats.get_by_type(StatEnums.Type.MAX_HEALTH)
+	var mana_stat: Stat = stats.get_by_type(StatEnums.Type.MAX_MANA)
+	unit.max_hp = maxi(1, hp_stat.get_value() if hp_stat != null else 80)
+	unit.current_hp = unit.max_hp
+	unit.max_mana = maxi(1, mana_stat.get_value() if mana_stat != null else 60)
+	unit.current_mana = clampi(int(floor(float(unit.max_mana) * 0.45)), 0, unit.max_mana)
+	unit.skills = enemy.get_skills() if enemy != null else []
+	unit.skill_cooldowns.resize(unit.skills.size())
+	unit.skill_cooldowns.fill(0)
+	return unit
+
+
+static func _compute_enemy_formation_pos(enemy: EnemyDefinition, idx: int) -> Vector2:
+	var x_coord: float = 0.22
+	if enemy != null:
+		match enemy.formation_role:
+			"mid":
+				x_coord = 0.48
+			"back":
+				x_coord = 0.78
+			_:
+				x_coord = 0.20
+	var y_slots: Array[float] = [0.50, 0.25, 0.75, 0.38]
+	var y_coord: float = y_slots[idx % y_slots.size()]
+	return Vector2(x_coord, y_coord)
+
+
+func is_alive() -> bool:
+	return current_hp > 0
+
+
+func get_hp_ratio() -> float:
+	if max_hp <= 0:
+		return 0.0
+	return clampf(float(current_hp) / float(max_hp), 0.0, 1.0)
+
+
+func get_effective_stat(stat_type: StatEnums.Type) -> int:
+	var base_stat: Stat = base_stats.get_by_type(stat_type) if base_stats != null else null
+	var base_val: int = base_stat.get_value() if base_stat != null else 0
+	var pct_delta: float = 0.0
+	var flat_delta: int = 0
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null and not inst.is_expired():
+			pct_delta += inst.get_effective_stat_percent_delta(stat_type)
+			flat_delta += inst.get_effective_stat_flat_delta(stat_type)
+	var computed: int = int(round(float(base_val) * (1.0 + pct_delta))) + flat_delta
+	if stat_type == StatEnums.Type.INITIATIVE or stat_type == StatEnums.Type.MAX_HEALTH:
+		return maxi(1, computed)
+	return maxi(0, computed)
+
+
+func get_effective_initiative() -> int:
+	return get_effective_stat(StatEnums.Type.INITIATIVE)
+
+
+func get_effective_attack_speed() -> int:
+	return get_effective_stat(StatEnums.Type.ATTACK_SPEED)
+
+
+func has_taunt() -> bool:
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null and not inst.is_expired() and inst.definition != null and inst.definition.forces_taunt:
+			return true
+	return false
+
+
+func is_stunned() -> bool:
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null and not inst.is_expired() and inst.definition != null and inst.definition.prevents_action:
+			return true
+	return false
+
+
+func get_total_shield() -> int:
+	var total: int = 0
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null and not inst.is_expired() and inst.definition != null and inst.definition.kind == CombatEnums.StatusKind.SHIELD:
+			total += maxi(0, inst.potency)
+	return total
+
+
+func apply_damage(raw_amount: int) -> Dictionary:
+	if not is_alive() or raw_amount <= 0:
+		return {"shield_absorbed": 0, "hp_damage": 0, "killed": false}
+
+	var remaining: int = raw_amount
+	var absorbed: int = 0
+	for inst: StatusEffectInstance in status_effects:
+		if inst == null or inst.is_expired() or inst.definition == null:
+			continue
+		if inst.definition.kind == CombatEnums.StatusKind.SHIELD:
+			var before: int = remaining
+			remaining = inst.absorb_shield(remaining)
+			absorbed += (before - remaining)
+			if remaining <= 0:
+				break
+
+	_prune_expired_statuses()
+	var actual_hp: int = mini(current_hp, remaining)
+	current_hp -= actual_hp
+	var killed: bool = (current_hp <= 0)
+	if killed:
+		current_hp = 0
+		action_gauge = 0.0
+		clear_reservation()
+	return {
+		"shield_absorbed": absorbed,
+		"hp_damage": actual_hp,
+		"killed": killed,
+	}
+
+
+func apply_heal(amount: int) -> int:
+	if not is_alive() or amount <= 0:
+		return 0
+	var healed: int = mini(max_hp - current_hp, amount)
+	current_hp += healed
+	return healed
+
+
+func gain_mana(amount: int) -> int:
+	if not is_alive() or amount <= 0:
+		return 0
+	var gained: int = mini(max_mana - current_mana, amount)
+	current_mana += gained
+	return gained
+
+
+func spend_mana(amount: int) -> bool:
+	if amount < 0 or current_mana < amount:
+		return false
+	current_mana -= amount
+	return true
+
+
+func get_skill_cooldown(slot_idx: int) -> int:
+	if slot_idx < 0 or slot_idx >= skill_cooldowns.size():
+		return 0
+	return skill_cooldowns[slot_idx]
+
+
+func set_skill_cooldown(slot_idx: int, turns: int) -> void:
+	if slot_idx < 0 or slot_idx >= skill_cooldowns.size():
+		return
+	skill_cooldowns[slot_idx] = maxi(0, turns)
+
+
+func can_use_skill(slot_idx: int) -> bool:
+	if not is_alive() or slot_idx < 0 or slot_idx >= skills.size():
+		return false
+	var skill: SkillDefinition = skills[slot_idx]
+	if skill == null:
+		return false
+	if get_skill_cooldown(slot_idx) > 0:
+		return false
+	return current_mana >= skill.mana_cost
+
+
+func set_manual_reserve(slot_idx: int) -> bool:
+	if not is_alive() or slot_idx < 0 or slot_idx >= skills.size():
+		return false
+	if reserved_is_manual and reserved_skill_slot == slot_idx:
+		reserved_skill_slot = -1
+		reserved_is_manual = false
+		return false
+	reserved_skill_slot = slot_idx
+	reserved_is_manual = true
+	return true
+
+
+func set_auto_reserve(slot_idx: int) -> void:
+	if reserved_is_manual:
+		return
+	if slot_idx < 0 or slot_idx >= skills.size() or not is_alive():
+		reserved_skill_slot = -1
+	else:
+		reserved_skill_slot = slot_idx
+
+
+func clear_reservation() -> void:
+	reserved_skill_slot = -1
+	reserved_is_manual = false
+
+
+func tick_cooldowns() -> void:
+	for i: int in range(skill_cooldowns.size()):
+		if skill_cooldowns[i] > 0:
+			skill_cooldowns[i] -= 1
+
+
+func apply_status(
+	def: StatusEffectDefinition,
+	duration: int = -1,
+	potency: int = 0,
+	source_uid: String = ""
+) -> StatusEffectInstance:
+	if def == null or not is_alive():
+		return null
+	var eff_duration: int = maxi(1, duration) if duration > 0 else def.default_duration
+	for existing: StatusEffectInstance in status_effects:
+		if existing != null and not existing.is_expired() and existing.definition != null and existing.definition.id == def.id:
+			existing.refresh_or_stack(eff_duration, potency)
+			return existing
+
+	var inst: StatusEffectInstance = StatusEffectInstance.new(def, eff_duration, potency, 1, source_uid)
+	status_effects.append(inst)
+	return inst
+
+
+func cleanse_debuffs(count: int = 1) -> int:
+	if count <= 0:
+		return 0
+	var removed: int = 0
+	var kept: Array[StatusEffectInstance] = []
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null and inst.is_debuff() and not inst.is_expired() and removed < count:
+			removed += 1
+			continue
+		if inst != null and not inst.is_expired():
+			kept.append(inst)
+	status_effects = kept
+	return removed
+
+
+func tick_status_durations() -> void:
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null:
+			inst.tick_duration()
+	_prune_expired_statuses()
+
+
+func _prune_expired_statuses() -> void:
+	var kept: Array[StatusEffectInstance] = []
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null and not inst.is_expired():
+			kept.append(inst)
+	status_effects = kept
+
+
+func get_status_ui_dicts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null and not inst.is_expired():
+			out.append(inst.to_ui_dict())
+	return out
+
+
+func get_skill_slot_dicts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var alive: bool = is_alive()
+	for i: int in range(skills.size()):
+		var skill: SkillDefinition = skills[i]
+		if skill == null:
+			out.append({})
+			continue
+		var cd: int = get_skill_cooldown(i)
+		var is_reserved: bool = alive and (reserved_skill_slot == i)
+		out.append(skill.to_card_slot_dict(cd, is_reserved, not alive))
+	return out

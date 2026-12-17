@@ -17,6 +17,9 @@ const VFX_PREVIEW_SCALE: Vector2 = Vector2(4.0, 4.0)
 @onready var _scene_transition_button: Button = %SceneTransitionButton
 @onready var _play_burst_vfx_button: Button = %PlayBurstVfxButton
 @onready var _toggle_loop_vfx_button: Button = %ToggleLoopVfxButton
+@onready var _battle_stage: BattleStageView = %BattleStage
+@onready var _party_bar: PartyBarView = %PartyBar
+@onready var _bottom_nav: BottomNavigationView = $SafeArea/LayoutVBox/BottomNavigation
 
 var _loop_vfx_player: VfxPlayer = null
 
@@ -45,8 +48,25 @@ func _ready() -> void:
 	if not _toggle_loop_vfx_button.pressed.is_connected(_on_toggle_loop_vfx_button_pressed):
 		_toggle_loop_vfx_button.pressed.connect(_on_toggle_loop_vfx_button_pressed)
 
+	if _party_bar != null and not _party_bar.skill_slot_selected.is_connected(_on_party_skill_slot_selected):
+		_party_bar.skill_slot_selected.connect(_on_party_skill_slot_selected)
+	if _bottom_nav != null and not _bottom_nav.battle_requested.is_connected(_on_battle_requested):
+		_bottom_nav.battle_requested.connect(_on_battle_requested)
+	if _battle_stage != null:
+		var gs: GameStateService = _resolve_game_state()
+		var dlgs: DialogService = _resolve_dialogs()
+		_battle_stage.bind_services(_party_bar, gs, dlgs)
+		var prog: WorldMapProgress = gs.get_world_map_progress() if gs != null else null
+		var map_id: String = prog.selected_map_id if prog != null and not prog.selected_map_id.is_empty() else "map_whispering_woods"
+		var stage_num: int = prog.selected_stage if prog != null else 1
+		_battle_stage.load_stage_preview(map_id, stage_num)
+
 
 func _exit_tree() -> void:
+	if _party_bar != null and is_instance_valid(_party_bar) and _party_bar.skill_slot_selected.is_connected(_on_party_skill_slot_selected):
+		_party_bar.skill_slot_selected.disconnect(_on_party_skill_slot_selected)
+	if _bottom_nav != null and is_instance_valid(_bottom_nav) and _bottom_nav.battle_requested.is_connected(_on_battle_requested):
+		_bottom_nav.battle_requested.disconnect(_on_battle_requested)
 	if _settings_button != null and _settings_button.pressed.is_connected(_on_settings_button_pressed):
 		_settings_button.pressed.disconnect(_on_settings_button_pressed)
 	if _open_dialog_button != null and _open_dialog_button.pressed.is_connected(_on_open_dialog_button_pressed):
@@ -131,3 +151,29 @@ func _on_toggle_loop_vfx_button_pressed() -> void:
 		_get_vfx_spawn_position(),
 		VFX_PREVIEW_SCALE
 	)
+
+
+func _on_battle_requested(map_id: String, stage_number: int) -> void:
+	if _battle_stage != null:
+		_battle_stage.start_battle(map_id, stage_number)
+
+
+func _on_party_skill_slot_selected(character: Character, slot_index: int) -> void:
+	if _battle_stage != null:
+		_battle_stage.on_party_skill_slot_selected(character, slot_index)
+
+
+func _resolve_game_state() -> GameStateService:
+	if is_inside_tree():
+		var node: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+		if node != null:
+			return node
+	return GameStateService.instance
+
+
+func _resolve_dialogs() -> DialogService:
+	if is_inside_tree():
+		var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+		if node != null:
+			return node
+	return DialogService.instance

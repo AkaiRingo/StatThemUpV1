@@ -194,3 +194,20 @@ WORLD_MAP_CLEARED,Cleared,Abgeschlossen
 WORLD_MAP_TIER_FMT,Tier %d,Stufe %d
 WORLD_MAP_EXP_FMT,+%d EXP,+%d EP
 WORLD_MAP_AURUM_FMT,+%d Aurum,+%d Aurum
+BATTLE_START,Start,Start
+BATTLE_PAUSE,Pause,Pause
+BATTLE_RESUME,Resume,Weiter
+BATTLE_RETRY,Retry,Wiederholen
+BATTLE_NEXT_STAGE,Next Stage,Nächster Abschnitt
+BATTLE_AUTO,AUTO,AUTO
+BATTLE_SPEED_FMT,x%s,x%s
+BATTLE_VICTORY,Victory!,Sieg!
+BATTLE_DEFEAT,Defeat,Niederlage
+BATTLE_VIEW_LOOT,Loot,Beute
+BATTLE_DODGE,Dodge,Ausgewichen
+BATTLE_BLOCK,Blocked,Geblockt
+BATTLE_CRIT,Crit!,Krit!
+BATTLE_STUNNED,Stunned,Betäubt
+BATTLE_MULTI_HIT_FMT,"%dx Hits","%dx Treffer"
+BATTLE_READY_HINT,Ready - Press Start to battle,Bereit – Start zum Kämpfen drücken
+BATTLE_DEFEATED_TAG,KO,KO

@@ -1,0 +1,234 @@
+extends GutTest
+
+## Unit tests for CombatUnit, CombatEngine (Action Gauge, ATTACK_SPEED multi-hit,
+## Mana regen, Reserved skills, TargetPreference + Taunt, Status ticks), and CombatRewardService.
+
+
+func test_action_gauge_initiative_order_with_haste_and_slow() -> void:
+	var knight: Member = Member.new(Character.new("k1", "Mona", 100, "", 0, "knight"), true, 0)
+	var ranger: Member = Member.new(Character.new("r1", "Felix", 100, "", 0, "ranger"), true, 1)
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1)
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 101
+	var engine: CombatEngine = CombatEngine.new()
+	engine.auto_battle = false
+	engine.setup([knight, ranger], enc, rng)
+
+	# Ranger Init 22 > Knight Init 15 > Goblin Init 11 -> Ranger acts first
+	var first_evt: CombatActionEvent = engine.step_turn()
+	assert_not_null(first_evt)
+	assert_eq(first_evt.actor_name, "Felix")
+	assert_eq(engine.heroes[1].action_gauge, 0.0)
+	assert_gt(engine.heroes[0].action_gauge, 600.0)
+
+	# Apply Haste (+30% Init) to Knight: 15 -> 20
+	var haste_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("haste")
+	engine.heroes[0].apply_status(haste_def, 3, 0, "test")
+	assert_eq(engine.heroes[0].get_effective_initiative(), 20)
+
+	# Apply Slow (-30% Init) to Ranger: 22 -> 15
+	var slow_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("slow")
+	engine.heroes[1].apply_status(slow_def, 3, 0, "test")
+	assert_eq(engine.heroes[1].get_effective_initiative(), 15)
+
+
+func test_attack_speed_basic_attack_multi_hit_and_triple_mana_regen() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 202
+	var engine: CombatEngine = CombatEngine.new()
+	engine.rng = rng
+
+	assert_eq(engine.calculate_basic_attack_hits(0), 1)
+	assert_eq(engine.calculate_basic_attack_hits(100), 2)
+	assert_eq(engine.calculate_basic_attack_hits(200), 3)
+	assert_eq(engine.calculate_basic_attack_hits(500), CombatEngine.MAX_BASIC_HITS)
+
+	# Set up duel with high attack speed & zero mana start so mana sources are isolated
+	var ranger_char: Character = Character.new("r_fast", "Vex", 100, "", 0, "ranger")
+	var atk_spd_stat: Stat = ranger_char.get_total_stats().get_by_type(StatEnums.Type.ATTACK_SPEED)
+	atk_spd_stat.add(190, StatEnums.ModifierCategory.EQUIPMENT) # Total = 200 -> 3 hits guaranteed
+	var hero_m: Member = Member.new(ranger_char, true, 0)
+
+	var enc: StageEncounter = StageEncounter.new({
+		"map_id": "test_map",
+		"map_tier": 1,
+		"stage_number": 1,
+		"enemies": [EnemyDefinition.get_by_id("skeleton_guard")],
+		"recommended_level": 1,
+		"exp_reward": 50,
+		"aurum_reward": 20,
+		"drop_table": StageDropTable.create_for_tier(1),
+	})
+	engine.auto_battle = false
+	engine.setup([hero_m], enc, rng)
+
+	var hero_unit: CombatUnit = engine.heroes[0]
+	var enemy_unit: CombatUnit = engine.enemies[0]
+	hero_unit.current_mana = 0
+	enemy_unit.current_mana = 0
+	hero_unit.action_gauge = 999.0
+	enemy_unit.action_gauge = 0.0
+
+	var evt: CombatActionEvent = engine.step_turn()
+	assert_not_null(evt)
+	assert_eq(evt.kind, CombatActionEvent.Kind.BASIC_ATTACK)
+	assert_eq(evt.hit_count, 3)
+
+	# Actor mana = Turn Regen (10) + Basic Attack (12) + 2 extra hits * 4 (8) = 30
+	assert_eq(hero_unit.current_mana, 30)
+	# Target received damage -> On-Hit Mana Gain (+6)
+	if enemy_unit.is_alive():
+		assert_eq(enemy_unit.current_mana, CombatEngine.ON_HIT_MANA_GAIN)
+
+
+func test_manual_and_auto_reserved_skill_behavior() -> void:
+	var mona: Character = Character.new("k1", "Mona", 100, "", 0, "knight")
+	var member: Member = Member.new(mona, true, 0)
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1)
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 303
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup([member], enc, rng)
+
+	# Auto battle defaults to true and picks an automatic reserve slot
+	assert_true(engine.auto_battle)
+	var hero_unit: CombatUnit = engine.heroes[0]
+	assert_true(hero_unit.reserved_skill_slot >= 0)
+	assert_false(hero_unit.reserved_is_manual)
+
+	# Turning off auto clears auto reservation
+	engine.set_auto_battle(false)
+	assert_eq(hero_unit.reserved_skill_slot, -1)
+
+	# Manually queue slot 2 (cost 35) while current_mana = 5 (< 35)
+	hero_unit.current_mana = 5
+	hero_unit.action_gauge = 999.0
+	assert_true(engine.request_reserve_skill(mona, 2))
+	assert_eq(hero_unit.reserved_skill_slot, 2)
+	assert_true(hero_unit.reserved_is_manual)
+
+	# Turn 1: mana rises (5 + 10 = 15 < 35) -> executes basic attack (+12 => 27), keeps manual reserve!
+	var evt1: CombatActionEvent = engine.step_turn()
+	assert_eq(evt1.kind, CombatActionEvent.Kind.BASIC_ATTACK)
+	assert_eq(hero_unit.reserved_skill_slot, 2)
+	assert_true(hero_unit.reserved_is_manual)
+
+	# Force Mona's next turn -> turn regen (27 + 10 = 37 >= 35) -> casts reserved skill 2 & clears reservation!
+	hero_unit.action_gauge = 999.0
+	var evt2: CombatActionEvent = engine.step_turn()
+	assert_eq(evt2.kind, CombatActionEvent.Kind.SKILL_CAST)
+	assert_eq(evt2.skill_id, "knight_valiant_cleave")
+	assert_eq(hero_unit.reserved_skill_slot, -1)
+	assert_false(hero_unit.reserved_is_manual)
+	assert_eq(hero_unit.get_skill_cooldown(2), hero_unit.skills[2].cooldown_turns)
+
+	# Re-reserving then pressing same slot toggles manual reserve off
+	assert_true(engine.request_reserve_skill(mona, 0))
+	assert_false(engine.request_reserve_skill(mona, 0))
+	assert_eq(hero_unit.reserved_skill_slot, -1)
+
+
+func test_target_preference_modes_and_taunt_override() -> void:
+	var front_m: Member = Member.new(Character.new("hf", "FrontKnight", 100, "", 0, "knight"), true, 0)
+	front_m.formation_position = Vector2(0.86, 0.5)
+	var mid_m: Member = Member.new(Character.new("hm", "FastRanger", 100, "", 0, "ranger"), true, 1)
+	mid_m.formation_position = Vector2(0.55, 0.3)
+	var back_m: Member = Member.new(Character.new("hb", "HighMage", 100, "", 0, "mage"), true, 2)
+	back_m.formation_position = Vector2(0.20, 0.7)
+
+	var enc: StageEncounter = StageEncounter.new({
+		"map_id": "pref_map",
+		"map_tier": 1,
+		"stage_number": 1,
+		"enemies": [
+			EnemyDefinition.get_by_id("goblin_raider"),
+			EnemyDefinition.get_by_id("forest_archer"),
+			EnemyDefinition.get_by_id("swamp_shaman"),
+			EnemyDefinition.get_by_id("ash_pyromancer"),
+			EnemyDefinition.get_by_id("frost_stalker"),
+		],
+	})
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 404
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup([front_m, mid_m, back_m], enc, rng)
+
+	var hero_front: CombatUnit = engine.heroes[0]
+	var hero_mid: CombatUnit = engine.heroes[1]
+	var hero_back: CombatUnit = engine.heroes[2]
+	hero_mid.apply_damage(50) # Give mid_m lowest HP%
+
+	assert_eq(engine.select_single_target(engine.enemies[0], engine.heroes), hero_front, "FRONT_FIRST")
+	assert_eq(engine.select_single_target(engine.enemies[1], engine.heroes), hero_back, "BACKLINE_FIRST")
+	assert_eq(engine.select_single_target(engine.enemies[2], engine.heroes), hero_mid, "LOWEST_HP")
+	assert_eq(engine.select_single_target(engine.enemies[3], engine.heroes), hero_back, "HIGHEST_DAMAGE (Mage)")
+	assert_eq(engine.select_single_target(engine.enemies[4], engine.heroes), hero_mid, "HIGHEST_INITIATIVE (Ranger)")
+
+	# Taunt overrides every single-target preference mode
+	var taunt_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("taunt")
+	hero_front.apply_status(taunt_def, 2, 0, hero_front.uid)
+	for enemy_u: CombatUnit in engine.enemies:
+		assert_eq(engine.select_single_target(enemy_u, engine.heroes), hero_front, "Taunt must force focus onto tank.")
+
+
+func test_status_ticks_shield_cleanse_victory_defeat_and_reward_settlement() -> void:
+	var m0: Member = Member.new(Character.new("v0", "Mona", 2500, "", -1, "knight"), true, 0)
+	var m1: Member = Member.new(Character.new("v1", "Aria", 2500, "", -1, "mage"), true, 1)
+	var m2: Member = Member.new(Character.new("v2", "Felix", 2500, "", -1, "ranger"), true, 2)
+	var m3: Member = Member.new(Character.new("v3", "Clara", 2500, "", -1, "cleric"), true, 3)
+
+	var team: Team = Team.new([m0, m1, m2, m3])
+	var map1: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
+	var enc1: StageEncounter = map1.build_encounter(1)
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 505
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup(team.active_members, enc1, rng)
+
+	# Verify Stun skip & Shield absorption directly
+	var test_hero: CombatUnit = engine.heroes[0]
+	test_hero.apply_status(StatusEffectDefinition.get_by_id("shield"), 2, 40, test_hero.uid)
+	assert_eq(test_hero.get_total_shield(), 40)
+	var dmg_info: Dictionary = test_hero.apply_damage(25)
+	assert_eq(dmg_info["shield_absorbed"], 25)
+	assert_eq(dmg_info["hp_damage"], 0)
+	assert_eq(test_hero.get_total_shield(), 15)
+
+	test_hero.apply_status(StatusEffectDefinition.get_by_id("stun"), 1, 0, "e")
+	test_hero.apply_status(StatusEffectDefinition.get_by_id("burn"), 2, 22, "e")
+	test_hero.action_gauge = 999.0
+	var stun_evt: CombatActionEvent = engine.step_turn()
+	assert_eq(stun_evt.kind, CombatActionEvent.Kind.STUN_SKIP)
+	assert_eq(test_hero.get_total_shield(), 0)
+	assert_lt(test_hero.current_hp, test_hero.max_hp, "Burn DoT should break remaining shield and reduce HP.")
+	assert_eq(test_hero.cleanse_debuffs(2), 1)
+
+	# Complete battle -> victory for Lv.5-ish team against Stage 1-1
+	var res: CombatResult = engine.run_to_completion(150)
+	assert_eq(res.outcome, CombatResult.Outcome.VICTORY)
+	assert_gt(res.turns_taken, 0)
+
+	# Reward settlement awards EXP, Aurum, drops, and clears stage
+	var registry: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var progress: WorldMapProgress = WorldMapProgress.new()
+	var exp_before: int = m0.character.progression.experience
+
+	var settled: CombatResult = CombatRewardService.settle_victory(enc1, team, inv, registry, progress, rng, res.turns_taken)
+	assert_true(progress.is_stage_cleared("map_whispering_woods", 1))
+	assert_eq(m0.character.progression.experience, exp_before + enc1.exp_reward)
+	assert_eq(inv.wallet.aurum, enc1.aurum_reward)
+	assert_false(settled.granted_stacks.is_empty())
+	assert_false(inv.stacks.is_empty())
+
+	# Overwhelming boss vs single Lv.1 hero -> Defeat
+	var solo_lvl1: Member = Member.new(Character.new("weak", "Novice", 0, "", 0, "mage"), true, 0)
+	var boss_enc: StageEncounter = MapDefinition.get_by_id("map_obsidian_citadel").build_encounter(30)
+	var lose_engine: CombatEngine = CombatEngine.new()
+	lose_engine.setup([solo_lvl1], boss_enc, rng)
+	var lose_res: CombatResult = lose_engine.run_to_completion(200)
+	assert_eq(lose_res.outcome, CombatResult.Outcome.DEFEAT)
