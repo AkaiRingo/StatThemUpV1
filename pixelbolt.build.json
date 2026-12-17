@@ -217,6 +217,64 @@
           "aseprite": "raw/work/sprites/ui_controls.aseprite"
         }
       ]
+    },
+    {
+      "name": "ui_toggle",
+      "file": "raw/sprites/ui_toggle.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/ui_toggle_on.png",
+          "frame": "on",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_toggle_off.png",
+          "frame": "off",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_toggle_on_disabled.png",
+          "frame": "on_disabled",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_toggle_off_disabled.png",
+          "frame": "off_disabled",
+          "scale": 4
+        },
+        {
+          "aseprite": "raw/work/sprites/ui_toggle.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "ui_checkbox",
+      "file": "raw/sprites/ui_checkbox.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/ui_checkbox_checked.png",
+          "frame": "checked",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_checkbox_unchecked.png",
+          "frame": "unchecked",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_checkbox_checked_disabled.png",
+          "frame": "checked_disabled",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_checkbox_unchecked_disabled.png",
+          "frame": "unchecked_disabled",
+          "scale": 4
+        },
+        {
+          "aseprite": "raw/work/sprites/ui_checkbox.aseprite"
+        }
+      ]
     }
   ]
 }

@@ -150,3 +150,107 @@ func test_dialog_service_override_and_clean_exit_tree() -> void:
 	menu_btn.pressed.emit()
 	assert_signal_emit_count(nav, "menu_requested", 1)
 	assert_eq(local_dialogs.get_stack_count(), 0)
+
+
+func test_menu_view_layout_localization_and_dialog_buttons() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(TranslationServer.translate("MENU_ACCOUNT"), "Account")
+	assert_eq(TranslationServer.translate("MENU_TAVERN"), "Tavern")
+	assert_eq(TranslationServer.translate("MENU_SMITH"), "Smith")
+
+	TranslationServer.set_locale("de")
+	assert_eq(TranslationServer.translate("MENU_ACCOUNT"), "Konto")
+	assert_eq(TranslationServer.translate("MENU_TAVERN"), "Taverne")
+	assert_eq(TranslationServer.translate("MENU_SMITH"), "Schmied")
+	TranslationServer.set_locale("en")
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var nav: BottomNavigationView = BOTTOM_NAV_SCENE.instantiate() as BottomNavigationView
+	nav.set_dialog_service(local_dialogs)
+	add_child_autofree(nav)
+
+	(nav.get_node("%MenuButton") as Button).pressed.emit()
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var menu_view: MenuView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as MenuView
+	assert_not_null(menu_view)
+	watch_signals(menu_view)
+
+	var top_buttons: HBoxContainer = menu_view.get_node("MarginContainer/VBoxContainer/TopButtons") as HBoxContainer
+	assert_not_null(top_buttons)
+	var top_names: Array[String] = []
+	for child: Node in top_buttons.get_children():
+		top_names.append(child.name)
+	assert_eq(top_names, ["AccountButton", "SettingsButton"])
+
+	var vbox: VBoxContainer = menu_view.get_node("MarginContainer/VBoxContainer") as VBoxContainer
+	var idx_top: int = vbox.get_children().find(top_buttons)
+	assert_true(vbox.get_child(idx_top + 1) is HSeparator)
+
+	var game_buttons: GridContainer = menu_view.get_node("%GameButtons") as GridContainer
+	assert_not_null(game_buttons)
+	assert_eq(game_buttons.columns, 4)
+	var game_names: Array[String] = []
+	for child: Node in game_buttons.get_children():
+		game_names.append(child.name)
+	assert_eq(game_names, ["TavernButton", "SmithButton"])
+
+	for btn_path: String in ["%AccountButton", "%SettingsButton", "%TavernButton", "%SmithButton"]:
+		var btn: Button = menu_view.get_node(btn_path) as Button
+		assert_not_null(btn)
+		assert_not_null(btn.get_node_or_null("ButtonFeedback"), "ButtonFeedback should be attached to %s." % btn_path)
+
+	var button_checks: Array[Dictionary] = [
+		{
+			"node": "%AccountButton",
+			"signal": "account_requested",
+			"class": AccountView,
+			"title_key": "MENU_ACCOUNT",
+		},
+		{
+			"node": "%SettingsButton",
+			"signal": "settings_requested",
+			"class": SettingsDialogView,
+			"title_key": "SETTINGS_TITLE",
+		},
+		{
+			"node": "%TavernButton",
+			"signal": "tavern_requested",
+			"class": TavernView,
+			"title_key": "MENU_TAVERN",
+		},
+		{
+			"node": "%SmithButton",
+			"signal": "smith_requested",
+			"class": SmithView,
+			"title_key": "MENU_SMITH",
+		},
+	]
+
+	for check: Dictionary in button_checks:
+		var btn: Button = menu_view.get_node(str(check["node"])) as Button
+		btn.pressed.emit()
+		assert_signal_emitted(menu_view, str(check["signal"]))
+		assert_eq(local_dialogs.get_stack_count(), 2)
+		var top_dlg: DialogView = local_dialogs.get_current_dialog()
+		assert_true(top_dlg.is_back_button_visible())
+		var sub_content: Control = top_dlg.get_content_container().get_child(0) as Control
+		assert_true(is_instance_of(sub_content, check["class"]))
+		assert_eq((sub_content.get_node("%TitleLabel") as Label).text, str(check["title_key"]))
+
+		local_dialogs.close_current()
+		assert_eq(local_dialogs.get_stack_count(), 1)
+
+	var account_btn: Button = menu_view.get_node("%AccountButton") as Button
+	var settings_btn: Button = menu_view.get_node("%SettingsButton") as Button
+	var tavern_btn: Button = menu_view.get_node("%TavernButton") as Button
+	var smith_btn: Button = menu_view.get_node("%SmithButton") as Button
+
+	menu_view.get_parent().remove_child(menu_view)
+	assert_false(account_btn.pressed.is_connected(Callable(menu_view, "_on_account_button_pressed")))
+	assert_false(settings_btn.pressed.is_connected(Callable(menu_view, "_on_settings_button_pressed")))
+	assert_false(tavern_btn.pressed.is_connected(Callable(menu_view, "_on_tavern_button_pressed")))
+	assert_false(smith_btn.pressed.is_connected(Callable(menu_view, "_on_smith_button_pressed")))
+	menu_view.queue_free()
+	local_dialogs.close_all()

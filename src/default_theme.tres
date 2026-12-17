@@ -15,6 +15,14 @@
 [ext_resource type="Texture2D" uid="uid://ddhc6ask43yh5" path="res://assets/sprites/ui_arrow_down.png" id="13_arrow_down"]
 [ext_resource type="Texture2D" uid="uid://caeh1ypka5nmw" path="res://assets/sprites/ui_radio_checked.png" id="14_radio_checked"]
 [ext_resource type="Texture2D" uid="uid://ddqahmusm2jfo" path="res://assets/sprites/ui_radio_unchecked.png" id="15_radio_unchecked"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_toggle_on.png" id="16_toggle_on"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_toggle_off.png" id="17_toggle_off"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_toggle_on_disabled.png" id="18_toggle_on_disabled"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_toggle_off_disabled.png" id="19_toggle_off_disabled"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_checkbox_checked.png" id="20_checkbox_checked"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_checkbox_unchecked.png" id="21_checkbox_unchecked"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_checkbox_checked_disabled.png" id="22_checkbox_checked_disabled"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_checkbox_unchecked_disabled.png" id="23_checkbox_unchecked_disabled"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
 content_margin_left = 16.0
@@ -115,8 +123,7 @@ texture_margin_top = 20.0
 texture_margin_right = 20.0
 texture_margin_bottom = 24.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_check_transparent"]
-bg_color = Color(0.6, 0.6, 0.6, 0)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_check"]
 
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_separator"]
 color = Color(0.27451, 0.305882, 0.411765, 0.85)
@@ -204,12 +211,52 @@ Button/styles/focus = SubResource("StyleBoxTexture_button_focus")
 Button/styles/hover = SubResource("StyleBoxTexture_button_hover")
 Button/styles/normal = SubResource("StyleBoxTexture_button_normal")
 Button/styles/pressed = SubResource("StyleBoxTexture_button_pressed")
-CheckBox/styles/focus = SubResource("StyleBoxFlat_check_transparent")
-CheckBox/styles/hover = SubResource("StyleBoxFlat_check_transparent")
-CheckBox/styles/normal = SubResource("StyleBoxFlat_check_transparent")
-CheckButton/styles/focus = SubResource("StyleBoxFlat_check_transparent")
-CheckButton/styles/hover = SubResource("StyleBoxFlat_check_transparent")
-CheckButton/styles/normal = SubResource("StyleBoxFlat_check_transparent")
+CheckBox/colors/font_color = Color(0.95, 0.94, 0.97, 1)
+CheckBox/colors/font_disabled_color = Color(0.55, 0.57, 0.65, 0.85)
+CheckBox/colors/font_focus_color = Color(1, 1, 1, 1)
+CheckBox/colors/font_hover_color = Color(1, 1, 1, 1)
+CheckBox/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+CheckBox/colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+CheckBox/colors/font_pressed_color = Color(1, 1, 1, 1)
+CheckBox/constants/h_separation = 12
+CheckBox/constants/outline_size = 4
+CheckBox/icons/checked = ExtResource("20_checkbox_checked")
+CheckBox/icons/checked_disabled = ExtResource("22_checkbox_checked_disabled")
+CheckBox/icons/radio_checked = ExtResource("14_radio_checked")
+CheckBox/icons/radio_checked_disabled = ExtResource("14_radio_checked")
+CheckBox/icons/radio_unchecked = ExtResource("15_radio_unchecked")
+CheckBox/icons/radio_unchecked_disabled = ExtResource("15_radio_unchecked")
+CheckBox/icons/unchecked = ExtResource("21_checkbox_unchecked")
+CheckBox/icons/unchecked_disabled = ExtResource("23_checkbox_unchecked_disabled")
+CheckBox/styles/disabled = SubResource("StyleBoxEmpty_check")
+CheckBox/styles/focus = SubResource("StyleBoxEmpty_check")
+CheckBox/styles/hover = SubResource("StyleBoxEmpty_check")
+CheckBox/styles/hover_pressed = SubResource("StyleBoxEmpty_check")
+CheckBox/styles/normal = SubResource("StyleBoxEmpty_check")
+CheckBox/styles/pressed = SubResource("StyleBoxEmpty_check")
+CheckButton/colors/font_color = Color(0.95, 0.94, 0.97, 1)
+CheckButton/colors/font_disabled_color = Color(0.55, 0.57, 0.65, 0.85)
+CheckButton/colors/font_focus_color = Color(1, 1, 1, 1)
+CheckButton/colors/font_hover_color = Color(1, 1, 1, 1)
+CheckButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+CheckButton/colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+CheckButton/colors/font_pressed_color = Color(1, 1, 1, 1)
+CheckButton/constants/h_separation = 12
+CheckButton/constants/outline_size = 4
+CheckButton/icons/checked = ExtResource("16_toggle_on")
+CheckButton/icons/checked_disabled = ExtResource("18_toggle_on_disabled")
+CheckButton/icons/checked_disabled_mirrored = ExtResource("18_toggle_on_disabled")
+CheckButton/icons/checked_mirrored = ExtResource("16_toggle_on")
+CheckButton/icons/unchecked = ExtResource("17_toggle_off")
+CheckButton/icons/unchecked_disabled = ExtResource("19_toggle_off_disabled")
+CheckButton/icons/unchecked_disabled_mirrored = ExtResource("19_toggle_off_disabled")
+CheckButton/icons/unchecked_mirrored = ExtResource("17_toggle_off")
+CheckButton/styles/disabled = SubResource("StyleBoxEmpty_check")
+CheckButton/styles/focus = SubResource("StyleBoxEmpty_check")
+CheckButton/styles/hover = SubResource("StyleBoxEmpty_check")
+CheckButton/styles/hover_pressed = SubResource("StyleBoxEmpty_check")
+CheckButton/styles/normal = SubResource("StyleBoxEmpty_check")
+CheckButton/styles/pressed = SubResource("StyleBoxEmpty_check")
 HSeparator/styles/separator = SubResource("StyleBoxLine_separator")
 HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_grabber_area")
 HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_grabber_highlight")

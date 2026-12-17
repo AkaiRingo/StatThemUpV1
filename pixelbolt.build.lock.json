@@ -311,6 +311,84 @@
           }
         }
       }
+    },
+    "ui_toggle": {
+      "outputs": {
+        "still src/assets/sprites/ui_toggle_on.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a6013718e70cc26213bbfab11733f001fa765d037aaeb82abc221dc718eb2fa9",
+          "files": {
+            "src/assets/sprites/ui_toggle_on.png": "sha256:faec6596c608e1cf06cd58588a75e1fb2536a08c546d33614d2c76deb1c4c82d"
+          }
+        },
+        "still src/assets/sprites/ui_toggle_off.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:48a548513bc628cef0f265cb6a57e83a3c35816ac357bd909c50733763fa5571",
+          "files": {
+            "src/assets/sprites/ui_toggle_off.png": "sha256:b8fd3df1ec3964bada554c2ca28c9a3f60fb722cbfbeda5cd67205ecd753cbfc"
+          }
+        },
+        "still src/assets/sprites/ui_toggle_on_disabled.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:afbd92aef79f3f0ac6d73e28cb7db604aa3a317746eb2c888ec34b6390140da7",
+          "files": {
+            "src/assets/sprites/ui_toggle_on_disabled.png": "sha256:b37cae7d71addbd9b9090f99277c982cdfc260d2017aefeee5f4b966f1a7c7b4"
+          }
+        },
+        "still src/assets/sprites/ui_toggle_off_disabled.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a54bc4198ea351653cb42cd37ab72b906a8e1200ce0309906c4d6d107f5bbb7d",
+          "files": {
+            "src/assets/sprites/ui_toggle_off_disabled.png": "sha256:7047d2af96df6a69400b1ed53cb9fa85eca29eb754a12ce4199731767bdd077b"
+          }
+        },
+        "aseprite raw/work/sprites/ui_toggle.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:e1ba89a9945b83c9d1e32bcd05fc4b925b6f1b6fd6e7f027e323163d2b76c7c5",
+          "files": {
+            "raw/work/sprites/ui_toggle.aseprite": "sha256:a1b6f1d32f0533c80a821a3ee62a2a3f547c81e8c81eadfe39c4dfc7f3f5e136"
+          }
+        }
+      }
+    },
+    "ui_checkbox": {
+      "outputs": {
+        "still src/assets/sprites/ui_checkbox_checked.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:989cdf90a0345daa671b19ad343c875d30e614367816470ba27196809306b459",
+          "files": {
+            "src/assets/sprites/ui_checkbox_checked.png": "sha256:9f8f64708646bf60e4c846fcf5e7f67819a0b8066fe31d1099f839055b646663"
+          }
+        },
+        "still src/assets/sprites/ui_checkbox_unchecked.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:cd410bc12518e7114c4169cceda89a976889d39d63306d3f899eca644ca93e90",
+          "files": {
+            "src/assets/sprites/ui_checkbox_unchecked.png": "sha256:c0fb61d2d1e461fbc185e6de967b4e5e45b671d83b836292e045bf53c8a481e5"
+          }
+        },
+        "still src/assets/sprites/ui_checkbox_checked_disabled.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:142e0279ac217e34f87b60a587b11787dab3b45d932c21b7ef469c33bd5b8710",
+          "files": {
+            "src/assets/sprites/ui_checkbox_checked_disabled.png": "sha256:1d4e43241ce36a0d008465edb67d9e028d18c9bd35f7a04ff8337ecf195ba22b"
+          }
+        },
+        "still src/assets/sprites/ui_checkbox_unchecked_disabled.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:56643fae3f69fe812fc6430cc365808c660ff54208e71a78e0a689c5f0c5120e",
+          "files": {
+            "src/assets/sprites/ui_checkbox_unchecked_disabled.png": "sha256:ca7fdf6550536fe001878e49106c737b68a707400d765e02b5043bcea37986f7"
+          }
+        },
+        "aseprite raw/work/sprites/ui_checkbox.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a303a676a8e1a1e6f80c370760b01de439c8b70ba632460691ab8f4338f28437",
+          "files": {
+            "raw/work/sprites/ui_checkbox.aseprite": "sha256:1abfb859fd4573fc8d8343b9957e68345979badd084c085578ff8cdcb63cbdc9"
+          }
+        }
+      }
     }
   }
 }

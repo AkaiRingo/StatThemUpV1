@@ -91,6 +91,34 @@ func test_autoload_and_theme_configured() -> void:
 	assert_eq(theme_res.get_constant(&"v_separation", &"PopupMenu"), 20)
 	assert_eq(theme_res.get_constant(&"outline_size", &"PopupMenu"), 4)
 
+	for check_type: StringName in [&"CheckButton", &"CheckBox"]:
+		for state_name: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
+			var check_style: StyleBox = theme_res.get_stylebox(state_name, check_type)
+			assert_true(
+				check_style is StyleBoxEmpty,
+				"%s.%s should be StyleBoxEmpty" % [check_type, state_name]
+			)
+
+	var toggle_on: Texture2D = theme_res.get_icon(&"checked", &"CheckButton")
+	assert_not_null(toggle_on)
+	assert_eq(toggle_on.resource_path, "res://assets/sprites/ui_toggle_on.png")
+	assert_eq(toggle_on.get_size(), Vector2(88, 48))
+
+	var toggle_off: Texture2D = theme_res.get_icon(&"unchecked", &"CheckButton")
+	assert_not_null(toggle_off)
+	assert_eq(toggle_off.resource_path, "res://assets/sprites/ui_toggle_off.png")
+	assert_eq(toggle_off.get_size(), Vector2(88, 48))
+
+	var box_on: Texture2D = theme_res.get_icon(&"checked", &"CheckBox")
+	assert_not_null(box_on)
+	assert_eq(box_on.resource_path, "res://assets/sprites/ui_checkbox_checked.png")
+	assert_eq(box_on.get_size(), Vector2(40, 40))
+
+	var box_off: Texture2D = theme_res.get_icon(&"unchecked", &"CheckBox")
+	assert_not_null(box_off)
+	assert_eq(box_off.resource_path, "res://assets/sprites/ui_checkbox_unchecked.png")
+	assert_eq(box_off.get_size(), Vector2(40, 40))
+
 	assert_eq(theme_res.get_type_variation_base(&"AccentButton"), &"Button")
 	var accent_normal: StyleBox = theme_res.get_stylebox(&"normal", &"AccentButton")
 	assert_true(accent_normal is StyleBoxTexture, "AccentButton.normal should be StyleBoxTexture")

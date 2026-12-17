@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "name": "ui_toggle",
+  "width": 22,
+  "height": 12,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "on",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "toggle",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".............kkkkkkkk.",
+                ".kkkkkkkkkkkkHhhhhhhbk",
+                "kCCCCCCCCCCCkhbbbbbbmk",
+                "kCaaaaaaaaaakhbbHsbbmk",
+                "kCaaaaaaaaaakhbbHsbbmk",
+                "kCaaaaaaaaaakhbbHsbbmk",
+                "kCaaaaaaaaaakhbbHsbbmk",
+                "kCaaaaaaaaaakhbbHsbbmk",
+                "kCAAAAAAAAAAkhbbbbbbmk",
+                "kccccccccccckbsssssssk",
+                ".kkkkkkkkkkkkDDDDDDDDk",
+                ".............kkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "off",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "toggle",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkk.............",
+                "kHhhhhhhbkkkkkkkkkkkk.",
+                "khmmmmmmmkkkkkkkkkkkDk",
+                "khmmhsmmmknnnnnnnnnnsk",
+                "khmmhsmmmknnnnnnnnnnsk",
+                "khmmhsmmmknnnnnnnnnnsk",
+                "khmmhsmmmknnnnnnnnnnsk",
+                "khmmhsmmmknnnnnnnnnnsk",
+                "khmmmmmmmkDDDDDDDDDDsk",
+                "kbsssssssksssssssssssk",
+                "kDDDDDDDDkkkkkkkkkkkk.",
+                ".kkkkkkkk............."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "on_disabled",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "toggle",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".............kkkkkkkk.",
+                ".kkkkkkkkkkkkZZZZZZZZk",
+                "kCCCCCCCCCCCkZzzzzzzDk",
+                "kCcccccccccckZzzZzDzDk",
+                "kCcccccccccckZzzZzDzDk",
+                "kCcccccccccckZzzZzDzDk",
+                "kCcccccccccckZzzZzDzDk",
+                "kCcccccccccckZzzZzDzDk",
+                "kCCCCCCCCCCCkZzzzzzzDk",
+                "kCCCCCCCCCCCkzzzzzzzzk",
+                ".kkkkkkkkkkkkDDDDDDDDk",
+                ".............kkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "off_disabled",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "toggle",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkk.............",
+                "kZZZZZZZZkkkkkkkkkkkk.",
+                "kZzzzzzzDkkkkkkkkkkkDk",
+                "kZzzZzDzDknnnnnnnnnnDk",
+                "kZzzZzDzDknnnnnnnnnnDk",
+                "kZzzZzDzDknnnnnnnnnnDk",
+                "kZzzZzDzDknnnnnnnnnnDk",
+                "kZzzZzDzDknnnnnnnnnnDk",
+                "kZzzzzzzDkDDDDDDDDDDDk",
+                "kzzzzzzzzkDDDDDDDDDDDk",
+                "kDDDDDDDDkkkkkkkkkkkk.",
+                ".kkkkkkkk............."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 2,
+    "padding": 1,
+    "scale": 1
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "name": "ui_checkbox",
+  "width": 10,
+  "height": 10,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "checked",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "checkbox",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkk.",
+                "kpAAAAAAak",
+                "kAaaaaawak",
+                "kAaaaawwck",
+                "kAwaawwack",
+                "kAwwwwaack",
+                "kAawwaacck",
+                "kccCCcccck",
+                "kCCCCCCCCk",
+                ".kkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unchecked",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "checkbox",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkk.",
+                "kHhhhhhhbk",
+                "khnnnnnnsk",
+                "khnnnnnnsk",
+                "khnnnnnnsk",
+                "khnnnnnnsk",
+                "khnnnnnnsk",
+                "kbsssssssk",
+                "kDDDDDDDDk",
+                ".kkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "checked_disabled",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "checkbox",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkk.",
+                "kZZZZZZZZk",
+                "kZzzzzzhDk",
+                "kZzzzzhhDk",
+                "kZhzzhhzDk",
+                "kZhhhhzzDk",
+                "kZzhhzzzDk",
+                "kzzzzzzzzk",
+                "kDDDDDDDDk",
+                ".kkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unchecked_disabled",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "checkbox",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".kkkkkkkk.",
+                "kZZZZZZZZk",
+                "kZnnnnnnDk",
+                "kZnnnnnnDk",
+                "kZnnnnnnDk",
+                "kZnnnnnnDk",
+                "kZnnnnnnDk",
+                "kzzzzzzzzk",
+                "kDDDDDDDDk",
+                ".kkkkkkkk."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 2,
+    "padding": 1,
+    "scale": 1
+  }
+}

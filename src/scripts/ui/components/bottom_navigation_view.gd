@@ -116,7 +116,12 @@ func _open_dialog(scene: PackedScene, data: Variant = null, on_close: Callable =
 	if scene == null:
 		push_warning("BottomNavigationView: target dialog scene is null.")
 		return null
-	return dialogs_svc.open_scene(scene, data, true, on_close)
+	var dialog: DialogView = dialogs_svc.open_scene(scene, data, true, on_close)
+	if dialog != null and _dialogs_override != null and dialog.get_content_container().get_child_count() > 0:
+		var content_node: Node = dialog.get_content_container().get_child(0)
+		if content_node != null and content_node.has_method("set_dialog_service"):
+			content_node.call("set_dialog_service", _dialogs_override)
+	return dialog
 
 
 func _on_team_button_pressed() -> void:

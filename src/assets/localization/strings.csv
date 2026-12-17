@@ -54,3 +54,6 @@ INVENTORY_FILTER_EMPTY,"No items in this category.","Keine Items in dieser Kateg
 SCRAP_CONFIRM_TITLE,Scrap Equipment?,Ausrüstung zerlegen?
 SCRAP_CONFIRM_BODY,"Scrap %s? You will receive:","%s zerlegen? Du erhältst:"
 SCRAP_CONFIRM_BODY_GENERIC,"Scrap this equipment? You will receive:","Diese Ausrüstung zerlegen? Du erhältst:"
+MENU_ACCOUNT,Account,Konto
+MENU_TAVERN,Tavern,Taverne
+MENU_SMITH,Smith,Schmied
