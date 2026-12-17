@@ -13,7 +13,10 @@ func has_starter_content() -> bool:
 	return false
 
 
-func create_team(team_id: String = TeamRepository.PLAYER_TEAM_ID) -> Team:
+func create_team(
+	team_id: String = TeamRepository.PLAYER_TEAM_ID,
+	registry: ItemRegistry = null
+) -> Team:
 	var created_members: Array[Member] = []
 	var used_positions: Dictionary = {}
 	var seen_ids: Dictionary = {}
@@ -28,11 +31,30 @@ func create_team(team_id: String = TeamRepository.PLAYER_TEAM_ID) -> Team:
 			continue
 		seen_ids[char_id] = true
 
+		var resolved_class: String = entry.base_class_id if not entry.base_class_id.is_empty() else ClassVisualProfile.infer_class_from_legacy_sprite(entry.sprite_path)
+		var appearance: CharacterAppearance = CharacterAppearance.new(
+			entry.skin_tone,
+			entry.hair_style,
+			entry.hair_color
+		)
+		var eq_group: EquipmentGroup = EquipmentGroup.new()
+		if registry != null:
+			for def_id: String in entry.starter_equipment_ids:
+				if def_id.is_empty():
+					continue
+				var item_obj: Item = registry.create_item_from_record("", def_id, ItemEnums.RarityType.COMMON)
+				if item_obj is Equipment:
+					eq_group.swap_or_add_equipment(item_obj as Equipment)
+
 		var character: Character = Character.new(
 			char_id,
 			entry.display_name,
 			entry.experience,
-			entry.sprite_path
+			entry.sprite_path,
+			-1,
+			resolved_class,
+			appearance,
+			eq_group
 		)
 
 		var resolved_active: bool = false

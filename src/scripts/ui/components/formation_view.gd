@@ -61,8 +61,10 @@ func _apply_data() -> void:
 			continue
 		var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
 		visuals.name = "%sVisuals" % member.character.display_name
+		visuals.auto_play = true
 		visuals.init(member.character)
 		target_slot.add_child(visuals)
+		visuals.set_phase_offset(float(member.position) * 0.17)
 		_apply_ground_highlight(target_slot, true)
 
 

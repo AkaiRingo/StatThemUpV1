@@ -1,7 +1,7 @@
 class_name StarterMemberEntry
 extends Resource
 
-## Resource entry configuring an initial Character and optional active slot for StarterTeamConfig.
+## Resource entry configuring an initial Character, appearance, class outfit, and starter gear.
 
 @export var character_id: String = ""
 @export var display_name: String = ""
@@ -9,6 +9,11 @@ extends Resource
 @export_file("*.png") var sprite_path: String = Character.DEFAULT_SPRITE_PATH
 @export var is_active: bool = false
 @export_range(-1, 6, 1) var position: int = -1
+@export var base_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
+@export var skin_tone: CharacterAppearance.SkinTone = CharacterAppearance.SkinTone.FAIR
+@export var hair_style: CharacterAppearance.HairStyle = CharacterAppearance.HairStyle.SHORT
+@export var hair_color: CharacterAppearance.HairColor = CharacterAppearance.HairColor.BLONDE
+@export var starter_equipment_ids: Array[String] = []
 
 
 func _init(
@@ -17,7 +22,12 @@ func _init(
 	p_experience: int = 0,
 	p_sprite_path: String = Character.DEFAULT_SPRITE_PATH,
 	p_is_active: bool = false,
-	p_position: int = -1
+	p_position: int = -1,
+	p_base_class_id: String = "",
+	p_skin_tone: CharacterAppearance.SkinTone = CharacterAppearance.SkinTone.FAIR,
+	p_hair_style: CharacterAppearance.HairStyle = CharacterAppearance.HairStyle.SHORT,
+	p_hair_color: CharacterAppearance.HairColor = CharacterAppearance.HairColor.BLONDE,
+	p_starter_equipment_ids: Array[String] = []
 ) -> void:
 	character_id = p_character_id
 	display_name = p_display_name
@@ -25,3 +35,8 @@ func _init(
 	sprite_path = p_sprite_path if not p_sprite_path.is_empty() else Character.DEFAULT_SPRITE_PATH
 	is_active = p_is_active
 	position = p_position if p_is_active else -1
+	base_class_id = p_base_class_id if not p_base_class_id.is_empty() else ClassVisualProfile.infer_class_from_legacy_sprite(sprite_path)
+	skin_tone = p_skin_tone
+	hair_style = p_hair_style
+	hair_color = p_hair_color
+	starter_equipment_ids = p_starter_equipment_ids.duplicate()

@@ -304,6 +304,177 @@
           "aseprite": "raw/work/sprites/hero_portraits.aseprite"
         }
       ]
+    },
+    {
+      "name": "char_base",
+      "file": "raw/sprites/char_base.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/characters/base_idle_0.png",
+          "frame": "idle_0",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/base_idle_1.png",
+          "frame": "idle_1",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/base_walk_0.png",
+          "frame": "walk_0",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/base_walk_1.png",
+          "frame": "walk_1",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/base_hand.png",
+          "frame": "hand",
+          "scale": 3
+        },
+        {
+          "aseprite": "raw/work/sprites/char_base.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "char_hair",
+      "file": "raw/sprites/char_hair.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/characters/hair_short.png",
+          "frame": "short",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/hair_long.png",
+          "frame": "long",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/hair_spiky.png",
+          "frame": "spiky",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/hair_bob.png",
+          "frame": "bob",
+          "scale": 3
+        },
+        {
+          "aseprite": "raw/work/sprites/char_hair.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "char_class_outfits",
+      "file": "raw/sprites/char_class_outfits.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/characters/class_knight_chest.png",
+          "frame": "knight_chest",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/class_knight_legs.png",
+          "frame": "knight_legs",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/class_mage_chest.png",
+          "frame": "mage_chest",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/class_mage_legs.png",
+          "frame": "mage_legs",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/class_ranger_chest.png",
+          "frame": "ranger_chest",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/class_ranger_legs.png",
+          "frame": "ranger_legs",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/class_cleric_chest.png",
+          "frame": "cleric_chest",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/characters/class_cleric_legs.png",
+          "frame": "cleric_legs",
+          "scale": 3
+        },
+        {
+          "aseprite": "raw/work/sprites/char_class_outfits.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "char_equipment",
+      "file": "raw/sprites/char_equipment.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/equipment/equip_head_iron_helm.png",
+          "frame": "equip_head_iron_helm",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_head_wizard_hat.png",
+          "frame": "equip_head_wizard_hat",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_head_ranger_hood.png",
+          "frame": "equip_head_ranger_hood",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_chest_plate.png",
+          "frame": "equip_chest_plate",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_legs_greaves.png",
+          "frame": "equip_legs_greaves",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_main_sword.png",
+          "frame": "equip_main_sword",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_main_staff.png",
+          "frame": "equip_main_staff",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_main_bow.png",
+          "frame": "equip_main_bow",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_main_mace.png",
+          "frame": "equip_main_mace",
+          "scale": 3
+        },
+        {
+          "still": "src/assets/sprites/equipment/equip_off_shield.png",
+          "frame": "equip_off_shield",
+          "scale": 3
+        },
+        {
+          "aseprite": "raw/work/sprites/char_equipment.aseprite"
+        }
+      ]
     }
   ]
 }

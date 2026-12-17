@@ -7,6 +7,7 @@ extends ItemDefinition
 @export var slot: ItemEnums.EquipmentSlot = ItemEnums.EquipmentSlot.HEAD
 @export_file("*.tscn") var model_path: String = ""
 @export var scrap_profile: ScrapProfile = null
+@export var visual: EquipmentVisual = null
 
 
 func _init(
@@ -22,7 +23,8 @@ func _init(
 	p_slot: ItemEnums.EquipmentSlot = ItemEnums.EquipmentSlot.HEAD,
 	p_model_path: String = "",
 	p_rarity_profile: RarityProfile = null,
-	p_scrap_profile: ScrapProfile = null
+	p_scrap_profile: ScrapProfile = null,
+	p_visual: EquipmentVisual = null
 ) -> void:
 	super(
 		p_id,
@@ -50,7 +52,12 @@ func _init(
 	slot = p_slot
 	model_path = p_model_path
 	scrap_profile = p_scrap_profile
+	visual = p_visual
 
 
 func get_base_stat_group() -> StatGroup:
 	return StatGroup.new(StatEnums.ModifierCategory.BASE, base_stats)
+
+
+func get_visual() -> EquipmentVisual:
+	return visual

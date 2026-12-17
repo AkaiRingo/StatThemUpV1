@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://c4sbcwjl6ubjo" path="res://scripts/core/domain/inventory/scrap_profile.gd" id="4_scrap_profile"]
 [ext_resource type="Script" uid="uid://bwfs7nysbulk8" path="res://scripts/core/domain/inventory/scrap_yield_entry.gd" id="5_scrap_entry"]
 [ext_resource type="Resource" uid="uid://bq3axrcdl4f2p" path="res://data/items/mat_iron_scrap.tres" id="6_iron_scrap"]
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/equipment_visual.gd" id="7_eq_visual"]
+[ext_resource type="Texture2D" path="res://assets/sprites/equipment/equip_head_iron_helm.png" id="8_helm_overlay"]
 
 [sub_resource type="Resource" id="Resource_scrap_iron"]
 script = ExtResource("5_scrap_entry")
@@ -16,6 +18,11 @@ quantity = 2
 script = ExtResource("4_scrap_profile")
 base_entries = Array[ExtResource("5_scrap_entry")]([SubResource("Resource_scrap_iron")])
 
+[sub_resource type="Resource" id="Resource_helm_visual"]
+script = ExtResource("7_eq_visual")
+overlay_texture = ExtResource("8_helm_overlay")
+hides_hair = true
+
 [resource]
 script = ExtResource("1_armor_def")
 base_stats = Dictionary[int, int]({
@@ -25,6 +32,7 @@ base_stats = Dictionary[int, int]({
 17: 10
 })
 scrap_profile = SubResource("Resource_scrap_profile")
+visual = SubResource("Resource_helm_visual")
 id = "eq_iron_helm"
 display_name = "ITEM_EQ_IRON_HELM_NAME"
 description = "ITEM_EQ_IRON_HELM_DESC"

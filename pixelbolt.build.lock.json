@@ -394,37 +394,270 @@
       "outputs": {
         "still src/assets/sprites/hero_knight.png": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:c01988fc8d136c599bfd08d2c1b0abe691d028c6f05ec73e57e9a75faa5b6470",
+          "inputs": "sha256:dcc4975d540a72e92fe56cabc95e49eecc4f6eadbadd0046610ba3a3c1891a83",
           "files": {
             "src/assets/sprites/hero_knight.png": "sha256:19a2069a621f037f92857e4319d29f4f3a3e6d54f8dcbcd2188c13e08941c4a4"
           }
         },
         "still src/assets/sprites/hero_mage.png": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:f3ce3e754c5bf9478a4a4380d5336ec5a44e9f4405359ba9091a731a4029361a",
+          "inputs": "sha256:cadd9cef4dd6fac44ef1022d5ab3a639334233c30ffcf3172bdfc3bfbd320f56",
           "files": {
             "src/assets/sprites/hero_mage.png": "sha256:abea75e40c6558e4e727aea30a581997dadea6c3307e8d7227144fdfc570eb1a"
           }
         },
         "still src/assets/sprites/hero_ranger.png": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:95a8204f16e7d26c78a125cb7f67107cdd9886be640e23e21e920dffe32332ab",
+          "inputs": "sha256:b052e663f9cec2f1f3b5eb4b755d921c74853b61d8ab72ff467f95f86cadb151",
           "files": {
             "src/assets/sprites/hero_ranger.png": "sha256:d2497cd75583c6a438c28362c0d5d152e231df8561faf4fa3552cf589880f005"
           }
         },
         "still src/assets/sprites/hero_cleric.png": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:58d632d8aa26f8cc020eb03e214a2e72895acfbaf9729c0a13c8842412679c79",
+          "inputs": "sha256:fe5fd2f0d3438c24908843e8addcebf3b77450d916ee1e000788dd53617236cf",
           "files": {
             "src/assets/sprites/hero_cleric.png": "sha256:7b500448bb56e54f12bf0d65cb81e71b714dd0a17b017f8fb4a735129dcd46a4"
           }
         },
         "aseprite raw/work/sprites/hero_portraits.aseprite": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:fbbe3129aebffdadf6f47590c377ef9f9d448b53c764f1b79b4949a67a9aa980",
+          "inputs": "sha256:7c1d3ec791b117cd89f35ffe823fa52ec90121edeb2be3fdc58204da1938c246",
           "files": {
-            "raw/work/sprites/hero_portraits.aseprite": "sha256:13d40e73d8b98caeb9e9f398fa4ab73d8d0026b306f0667b57aa399e3b2ae218"
+            "raw/work/sprites/hero_portraits.aseprite": "sha256:85ff63e57a21c3b511e227dc8c528d05014c3f066cc3cbcbd567993cae59496e"
+          }
+        }
+      }
+    },
+    "char_base": {
+      "outputs": {
+        "still src/assets/sprites/characters/base_idle_0.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d997eef24b43d67b4fdf3d41d52d113b614a3918863c4e80939ed13c7257912b",
+          "files": {
+            "src/assets/sprites/characters/base_idle_0.png": "sha256:d95bca8cad1940586e10bfcc08e4a41287348090f839bde2ea3a788a88dd9b56"
+          }
+        },
+        "still src/assets/sprites/characters/base_idle_1.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:43a3d0994b7ea7b441f62606b659888964ab13312da62f0a785c98e331a6d68d",
+          "files": {
+            "src/assets/sprites/characters/base_idle_1.png": "sha256:9c6a61e931a39326b627387a5c56031c4a5ad3fae28e15d0e2f1e8c36f33bd61"
+          }
+        },
+        "still src/assets/sprites/characters/base_walk_0.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:b16f32f6f8a597a1df72a9d39175929770ec96892df941750804f64af0d5c540",
+          "files": {
+            "src/assets/sprites/characters/base_walk_0.png": "sha256:7f3a84347486364d9ec84e3e4419e31e5e6024a6b8ddd06d8ede4faff9090d3a"
+          }
+        },
+        "still src/assets/sprites/characters/base_walk_1.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:10b9f47ad1775498f51af034bd31c06d9bf94517ac3c1ba7127b258b79c80e6a",
+          "files": {
+            "src/assets/sprites/characters/base_walk_1.png": "sha256:5bcc69c8619e100876b030e8601e2c80ea31648476fe9ee680eb924840a1c89e"
+          }
+        },
+        "still src/assets/sprites/characters/base_hand.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:76e489cc290cf5f293450b90b2328e53891b30a31213b64c0bbb9bcef661fe79",
+          "files": {
+            "src/assets/sprites/characters/base_hand.png": "sha256:ba7de2978b50d8ad8bab0a801d279b3dbca960ff576a2984e4f4c3d4044c5faf"
+          }
+        },
+        "aseprite raw/work/sprites/char_base.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:445cad55bd4e5a108137646505990f5165aabafd4226efd7a29abe1dc62bdbc6",
+          "files": {
+            "raw/work/sprites/char_base.aseprite": "sha256:28af6c20235643b8d9e497fc5533a6814a389febca6ef8ac20424fbd8b0d4f52"
+          }
+        }
+      }
+    },
+    "char_hair": {
+      "outputs": {
+        "still src/assets/sprites/characters/hair_short.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:93e3383aa2c4e1ee6c56dde1e709b387e338d40b8e0938bb10ce0728553edc98",
+          "files": {
+            "src/assets/sprites/characters/hair_short.png": "sha256:439487ce214acc4f88e0703599481e4003be26be56c583cd38a703d4f9a5de42"
+          }
+        },
+        "still src/assets/sprites/characters/hair_long.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7bc915f4b077578c8c1003d05ae52a1b83db036b25ac78f0de28e039f454c6c6",
+          "files": {
+            "src/assets/sprites/characters/hair_long.png": "sha256:55818288a706006150c4b07dfde1283e486e61cb7d90ff0edc9ce9d8c93b251f"
+          }
+        },
+        "still src/assets/sprites/characters/hair_spiky.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:990e5b4ad47f91da9da46a7339ec4847562161e8d8b7adb5554203ae48bed3b3",
+          "files": {
+            "src/assets/sprites/characters/hair_spiky.png": "sha256:f286605eaed6f6055109efe0c9bb4c5a389e4f58d4c392366ee9fb4fa8d585ad"
+          }
+        },
+        "still src/assets/sprites/characters/hair_bob.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:417114312a05bbb69b9bd71cf57707637af405446d37f090cb8fd4c9498efda4",
+          "files": {
+            "src/assets/sprites/characters/hair_bob.png": "sha256:0e933de1ca7a81349fd211520a3482209de9e86d8889f6dea39ef08284cc7716"
+          }
+        },
+        "aseprite raw/work/sprites/char_hair.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d00d772229b3dfa756ac87f6940bbc02dd3d22b31b3b90abfbef30e88e8c8494",
+          "files": {
+            "raw/work/sprites/char_hair.aseprite": "sha256:ad974d856286576c8b38f16507cebad0988f3523b1b1121177339d7162592906"
+          }
+        }
+      }
+    },
+    "char_class_outfits": {
+      "outputs": {
+        "still src/assets/sprites/characters/class_knight_chest.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:31f6435a516342363b8b6e5b532000acde5a9cb1e46e2d19f6bd2cd7f8f01a8e",
+          "files": {
+            "src/assets/sprites/characters/class_knight_chest.png": "sha256:c3ed85cf07d209e1a9a3f01c8d23dab4ea8c5b2c4fe155b27c63e55a6aa2f068"
+          }
+        },
+        "still src/assets/sprites/characters/class_knight_legs.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c1ae6a4f23c01c8b7e2b44e71ac53f2edfac4cd5978e923f2a0587b13742069d",
+          "files": {
+            "src/assets/sprites/characters/class_knight_legs.png": "sha256:3f0f17279ef0d06d819cb9d6e7f630da815cccefe55177308c40a72be21edd61"
+          }
+        },
+        "still src/assets/sprites/characters/class_mage_chest.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c666c21c2efb8421af14ecdd55bd17d9761baac34d99b5277efd836d690428cb",
+          "files": {
+            "src/assets/sprites/characters/class_mage_chest.png": "sha256:3a1e3b2283b6e2582a1dbf073053e2515853800eb9afeaef1cc91b7ab11e7f2b"
+          }
+        },
+        "still src/assets/sprites/characters/class_mage_legs.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:99673cc7191efda7282046823970b0d868481878570e8ac9ff0e0b2695a77e28",
+          "files": {
+            "src/assets/sprites/characters/class_mage_legs.png": "sha256:1584d3bb9d332066d82b0100fd6e1f2b8fcea8063362636d1f9e0ec0d19f2772"
+          }
+        },
+        "still src/assets/sprites/characters/class_ranger_chest.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:54670470335c54369e4cbe3285ceb14d78cfc5e56c43765f1b7cb4c2bc023fa3",
+          "files": {
+            "src/assets/sprites/characters/class_ranger_chest.png": "sha256:6434f63a44c22343bce60c019329fabb84f5a6d3430536b9aa7073028255ba4b"
+          }
+        },
+        "still src/assets/sprites/characters/class_ranger_legs.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:afa4bb1342c7119c55e15132443680bed7790c5d57107037991196aaab514140",
+          "files": {
+            "src/assets/sprites/characters/class_ranger_legs.png": "sha256:04137ae7bbb000e3873b720ad4e92badf0365dbd917e7bf100ba9f3cc3bbe695"
+          }
+        },
+        "still src/assets/sprites/characters/class_cleric_chest.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:206a48858e1ac8f87147e517d3364147447cf1b3e410c9e8d8f3c3bd96f2cfa7",
+          "files": {
+            "src/assets/sprites/characters/class_cleric_chest.png": "sha256:40dba4600a2c33c93d8fce9be52a40cd55a7234b55c6a560eb237ce34119b640"
+          }
+        },
+        "still src/assets/sprites/characters/class_cleric_legs.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a51d73738f20a1d5550ccd0078b607775664ae57da83312f036d3c8a7e064420",
+          "files": {
+            "src/assets/sprites/characters/class_cleric_legs.png": "sha256:ef4c998170aa84e678f2444c37dd542c9e131b1bfad2a6d6b6b0c516e45e1e66"
+          }
+        },
+        "aseprite raw/work/sprites/char_class_outfits.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:1692d7ffb4d8e54c7654df9817946df1e616bd8b2d1e1cd33d7c0daf0cf38aeb",
+          "files": {
+            "raw/work/sprites/char_class_outfits.aseprite": "sha256:12231e64ea7ba08e54c0afc16bcdf5b8b9bee9aac8bca8fbe2c708023f72c6c3"
+          }
+        }
+      }
+    },
+    "char_equipment": {
+      "outputs": {
+        "still src/assets/sprites/equipment/equip_head_iron_helm.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:b61f517ccbadac04e67ae369b948e1caf12004eb0313faf15e08e837e8bde991",
+          "files": {
+            "src/assets/sprites/equipment/equip_head_iron_helm.png": "sha256:a25261714538f4d3558f841a67836e0d0f1becffad57ea704ac90d24e0b968fb"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_head_wizard_hat.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:e2b3a0e49b7b8deb4f6619885c62140427f3e3346850f9f29dc747fd5280d697",
+          "files": {
+            "src/assets/sprites/equipment/equip_head_wizard_hat.png": "sha256:537938acb97c478357e15ecc23b14f0f9a8d35849a4269afa5c14508af090edf"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_head_ranger_hood.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:436f35e464e55c5f7ea2313a1ff91ec70605d87d6840ea750be83713a273cc8a",
+          "files": {
+            "src/assets/sprites/equipment/equip_head_ranger_hood.png": "sha256:b6b49c7de4a863197d20bd988b1bdff580516350500e3d22d454c88a6926eed8"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_chest_plate.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:f5dfac0ad44082ca1885a6c3d99bf9cfcd83eed99cd3219b0987c1e474deb7e2",
+          "files": {
+            "src/assets/sprites/equipment/equip_chest_plate.png": "sha256:80cb02a4dafe879860511df82997e5bd13230457a2ee25af01a9edabca3abfba"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_legs_greaves.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:fd3fb6def660b6076262f02e076592eb2d129e89e482614d2c83f58c5921f9b0",
+          "files": {
+            "src/assets/sprites/equipment/equip_legs_greaves.png": "sha256:17a04a4a206ada3e453cf8138de9db9f2c6fabb31fbb01f6302dfc82fac57b71"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_main_sword.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:22815e9ed9bba3d674320b7edc3c0c8d68491be5c53e1605cdbd36c2d8b4a6d3",
+          "files": {
+            "src/assets/sprites/equipment/equip_main_sword.png": "sha256:142dd3ceddcd4919e761c21348a29f41f58a8c36e3fbaae5e815503ac986d1d3"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_main_staff.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:bcf258c2fb38bebdd2aedff900e7dd49be323519b9d383393624cd3e865f0528",
+          "files": {
+            "src/assets/sprites/equipment/equip_main_staff.png": "sha256:fa8267d645a5473df93b2c14fbfbc502d667a4b16290d0711c200fd56150facd"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_main_bow.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c96a1de9c86a1703ee508945b30ccdb7e5a3a90eb85837a1407f7d43ae619b02",
+          "files": {
+            "src/assets/sprites/equipment/equip_main_bow.png": "sha256:828862e6fc78213fe55149db3d3bd8a9164518af29be8dd98e1be14335ea8458"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_main_mace.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:9ccd9acbf382b8432f88e4a2b1100e2b7ac48aeecb45e5c4bf52a8897da8faf4",
+          "files": {
+            "src/assets/sprites/equipment/equip_main_mace.png": "sha256:b1b50cd811fe80103f4d2d9a84f38744e527f36d6f523df0b064977f8d3afeb2"
+          }
+        },
+        "still src/assets/sprites/equipment/equip_off_shield.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:17a6b5cf4e0819d49bb092e4083f68903f13cb9f44bb96ff668eb1bb2465c95d",
+          "files": {
+            "src/assets/sprites/equipment/equip_off_shield.png": "sha256:2a963a3702e23d6729bde019e3e7008909ffa9e867ffe76b09c4c1c5ec472945"
+          }
+        },
+        "aseprite raw/work/sprites/char_equipment.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d36f6708998fd439f67b26775319f07a19eaed24a3024a29674adfd38a5dfc42",
+          "files": {
+            "raw/work/sprites/char_equipment.aseprite": "sha256:47b981c425c2557ba8d7b37b1283c15a2993f4db9557358ef50ded31167b7437"
           }
         }
       }

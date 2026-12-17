@@ -16,7 +16,8 @@ func _init(
 	p_slot: ItemEnums.EquipmentSlot = ItemEnums.EquipmentSlot.HEAD,
 	p_model_path: String = "",
 	p_rarity_profile: RarityProfile = null,
-	p_scrap_profile: ScrapProfile = null
+	p_scrap_profile: ScrapProfile = null,
+	p_visual: EquipmentVisual = null
 ) -> void:
 	super(
 		p_id,
@@ -31,5 +32,6 @@ func _init(
 		p_slot,
 		p_model_path,
 		p_rarity_profile,
-		p_scrap_profile
+		p_scrap_profile,
+		p_visual
 	)

@@ -1,7 +1,7 @@
 class_name TeamRepository
 extends RefCounted
 
-## SQLite persistence repository for Team, Member, and Character rows.
+## SQLite persistence repository for Team, Member, Character appearance/class, and equipped gear.
 
 const PLAYER_TEAM_ID: String = "player_team"
 
@@ -24,14 +24,19 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 		db.rollback()
 		return false
 
-	if not db.execute("DELETE FROM team_members WHERE team_id = ?;", [team_id]):
+	if not _delete_team_children(db, team_id):
 		db.rollback()
 		return false
 
 	var insert_member_sql: String = (
 		"INSERT INTO team_members "
-		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position) "
-		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, base_class_id, appearance_json) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+	)
+	var insert_equip_sql: String = (
+		"INSERT INTO character_equipment "
+		+ "(item_id, character_id, slot, definition_id, rarity_type, equipment_stats_json) "
+		+ "VALUES (?, ?, ?, ?, ?, ?);"
 	)
 
 	var roster: Array[Member] = team.members
@@ -45,6 +50,8 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 		var stat_pts: int = character.progression.available_stat_points if character.progression != null else 0
 		var active_int: int = 1 if member.is_active else 0
 		var pos_val: int = member.position if member.is_active else -1
+		var class_id: String = ClassVisualProfile.normalize_class_id(character.base_class_id)
+		var appearance_json: String = _serialize_appearance(character.appearance)
 
 		var ok: bool = db.execute(
 			insert_member_sql,
@@ -58,11 +65,36 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 				character.sprite_path,
 				active_int,
 				pos_val,
+				class_id,
+				appearance_json,
 			]
 		)
 		if not ok:
 			db.rollback()
 			return false
+
+		if character.equipment_group != null:
+			for eq: Equipment in character.equipment_group.equipment:
+				if eq == null or not (eq.definition is EquipmentDefinition):
+					continue
+				var eq_def: EquipmentDefinition = eq.definition as EquipmentDefinition
+				var eq_id: String = eq.id if not eq.id.is_empty() else GameConfig.generate_id()
+				var rarity_val: int = int(eq.rarity.rarity_type) if eq.rarity != null else int(ItemEnums.RarityType.COMMON)
+				var stats_json: String = _serialize_equipment_stats(eq)
+				var eq_ok: bool = db.execute(
+					insert_equip_sql,
+					[
+						eq_id,
+						char_id,
+						int(eq_def.slot),
+						eq_def.id,
+						rarity_val,
+						stats_json,
+					]
+				)
+				if not eq_ok:
+					db.rollback()
+					return false
 
 	if not db.commit():
 		db.rollback()
@@ -71,7 +103,11 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 	return true
 
 
-static func load_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -> Team:
+static func load_team(
+	db: DatabaseService,
+	team_id: String = PLAYER_TEAM_ID,
+	registry: ItemRegistry = null
+) -> Team:
 	if db == null or not db.is_open():
 		return null
 
@@ -83,7 +119,7 @@ static func load_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -> 
 		return null
 
 	var member_rows: Array[Dictionary] = db.fetch_all(
-		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position "
+		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, base_class_id, appearance_json "
 		+ "FROM team_members WHERE team_id = ? ORDER BY sort_order ASC;",
 		[team_id]
 	)
@@ -97,8 +133,37 @@ static func load_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -> 
 		var sprite_p: String = str(row.get("sprite_path", Character.DEFAULT_SPRITE_PATH))
 		var active_flag: bool = int(row.get("is_active", 0)) != 0
 		var pos_val: int = int(row.get("position", -1))
+		var raw_class: String = str(row.get("base_class_id", ""))
+		var base_class: String = ClassVisualProfile.normalize_class_id(raw_class) if not raw_class.is_empty() else ClassVisualProfile.infer_class_from_legacy_sprite(sprite_p)
+		var appearance: CharacterAppearance = _parse_appearance_json(str(row.get("appearance_json", "{}")))
 
-		var character: Character = Character.new(char_id, disp_name, exp_val, sprite_p, stat_pts)
+		var eq_list: Array[Equipment] = []
+		if registry != null:
+			var eq_rows: Array[Dictionary] = db.fetch_all(
+				"SELECT item_id, definition_id, rarity_type, equipment_stats_json "
+				+ "FROM character_equipment WHERE character_id = ? ORDER BY slot ASC;",
+				[char_id]
+			)
+			for eq_row: Dictionary in eq_rows:
+				var item_id: String = str(eq_row.get("item_id", ""))
+				var def_id: String = str(eq_row.get("definition_id", ""))
+				var r_type: ItemEnums.RarityType = int(eq_row.get("rarity_type", int(ItemEnums.RarityType.COMMON))) as ItemEnums.RarityType
+				var eq_stats: Dictionary = _parse_json_dict(str(eq_row.get("equipment_stats_json", "{}")))
+				var item_obj: Item = registry.create_item_from_record(item_id, def_id, r_type, eq_stats)
+				if item_obj is Equipment:
+					eq_list.append(item_obj as Equipment)
+
+		var eq_group: EquipmentGroup = EquipmentGroup.new(eq_list)
+		var character: Character = Character.new(
+			char_id,
+			disp_name,
+			exp_val,
+			sprite_p,
+			stat_pts,
+			base_class,
+			appearance,
+			eq_group
+		)
 		loaded_members.append(Member.new(character, active_flag, pos_val))
 
 	return Team.new(loaded_members, team_id)
@@ -119,7 +184,7 @@ static func delete_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -
 		return false
 	if not db.begin_transaction():
 		return false
-	if not db.execute("DELETE FROM team_members WHERE team_id = ?;", [team_id]):
+	if not _delete_team_children(db, team_id):
 		db.rollback()
 		return false
 	if not db.execute("DELETE FROM teams WHERE id = ?;", [team_id]):
@@ -129,3 +194,39 @@ static func delete_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -
 		db.rollback()
 		return false
 	return true
+
+
+static func _delete_team_children(db: DatabaseService, team_id: String) -> bool:
+	if not db.execute(
+		"DELETE FROM character_equipment WHERE character_id IN (SELECT character_id FROM team_members WHERE team_id = ?);",
+		[team_id]
+	):
+		return false
+	return db.execute("DELETE FROM team_members WHERE team_id = ?;", [team_id])
+
+
+static func _serialize_appearance(appearance: CharacterAppearance) -> String:
+	var target: CharacterAppearance = appearance if appearance != null else CharacterAppearance.new()
+	return JSON.stringify(target.to_dict())
+
+
+static func _parse_appearance_json(raw_json: String) -> CharacterAppearance:
+	return CharacterAppearance.from_dict(_parse_json_dict(raw_json))
+
+
+static func _serialize_equipment_stats(eq: Equipment) -> String:
+	var out: Dictionary = {}
+	if eq != null and eq.stats != null:
+		for stat_obj: Stat in eq.stats.get_all_stats():
+			if stat_obj != null and stat_obj.get_value() > 0:
+				out[str(int(stat_obj.type))] = stat_obj.get_value()
+	return JSON.stringify(out)
+
+
+static func _parse_json_dict(raw_json: String) -> Dictionary:
+	if raw_json.strip_edges().is_empty():
+		return {}
+	var parsed: Variant = JSON.parse_string(raw_json)
+	if parsed is Dictionary:
+		return parsed as Dictionary
+	return {}

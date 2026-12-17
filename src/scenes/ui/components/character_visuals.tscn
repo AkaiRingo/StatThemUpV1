@@ -12,7 +12,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_char_visuals")
 
-[node name="SpriteRect" type="TextureRect" parent="."]
+[node name="OffHandLayer" type="TextureRect" parent="."]
 unique_name_in_owner = true
 texture_filter = 1
 layout_mode = 1
@@ -22,5 +22,104 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+offset_transform_enabled = true
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BodyLayer" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_transform_enabled = true
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HairLayer" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_transform_enabled = true
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LegsLayer" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_transform_enabled = true
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ChestLayer" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_transform_enabled = true
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeadLayer" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_transform_enabled = true
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MainHandLayer" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_transform_enabled = true
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HandLayer" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+offset_transform_enabled = true
 expand_mode = 1
 stretch_mode = 5

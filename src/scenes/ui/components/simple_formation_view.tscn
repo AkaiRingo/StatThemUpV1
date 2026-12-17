@@ -77,15 +77,15 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
 
 [node name="Marker" type="Control" parent="Backdrop/Slots/Slot1"]
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -48.0
-offset_top = -92.0
-offset_right = 48.0
-offset_bottom = 4.0
+offset_left = -60.0
+offset_top = -114.0
+offset_right = 60.0
+offset_bottom = 6.0
 grow_horizontal = 2
 mouse_filter = 2
 offset_transform_enabled = true
@@ -137,15 +137,15 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
 
 [node name="Marker" type="Control" parent="Backdrop/Slots/Slot2"]
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -48.0
-offset_top = -92.0
-offset_right = 48.0
-offset_bottom = 4.0
+offset_left = -60.0
+offset_top = -114.0
+offset_right = 60.0
+offset_bottom = 6.0
 grow_horizontal = 2
 mouse_filter = 2
 offset_transform_enabled = true
@@ -197,15 +197,15 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
 
 [node name="Marker" type="Control" parent="Backdrop/Slots/Slot3"]
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -48.0
-offset_top = -92.0
-offset_right = 48.0
-offset_bottom = 4.0
+offset_left = -60.0
+offset_top = -114.0
+offset_right = 60.0
+offset_bottom = 6.0
 grow_horizontal = 2
 mouse_filter = 2
 offset_transform_enabled = true
@@ -257,15 +257,15 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
 
 [node name="Marker" type="Control" parent="Backdrop/Slots/Slot4"]
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -48.0
-offset_top = -92.0
-offset_right = 48.0
-offset_bottom = 4.0
+offset_left = -60.0
+offset_top = -114.0
+offset_right = 60.0
+offset_bottom = 6.0
 grow_horizontal = 2
 mouse_filter = 2
 offset_transform_enabled = true
@@ -317,15 +317,15 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
 
 [node name="Marker" type="Control" parent="Backdrop/Slots/Slot5"]
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -48.0
-offset_top = -92.0
-offset_right = 48.0
-offset_bottom = 4.0
+offset_left = -60.0
+offset_top = -114.0
+offset_right = 60.0
+offset_bottom = 6.0
 grow_horizontal = 2
 mouse_filter = 2
 offset_transform_enabled = true
@@ -377,15 +377,15 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
 
 [node name="Marker" type="Control" parent="Backdrop/Slots/Slot6"]
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -48.0
-offset_top = -92.0
-offset_right = 48.0
-offset_bottom = 4.0
+offset_left = -60.0
+offset_top = -114.0
+offset_right = 60.0
+offset_bottom = 6.0
 grow_horizontal = 2
 mouse_filter = 2
 offset_transform_enabled = true
@@ -437,15 +437,15 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
 
 [node name="Marker" type="Control" parent="Backdrop/Slots/Slot7"]
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -48.0
-offset_top = -92.0
-offset_right = 48.0
-offset_bottom = 4.0
+offset_left = -60.0
+offset_top = -114.0
+offset_right = 60.0
+offset_bottom = 6.0
 grow_horizontal = 2
 mouse_filter = 2
 offset_transform_enabled = true

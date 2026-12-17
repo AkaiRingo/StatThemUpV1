@@ -153,7 +153,7 @@ func load_or_create_team() -> Team:
 	var db: DatabaseService = _get_db()
 	var seeded_key: String = _team_starter_seeded_key()
 	var already_seeded: bool = db != null and db.get_value(seeded_key, "") == "1"
-	var loaded: Team = TeamRepository.load_team(db, _team_id)
+	var loaded: Team = TeamRepository.load_team(db, _team_id, _registry)
 	if loaded == null:
 		loaded = _create_initial_team()
 		if db != null:
@@ -259,7 +259,7 @@ func _create_initial_inventory() -> Inventory:
 
 func _create_initial_team() -> Team:
 	if _starter_team_config != null:
-		return _starter_team_config.create_team(_team_id)
+		return _starter_team_config.create_team(_team_id, _registry)
 	return Team.new([], _team_id)
 
 

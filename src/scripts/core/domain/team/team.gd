@@ -37,6 +37,7 @@ func _init(p_members: Array[Member] = [], p_id: String = "") -> void:
 	for member: Member in p_members:
 		if member != null and member.character != null:
 			_members.append(member)
+			_connect_character_signals(member.character)
 
 
 func add_character(character: Character) -> Member:
@@ -47,6 +48,7 @@ func add_character(character: Character) -> Member:
 			return null
 	var member: Member = Member.new(character, false, -1)
 	_members.append(member)
+	_connect_character_signals(character)
 	changed.emit()
 	return member
 
@@ -58,6 +60,7 @@ func remove_character(character: Character) -> bool:
 	for idx: int in range(_members.size() - 1, -1, -1):
 		var member: Member = _members[idx]
 		if member != null and member.character != null and member.character.id == character.id:
+			_disconnect_character_signals(member.character)
 			_members.remove_at(idx)
 			removed = true
 	if removed:
@@ -125,3 +128,17 @@ func _get_next_free_member_position() -> int:
 		if not occupied:
 			return pos
 	return -1
+
+
+func _connect_character_signals(character: Character) -> void:
+	if character != null and not character.visuals_changed.is_connected(_on_character_visuals_changed):
+		character.visuals_changed.connect(_on_character_visuals_changed)
+
+
+func _disconnect_character_signals(character: Character) -> void:
+	if character != null and character.visuals_changed.is_connected(_on_character_visuals_changed):
+		character.visuals_changed.disconnect(_on_character_visuals_changed)
+
+
+func _on_character_visuals_changed() -> void:
+	changed.emit()
