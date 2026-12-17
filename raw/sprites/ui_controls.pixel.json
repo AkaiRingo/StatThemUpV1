@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "name": "ui_controls",
+  "width": 8,
+  "height": 8,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "arrow_down",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........",
+                ".kkkkkk.",
+                "kHhhhhbk",
+                ".khmmbk.",
+                "..kmsk..",
+                "...kk...",
+                "........",
+                "........"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "radio_checked",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........",
+                "..kkkk..",
+                ".kpAAak.",
+                ".kAaaak.",
+                ".kAacck.",
+                ".kccCCk.",
+                "..kkkk..",
+                "........"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "radio_unchecked",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........",
+                "..kkkk..",
+                ".kmmmsk.",
+                ".kmnnsk.",
+                ".kmnnsk.",
+                ".kssssk.",
+                "..kkkk..",
+                "........"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 3,
+    "padding": 1,
+    "scale": 1
+  }
+}

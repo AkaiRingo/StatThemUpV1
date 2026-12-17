@@ -57,6 +57,39 @@ func test_autoload_and_theme_configured() -> void:
 
 	var opt_normal: StyleBox = theme_res.get_stylebox(&"normal", &"OptionButton")
 	assert_true(opt_normal is StyleBoxTexture, "OptionButton.normal should be StyleBoxTexture")
+	var opt_arrow: Texture2D = theme_res.get_icon(&"arrow", &"OptionButton")
+	assert_not_null(opt_arrow)
+	assert_eq(opt_arrow.resource_path, "res://assets/sprites/ui_arrow_down.png")
+	assert_eq(opt_arrow.get_size(), Vector2(32, 32))
+
+	var popup_panel: StyleBox = theme_res.get_stylebox(&"panel", &"PopupMenu")
+	assert_true(popup_panel is StyleBoxTexture, "PopupMenu.panel should be StyleBoxTexture")
+	assert_eq(
+		(popup_panel as StyleBoxTexture).texture.resource_path,
+		"res://assets/sprites/ui_panel_dialog.png"
+	)
+	var popup_hover: StyleBox = theme_res.get_stylebox(&"hover", &"PopupMenu")
+	assert_true(popup_hover is StyleBoxTexture, "PopupMenu.hover should be StyleBoxTexture")
+	assert_eq(
+		(popup_hover as StyleBoxTexture).texture.resource_path,
+		"res://assets/sprites/ui_button_hover.png"
+	)
+	var popup_sep: StyleBox = theme_res.get_stylebox(&"separator", &"PopupMenu")
+	assert_true(popup_sep is StyleBoxLine, "PopupMenu.separator should be StyleBoxLine")
+	assert_eq((popup_sep as StyleBoxLine).thickness, 4)
+
+	var radio_on: Texture2D = theme_res.get_icon(&"radio_checked", &"PopupMenu")
+	assert_not_null(radio_on)
+	assert_eq(radio_on.resource_path, "res://assets/sprites/ui_radio_checked.png")
+	assert_eq(radio_on.get_size(), Vector2(32, 32))
+
+	var radio_off: Texture2D = theme_res.get_icon(&"radio_unchecked", &"PopupMenu")
+	assert_not_null(radio_off)
+	assert_eq(radio_off.resource_path, "res://assets/sprites/ui_radio_unchecked.png")
+	assert_eq(radio_off.get_size(), Vector2(32, 32))
+
+	assert_eq(theme_res.get_constant(&"v_separation", &"PopupMenu"), 20)
+	assert_eq(theme_res.get_constant(&"outline_size", &"PopupMenu"), 4)
 
 	assert_eq(theme_res.get_type_variation_base(&"AccentButton"), &"Button")
 	var accent_normal: StyleBox = theme_res.get_stylebox(&"normal", &"AccentButton")

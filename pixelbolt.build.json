@@ -193,6 +193,30 @@
           "aseprite": "raw/work/sprites/ui_panel.aseprite"
         }
       ]
+    },
+    {
+      "name": "ui_controls",
+      "file": "raw/sprites/ui_controls.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/ui_arrow_down.png",
+          "frame": "arrow_down",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_radio_checked.png",
+          "frame": "radio_checked",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_radio_unchecked.png",
+          "frame": "radio_unchecked",
+          "scale": 4
+        },
+        {
+          "aseprite": "raw/work/sprites/ui_controls.aseprite"
+        }
+      ]
     }
   ]
 }
