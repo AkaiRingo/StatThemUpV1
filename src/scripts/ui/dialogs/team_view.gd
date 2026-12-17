@@ -213,7 +213,6 @@ func _update_formation_view(activated_character_id: String = "") -> void:
 		return
 	_current_formation_view.init(_data.members)
 	if not activated_character_id.is_empty():
-		_current_formation_view.set_selected_character(activated_character_id)
 		_current_formation_view.play_spawn_tween(activated_character_id)
 
 

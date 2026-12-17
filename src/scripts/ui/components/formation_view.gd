@@ -1,40 +1,41 @@
 class_name FormationView
 extends Control
 
-## Interactive free-positioning 2D battlefield canvas displaying active Team characters with drag & tap movement.
+## Interactive Drag-&-Drop 2D battlefield canvas displaying active Team characters without floor pads.
 
-signal member_selected(member: Member)
 signal member_formation_moved(member: Member, new_position: Vector2)
 
 const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
 
 const TOKEN_SPRITE_SIZE: Vector2 = Vector2(120.0, 120.0)
-const TOKEN_SIZE: Vector2 = Vector2(120.0, 148.0)
-const TOKEN_FOOT_OFFSET: Vector2 = Vector2(60.0, 114.0)
+const TOKEN_VISUALS_TOP: float = 16.0
+const TOKEN_SIZE: Vector2 = Vector2(120.0, 136.0)
+const TOKEN_FOOT_OFFSET: Vector2 = Vector2(60.0, 130.0)
 const PADDING_LEFT: float = 64.0
 const PADDING_RIGHT: float = 68.0
-const PADDING_TOP: float = 128.0
-const PADDING_BOTTOM: float = 46.0
+const PADDING_TOP: float = 160.0
+const PADDING_BOTTOM: float = 38.0
 const DRAG_LIFT_PX: float = 8.0
 const HIT_RECT_HALF_WIDTH: float = 48.0
-const HIT_RECT_ABOVE_FEET: float = 108.0
-const HIT_RECT_BELOW_FEET: float = 22.0
+const HIT_RECT_ABOVE_FEET: float = 114.0
+const HIT_RECT_BELOW_FEET: float = 16.0
 
 @onready var _tokens_layer: Control = %TokensLayer
 
 var _members: Array[Member] = []
 var _tokens_by_id: Dictionary = {} # character_id -> Control
 var _visuals_by_id: Dictionary = {} # character_id -> CharacterVisuals
-var _ground_by_id: Dictionary = {} # character_id -> PanelContainer
 var _hosts_by_id: Dictionary = {} # character_id -> Control
+var _labels_by_id: Dictionary = {} # character_id -> Label
 var _preview_positions: Dictionary = {} # character_id -> Vector2 (normalized [0..1])
 var _spawn_tweens: Dictionary = {} # character_id -> Tween
 
-var _selected_id: String = ""
 var _dragging_id: String = ""
 var _drag_source: String = ""
 var _active_touch_index: int = -1
 var _drag_grab_offset: Vector2 = Vector2.ZERO
+var _drag_start_norm: Vector2 = Member.UNSET_FORMATION_POSITION
+var _has_dragged: bool = false
 
 
 func init(members: Array[Member]) -> void:
@@ -44,15 +45,7 @@ func init(members: Array[Member]) -> void:
 		if member != null and member.character != null and member.is_active:
 			_members.append(member)
 	_connect_member_signals()
-
-	_drag_source = ""
-	_active_touch_index = -1
-	_dragging_id = ""
-	_drag_grab_offset = Vector2.ZERO
-
-	if _find_active_member(_selected_id) == null:
-		_selected_id = _members[0].character.id if not _members.is_empty() else ""
-
+	_reset_drag_state()
 	_rebuild_tokens()
 
 
@@ -65,16 +58,6 @@ func init_data(data: Variant) -> void:
 		init(typed_members)
 		return
 	init([])
-
-
-func set_selected_character(character_id: String) -> void:
-	_selected_id = character_id
-	_refresh_selection_highlights()
-	queue_redraw()
-
-
-func get_selected_character_id() -> String:
-	return _selected_id
 
 
 func get_dragging_character_id() -> String:
@@ -128,7 +111,7 @@ func play_spawn_tween(character_id: String) -> void:
 
 	host.modulate.a = 1.0
 	host.scale = Vector2.ONE
-	host.pivot_offset = TOKEN_FOOT_OFFSET
+	host.pivot_offset = Vector2(60.0, 114.0)
 	host.offset_transform_enabled = true
 	host.offset_transform_position = Vector2.ZERO
 
@@ -157,6 +140,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_disconnect_member_signals()
 	_kill_all_spawn_tweens()
+	_reset_drag_state()
 	if resized.is_connected(_on_resized):
 		resized.disconnect(_on_resized)
 
@@ -194,13 +178,6 @@ func _draw() -> void:
 		4.0
 	)
 
-	if not _dragging_id.is_empty():
-		var target_foot: Vector2 = get_member_foot_center(_dragging_id)
-		var ring_col: Color = Color(0.95, 0.79, 0.30, 0.45)
-		draw_arc(target_foot, 22.0, 0.0, TAU, 24, ring_col, 2.0)
-		draw_line(target_foot - Vector2(10.0, 0.0), target_foot + Vector2(10.0, 0.0), ring_col, 2.0)
-		draw_line(target_foot - Vector2(0.0, 10.0), target_foot + Vector2(0.0, 10.0), ring_col, 2.0)
-
 
 func _gui_input(event: InputEvent) -> void:
 	if event == null or event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -232,8 +209,7 @@ func _gui_input(event: InputEvent) -> void:
 			if not _dragging_id.is_empty():
 				_finish_drag(st.position)
 			else:
-				_drag_source = ""
-				_active_touch_index = -1
+				_reset_drag_state()
 			accept_event()
 
 	elif event is InputEventScreenDrag:
@@ -245,43 +221,33 @@ func _gui_input(event: InputEvent) -> void:
 
 func _handle_pointer_press(local_pos: Vector2, source: String, touch_index: int) -> bool:
 	var hit_id: String = _pick_member_at(local_pos)
-	if not hit_id.is_empty():
-		var hit_member: Member = _find_active_member(hit_id)
-		if hit_member == null:
-			return false
-		_selected_id = hit_id
-		_dragging_id = hit_id
-		_drag_source = source
-		_active_touch_index = touch_index
-		var foot: Vector2 = get_member_foot_center(hit_id)
-		var raw_offset: Vector2 = foot - local_pos
-		_drag_grab_offset = Vector2(
-			clampf(raw_offset.x, -HIT_RECT_HALF_WIDTH, HIT_RECT_HALF_WIDTH),
-			clampf(raw_offset.y, -HIT_RECT_BELOW_FEET, HIT_RECT_ABOVE_FEET)
-		)
-		_refresh_selection_highlights()
-		_sort_tokens_by_y()
-		queue_redraw()
-		member_selected.emit(hit_member)
-		return true
+	if hit_id.is_empty():
+		return false
+	var hit_member: Member = _find_active_member(hit_id)
+	if hit_member == null:
+		return false
 
-	var selected_member: Member = _find_active_member(_selected_id)
-	if selected_member != null:
-		var target_norm: Vector2 = local_to_world(local_pos)
-		_preview_positions[_selected_id] = target_norm
-		_update_token_position(_selected_id)
-		_sort_tokens_by_y()
-		queue_redraw()
-		member_formation_moved.emit(selected_member, target_norm)
-		return true
-
-	return false
+	_dragging_id = hit_id
+	_drag_source = source
+	_active_touch_index = touch_index
+	_drag_start_norm = _get_effective_norm_pos(hit_id)
+	_has_dragged = false
+	var foot: Vector2 = get_member_foot_center(hit_id)
+	var raw_offset: Vector2 = foot - local_pos
+	_drag_grab_offset = Vector2(
+		clampf(raw_offset.x, -HIT_RECT_HALF_WIDTH, HIT_RECT_HALF_WIDTH),
+		clampf(raw_offset.y, -HIT_RECT_BELOW_FEET, HIT_RECT_ABOVE_FEET)
+	)
+	_sort_tokens_by_y()
+	queue_redraw()
+	return true
 
 
 func _update_drag(local_pos: Vector2) -> void:
 	var dragged_member: Member = _find_active_member(_dragging_id)
 	if dragged_member == null:
 		return
+	_has_dragged = true
 	var preview_norm: Vector2 = local_to_world(local_pos + _drag_grab_offset)
 	_preview_positions[_dragging_id] = preview_norm
 	_update_token_position(_dragging_id)
@@ -292,24 +258,24 @@ func _update_drag(local_pos: Vector2) -> void:
 func _finish_drag(local_pos: Vector2) -> void:
 	var finished_id: String = _dragging_id
 	var grab_offset: Vector2 = _drag_grab_offset
+	var drag_start_norm: Vector2 = _drag_start_norm
+	var did_drag: bool = _has_dragged
 	var finished_member: Member = _find_active_member(finished_id)
 
-	_dragging_id = ""
-	_drag_source = ""
-	_active_touch_index = -1
-	_drag_grab_offset = Vector2.ZERO
+	_reset_drag_state()
 
-	var drop_norm: Vector2 = local_to_world(local_pos + grab_offset)
-	if not finished_id.is_empty():
+	if did_drag and not finished_id.is_empty():
+		var drop_norm: Vector2 = local_to_world(local_pos + grab_offset)
 		_preview_positions[finished_id] = drop_norm
 		_update_token_position(finished_id)
+		_sort_tokens_by_y()
+		queue_redraw()
+		if finished_member != null and not drag_start_norm.is_equal_approx(drop_norm):
+			member_formation_moved.emit(finished_member, drop_norm)
+		return
 
-	_refresh_selection_highlights()
 	_sort_tokens_by_y()
 	queue_redraw()
-
-	if finished_member != null:
-		member_formation_moved.emit(finished_member, drop_norm)
 
 
 func _pick_member_at(local_pos: Vector2) -> String:
@@ -369,20 +335,13 @@ func _rebuild_tokens() -> void:
 		token.custom_minimum_size = TOKEN_SIZE
 		token.set_meta(&"character_id", cid)
 
-		var ground: PanelContainer = PanelContainer.new()
-		ground.name = "Ground"
-		ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ground.position = Vector2(22.0, 106.0)
-		ground.size = Vector2(76.0, 20.0)
-		token.add_child(ground)
-
 		var visuals_host: Control = Control.new()
 		visuals_host.name = "VisualsHost"
 		visuals_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		visuals_host.position = Vector2.ZERO
+		visuals_host.position = Vector2(0.0, TOKEN_VISUALS_TOP)
 		visuals_host.size = TOKEN_SPRITE_SIZE
 		visuals_host.custom_minimum_size = TOKEN_SPRITE_SIZE
-		visuals_host.pivot_offset = TOKEN_FOOT_OFFSET
+		visuals_host.pivot_offset = Vector2(60.0, 114.0)
 		visuals_host.offset_transform_enabled = true
 		token.add_child(visuals_host)
 
@@ -396,11 +355,12 @@ func _rebuild_tokens() -> void:
 		var name_label: Label = Label.new()
 		name_label.name = "NameLabel"
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		name_label.position = Vector2(0.0, 124.0)
+		name_label.position = Vector2.ZERO
 		name_label.size = Vector2(120.0, 24.0)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_label.clip_text = true
+		name_label.offset_transform_enabled = true
 		name_label.text = member.character.display_name
 		name_label.add_theme_font_size_override(&"font_size", 26)
 		name_label.add_theme_color_override(&"font_color", Color(0.95, 0.94, 0.97, 1.0))
@@ -411,28 +371,37 @@ func _rebuild_tokens() -> void:
 		_tokens_layer.add_child(token)
 		_tokens_by_id[cid] = token
 		_visuals_by_id[cid] = visuals
-		_ground_by_id[cid] = ground
 		_hosts_by_id[cid] = visuals_host
+		_labels_by_id[cid] = name_label
 
 		_update_token_position(cid)
 
-	_refresh_selection_highlights()
 	_sort_tokens_by_y()
 	queue_redraw()
 
 
 func _clear_tokens() -> void:
+	_reset_drag_state()
 	_kill_all_spawn_tweens()
 	_tokens_by_id.clear()
 	_visuals_by_id.clear()
-	_ground_by_id.clear()
 	_hosts_by_id.clear()
+	_labels_by_id.clear()
 	_preview_positions.clear()
 	if _tokens_layer == null:
 		return
 	for child: Node in _tokens_layer.get_children():
 		_tokens_layer.remove_child(child)
 		child.queue_free()
+
+
+func _reset_drag_state() -> void:
+	_dragging_id = ""
+	_drag_source = ""
+	_active_touch_index = -1
+	_drag_grab_offset = Vector2.ZERO
+	_drag_start_norm = Member.UNSET_FORMATION_POSITION
+	_has_dragged = false
 
 
 func _update_token_position(character_id: String) -> void:
@@ -444,15 +413,6 @@ func _update_token_position(character_id: String) -> void:
 		roundf(foot.x - TOKEN_FOOT_OFFSET.x),
 		roundf(foot.y - TOKEN_FOOT_OFFSET.y)
 	)
-
-
-func _refresh_selection_highlights() -> void:
-	for cid_var: Variant in _ground_by_id.keys():
-		var cid: String = str(cid_var)
-		var ground: PanelContainer = _ground_by_id.get(cid, null) as PanelContainer
-		if ground != null:
-			var highlighted: bool = (cid == _selected_id) or (cid == _dragging_id)
-			_apply_ground_highlight(ground, highlighted)
 
 
 func _sort_tokens_by_y() -> void:
@@ -480,31 +440,15 @@ func _sort_tokens_by_y() -> void:
 		var token: Control = _tokens_by_id.get(cid, null) as Control
 		if token != null:
 			_tokens_layer.move_child(token, order_idx)
+		var lift_offset: Vector2 = Vector2(0.0, -DRAG_LIFT_PX) if cid == _dragging_id else Vector2.ZERO
 		var host: Control = _hosts_by_id.get(cid, null) as Control
 		if host != null and not _spawn_tweens.has(cid):
 			host.offset_transform_enabled = true
-			host.offset_transform_position = (
-				Vector2(0.0, -DRAG_LIFT_PX) if cid == _dragging_id else Vector2.ZERO
-			)
-
-
-func _apply_ground_highlight(ground: PanelContainer, highlighted: bool) -> void:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	if highlighted:
-		style.bg_color = Color(0.28, 0.24, 0.34, 0.96)
-		style.border_color = Color(0.949, 0.788, 0.298, 1.0)
-	else:
-		style.bg_color = Color(0.14, 0.16, 0.24, 0.9)
-		style.border_color = Color(0.275, 0.306, 0.412, 0.9)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.corner_radius_top_left = 4
-	style.corner_radius_top_right = 4
-	style.corner_radius_bottom_left = 4
-	style.corner_radius_bottom_right = 4
-	ground.add_theme_stylebox_override(&"panel", style)
+			host.offset_transform_position = lift_offset
+		var name_label: Label = _labels_by_id.get(cid, null) as Label
+		if name_label != null:
+			name_label.offset_transform_enabled = true
+			name_label.offset_transform_position = lift_offset
 
 
 func _get_canvas_size() -> Vector2:

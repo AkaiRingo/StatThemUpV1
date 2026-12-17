@@ -350,6 +350,10 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 		curr_parent = curr_parent.get_parent()
 
 	assert_eq(formation.get_member_token_count(), 2)
+	var zoe_token: Control = formation.get_member_token("c_zoe")
+	assert_not_null(zoe_token)
+	assert_null(zoe_token.get_node_or_null("Ground"), "Ground pad must not be rendered.")
+	assert_lt((zoe_token.get_node("NameLabel") as Label).position.y, (zoe_token.get_node("VisualsHost") as Control).position.y)
 	var zoe_vis: CharacterVisuals = formation.get_member_visuals("c_zoe")
 	var amy_vis: CharacterVisuals = formation.get_member_visuals("c_amy")
 	assert_not_null(zoe_vis)
@@ -383,7 +387,6 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	formation._gui_input(t_up)
 
 	assert_eq(int(moved_stats["count"]), 1)
-	assert_eq(formation.get_selected_character_id(), "c_zoe")
 	var dragged_norm: Vector2 = team.members[0].formation_position
 	assert_true(dragged_norm.x >= 0.0 and dragged_norm.x <= 1.0)
 	assert_true(dragged_norm.y >= 0.0 and dragged_norm.y <= 1.0)
@@ -400,7 +403,7 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	formation._gui_input(emu_mb)
 	assert_eq(int(moved_stats["count"]), 1)
 
-	# Tap empty ground moves currently selected hero (Zoe)
+	# Clicking/tapping empty ground must NOT move any hero (Drag & Drop only)
 	var empty_tap_pos: Vector2 = Vector2(formation.size.x * 0.72, formation.size.y * 0.42)
 	var tap_mb: InputEventMouseButton = InputEventMouseButton.new()
 	tap_mb.button_index = MOUSE_BUTTON_LEFT
@@ -412,10 +415,44 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	tap_up.pressed = false
 	tap_up.position = empty_tap_pos
 	formation._gui_input(tap_up)
+	assert_eq(int(moved_stats["count"]), 1)
+	assert_almost_eq(team.members[0].formation_position.x, dragged_norm.x, 0.001)
+	assert_almost_eq(team.members[0].formation_position.y, dragged_norm.y, 0.001)
+
+	# Clicking & releasing directly on Zoe without dragging must NOT emit move
+	var no_drag_pos: Vector2 = formation.get_member_foot_center("c_zoe") - Vector2(0.0, 20.0)
+	var click_down: InputEventMouseButton = InputEventMouseButton.new()
+	click_down.button_index = MOUSE_BUTTON_LEFT
+	click_down.pressed = true
+	click_down.position = no_drag_pos
+	formation._gui_input(click_down)
+	var click_up: InputEventMouseButton = InputEventMouseButton.new()
+	click_up.button_index = MOUSE_BUTTON_LEFT
+	click_up.pressed = false
+	click_up.position = no_drag_pos
+	formation._gui_input(click_up)
+	assert_eq(int(moved_stats["count"]), 1)
+
+	# Mouse drag (press -> motion -> release) on Zoe moves Zoe cleanly
+	var m_start: Vector2 = formation.get_member_foot_center("c_zoe") - Vector2(0.0, 24.0)
+	var m_target: Vector2 = Vector2(formation.size.x * 0.72, formation.size.y * 0.42)
+	var m_down: InputEventMouseButton = InputEventMouseButton.new()
+	m_down.button_index = MOUSE_BUTTON_LEFT
+	m_down.pressed = true
+	m_down.position = m_start
+	formation._gui_input(m_down)
+	var m_move: InputEventMouseMotion = InputEventMouseMotion.new()
+	m_move.position = m_target
+	formation._gui_input(m_move)
+	var m_up: InputEventMouseButton = InputEventMouseButton.new()
+	m_up.button_index = MOUSE_BUTTON_LEFT
+	m_up.pressed = false
+	m_up.position = m_target
+	formation._gui_input(m_up)
 	assert_eq(int(moved_stats["count"]), 2)
-	var expected_tap_norm: Vector2 = formation.local_to_world(empty_tap_pos)
-	assert_almost_eq(team.members[0].formation_position.x, expected_tap_norm.x, 0.01)
-	assert_almost_eq(team.members[0].formation_position.y, expected_tap_norm.y, 0.01)
+	var expected_mouse_norm: Vector2 = formation.local_to_world(m_target + (formation.world_to_local(dragged_norm) - m_start))
+	assert_almost_eq(team.members[0].formation_position.x, expected_mouse_norm.x, 0.01)
+	assert_almost_eq(team.members[0].formation_position.y, expected_mouse_norm.y, 0.01)
 
 	# Clicking a member in DEFAULT mode opens CharacterDetailView dialog
 	watch_signals(team_view)
