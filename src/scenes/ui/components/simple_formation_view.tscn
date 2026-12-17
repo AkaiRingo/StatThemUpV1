@@ -1,0 +1,471 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/simple_formation_view.gd" id="1_simple_formation"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_backdrop"]
+bg_color = Color(0.105882, 0.113725, 0.168627, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.203922, 0.227451, 0.313725, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ground"]
+bg_color = Color(0.14, 0.15, 0.22, 0.85)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.275, 0.306, 0.412, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[node name="SimpleFormationView" type="Control" node_paths=PackedStringArray("slots")]
+custom_minimum_size = Vector2(0, 420)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_simple_formation")
+slots = [NodePath("Backdrop/Slots/Slot1/Marker"), NodePath("Backdrop/Slots/Slot2/Marker"), NodePath("Backdrop/Slots/Slot3/Marker"), NodePath("Backdrop/Slots/Slot4/Marker"), NodePath("Backdrop/Slots/Slot5/Marker"), NodePath("Backdrop/Slots/Slot6/Marker"), NodePath("Backdrop/Slots/Slot7/Marker")]
+
+[node name="Backdrop" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_backdrop")
+
+[node name="Slots" type="Control" parent="Backdrop"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Slot1" type="Control" parent="Backdrop/Slots"]
+custom_minimum_size = Vector2(104, 24)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 263.0
+offset_top = 20.0
+offset_right = 367.0
+offset_bottom = 44.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ground" type="PanelContainer" parent="Backdrop/Slots/Slot1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
+
+[node name="Marker" type="Control" parent="Backdrop/Slots/Slot1"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -48.0
+offset_top = -92.0
+offset_right = 48.0
+offset_bottom = 4.0
+grow_horizontal = 2
+mouse_filter = 2
+offset_transform_enabled = true
+
+[node name="SlotLabel" type="Label" parent="Backdrop/Slots/Slot1"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 2.0
+offset_right = 24.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot2" type="Control" parent="Backdrop/Slots"]
+custom_minimum_size = Vector2(104, 24)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 58.0
+offset_top = -68.0
+offset_right = 162.0
+offset_bottom = -44.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ground" type="PanelContainer" parent="Backdrop/Slots/Slot2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
+
+[node name="Marker" type="Control" parent="Backdrop/Slots/Slot2"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -48.0
+offset_top = -92.0
+offset_right = 48.0
+offset_bottom = 4.0
+grow_horizontal = 2
+mouse_filter = 2
+offset_transform_enabled = true
+
+[node name="SlotLabel" type="Label" parent="Backdrop/Slots/Slot2"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 2.0
+offset_right = 24.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot3" type="Control" parent="Backdrop/Slots"]
+custom_minimum_size = Vector2(104, 24)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 58.0
+offset_top = 108.0
+offset_right = 162.0
+offset_bottom = 132.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ground" type="PanelContainer" parent="Backdrop/Slots/Slot3"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
+
+[node name="Marker" type="Control" parent="Backdrop/Slots/Slot3"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -48.0
+offset_top = -92.0
+offset_right = 48.0
+offset_bottom = 4.0
+grow_horizontal = 2
+mouse_filter = 2
+offset_transform_enabled = true
+
+[node name="SlotLabel" type="Label" parent="Backdrop/Slots/Slot3"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 2.0
+offset_right = 24.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot4" type="Control" parent="Backdrop/Slots"]
+custom_minimum_size = Vector2(104, 24)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -162.0
+offset_top = -68.0
+offset_right = -58.0
+offset_bottom = -44.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ground" type="PanelContainer" parent="Backdrop/Slots/Slot4"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
+
+[node name="Marker" type="Control" parent="Backdrop/Slots/Slot4"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -48.0
+offset_top = -92.0
+offset_right = 48.0
+offset_bottom = 4.0
+grow_horizontal = 2
+mouse_filter = 2
+offset_transform_enabled = true
+
+[node name="SlotLabel" type="Label" parent="Backdrop/Slots/Slot4"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 2.0
+offset_right = 24.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "4"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot5" type="Control" parent="Backdrop/Slots"]
+custom_minimum_size = Vector2(104, 24)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -162.0
+offset_top = 108.0
+offset_right = -58.0
+offset_bottom = 132.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ground" type="PanelContainer" parent="Backdrop/Slots/Slot5"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
+
+[node name="Marker" type="Control" parent="Backdrop/Slots/Slot5"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -48.0
+offset_top = -92.0
+offset_right = 48.0
+offset_bottom = 4.0
+grow_horizontal = 2
+mouse_filter = 2
+offset_transform_enabled = true
+
+[node name="SlotLabel" type="Label" parent="Backdrop/Slots/Slot5"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 2.0
+offset_right = 24.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot6" type="Control" parent="Backdrop/Slots"]
+custom_minimum_size = Vector2(104, 24)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -382.0
+offset_top = -68.0
+offset_right = -278.0
+offset_bottom = -44.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ground" type="PanelContainer" parent="Backdrop/Slots/Slot6"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
+
+[node name="Marker" type="Control" parent="Backdrop/Slots/Slot6"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -48.0
+offset_top = -92.0
+offset_right = 48.0
+offset_bottom = 4.0
+grow_horizontal = 2
+mouse_filter = 2
+offset_transform_enabled = true
+
+[node name="SlotLabel" type="Label" parent="Backdrop/Slots/Slot6"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 2.0
+offset_right = 24.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "6"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot7" type="Control" parent="Backdrop/Slots"]
+custom_minimum_size = Vector2(104, 24)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -382.0
+offset_top = 108.0
+offset_right = -278.0
+offset_bottom = 132.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Ground" type="PanelContainer" parent="Backdrop/Slots/Slot7"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground")
+
+[node name="Marker" type="Control" parent="Backdrop/Slots/Slot7"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -48.0
+offset_top = -92.0
+offset_right = 48.0
+offset_bottom = 4.0
+grow_horizontal = 2
+mouse_filter = 2
+offset_transform_enabled = true
+
+[node name="SlotLabel" type="Label" parent="Backdrop/Slots/Slot7"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = 2.0
+offset_right = 24.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "7"
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -1,0 +1,355 @@
+extends GutTest
+
+## Unit & integration tests for Team domain, ProgressionComponent, StarterTeamConfig,
+## SQLite schema v3 TeamRepository persistence, BottomNavigationView wiring, and TeamView UI.
+
+const TEAM_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/team_view.tscn")
+const BOTTOM_NAV_SCENE: PackedScene = preload("res://scenes/ui/components/bottom_navigation_view.tscn")
+const STARTER_TEAM_PATH: String = "res://data/starter_team.tres"
+const TEST_DB: String = "user://test_team_unit.db"
+
+
+func before_each() -> void:
+	DatabaseService.remove_database_files(TEST_DB)
+	Dialogs.close_all()
+	Toasts.clear()
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+
+func after_each() -> void:
+	Dialogs.close_all()
+	Toasts.clear()
+	TranslationServer.set_locale("en")
+	DatabaseService.remove_database_files(TEST_DB)
+	await get_tree().process_frame
+
+
+func _make_test_team() -> Team:
+	var m_zoe: Member = Member.new(Character.new("c_zoe", "Zoe", 3333, "res://assets/sprites/hero_knight.png"), true, 0)
+	var m_amy: Member = Member.new(Character.new("c_amy", "Amy", 1500, "res://assets/sprites/hero_mage.png"), true, 2)
+	var m_ben: Member = Member.new(Character.new("c_ben", "Ben", 600, "res://assets/sprites/hero_ranger.png"), false, -1)
+	var m_cat: Member = Member.new(Character.new("c_cat", "Cat", 200, "res://assets/sprites/hero_cleric.png"), false, -1)
+	return Team.new([m_zoe, m_ben, m_amy, m_cat], "test_team")
+
+
+func test_exp_table_and_progression_component() -> void:
+	assert_eq(ExpTable.get_xp_for_level(1), 0)
+	assert_eq(ExpTable.get_xp_for_level(2), 100)
+	assert_eq(ExpTable.get_level(0), 1)
+	assert_eq(ExpTable.get_level(99), 1)
+	assert_eq(ExpTable.get_level(100), 2)
+
+	var restored: ProgressionComponent = ProgressionComponent.new(100, 3)
+	assert_eq(restored.level, 2)
+	assert_eq(restored.available_stat_points, 3, "Explicitly restored stat points must not be overwritten.")
+
+	var prog: ProgressionComponent = ProgressionComponent.new(0)
+	assert_eq(prog.level, 1)
+	assert_eq(prog.available_stat_points, 0)
+	watch_signals(prog)
+
+	prog.add_experience(100)
+	assert_eq(prog.level, 2)
+	assert_eq(prog.available_stat_points, GameConfig.CHARACTER_STATS_PER_LEVEL)
+	assert_signal_emitted(prog, "level_up")
+	assert_signal_emitted(prog, "exp_changed")
+	assert_signal_emitted(prog, "stat_points_changed")
+
+	assert_true(prog.try_spend_stat_point(2))
+	assert_eq(prog.available_stat_points, GameConfig.CHARACTER_STATS_PER_LEVEL - 2)
+	assert_false(prog.try_spend_stat_point(999))
+	assert_eq(prog.available_stat_points, GameConfig.CHARACTER_STATS_PER_LEVEL - 2)
+
+
+func test_team_domain_activation_slots_cap_and_min_floor() -> void:
+	var roster: Array[Member] = []
+	for i: int in range(9):
+		roster.append(Member.new(Character.new("id_%d" % i, "Hero%d" % i, 100), false, -1))
+	roster[0] = Member.new(Character.new("id_0", "Hero0", 100), true, 0)
+
+	var team: Team = Team.new(roster, "domain_team")
+	watch_signals(team)
+
+	assert_eq(team.active_member_count, 1)
+	var min_res: MemberToggleResult = team.toggle_member(team.members[0])
+	assert_false(min_res.was_deactivated, "Cannot deactivate the last remaining active hero.")
+	assert_eq(team.active_member_count, Team.MIN_ACTIVE_CHARACTERS)
+
+	var dup_char: Character = team.members[0].character
+	assert_null(team.add_character(dup_char), "Duplicate character IDs must be ignored.")
+
+	var extra_char: Character = Character.new("extra_hero", "Extra", 0)
+	var extra_member: Member = team.add_character(extra_char)
+	assert_not_null(extra_member)
+	assert_eq(team.members.size(), 10)
+	assert_signal_emitted(team, "changed")
+
+	# Fill remaining 6 slots (slots 1..6)
+	for slot_expected: int in range(1, Team.MAX_ACTIVE_CHARACTERS):
+		var m: Member = team.members[slot_expected]
+		var res: MemberToggleResult = team.toggle_member(m)
+		assert_true(res.was_activated)
+		assert_eq(res.activated_position, slot_expected)
+		assert_true(m.is_active)
+		assert_eq(m.position, slot_expected)
+
+	assert_eq(team.active_member_count, Team.MAX_ACTIVE_CHARACTERS)
+
+	# Adding an 8th active hero must fail cleanly
+	var over_res: MemberToggleResult = team.toggle_member(team.members[7])
+	assert_false(over_res.was_activated)
+	assert_false(over_res.was_deactivated)
+	assert_eq(team.active_member_count, Team.MAX_ACTIVE_CHARACTERS)
+
+	# Deactivate slot 2, then reactivate another inactive hero -> should reuse slot 2 (lowest free)
+	var deact_res: MemberToggleResult = team.toggle_member(team.members[2])
+	assert_true(deact_res.was_deactivated)
+	assert_false(team.members[2].is_active)
+	assert_eq(team.members[2].position, -1)
+
+	var reuse_res: MemberToggleResult = team.toggle_member(team.members[7])
+	assert_true(reuse_res.was_activated)
+	assert_eq(reuse_res.activated_position, 2)
+
+	assert_true(team.remove_character(extra_char))
+	assert_eq(team.members.size(), 9)
+
+
+func test_starter_team_config_resource() -> void:
+	assert_true(ResourceLoader.exists(STARTER_TEAM_PATH))
+	var config: StarterTeamConfig = ResourceLoader.load(STARTER_TEAM_PATH) as StarterTeamConfig
+	assert_not_null(config)
+	assert_true(config.has_starter_content())
+
+	var team: Team = config.create_team("check_starter")
+	assert_eq(team.members.size(), 10)
+	assert_eq(team.active_member_count, 3)
+	var active_positions: Array[int] = []
+	for m: Member in team.active_members:
+		active_positions.append(m.position)
+	active_positions.sort()
+	assert_eq(active_positions, [0, 1, 2])
+
+
+func test_sqlite_v3_team_repository_round_trip() -> void:
+	var db_w: DatabaseService = DatabaseService.new(TEST_DB)
+	assert_true(db_w.open())
+	assert_eq(db_w.get_schema_version(), DatabaseMigrations.LATEST_SCHEMA_VERSION)
+	var tables: Array[Dictionary] = db_w.fetch_all(
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('teams', 'team_members') ORDER BY name ASC;"
+	)
+	assert_eq(tables.size(), 2)
+
+	var orig: Team = _make_test_team()
+	orig.members[0].character.progression.try_spend_stat_point(4)
+	assert_true(TeamRepository.save_team(db_w, orig))
+	assert_true(TeamRepository.has_team(db_w, "test_team"))
+	db_w.close()
+
+	var db_r: DatabaseService = DatabaseService.new(TEST_DB)
+	assert_true(db_r.open())
+	var loaded: Team = TeamRepository.load_team(db_r, "test_team")
+	assert_not_null(loaded)
+	assert_eq(loaded.id, "test_team")
+	assert_eq(loaded.members.size(), 4)
+	assert_eq(loaded.active_member_count, 2)
+	assert_eq(loaded.members[0].character.id, "c_zoe")
+	assert_eq(loaded.members[0].character.display_name, "Zoe")
+	assert_eq(loaded.members[0].character.progression.experience, 3333)
+	assert_eq(loaded.members[0].character.progression.available_stat_points, orig.members[0].character.progression.available_stat_points)
+	assert_eq(loaded.members[0].character.sprite_path, "res://assets/sprites/hero_knight.png")
+	assert_true(loaded.members[0].is_active)
+	assert_eq(loaded.members[0].position, 0)
+	assert_eq(loaded.members[2].character.display_name, "Amy")
+	assert_true(loaded.members[2].is_active)
+	assert_eq(loaded.members[2].position, 2)
+	assert_false(loaded.members[1].is_active)
+	assert_eq(loaded.members[1].position, -1)
+
+	assert_true(TeamRepository.delete_team(db_r, "test_team"))
+	assert_false(TeamRepository.has_team(db_r, "test_team"))
+	db_r.close()
+
+
+func test_game_state_service_team_autosave_and_reset() -> void:
+	var settings_a: AppSettingsService = AppSettingsService.new(TEST_DB)
+	add_child_autofree(settings_a)
+
+	var starter: StarterTeamConfig = ResourceLoader.load(STARTER_TEAM_PATH) as StarterTeamConfig
+	var gs_a: GameStateService = GameStateService.new(
+		settings_a,
+		null,
+		"gs_test_inv",
+		null,
+		"gs_test_team",
+		starter
+	)
+	add_child_autofree(gs_a)
+
+	var team_a: Team = gs_a.get_team()
+	assert_not_null(team_a)
+	assert_eq(team_a.members.size(), 10)
+	assert_eq(team_a.active_member_count, 3)
+
+	# Activate Kristina (first inactive member)
+	var inactive_target: Member = null
+	for m: Member in team_a.members:
+		if not m.is_active:
+			inactive_target = m
+			break
+	assert_not_null(inactive_target)
+	var activated_name: String = inactive_target.character.display_name
+	var toggle_res: MemberToggleResult = team_a.toggle_member(inactive_target)
+	assert_true(toggle_res.was_activated)
+	assert_false(gs_a.is_team_dirty(), "Auto-save should persist immediately on team.changed.")
+
+	# Reopen in a fresh GameStateService instance
+	var settings_b: AppSettingsService = AppSettingsService.new(TEST_DB)
+	add_child_autofree(settings_b)
+	var gs_b: GameStateService = GameStateService.new(
+		settings_b,
+		null,
+		"gs_test_inv",
+		null,
+		"gs_test_team",
+		starter
+	)
+	add_child_autofree(gs_b)
+
+	var team_b: Team = gs_b.get_team()
+	assert_eq(team_b.active_member_count, 4)
+	var reloaded_member: Member = null
+	for m: Member in team_b.active_members:
+		if m.character.display_name == activated_name:
+			reloaded_member = m
+			break
+	assert_not_null(reloaded_member, "Activated member should remain active across GameStateService restart.")
+
+	assert_true(gs_b.reset_game_state())
+	var team_after_reset: Team = gs_b.get_team()
+	assert_eq(team_after_reset.members.size(), 10)
+	assert_eq(team_after_reset.active_member_count, 3)
+
+
+func test_bottom_navigation_opens_team_view_with_injected_team_and_dialog_service() -> void:
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var custom_team: Team = _make_test_team()
+	var nav: BottomNavigationView = BOTTOM_NAV_SCENE.instantiate() as BottomNavigationView
+	nav.set_dialog_service(local_dialogs)
+	nav.set_team(custom_team)
+	add_child_autofree(nav)
+	watch_signals(nav)
+
+	(nav.get_node("%TeamButton") as Button).pressed.emit()
+	assert_signal_emitted(nav, "team_requested")
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	var content: TeamView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as TeamView
+	assert_not_null(content)
+	assert_eq(content.get_team(), custom_team)
+	local_dialogs.close_all()
+
+
+func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(TranslationServer.translate("TEAM_SETUP_SQUAD"), "Setup Squad")
+	assert_eq(TranslationServer.translate("BTN_DONE"), "Done")
+	assert_eq(TranslationServer.translate("TEAM_SETUP_SELECT"), "Select")
+	assert_eq(TranslationServer.translate("TEAM_LEVEL_PREFIX"), "Lv.")
+	assert_eq(TranslationServer.translate("CHARACTER_DETAIL_TITLE"), "Character Details")
+
+	TranslationServer.set_locale("de")
+	assert_eq(TranslationServer.translate("TEAM_SETUP_SQUAD"), "Trupp aufstellen")
+	assert_eq(TranslationServer.translate("BTN_DONE"), "Fertig")
+	assert_eq(TranslationServer.translate("TEAM_SETUP_SELECT"), "Auswählen")
+	assert_eq(TranslationServer.translate("TEAM_LEVEL_PREFIX"), "Lv.")
+	assert_eq(TranslationServer.translate("CHARACTER_DETAIL_TITLE"), "Charakterdetails")
+	TranslationServer.set_locale("en")
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var team: Team = _make_test_team()
+	var team_view: TeamView = TEAM_VIEW_SCENE.instantiate() as TeamView
+	team_view.set_dialog_service(local_dialogs)
+	team_view.init(team)
+	add_child_autofree(team_view)
+	await get_tree().process_frame
+
+	assert_eq((team_view.get_node("%TitleLabel") as Label).text, "NAV_TEAM")
+	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "2/7")
+	assert_false((team_view.get_node("%SetupIndicator") as Control).visible)
+	assert_eq(team_view.get_state(), TeamView.State.DEFAULT)
+
+	# Sorted: Active alphabetical (Amy, Zoe) then Inactive alphabetical (Ben, Cat)
+	var views: Array[MemberView] = team_view.get_member_views()
+	assert_eq(views.size(), 4)
+	var ordered_names: Array[String] = []
+	for mv: MemberView in views:
+		ordered_names.append(mv.display_name)
+	assert_eq(ordered_names, ["Amy", "Zoe", "Ben", "Cat"])
+
+	# Formation slots: 0 (Zoe) and 2 (Amy) occupied, others empty
+	var formation: FormationView = team_view.get_formation_view()
+	assert_not_null(formation)
+	assert_eq(formation.get_slot(0).get_child_count(), 1)
+	assert_eq(formation.get_slot(1).get_child_count(), 0)
+	assert_eq(formation.get_slot(2).get_child_count(), 1)
+
+	# Clicking a member in DEFAULT mode opens empty CharacterDetailView dialog
+	watch_signals(team_view)
+	var amy_view: MemberView = views[0]
+	(amy_view.get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_signal_emitted(team_view, "character_detail_requested")
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var detail: CharacterDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CharacterDetailView
+	assert_not_null(detail)
+	assert_eq(detail.get_character().display_name, "Amy")
+	assert_eq((detail.get_node("%TitleLabel") as Label).text, "Amy")
+	local_dialogs.close_all()
+
+	# Toggle into SETUP mode
+	var toggle_btn: Button = team_view.get_node("%ToggleStateButton") as Button
+	toggle_btn.pressed.emit()
+	assert_eq(team_view.get_state(), TeamView.State.SETUP)
+	assert_true((team_view.get_node("%SetupIndicator") as Control).visible)
+	assert_eq(toggle_btn.text, "BTN_DONE")
+	assert_eq(toggle_btn.theme_type_variation, &"AccentButton")
+
+	# Click inactive Ben -> activates into lowest free slot (1), formation updates
+	var ben_view: MemberView = views[2]
+	(ben_view.get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_true(ben_view.is_active)
+	assert_eq(team.active_member_count, 3)
+	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/7")
+	assert_eq(formation.get_slot(1).get_child_count(), 1)
+
+	# Deactivate Ben & Amy -> Zoe remains (floor = 1); clicking Zoe keeps floor = 1
+	(ben_view.get_node("%TextureButton") as TextureButton).pressed.emit()
+	(amy_view.get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_eq(team.active_member_count, 1)
+	var zoe_view: MemberView = views[1]
+	(zoe_view.get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_eq(team.active_member_count, 1)
+
+	# Activate Ben again, then press Done -> re-sorts active-first (Ben, Zoe, Amy, Cat)
+	(ben_view.get_node("%TextureButton") as TextureButton).pressed.emit()
+	toggle_btn.pressed.emit()
+	assert_eq(team_view.get_state(), TeamView.State.DEFAULT)
+	assert_false((team_view.get_node("%SetupIndicator") as Control).visible)
+	assert_eq(toggle_btn.text, "TEAM_SETUP_SQUAD")
+	assert_eq(toggle_btn.theme_type_variation, &"")
+
+	var reordered_names: Array[String] = []
+	for mv: MemberView in team_view.get_member_views():
+		reordered_names.append(mv.display_name)
+	assert_eq(reordered_names, ["Ben", "Zoe", "Amy", "Cat"])
+
+	# Verify clean signal disconnect on _exit_tree
+	remove_child(team_view)
+	assert_false(toggle_btn.pressed.is_connected(Callable(team_view, "_on_toggle_state_pressed")))
+	assert_false(ben_view.clicked.is_connected(Callable(team_view, "_on_member_clicked")))
+	team_view.queue_free()

@@ -26,6 +26,7 @@ const DEFAULT_MENU_SCENE: PackedScene = preload("res://scenes/ui/dialogs/menu_vi
 
 var _dialogs_override: DialogService = null
 var _inventory: Inventory = null
+var _team: Team = null
 var _game_state_override: GameStateService = null
 
 
@@ -37,13 +38,24 @@ func set_inventory(inventory: Inventory) -> void:
 	_inventory = inventory
 
 
+func set_team(team: Team) -> void:
+	_team = team
+
+
 func set_game_state(service: GameStateService) -> void:
 	_game_state_override = service
 
 
-func open_team() -> DialogView:
+func open_team(team: Team = null) -> DialogView:
+	var target_team: Team = team
+	if target_team == null:
+		target_team = _team
+	if target_team == null:
+		var game_state: GameStateService = _get_game_state()
+		if game_state != null:
+			target_team = game_state.get_team()
 	team_requested.emit()
-	return _open_dialog(team_dialog_scene)
+	return _open_dialog(team_dialog_scene, target_team)
 
 
 func open_inventory(inventory: Inventory = null) -> DialogView:

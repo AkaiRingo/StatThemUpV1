@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "name": "hero_portraits",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "knight",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "character",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                ".......kkk..............",
+                "......kccrk.............",
+                ".....krrcrRk............",
+                "......kRkkkkkk..........",
+                ".......kSSwwsskk........",
+                "......kSSwwssssmk.......",
+                ".....kSwwssssssmmk......",
+                ".....kSssYkkkkkkMk......",
+                ".....kssskfkffkskk..kk..",
+                ".....kmmskfkffkskk..kSk.",
+                "......kmssffffkkk..kSwk.",
+                ".....kkYssskkkkk...kSk..",
+                "....kRrkkkkSSsskk.kSk...",
+                "...kRrrkYSSYssYskkfk....",
+                "...kRrkSSmSSSSmSSYkk....",
+                "..kRrrkSmMssssMmSsk.....",
+                "..kRRrkSmMssssMmk.......",
+                "...kRkkkmsmMMmsmk.......",
+                "....kk.kmmskksmmk.......",
+                ".......kMMk..kMMk.......",
+                "......kBBBk..kBBBk......",
+                "......kkkk....kkkk......",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mage",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "character",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "...........kkk..........",
+                ".........kkaank.........",
+                "........kaannnNk........",
+                ".......kaannnnNk....kk..",
+                "......kYYnnnnNNk...kQQk.",
+                "....kkkYYyYYYYNkkk.kQqQk",
+                "...kaaannnnnnnnnNNkkqQk.",
+                "...kNNkkkkkkkkkkNNk.kk..",
+                "......kdfkkfkkfk...ktk..",
+                "......kffkffkffk...kbk..",
+                "......kdFFFFFFdk...ktk..",
+                ".......kkkkkkkk....kbk..",
+                "......kNnaaaanNk..kftk..",
+                ".....kNnaYYqYYnNkkffk...",
+                ".....kNnaaYYYYnNkkbk....",
+                "....kNnnaannnnnNkktk....",
+                "....kNnnaannnnNNkkbk....",
+                "....kNNnnnnnnnnNkktk....",
+                "....kNNnnnnNNNnnkkbk....",
+                ".....kkkNNkkkNNk.ktk....",
+                ".......kBBk..kBBk.k.....",
+                ".......kkk....kkk.......",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ranger",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "character",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".......kkkkkkk..........",
+                "......klllggggkk........",
+                ".....kllggggggGGk.......",
+                "....kllgggkkkkkGGk......",
+                "....klgggkkddddkGk......",
+                "...kklggkdfkkfkkGk...kk.",
+                "..kBtkggkdffkffkGk..ktk.",
+                "..kBtkGgkdFFFFFdk...kbk.",
+                "...kBtkGkkdFFffkk..kSk..",
+                "....kBtkkkkkkkk....kSk..",
+                "....kbtBkbtttbtk..kSwk..",
+                "...kGggkbbYYtttBkkfftk..",
+                "...kGggkbbbttttBkkffSk..",
+                "..kGGgGkbBbbbbBbk.kSk...",
+                "..kGGGkkBBBBBBBBk.kSk...",
+                "...kGGk..kbBbbBk...kbk..",
+                ".........kbk.kbk...ktk..",
+                "........kBMk.kBMk...kk..",
+                "........kBBk.kBBk.......",
+                ".......kBBBk.kBBBk......",
+                ".......kkkk...kkkk......",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cleric",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "character",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                "........kkkkkk..........",
+                "......kYYeeeeYYk....kk..",
+                ".....kYeeYYYYeeYk..kYek.",
+                "....kYeeYYYYYYeeYk.keYYk",
+                "....kYkkYYYYYYkkYk.kYYk.",
+                "....kffkffYYffkfdk..kk..",
+                ".....kffkffffkffk..kYk..",
+                ".....kffkffffkffk..kYk..",
+                "......kdFFFFFFdk...kbk..",
+                ".......kkkkkkkk....kYk..",
+                "......kIIYIIYIIk..kffk..",
+                ".....kIIeeYYeeIIkkffYk..",
+                ".....kIIeYYYYeIIkkkbk...",
+                "....kIIiiYYrrYYiikkYk...",
+                "....kIIiirrcrriikk.kbk..",
+                "....kIIiiIIrriiikk.kYk..",
+                "....kIIIiiIIIIiikk.kbk..",
+                "....kIIIiiiiiiiikk.kYk..",
+                ".....kkkIIkkkIIkk..kbk..",
+                ".......kBBk..kBBk...k...",
+                ".......kkk....kkk.......",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 4,
+    "padding": 1,
+    "scale": 1
+  }
+}

@@ -91,8 +91,8 @@ func test_game_state_autoload_registered_and_v2_schema_created() -> void:
 	assert_not_null((gs_node as GameStateService).get_inventory())
 
 	var db: DatabaseService = DatabaseService.new(TEST_DB)
-	assert_true(db.open(), "Database should migrate to v2: %s" % db.last_error)
-	assert_eq(db.get_schema_version(), 2)
+	assert_true(db.open(), "Database should migrate to latest schema: %s" % db.last_error)
+	assert_eq(db.get_schema_version(), DatabaseMigrations.LATEST_SCHEMA_VERSION)
 
 	var tables: Array[Dictionary] = db.fetch_all(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('inventories', 'inventory_stacks') ORDER BY name ASC;"

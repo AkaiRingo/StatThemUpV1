@@ -1,0 +1,54 @@
+class_name StarterTeamConfig
+extends Resource
+
+## Resource configuring the initial hero roster and formation for fresh save files.
+
+@export var members: Array[StarterMemberEntry] = []
+
+
+func has_starter_content() -> bool:
+	for entry: StarterMemberEntry in members:
+		if entry != null and not entry.display_name.is_empty():
+			return true
+	return false
+
+
+func create_team(team_id: String = TeamRepository.PLAYER_TEAM_ID) -> Team:
+	var created_members: Array[Member] = []
+	var used_positions: Dictionary = {}
+	var seen_ids: Dictionary = {}
+
+	for idx: int in range(members.size()):
+		var entry: StarterMemberEntry = members[idx]
+		if entry == null or entry.display_name.is_empty():
+			continue
+
+		var char_id: String = entry.character_id if not entry.character_id.is_empty() else ("starter_char_%d" % idx)
+		if seen_ids.has(char_id):
+			continue
+		seen_ids[char_id] = true
+
+		var character: Character = Character.new(
+			char_id,
+			entry.display_name,
+			entry.experience,
+			entry.sprite_path
+		)
+
+		var resolved_active: bool = false
+		var resolved_pos: int = -1
+		if entry.is_active and used_positions.size() < Team.MAX_ACTIVE_CHARACTERS:
+			if entry.position >= 0 and entry.position < Team.MAX_ACTIVE_CHARACTERS and not used_positions.has(entry.position):
+				resolved_pos = entry.position
+			else:
+				for candidate: int in range(Team.MAX_ACTIVE_CHARACTERS):
+					if not used_positions.has(candidate):
+						resolved_pos = candidate
+						break
+			if resolved_pos >= 0:
+				used_positions[resolved_pos] = true
+				resolved_active = true
+
+		created_members.append(Member.new(character, resolved_active, resolved_pos))
+
+	return Team.new(created_members, team_id)

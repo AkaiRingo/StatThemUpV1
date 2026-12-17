@@ -57,3 +57,8 @@ SCRAP_CONFIRM_BODY_GENERIC,"Scrap this equipment? You will receive:","Diese Ausr
 MENU_ACCOUNT,Account,Konto
 MENU_TAVERN,Tavern,Taverne
 MENU_SMITH,Smith,Schmied
+TEAM_SETUP_SQUAD,Setup Squad,Trupp aufstellen
+BTN_DONE,Done,Fertig
+TEAM_SETUP_SELECT,Select,Auswählen
+TEAM_LEVEL_PREFIX,Lv.,Lv.
+CHARACTER_DETAIL_TITLE,Character Details,Charakterdetails

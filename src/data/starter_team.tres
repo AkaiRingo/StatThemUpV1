@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="StarterTeamConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/team/starter_team_config.gd" id="1_starter_team"]
+[ext_resource type="Script" path="res://scripts/core/domain/team/starter_member_entry.gd" id="2_member_entry"]
+
+[sub_resource type="Resource" id="Resource_mona"]
+script = ExtResource("2_member_entry")
+character_id = "starter_mona"
+display_name = "Mona"
+experience = 3333
+sprite_path = "res://assets/sprites/hero_knight.png"
+is_active = true
+position = 0
+
+[sub_resource type="Resource" id="Resource_john"]
+script = ExtResource("2_member_entry")
+character_id = "starter_john"
+display_name = "John"
+experience = 3333
+sprite_path = "res://assets/sprites/hero_mage.png"
+is_active = true
+position = 1
+
+[sub_resource type="Resource" id="Resource_simon"]
+script = ExtResource("2_member_entry")
+character_id = "starter_simon"
+display_name = "Simon"
+experience = 3333
+sprite_path = "res://assets/sprites/hero_ranger.png"
+is_active = true
+position = 2
+
+[sub_resource type="Resource" id="Resource_kristina"]
+script = ExtResource("2_member_entry")
+character_id = "starter_kristina"
+display_name = "Kristina"
+experience = 2100
+sprite_path = "res://assets/sprites/hero_cleric.png"
+is_active = false
+position = -1
+
+[sub_resource type="Resource" id="Resource_karl"]
+script = ExtResource("2_member_entry")
+character_id = "starter_karl"
+display_name = "Karl"
+experience = 1500
+sprite_path = "res://assets/sprites/hero_knight.png"
+is_active = false
+position = -1
+
+[sub_resource type="Resource" id="Resource_anna"]
+script = ExtResource("2_member_entry")
+character_id = "starter_anna"
+display_name = "Anna"
+experience = 1000
+sprite_path = "res://assets/sprites/hero_mage.png"
+is_active = false
+position = -1
+
+[sub_resource type="Resource" id="Resource_felix"]
+script = ExtResource("2_member_entry")
+character_id = "starter_felix"
+display_name = "Felix"
+experience = 600
+sprite_path = "res://assets/sprites/hero_ranger.png"
+is_active = false
+position = -1
+
+[sub_resource type="Resource" id="Resource_lisa"]
+script = ExtResource("2_member_entry")
+character_id = "starter_lisa"
+display_name = "Lisa"
+experience = 400
+sprite_path = "res://assets/sprites/hero_cleric.png"
+is_active = false
+position = -1
+
+[sub_resource type="Resource" id="Resource_markus"]
+script = ExtResource("2_member_entry")
+character_id = "starter_markus"
+display_name = "Markus"
+experience = 150
+sprite_path = "res://assets/sprites/hero_knight.png"
+is_active = false
+position = -1
+
+[sub_resource type="Resource" id="Resource_aria"]
+script = ExtResource("2_member_entry")
+character_id = "starter_aria"
+display_name = "Aria"
+experience = 0
+sprite_path = "res://assets/sprites/hero_mage.png"
+is_active = false
+position = -1
+
+[resource]
+script = ExtResource("1_starter_team")
+members = Array[ExtResource("2_member_entry")]([SubResource("Resource_mona"), SubResource("Resource_john"), SubResource("Resource_simon"), SubResource("Resource_kristina"), SubResource("Resource_karl"), SubResource("Resource_anna"), SubResource("Resource_felix"), SubResource("Resource_lisa"), SubResource("Resource_markus"), SubResource("Resource_aria")])

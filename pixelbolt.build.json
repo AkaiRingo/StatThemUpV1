@@ -275,6 +275,35 @@
           "aseprite": "raw/work/sprites/ui_checkbox.aseprite"
         }
       ]
+    },
+    {
+      "name": "hero_portraits",
+      "file": "raw/sprites/hero_portraits.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/hero_knight.png",
+          "frame": "knight",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/hero_mage.png",
+          "frame": "mage",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/hero_ranger.png",
+          "frame": "ranger",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/hero_cleric.png",
+          "frame": "cleric",
+          "scale": 4
+        },
+        {
+          "aseprite": "raw/work/sprites/hero_portraits.aseprite"
+        }
+      ]
     }
   ]
 }

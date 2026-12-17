@@ -6,6 +6,7 @@ extends RefCounted
 const ITEM_MAX_STACK_SIZE: int = 999
 const INVENTORY_DEFAULT_SIZE: int = 48
 const RECIPE_YIELD_INCREASE_BY_RARITY: float = 1.2
+const CHARACTER_STATS_PER_LEVEL: int = 5
 
 static var _id_counter: int = 0
 

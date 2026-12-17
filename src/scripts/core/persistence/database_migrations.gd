@@ -3,13 +3,14 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 2
+const LATEST_SCHEMA_VERSION: int = 3
 
 
 static func get_default_migrations() -> Dictionary:
 	return {
 		1: _v1_statements(),
 		2: _v2_statements(),
+		3: _v3_statements(),
 	}
 
 
@@ -130,4 +131,26 @@ static func _v2_statements() -> Array[String]:
 			FOREIGN KEY (inventory_id) REFERENCES inventories(id) ON DELETE CASCADE
 		);""",
 		"CREATE INDEX IF NOT EXISTS idx_inventory_stacks_inventory_slot ON inventory_stacks (inventory_id, slot_index);",
+	]
+
+
+static func _v3_statements() -> Array[String]:
+	return [
+		"""CREATE TABLE IF NOT EXISTS teams (
+			id TEXT PRIMARY KEY,
+			updated_at_utc INTEGER NOT NULL
+		);""",
+		"""CREATE TABLE IF NOT EXISTS team_members (
+			character_id TEXT PRIMARY KEY,
+			team_id TEXT NOT NULL,
+			sort_order INTEGER NOT NULL,
+			display_name TEXT NOT NULL,
+			experience INTEGER NOT NULL DEFAULT 0,
+			available_stat_points INTEGER NOT NULL DEFAULT 0,
+			sprite_path TEXT NOT NULL DEFAULT '',
+			is_active INTEGER NOT NULL DEFAULT 0,
+			position INTEGER NOT NULL DEFAULT -1,
+			FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
+		);""",
+		"CREATE INDEX IF NOT EXISTS idx_team_members_team_order ON team_members (team_id, sort_order);",
 	]

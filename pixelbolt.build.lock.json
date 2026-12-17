@@ -389,6 +389,45 @@
           }
         }
       }
+    },
+    "hero_portraits": {
+      "outputs": {
+        "still src/assets/sprites/hero_knight.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c01988fc8d136c599bfd08d2c1b0abe691d028c6f05ec73e57e9a75faa5b6470",
+          "files": {
+            "src/assets/sprites/hero_knight.png": "sha256:19a2069a621f037f92857e4319d29f4f3a3e6d54f8dcbcd2188c13e08941c4a4"
+          }
+        },
+        "still src/assets/sprites/hero_mage.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:f3ce3e754c5bf9478a4a4380d5336ec5a44e9f4405359ba9091a731a4029361a",
+          "files": {
+            "src/assets/sprites/hero_mage.png": "sha256:abea75e40c6558e4e727aea30a581997dadea6c3307e8d7227144fdfc570eb1a"
+          }
+        },
+        "still src/assets/sprites/hero_ranger.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:95a8204f16e7d26c78a125cb7f67107cdd9886be640e23e21e920dffe32332ab",
+          "files": {
+            "src/assets/sprites/hero_ranger.png": "sha256:d2497cd75583c6a438c28362c0d5d152e231df8561faf4fa3552cf589880f005"
+          }
+        },
+        "still src/assets/sprites/hero_cleric.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:58d632d8aa26f8cc020eb03e214a2e72895acfbaf9729c0a13c8842412679c79",
+          "files": {
+            "src/assets/sprites/hero_cleric.png": "sha256:7b500448bb56e54f12bf0d65cb81e71b714dd0a17b017f8fb4a735129dcd46a4"
+          }
+        },
+        "aseprite raw/work/sprites/hero_portraits.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:fbbe3129aebffdadf6f47590c377ef9f9d448b53c764f1b79b4949a67a9aa980",
+          "files": {
+            "raw/work/sprites/hero_portraits.aseprite": "sha256:13d40e73d8b98caeb9e9f398fa4ab73d8d0026b306f0667b57aa399e3b2ae218"
+          }
+        }
+      }
     }
   }
 }
