@@ -285,7 +285,19 @@ func test_bottom_navigation_uses_game_state_inventory_and_persists_scrap() -> vo
 	scrap_btn.pressed.emit()
 	assert_eq(dialogs_svc.get_stack_count(), 3)
 
-	dialogs_svc.close_current()
+	var scrap_view_cancel: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
+	assert_not_null(scrap_view_cancel)
+	(scrap_view_cancel.get_node("%CancelButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(dialogs_svc.get_stack_count(), 2)
+	assert_eq(gs.get_inventory().stacks.size(), 1)
+	assert_eq(gs.get_inventory().stacks[0].item.definition.id, "eq_helm")
+
+	scrap_btn.pressed.emit()
+	assert_eq(dialogs_svc.get_stack_count(), 3)
+	var scrap_view_confirm: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
+	assert_not_null(scrap_view_confirm)
+	(scrap_view_confirm.get_node("%ConfirmButton") as Button).pressed.emit()
 	await get_tree().process_frame
 	dialogs_svc.close_all()
 

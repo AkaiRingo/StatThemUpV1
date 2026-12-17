@@ -2,7 +2,7 @@ extends GutTest
 
 ## Unit/integration tests for InventoryView, ItemStackGridView, SlotButtonView,
 ## SortOptionsView, ItemStackDetailView, StatGroupView, StatContributionsView,
-## RewardView, AppSettingsService sorting persistence, and BottomNavigationView wiring.
+## RewardView, ScrapConfirmView, AppSettingsService sorting persistence, and BottomNavigationView wiring.
 
 const INVENTORY_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/inventory_view.tscn")
 const BOTTOM_NAV_SCENE: PackedScene = preload("res://scenes/ui/components/bottom_navigation_view.tscn")
@@ -340,7 +340,7 @@ func test_click_armor_stats_contributions_equip_and_scrap_reward_flow() -> void:
 	assert_signal_emitted_with_parameters(view, "equip_requested", [helm_slot.get_data()])
 	assert_eq(dialogs_svc.get_stack_count(), 0)
 
-	# Re-open Helm detail and execute full Scrap -> RewardView -> yield added & helm removed flow.
+	# Re-open Helm detail and execute Scrap -> ScrapConfirmView preview (Cancel / Dismiss / Confirm) flow.
 	(grid.get_slots()[1].get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_eq(dialogs_svc.get_stack_count(), 1)
 	var detail_2: ItemStackDetailView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
@@ -349,16 +349,47 @@ func test_click_armor_stats_contributions_equip_and_scrap_reward_flow() -> void:
 	scrap_btn.pressed.emit()
 
 	assert_eq(dialogs_svc.get_stack_count(), 2)
-	var reward_view: RewardView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as RewardView
-	assert_not_null(reward_view)
-	var reward_slots: Array[SlotButtonView] = (reward_view.get_node("%ItemGridView").get_node("%ItemStackGridView") as ItemStackGridView).get_slots()
-	assert_eq(reward_slots.size(), 1)
-	assert_eq(reward_slots[0].get_data().item.definition.display_name, "Iron Scrap")
+	var scrap_view: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
+	assert_not_null(scrap_view)
+	assert_eq(scrap_view.theme_type_variation, &"AccentPanel")
+	assert_eq((scrap_view.get_node("%TitleLabel") as Label).text, "Scrap Equipment?")
+	assert_true("Zulu Helm" in (scrap_view.get_node("%BodyLabel") as Label).text)
+	var preview_slots: Array[SlotButtonView] = (scrap_view.get_node("%ItemGridView").get_node("%ItemStackGridView") as ItemStackGridView).get_slots()
+	assert_eq(preview_slots.size(), 1)
+	assert_eq(preview_slots[0].get_data().item.definition.display_name, "Iron Scrap")
 	# Epic is index 3 => int(2 * 1.2^3) = int(3.456) = 3
-	assert_eq(reward_slots[0].get_data().quantity, 3)
+	assert_eq(preview_slots[0].get_data().quantity, 3)
 
-	# Dismiss RewardView to confirm scrap completion.
+	# 1. Cancel must abort scrapping and leave equipment intact.
+	(scrap_view.get_node("%CancelButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(dialogs_svc.get_stack_count(), 1, "Cancelling scrap should keep ItemStackDetailView open.")
+	assert_eq(inv.stacks.size(), 2)
+	assert_true(inv.stacks.any(func(s: ItemStack) -> bool: return s.item.id == "helm_1"))
+	assert_false(inv.stacks.any(func(s: ItemStack) -> bool: return s.item.definition.id == "mat_iron"))
+
+	# 2. External dismiss (Back / Overlay) must also abort scrapping cleanly.
+	scrap_btn.pressed.emit()
+	assert_eq(dialogs_svc.get_stack_count(), 2)
 	dialogs_svc.close_current()
+	await get_tree().process_frame
+	assert_eq(dialogs_svc.get_stack_count(), 1)
+	assert_true(inv.stacks.any(func(s: ItemStack) -> bool: return s.item.id == "helm_1"))
+	assert_false(inv.stacks.any(func(s: ItemStack) -> bool: return s.item.definition.id == "mat_iron"))
+
+	# 3. Verify live locale refresh on ScrapConfirmView and confirm scrapping.
+	scrap_btn.pressed.emit()
+	assert_eq(dialogs_svc.get_stack_count(), 2)
+	var scrap_view_2: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
+	assert_not_null(scrap_view_2)
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((scrap_view_2.get_node("%TitleLabel") as Label).text, "Ausrüstung zerlegen?")
+	assert_eq((scrap_view_2.get_node("%ConfirmButton") as Button).text, "Zerlegen")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	(scrap_view_2.get_node("%ConfirmButton") as Button).pressed.emit()
 	await get_tree().process_frame
 
 	assert_eq(dialogs_svc.get_stack_count(), 0, "Scrap completion should close ItemStackDetailView as well.")

@@ -17,6 +17,7 @@ var _slot_count: int = 0
 var _heading: String = ""
 var _compare_item: ItemStack = null
 var _has_data: bool = false
+var _allow_actions: bool = true
 var _dialogs_override: DialogService = null
 
 
@@ -24,12 +25,14 @@ func init(
 	items: Array[ItemStack],
 	slot_count: int = 0,
 	heading: String = "",
-	compare_item: ItemStack = null
+	compare_item: ItemStack = null,
+	allow_actions: bool = true
 ) -> void:
 	_items = items.duplicate()
 	_slot_count = maxi(0, slot_count)
 	_heading = heading
 	_compare_item = compare_item
+	_allow_actions = allow_actions
 	_has_data = true
 	_apply_data()
 
@@ -42,7 +45,8 @@ func init_data(data: Variant) -> void:
 			typed_items,
 			int(dict.get("slot_count", 0)),
 			str(dict.get("heading", "")),
-			dict.get("compare_item", null) as ItemStack
+			dict.get("compare_item", null) as ItemStack,
+			bool(dict.get("allow_actions", true))
 		)
 	elif data is Array:
 		init(_to_item_stack_array(data))
@@ -106,6 +110,8 @@ func _on_item_stack_clicked(stack: ItemStack) -> void:
 
 func _build_action_buttons(stack: ItemStack, dialogs_svc: DialogService) -> Array[ItemStackActionButtonView]:
 	var actions: Array[ItemStackActionButtonView] = []
+	if not _allow_actions:
+		return actions
 	if stack is EquipmentStack:
 		var eq_stack: EquipmentStack = stack as EquipmentStack
 		var equip_action: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView

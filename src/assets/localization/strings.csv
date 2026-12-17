@@ -51,3 +51,6 @@ BTN_SCRAP,Scrap,Zerlegen
 BTN_USE,Use,Benutzen
 REWARD_TITLE,Reward,Belohnung
 INVENTORY_FILTER_EMPTY,"No items in this category.","Keine Items in dieser Kategorie."
+SCRAP_CONFIRM_TITLE,Scrap Equipment?,Ausrüstung zerlegen?
+SCRAP_CONFIRM_BODY,"Scrap %s? You will receive:","%s zerlegen? Du erhältst:"
+SCRAP_CONFIRM_BODY_GENERIC,"Scrap this equipment? You will receive:","Diese Ausrüstung zerlegen? Du erhältst:"

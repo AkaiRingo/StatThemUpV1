@@ -8,7 +8,7 @@ signal equip_requested(stack: ItemStack)
 signal use_requested(stack: ItemStack)
 
 const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
-const REWARD_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/reward_view.tscn")
+const SCRAP_CONFIRM_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/scrap_confirm_view.tscn")
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
 
 @onready var _space_label: Label = %SpaceLabel
@@ -280,12 +280,12 @@ func _on_scrap_action_pressed(eq: Equipment) -> void:
 		return
 
 	var reward_yield: Array[ItemStack] = eq_def.scrap_profile.get_yield_for_rarity(eq.rarity.rarity_type)
-	var reward_view: RewardView = REWARD_VIEW_SCENE.instantiate() as RewardView
-	reward_view.set_dialog_service(dialogs_svc)
-	reward_view.init(reward_yield)
-	await dialogs_svc.open_and_wait(reward_view, true, Callable(), reward_yield)
+	var confirm_view: ScrapConfirmView = SCRAP_CONFIRM_VIEW_SCENE.instantiate() as ScrapConfirmView
+	confirm_view.set_dialog_service(dialogs_svc)
+	confirm_view.init(eq, reward_yield)
+	var confirmed: bool = bool(await dialogs_svc.open_and_wait(confirm_view, true, Callable(), false))
 
-	if not is_instance_valid(self) or _data == null:
+	if not confirmed or not is_instance_valid(self) or _data == null:
 		return
 
 	var pairs: Array[ItemQuantityPair] = []
