@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bskfp1nj5t6uo" path="res://scenes/main.gd" id="1_main"]
 [ext_resource type="Script" uid="uid://b4t2in5agg6ju" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/bottom_navigation_view.tscn" id="3_sugp2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/party_bar_view.tscn" id="4_party_bar"]
 
 [node name="Main" type="Control" unique_id=347632036]
 layout_mode = 3
@@ -95,6 +96,10 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 96)
 layout_mode = 2
 text = "BTN_TOGGLE_LOOP_VFX"
+
+[node name="PartyBar" parent="SafeArea/LayoutVBox" instance=ExtResource("4_party_bar")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="BottomNavigation" parent="SafeArea/LayoutVBox" unique_id=202238602 instance=ExtResource("3_sugp2")]
 layout_mode = 2
