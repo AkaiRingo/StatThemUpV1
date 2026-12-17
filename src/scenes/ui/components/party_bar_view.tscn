@@ -5,7 +5,7 @@
 
 [node name="PartyBarView" type="HBoxContainer"]
 clip_contents = false
-custom_minimum_size = Vector2(0, 244)
+custom_minimum_size = Vector2(0, 282)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -16,7 +16,7 @@ script = ExtResource("1_party_bar")
 [node name="PartySlot0" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 244)
+custom_minimum_size = Vector2(0, 282)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -34,7 +34,7 @@ grow_vertical = 2
 [node name="PartySlot1" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 244)
+custom_minimum_size = Vector2(0, 282)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -52,7 +52,7 @@ grow_vertical = 2
 [node name="PartySlot2" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 244)
+custom_minimum_size = Vector2(0, 282)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -70,7 +70,7 @@ grow_vertical = 2
 [node name="PartySlot3" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 244)
+custom_minimum_size = Vector2(0, 282)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0

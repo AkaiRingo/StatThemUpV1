@@ -39,7 +39,6 @@ theme_override_constants/separation = 6
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/VitalitySection"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "STAT_CAT_VITALITY"
 
 [node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/VitalitySection"]
@@ -64,7 +63,6 @@ theme_override_constants/separation = 6
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/OffensiveSection"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "STAT_CAT_OFFENSIVE"
 
 [node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/OffensiveSection"]
@@ -89,7 +87,6 @@ theme_override_constants/separation = 6
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/DefensiveSection"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "STAT_CAT_DEFENSIVE"
 
 [node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/DefensiveSection"]
@@ -114,7 +111,6 @@ theme_override_constants/separation = 6
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/ElementalSection"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "STAT_CAT_ELEMENTAL"
 
 [node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/ElementalSection"]
@@ -139,7 +135,6 @@ theme_override_constants/separation = 6
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/UtilitySection"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "STAT_CAT_UTILITY"
 
 [node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/UtilitySection"]
@@ -164,7 +159,6 @@ theme_override_constants/separation = 6
 [node name="Heading" type="Label" parent="PrimarySection"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "STAT_CAT_PRIMARY"
 
 [node name="MarginContainer" type="MarginContainer" parent="PrimarySection"]

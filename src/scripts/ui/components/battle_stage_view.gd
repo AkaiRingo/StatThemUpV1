@@ -459,7 +459,7 @@ func _layout_tokens() -> void:
 		var unit: CombatUnit = token.get_unit()
 		if unit == null:
 			continue
-		var px: float = lerpf(0.06, 0.42, clampf(unit.formation_position.x, 0.0, 1.0)) * canvas_size.x
+		var px: float = lerpf(0.11, 0.42, clampf(unit.formation_position.x, 0.0, 1.0)) * canvas_size.x
 		var py: float = lerpf(0.14, 0.78, clampf(unit.formation_position.y, 0.0, 1.0)) * canvas_size.y
 		token.position = Vector2(px - token.size.x * 0.5, py - token.size.y * 0.5)
 
@@ -467,7 +467,7 @@ func _layout_tokens() -> void:
 		var unit: CombatUnit = token.get_unit()
 		if unit == null:
 			continue
-		var px: float = lerpf(0.58, 0.94, clampf(unit.formation_position.x, 0.0, 1.0)) * canvas_size.x
+		var px: float = lerpf(0.58, 0.89, clampf(unit.formation_position.x, 0.0, 1.0)) * canvas_size.x
 		var py: float = lerpf(0.14, 0.78, clampf(unit.formation_position.y, 0.0, 1.0)) * canvas_size.y
 		token.position = Vector2(px - token.size.x * 0.5, py - token.size.y * 0.5)
 

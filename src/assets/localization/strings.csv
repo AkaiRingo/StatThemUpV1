@@ -234,3 +234,14 @@ SETTINGS_DEBUG_OVERLAY,Debug Overlay,Debug-Overlay
 SETTINGS_DEBUG_TAPS_FMT,%d more taps for Debug Mode,Noch %d× tippen für Debug-Modus
 SETTINGS_DEBUG_UNLOCKED,Debug Mode unlocked,Debug-Modus freigeschaltet
 BTN_MAX,Max,Max
+BTN_CLEAR,Clear,Leeren
+BATCH_SELECT_COUNT_FMT,"%d selected","%d ausgewählt"
+BATCH_SELECT_UP_TO_FMT,"<= %s","<= %s"
+BATCH_SELECT_ALL,All,Alle
+BATCH_ACTION_COUNT_FMT,"%s (%d)","%s (%d)"
+BATCH_SCRAP_HINT,"Tap equipment to select for scrapping.","Ausrüstung zum Zerlegen antippen."
+BATCH_SCRAP_NO_ELIGIBLE,"No scrappable equipment in this view.","Keine zerlegbare Ausrüstung in dieser Ansicht."
+SCRAP_CONFIRM_BATCH_BODY,"Scrap %d items? You will receive:","%d Items zerlegen? Du erhältst:"
+SCRAP_CONFIRM_HIGH_RARITY_WARN,"Warning: Includes %d Epic+ item(s)!","Achtung: Enthält %d Episch+ Item(s)!"
+TOAST_SCRAP_DONE_ONE,"Scrapped 1 item.","1 Item zerlegt."
+TOAST_SCRAP_DONE_MANY,"Scrapped %d items.","%d Items zerlegt."

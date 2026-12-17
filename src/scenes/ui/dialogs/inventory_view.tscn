@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/item_stack_grid_view.tscn" id="2_stack_grid"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/sort_options_view.tscn" id="3_sort_opts"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/category_filter_bar_view.tscn" id="4_cat_filter"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/batch_selection_bar_view.tscn" id="5_batch_bar"]
 
 [node name="InventoryView" type="PanelContainer"]
 anchors_preset = 15
@@ -24,10 +25,21 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "NAV_INVENTORY"
+
+[node name="BatchScrapButton" type="Button" parent="MarginContainer/VBoxContainer/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 68)
+layout_mode = 2
+text = "BTN_SCRAP"
 
 [node name="StatusRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -68,6 +80,11 @@ text = "INVENTORY_FILTER_EMPTY"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
+
+[node name="BatchSelectionBarView" parent="MarginContainer/VBoxContainer" instance=ExtResource("5_batch_bar")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 
 [node name="SortOptionsView" parent="MarginContainer/VBoxContainer" instance=ExtResource("3_sort_opts")]
 unique_name_in_owner = true

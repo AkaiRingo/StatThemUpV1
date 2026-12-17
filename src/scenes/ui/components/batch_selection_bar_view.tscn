@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/batch_selection_bar_view.gd" id="1_batch_bar"]
+
+[node name="BatchSelectionBarView" type="PanelContainer"]
+theme_type_variation = &"InsetPanel"
+script = ExtResource("1_batch_bar")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="QuickSelectRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CommonButton" type="Button" parent="MarginContainer/VBoxContainer/QuickSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.2
+focus_mode = 0
+text = "RARITY_COMMON"
+clip_text = true
+
+[node name="UncommonButton" type="Button" parent="MarginContainer/VBoxContainer/QuickSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.65
+focus_mode = 0
+text = "<= Uncommon"
+clip_text = true
+
+[node name="RareButton" type="Button" parent="MarginContainer/VBoxContainer/QuickSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.05
+focus_mode = 0
+text = "<= Rare"
+clip_text = true
+
+[node name="SelectAllButton" type="Button" parent="MarginContainer/VBoxContainer/QuickSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.65
+focus_mode = 0
+text = "BATCH_SELECT_ALL"
+clip_text = true
+
+[node name="ClearButton" type="Button" parent="MarginContainer/VBoxContainer/QuickSelectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.85
+focus_mode = 0
+text = "BTN_CLEAR"
+clip_text = true
+
+[node name="SummaryRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SelectedCountLabel" type="Label" parent="MarginContainer/VBoxContainer/SummaryRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0 selected"
+
+[node name="PreviewLabel" type="Label" parent="MarginContainer/VBoxContainer/SummaryRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+autowrap_mode = 3
+
+[node name="ActionsRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CancelButton" type="Button" parent="MarginContainer/VBoxContainer/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BTN_CANCEL"
+
+[node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer/ActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "BTN_CONFIRM"

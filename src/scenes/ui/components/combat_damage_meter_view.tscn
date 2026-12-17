@@ -15,7 +15,7 @@ corner_radius_bottom_left = 6
 corner_radius_bottom_right = 6
 
 [node name="CombatDamageMeterView" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 190)
+custom_minimum_size = Vector2(0, 260)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -42,30 +42,26 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.96, 0.84, 0.42, 1)
-theme_override_font_sizes/font_size = 20
 text = "BATTLE_METER_TITLE"
 vertical_alignment = 1
 clip_text = true
 
 [node name="DmgTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(128, 40)
+custom_minimum_size = Vector2(148, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "BATTLE_METER_DMG"
 
 [node name="HealTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 40)
+custom_minimum_size = Vector2(132, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "BATTLE_METER_HEAL"
 
 [node name="TakenTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(128, 40)
+custom_minimum_size = Vector2(148, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "BATTLE_METER_TAKEN"
 
 [node name="ColumnsRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
@@ -83,7 +79,6 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.86, 0.98, 1)
-theme_override_font_sizes/font_size = 19
 text = "Party · 0"
 clip_text = true
 
@@ -113,7 +108,6 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.64, 0.56, 1)
-theme_override_font_sizes/font_size = 19
 text = "Enemies · 0"
 clip_text = true
 

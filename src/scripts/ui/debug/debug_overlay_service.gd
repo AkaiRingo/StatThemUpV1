@@ -412,7 +412,7 @@ func _ensure_ui() -> void:
 
 	_metrics_label = Label.new()
 	_metrics_label.name = "MetricsLabel"
-	_metrics_label.add_theme_font_size_override(&"font_size", 28)
+	_metrics_label.add_theme_font_size_override(&"font_size", 40)
 	_metrics_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_metrics_label)
 
@@ -424,7 +424,7 @@ func _ensure_ui() -> void:
 	_guide_btn.text = "SafeArea: OFF"
 	_guide_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_guide_btn.custom_minimum_size = Vector2(0.0, 64.0)
-	_guide_btn.add_theme_font_size_override(&"font_size", 28)
+	_guide_btn.add_theme_font_size_override(&"font_size", 40)
 	_guide_btn.pressed.connect(toggle_safe_area_guide)
 	btn_row.add_child(_guide_btn)
 
@@ -432,7 +432,7 @@ func _ensure_ui() -> void:
 	_refresh_logs_btn.text = "Logs"
 	_refresh_logs_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_refresh_logs_btn.custom_minimum_size = Vector2(0.0, 64.0)
-	_refresh_logs_btn.add_theme_font_size_override(&"font_size", 28)
+	_refresh_logs_btn.add_theme_font_size_override(&"font_size", 40)
 	_refresh_logs_btn.pressed.connect(refresh_logs_from_file)
 	btn_row.add_child(_refresh_logs_btn)
 
@@ -440,20 +440,20 @@ func _ensure_ui() -> void:
 	_reset_settings_btn.text = "Reset DB"
 	_reset_settings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_reset_settings_btn.custom_minimum_size = Vector2(0.0, 64.0)
-	_reset_settings_btn.add_theme_font_size_override(&"font_size", 28)
+	_reset_settings_btn.add_theme_font_size_override(&"font_size", 40)
 	_reset_settings_btn.pressed.connect(_on_reset_db_pressed)
 	btn_row.add_child(_reset_settings_btn)
 
 	_close_btn = Button.new()
 	_close_btn.text = "X"
 	_close_btn.custom_minimum_size = Vector2(72.0, 64.0)
-	_close_btn.add_theme_font_size_override(&"font_size", 28)
+	_close_btn.add_theme_font_size_override(&"font_size", 40)
 	_close_btn.pressed.connect(hide_overlay)
 	btn_row.add_child(_close_btn)
 
 	_logs_label = Label.new()
 	_logs_label.name = "LogsLabel"
-	_logs_label.add_theme_font_size_override(&"font_size", 24)
+	_logs_label.add_theme_font_size_override(&"font_size", 36)
 	_logs_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_logs_label.text = "Logs: (empty)"
 	vbox.add_child(_logs_label)

@@ -84,12 +84,12 @@ func spawn_floating_text(text: String, color: Color) -> void:
 	var lbl: Label = Label.new()
 	lbl.text = text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.add_theme_font_size_override("font_size", 48)
 	lbl.add_theme_color_override("font_color", color)
 	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.08, 1))
 	lbl.add_theme_constant_override("outline_size", 3)
-	lbl.position = Vector2(8.0, 26.0)
-	lbl.size = Vector2(112.0, 28.0)
+	lbl.position = Vector2(-46.0, 14.0)
+	lbl.size = Vector2(220.0, 46.0)
 	lbl.z_index = 10
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(lbl)

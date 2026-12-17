@@ -31,7 +31,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 44
+theme_override_font_sizes/font_size = 52
 text = "NAV_MAP"
 vertical_alignment = 1
 
@@ -39,7 +39,6 @@ vertical_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.84, 0.94, 1)
-theme_override_font_sizes/font_size = 30
 text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -68,14 +67,12 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 32
 text = ""
 
 [node name="MapDescriptionLabel" type="Label" parent="MarginContainer/VBoxContainer/MapInfoPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 22
 text = ""
 autowrap_mode = 3
 
@@ -99,7 +96,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
-columns = 5
+columns = 3
 
 [node name="StageDetailPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -125,7 +122,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 30
 text = ""
 vertical_alignment = 1
 
@@ -133,7 +129,6 @@ vertical_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.92, 0.78, 1)
-theme_override_font_sizes/font_size = 26
 text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -142,7 +137,6 @@ vertical_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.86, 0.94, 1)
-theme_override_font_sizes/font_size = 22
 text = "WORLD_MAP_ENEMIES"
 
 [node name="EnemiesList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
@@ -154,14 +148,12 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.86, 0.48, 1)
-theme_override_font_sizes/font_size = 24
 text = ""
 
 [node name="DropsHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.86, 0.94, 1)
-theme_override_font_sizes/font_size = 22
 text = "WORLD_MAP_DROPS"
 
 [node name="DropsRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]

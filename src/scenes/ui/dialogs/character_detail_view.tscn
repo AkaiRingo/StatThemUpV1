@@ -129,9 +129,9 @@ anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
 offset_left = -84.0
-offset_top = -22.0
+offset_top = -24.0
 offset_right = -16.0
-offset_bottom = 22.0
+offset_bottom = 24.0
 grow_horizontal = 0
 grow_vertical = 2
 mouse_filter = 2
@@ -142,7 +142,6 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.11, 0.1, 0.14, 1)
-theme_override_font_sizes/font_size = 32
 text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -159,7 +158,6 @@ theme_override_constants/separation = 8
 [node name="Label" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "CHARACTER_SKILLS"
 
 [node name="SkillsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn"]
@@ -187,7 +185,6 @@ theme_override_constants/separation = 8
 [node name="Label" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "CHARACTER_PASSIVES"
 
 [node name="PassivesContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn"]
@@ -214,7 +211,6 @@ theme_override_constants/separation = 8
 [node name="Label" type="Label" parent="MarginContainer/VBoxContainer/GearSection"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 36
 text = "CHARACTER_GEAR"
 
 [node name="EquipmentContainer" type="GridContainer" parent="MarginContainer/VBoxContainer/GearSection"]

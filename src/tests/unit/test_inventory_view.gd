@@ -579,3 +579,216 @@ func test_category_filter_bar_filters_items_live_updates_and_empty_state() -> vo
 	assert_false(empty_lbl.visible)
 	assert_true(grid.visible)
 	assert_eq(grid.get_slots().size(), 12)
+
+
+func test_batch_scrap_selection_quick_presets_preview_and_confirm_flow() -> void:
+	var common: Rarity = Rarity.new(ItemEnums.RarityType.COMMON, 100.0, [], 1.0, 1.0)
+	var uncommon: Rarity = Rarity.new(ItemEnums.RarityType.UNCOMMON, 50.0, [], 1.2, 1.5)
+	var rare: Rarity = Rarity.new(ItemEnums.RarityType.RARE, 20.0, [], 1.5, 2.0)
+	var epic: Rarity = Rarity.new(ItemEnums.RarityType.EPIC, 5.0, [], 2.0, 3.0)
+	var profile: RarityProfile = RarityProfile.new([common, uncommon, rare, epic])
+
+	var apple_def: MaterialDefinition = MaterialDefinition.new(
+		"mat_apple", "Apple", "Fresh red apple", 99, 5, 10, "res://icon.svg", profile
+	)
+	var potion_def: ConsumableDefinition = ConsumableDefinition.new(
+		"con_potion", "Health Potion", "Restores HP", 20, 10, 25, "res://icon.svg", profile
+	)
+	var iron_def: MaterialDefinition = MaterialDefinition.new(
+		"mat_iron_scrap", "ITEM_MAT_IRON_SCRAP_NAME", "ITEM_MAT_IRON_SCRAP_DESC", 99, 4, 8, "res://icon.svg", profile
+	)
+	var iron_base: MaterialItem = MaterialItem.new(iron_def, common, "batch_iron_base")
+	var scrap_profile: ScrapProfile = ScrapProfile.new([ItemStack.new(iron_base, 5)])
+
+	var helm_def: ArmorDefinition = ArmorDefinition.new(
+		"eq_helm", "Helm", "Iron helm", 1, 50, 120, "res://icon.svg", null,
+		ItemEnums.EquipmentSlot.HEAD, "", profile, scrap_profile
+	)
+	var shield_def: ArmorDefinition = ArmorDefinition.new(
+		"eq_shield", "Kite Shield", "Sturdy shield", 1, 60, 140, "res://icon.svg", null,
+		ItemEnums.EquipmentSlot.OFF_HAND, "", profile, scrap_profile
+	)
+	var sword_def: EquipmentDefinition = EquipmentDefinition.new(
+		"eq_sword", "Long Sword", "Steel blade", 1, ItemEnums.ItemCategory.WEAPON,
+		70, 160, "res://icon.svg", null, ItemEnums.EquipmentSlot.MAIN_HAND, "", profile, scrap_profile
+	)
+
+	var apple: MaterialItem = MaterialItem.new(apple_def, common, "batch_apple")
+	var potion: Consumable = Consumable.new(potion_def, common, "batch_potion")
+	var helm_common: Armor = Armor.new(helm_def, common, null, "batch_helm_c")
+	var sword_uncommon: Equipment = Equipment.new(sword_def, uncommon, null, "batch_sword_u")
+	var shield_rare: Armor = Armor.new(shield_def, rare, null, "batch_shield_r")
+	var helm_epic: Armor = Armor.new(helm_def, epic, null, "batch_helm_e")
+
+	# Full 6/6 inventory so atomic batch scrap capacity logic is exercised too.
+	var inv: Inventory = Inventory.new(6, Wallet.new(100), [], "inv_batch_view")
+	inv.try_add_item(ItemQuantityPair.new(apple, 3))
+	inv.try_add_item(ItemQuantityPair.new(potion, 2))
+	inv.try_add_item(ItemQuantityPair.new(helm_common, 1))
+	inv.try_add_item(ItemQuantityPair.new(sword_uncommon, 1))
+	inv.try_add_item(ItemQuantityPair.new(shield_rare, 1))
+	inv.try_add_item(ItemQuantityPair.new(helm_epic, 1))
+	assert_eq(inv.stacks.size(), 6)
+
+	var audio_svc: AudioManager = AudioManager.new(2)
+	var haptics_svc: HapticsService = HapticsService.new()
+	var settings_svc: AppSettingsService = AppSettingsService.new(TEST_INVENTORY_DB, audio_svc, haptics_svc)
+	var dialogs_svc: DialogService = DialogService.new()
+	var toasts_svc: ToastService = ToastService.new()
+	toasts_svc.set_animation_duration(0.0)
+	add_child_autofree(audio_svc)
+	add_child_autofree(haptics_svc)
+	add_child_autofree(settings_svc)
+	add_child_autofree(dialogs_svc)
+	add_child_autofree(toasts_svc)
+
+	var view: InventoryView = INVENTORY_VIEW_SCENE.instantiate() as InventoryView
+	view.set_services(dialogs_svc, settings_svc, toasts_svc)
+	view.init(inv)
+	add_child_autofree(view)
+	await get_tree().process_frame
+
+	var grid: ItemStackGridView = view.get_node("%ItemStackGridView") as ItemStackGridView
+	var filter_bar: CategoryFilterBarView = view.get_node("%CategoryFilterBarView") as CategoryFilterBarView
+	var batch_btn: Button = view.get_node("%BatchScrapButton") as Button
+	var batch_bar: BatchSelectionBarView = view.get_node("%BatchSelectionBarView") as BatchSelectionBarView
+	var sort_opts: SortOptionsView = view.get_node("%SortOptionsView") as SortOptionsView
+
+	assert_false(view.is_batch_scrap_mode())
+	assert_false(batch_bar.visible)
+	assert_false(batch_btn.disabled)
+	assert_eq(batch_btn.text, "Scrap")
+
+	# Starting batch scrap while viewing Materials switches category filter to All automatically.
+	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.MATERIAL)).pressed.emit()
+	assert_eq(view.get_selected_category_filter(), int(ItemEnums.ItemCategory.MATERIAL))
+	batch_btn.pressed.emit()
+	assert_true(view.is_batch_scrap_mode())
+	assert_eq(view.get_selected_category_filter(), ItemEnums.FILTER_ALL)
+	assert_true(batch_bar.visible)
+	assert_eq(batch_btn.text, "Done")
+
+	# Non-scrappable items (Apple, Health Potion) are marked ineligible & disabled, cannot be selected.
+	for slot: SlotButtonView in grid.get_slots():
+		var stack: ItemStack = slot.get_data()
+		if stack == null:
+			continue
+		var tex_btn: TextureButton = slot.get_node("%TextureButton") as TextureButton
+		if stack.item.id == "batch_apple" or stack.item.id == "batch_potion":
+			assert_false(slot.is_selection_eligible())
+			assert_true(tex_btn.disabled)
+		else:
+			assert_true(slot.is_selection_eligible())
+			assert_false(tex_btn.disabled)
+
+	grid.toggle_stack_selection(inv.stacks[0], true)
+	assert_eq(view.get_selected_batch_stacks().size(), 0)
+
+	# Quick-select presets (Common=5, Uncommon=6, Rare=7, Epic=8).
+	batch_bar.get_rarity_button(ItemEnums.RarityType.COMMON).pressed.emit()
+	assert_eq(view.get_selected_batch_stacks().size(), 1)
+	assert_eq((batch_bar.get_node("%PreviewLabel") as Label).text, "-> Iron Scrap x5")
+	assert_eq(batch_bar.get_confirm_button().text, "Scrap (1)")
+
+	batch_bar.get_rarity_button(ItemEnums.RarityType.UNCOMMON).pressed.emit()
+	assert_eq(view.get_selected_batch_stacks().size(), 2)
+	assert_eq((batch_bar.get_node("%PreviewLabel") as Label).text, "-> Iron Scrap x11")
+
+	batch_bar.get_rarity_button(ItemEnums.RarityType.RARE).pressed.emit()
+	assert_eq(view.get_selected_batch_stacks().size(), 3)
+	assert_eq((batch_bar.get_node("%PreviewLabel") as Label).text, "-> Iron Scrap x18")
+
+	batch_bar.get_select_all_button().pressed.emit()
+	assert_eq(view.get_selected_batch_stacks().size(), 4)
+	assert_eq((batch_bar.get_node("%PreviewLabel") as Label).text, "-> Iron Scrap x26")
+
+	batch_bar.get_clear_button().pressed.emit()
+	assert_eq(view.get_selected_batch_stacks().size(), 0)
+	assert_true(batch_bar.get_confirm_button().disabled)
+
+	# Quick-select respects active category filter (Armor only => Common Helm + Rare Shield).
+	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).pressed.emit()
+	batch_bar.get_rarity_button(ItemEnums.RarityType.RARE).pressed.emit()
+	assert_eq(view.get_selected_batch_stacks().size(), 2)
+	assert_eq((batch_bar.get_node("%PreviewLabel") as Label).text, "-> Iron Scrap x12")
+
+	# Back to All keeps selection, then manually tap Epic Helm slot (total 5 + 7 + 8 = 20).
+	filter_bar.get_filter_button(ItemEnums.FILTER_ALL).pressed.emit()
+	assert_eq(view.get_selected_batch_stacks().size(), 2)
+	for slot: SlotButtonView in grid.get_slots():
+		if slot.get_data() != null and slot.get_data().item.id == "batch_helm_e":
+			(slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+			break
+	assert_eq(view.get_selected_batch_stacks().size(), 3)
+	assert_eq((batch_bar.get_node("%PreviewLabel") as Label).text, "-> Iron Scrap x20")
+	assert_eq(batch_bar.get_confirm_button().text, "Scrap (3)")
+
+	# Re-sorting in batch mode preserves selected items.
+	var sort_primary: OptionButton = sort_opts.get_node("%SortPrimary") as OptionButton
+	var rarity_idx: int = sort_primary.get_item_index(int(ItemEnums.SortProperty.RARITY))
+	sort_primary.select(rarity_idx)
+	sort_primary.item_selected.emit(rarity_idx)
+	assert_eq(view.get_selected_batch_stacks().size(), 3)
+
+	# Open ScrapConfirmView for 3 items (including 1 Epic) and verify EN/DE locale refresh.
+	batch_bar.get_confirm_button().pressed.emit()
+	assert_eq(dialogs_svc.get_stack_count(), 1)
+	var scrap_view: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
+	assert_not_null(scrap_view)
+	assert_eq(scrap_view.get_equipment_items().size(), 3)
+	var body_en: String = (scrap_view.get_node("%BodyLabel") as Label).text
+	assert_true("Scrap 3 items?" in body_en)
+	assert_true("1 Epic+" in body_en)
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	var body_de: String = (scrap_view.get_node("%BodyLabel") as Label).text
+	assert_true("3 Items zerlegen?" in body_de)
+	assert_true("1 Episch+" in body_de)
+	assert_eq((batch_bar.get_node("%SelectedCountLabel") as Label).text, "3 ausgewählt")
+	assert_eq(batch_bar.get_rarity_button(ItemEnums.RarityType.RARE).text, "<= Selten")
+	assert_eq((batch_bar.get_node("%PreviewLabel") as Label).text, "-> Eisenschrott x20")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	# Cancelling keeps batch mode & selection intact without modifying inventory.
+	(scrap_view.get_node("%CancelButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(dialogs_svc.get_stack_count(), 0)
+	assert_true(view.is_batch_scrap_mode())
+	assert_eq(view.get_selected_batch_stacks().size(), 3)
+	assert_eq(inv.stacks.size(), 6)
+
+	# Confirming executes atomic batch scrap at full 6/6 capacity -> removes 3 gear, adds Iron Scrap x20.
+	batch_bar.get_confirm_button().pressed.emit()
+	assert_eq(dialogs_svc.get_stack_count(), 1)
+	var scrap_view_2: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
+	(scrap_view_2.get_node("%ConfirmButton") as Button).pressed.emit()
+	await get_tree().process_frame
+
+	assert_eq(dialogs_svc.get_stack_count(), 0)
+	assert_false(view.is_batch_scrap_mode())
+	assert_false(batch_bar.visible)
+	assert_eq(batch_btn.text, "Scrap")
+	assert_false(batch_btn.disabled)
+	assert_eq(inv.stacks.size(), 4)
+	assert_true(inv.stacks.any(func(s: ItemStack) -> bool: return s.item.id == "batch_sword_u"))
+	assert_true(inv.stacks.any(func(s: ItemStack) -> bool: return s.item.definition.id == "mat_iron_scrap" and s.quantity == 20))
+	assert_eq(toasts_svc.get_active_message(), "Scrapped 3 items.")
+	toasts_svc.clear()
+
+	# Batch scrap the last remaining equipment -> BatchScrapButton becomes disabled.
+	batch_btn.pressed.emit()
+	assert_true(view.is_batch_scrap_mode())
+	batch_bar.get_select_all_button().pressed.emit()
+	assert_eq(view.get_selected_batch_stacks().size(), 1)
+	batch_bar.get_confirm_button().pressed.emit()
+	var scrap_view_3: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
+	(scrap_view_3.get_node("%ConfirmButton") as Button).pressed.emit()
+	await get_tree().process_frame
+
+	assert_false(view.is_batch_scrap_mode())
+	assert_true(batch_btn.disabled)
+	assert_eq(inv.stacks.size(), 3)
+	assert_true(inv.stacks.any(func(s: ItemStack) -> bool: return s.item.definition.id == "mat_iron_scrap" and s.quantity == 26))
+	assert_eq(toasts_svc.get_active_message(), "Scrapped 1 item.")

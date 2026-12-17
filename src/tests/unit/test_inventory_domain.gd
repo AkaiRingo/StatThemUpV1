@@ -254,3 +254,129 @@ func test_inventory_sell_and_buy_flows_and_errors() -> void:
 	assert_true(sell_fail.is_failure())
 	assert_eq(sell_fail.error_code, ItemContainer.ERROR_INSUFFICIENT_QUANTITY)
 	assert_eq(buyer.wallet.aurum, 24)
+
+
+func test_item_container_try_replace_items_atomic_full_capacity() -> void:
+	var r_data: Dictionary = _make_rarities()
+	var common: Rarity = r_data["common"] as Rarity
+	var profile: RarityProfile = r_data["profile"] as RarityProfile
+
+	var iron_def: MaterialDefinition = MaterialDefinition.new("mat_iron", "Iron", "Ore", 10, 4, 8, "", profile)
+	var wood_def: MaterialDefinition = MaterialDefinition.new("mat_wood", "Wood", "Timber", 10, 2, 4, "", profile)
+	var apple_def: MaterialDefinition = MaterialDefinition.new("mat_apple", "Apple", "Fruit", 10, 2, 4, "", profile)
+	var helm_def: ArmorDefinition = ArmorDefinition.new(
+		"eq_helm", "Helm", "Iron helm", 1, 50, 100, "", null, ItemEnums.EquipmentSlot.HEAD, "", profile
+	)
+
+	var eq_1: Armor = Armor.new(helm_def, common, null, "eq_rep_1")
+	var eq_2: Armor = Armor.new(helm_def, common, null, "eq_rep_2")
+	var eq_3: Armor = Armor.new(helm_def, common, null, "eq_rep_3")
+	var apple: MaterialItem = MaterialItem.new(apple_def, common, "mat_rep_apple")
+	var iron: MaterialItem = MaterialItem.new(iron_def, common, "mat_rep_iron")
+	var wood: MaterialItem = MaterialItem.new(wood_def, common, "mat_rep_wood")
+
+	var container: ItemContainer = ItemContainer.new(3, [], "replace_container")
+	container.try_add_item(ItemQuantityPair.new(eq_1, 1))
+	container.try_add_item(ItemQuantityPair.new(eq_2, 1))
+	container.try_add_item(ItemQuantityPair.new(apple, 1))
+	assert_eq(container.stacks.size(), 3)
+
+	var bad_qty: DomainResult = container.try_replace_items(
+		[ItemQuantityPair.new(eq_1, 0)],
+		[ItemQuantityPair.new(iron, 1)]
+	)
+	assert_true(bad_qty.is_failure())
+	assert_eq(bad_qty.error_code, ItemContainer.ERROR_INVALID_QUANTITY)
+
+	var missing_src: DomainResult = container.try_replace_items(
+		[ItemQuantityPair.new(eq_3, 1)],
+		[ItemQuantityPair.new(iron, 1)]
+	)
+	assert_true(missing_src.is_failure())
+	assert_eq(missing_src.error_code, ItemContainer.ERROR_INSUFFICIENT_QUANTITY)
+
+	# Removing 1 slot cannot fit 2 brand-new unstackable slots in a 3-slot container.
+	var eq_extra_a: Armor = Armor.new(helm_def, common, null, "eq_rep_a")
+	var eq_extra_b: Armor = Armor.new(helm_def, common, null, "eq_rep_b")
+	var overflow_res: DomainResult = container.try_replace_items(
+		[ItemQuantityPair.new(eq_1, 1)],
+		[ItemQuantityPair.new(eq_extra_a, 1), ItemQuantityPair.new(eq_extra_b, 1)]
+	)
+	assert_true(overflow_res.is_failure())
+	assert_eq(overflow_res.error_code, ItemContainer.ERROR_CONTAINER_FULL)
+	assert_eq(container.stacks.size(), 3)
+	assert_true(container.stacks.any(func(s: ItemStack) -> bool: return s.item.id == "eq_rep_1"))
+
+	# Removing 2 equipment slots to add 2 distinct material stacks leaves container valid at 3/3.
+	var ok_res: DomainResult = container.try_replace_items(
+		[ItemQuantityPair.new(eq_1, 1), ItemQuantityPair.new(eq_2, 1)],
+		[ItemQuantityPair.new(iron, 3), ItemQuantityPair.new(wood, 2)]
+	)
+	assert_true(ok_res.is_success)
+	assert_eq(container.stacks.size(), 3)
+	assert_false(container.stacks.any(func(s: ItemStack) -> bool: return s.item.id == "eq_rep_1"))
+	assert_false(container.stacks.any(func(s: ItemStack) -> bool: return s.item.id == "eq_rep_2"))
+	assert_true(container.stacks.any(func(s: ItemStack) -> bool: return s.item.definition.id == "mat_iron" and s.quantity == 3))
+	assert_true(container.stacks.any(func(s: ItemStack) -> bool: return s.item.definition.id == "mat_wood" and s.quantity == 2))
+
+
+func test_inventory_batch_scrap_merged_yield_chunking_and_eligibility() -> void:
+	var r_data: Dictionary = _make_rarities()
+	var common: Rarity = r_data["common"] as Rarity
+	var epic: Rarity = r_data["epic"] as Rarity
+	var profile: RarityProfile = r_data["profile"] as RarityProfile
+
+	var iron_def: MaterialDefinition = MaterialDefinition.new("mat_iron", "Iron", "Ore", 5, 4, 8, "", profile)
+	var iron_base: MaterialItem = MaterialItem.new(iron_def, common, "iron_seed")
+	var scrap_profile: ScrapProfile = ScrapProfile.new([ItemStack.new(iron_base, 4)])
+
+	var helm_def: ArmorDefinition = ArmorDefinition.new(
+		"eq_helm", "Helm", "Iron helm", 1, 50, 100, "", null, ItemEnums.EquipmentSlot.HEAD, "", profile, scrap_profile
+	)
+	var no_scrap_def: ArmorDefinition = ArmorDefinition.new(
+		"eq_no_scrap", "Heirloom", "Cannot scrap", 1, 0, 0, "", null, ItemEnums.EquipmentSlot.HEAD, "", profile, null
+	)
+
+	var helm_common: Armor = Armor.new(helm_def, common, null, "scrap_helm_c")
+	var helm_epic: Armor = Armor.new(helm_def, epic, null, "scrap_helm_e")
+	var heirloom: Armor = Armor.new(no_scrap_def, common, null, "scrap_heirloom")
+	var mat_item: MaterialItem = MaterialItem.new(iron_def, common, "scrap_mat")
+
+	var common_stack: ItemStack = EquipmentStack.new(helm_common)
+	var epic_stack: ItemStack = EquipmentStack.new(helm_epic)
+	var heirloom_stack: ItemStack = EquipmentStack.new(heirloom)
+	var mat_stack: ItemStack = ItemStack.new(mat_item, 2)
+
+	assert_true(Inventory.is_stack_scrappable(common_stack))
+	assert_false(Inventory.is_stack_scrappable(heirloom_stack))
+	assert_false(Inventory.is_stack_scrappable(mat_stack))
+	assert_false(Inventory.is_stack_scrappable(null))
+
+	assert_true(Inventory.is_stack_sellable(mat_stack))
+	assert_false(Inventory.is_stack_sellable(heirloom_stack))
+	assert_false(Inventory.is_stack_sellable(null))
+
+	# Common yields 4; Epic yields int(4 * 1.2^3) = 6 clamped to max_stack_size 5 => total 9 split into [5, 4].
+	var merged: Array[ItemStack] = Inventory.compute_merged_scrap_yield([common_stack, epic_stack, common_stack])
+	assert_eq(merged.size(), 2)
+	assert_eq(merged[0].quantity, 5)
+	assert_eq(merged[1].quantity, 4)
+
+	# Full 2-slot inventory scrapping both equipment stacks atomically into 2 material chunks.
+	var inv: Inventory = Inventory.new(2, Wallet.new(0), [], "inv_scrap_batch")
+	inv.try_add_item(ItemQuantityPair.new(helm_common, 1))
+	inv.try_add_item(ItemQuantityPair.new(helm_epic, 1))
+	assert_eq(inv.stacks.size(), 2)
+
+	var invalid_scrap: DomainResult = inv.try_scrap_stacks([mat_stack])
+	assert_true(invalid_scrap.is_failure())
+	assert_eq(invalid_scrap.error_code, Inventory.ERROR_NOT_SCRAPPABLE)
+
+	var batch_res: DomainResult = inv.try_scrap_stacks([inv.stacks[0], inv.stacks[1]])
+	assert_true(batch_res.is_success)
+	assert_eq(inv.stacks.size(), 2)
+	var total_iron: int = 0
+	for s: ItemStack in inv.stacks:
+		assert_eq(s.item.definition.id, "mat_iron")
+		total_iron += s.quantity
+	assert_eq(total_iron, 9)

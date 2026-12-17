@@ -19,7 +19,13 @@ const DEFAULT_MENU_SCENE: PackedScene = preload("res://scenes/ui/dialogs/menu_vi
 @export var inventory_dialog_scene: PackedScene = DEFAULT_INVENTORY_SCENE
 @export var world_map_dialog_scene: PackedScene = DEFAULT_WORLD_MAP_SCENE
 @export var menu_dialog_scene: PackedScene = DEFAULT_MENU_SCENE
+@export var use_internal_safe_area: bool = true:
+	set(value):
+		use_internal_safe_area = value
+		if is_node_ready():
+			_sync_safe_area_mode()
 
+@onready var _safe_area: SafeAreaContainer = $SafeArea
 @onready var _team_button: Button = %TeamButton
 @onready var _inventory_button: Button = %InventoryButton
 @onready var _map_button: Button = %MapButton
@@ -97,6 +103,7 @@ func open_menu() -> DialogView:
 
 
 func _ready() -> void:
+	_sync_safe_area_mode()
 	for entry: Dictionary in _get_button_bindings():
 		var btn: Button = entry["button"] as Button
 		var handler: Callable = entry["handler"] as Callable
@@ -123,18 +130,64 @@ func _get_button_bindings() -> Array[Dictionary]:
 	]
 
 
+func _sync_safe_area_mode() -> void:
+	if _safe_area == null:
+		return
+	var effective_internal: bool = use_internal_safe_area and not _has_ancestor_safe_area()
+	if effective_internal:
+		custom_minimum_size = Vector2(0.0, 120.0)
+		_safe_area.apply_left = true
+		_safe_area.apply_top = false
+		_safe_area.apply_right = true
+		_safe_area.apply_bottom = true
+		_safe_area.base_margin_left = 24
+		_safe_area.base_margin_top = 0
+		_safe_area.base_margin_right = 24
+		_safe_area.base_margin_bottom = 24
+		_safe_area.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		_safe_area.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	else:
+		custom_minimum_size = Vector2(0.0, 96.0)
+		_safe_area.apply_left = false
+		_safe_area.apply_top = false
+		_safe_area.apply_right = false
+		_safe_area.apply_bottom = false
+		_safe_area.base_margin_left = 0
+		_safe_area.base_margin_top = 0
+		_safe_area.base_margin_right = 0
+		_safe_area.base_margin_bottom = 0
+		_safe_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_safe_area.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_safe_area.refresh_safe_area()
+
+
+func _has_ancestor_safe_area() -> bool:
+	var p: Node = get_parent()
+	while p != null:
+		if p is SafeAreaContainer:
+			return true
+		p = p.get_parent()
+	return false
+
+
 func _get_dialogs() -> DialogService:
 	if _dialogs_override != null:
 		return _dialogs_override
-	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
-	return node if node != null else DialogService.instance
+	if is_inside_tree():
+		var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+		if node != null:
+			return node
+	return DialogService.instance
 
 
 func _get_game_state() -> GameStateService:
 	if _game_state_override != null:
 		return _game_state_override
-	var node: GameStateService = get_node_or_null("/root/GameState") as GameStateService
-	return node if node != null else GameStateService.instance
+	if is_inside_tree():
+		var node: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+		if node != null:
+			return node
+	return GameStateService.instance
 
 
 func _open_dialog(scene: PackedScene, data: Variant = null, on_close: Callable = Callable()) -> DialogView:

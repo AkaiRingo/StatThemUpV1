@@ -16,6 +16,18 @@ corner_radius_top_right = 8
 corner_radius_bottom_left = 8
 corner_radius_bottom_right = 8
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_selection_highlight"]
+bg_color = Color(0.95, 0.78, 0.25, 0.18)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.98, 0.82, 0.28, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
 [node name="SlotButton" type="PanelContainer"]
 custom_minimum_size = Vector2(148, 148)
 offset_right = 148.0
@@ -107,3 +119,27 @@ theme_override_font_sizes/font_size = 48
 text = "1"
 horizontal_alignment = 2
 vertical_alignment = 2
+
+[node name="SelectionHighlight" type="Panel" parent="TextureButton"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_selection_highlight")
+
+[node name="SelectionBadge" type="TextureRect" parent="TextureButton"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 44.0
+offset_bottom = 44.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

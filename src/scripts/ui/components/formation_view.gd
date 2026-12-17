@@ -355,14 +355,14 @@ func _rebuild_tokens() -> void:
 		var name_label: Label = Label.new()
 		name_label.name = "NameLabel"
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		name_label.position = Vector2.ZERO
-		name_label.size = Vector2(120.0, 24.0)
+		name_label.position = Vector2(-30.0, -14.0)
+		name_label.size = Vector2(180.0, 40.0)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_label.clip_text = true
 		name_label.offset_transform_enabled = true
 		name_label.text = member.character.display_name
-		name_label.add_theme_font_size_override(&"font_size", 26)
+		name_label.add_theme_font_size_override(&"font_size", 48)
 		name_label.add_theme_color_override(&"font_color", Color(0.95, 0.94, 0.97, 1.0))
 		name_label.add_theme_color_override(&"font_outline_color", Color(0.03, 0.04, 0.07, 0.95))
 		name_label.add_theme_constant_override(&"outline_size", 4)

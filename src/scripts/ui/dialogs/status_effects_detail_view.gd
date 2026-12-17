@@ -172,7 +172,7 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 	var icon_tex: Texture2D = _resolve_icon_texture(effect)
 	if icon_tex != null:
 		var icon_rect: TextureRect = TextureRect.new()
-		icon_rect.custom_minimum_size = Vector2(36, 36)
+		icon_rect.custom_minimum_size = Vector2(44, 44)
 		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -197,7 +197,6 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 	var name_label: Label = Label.new()
 	name_label.name = "EffectNameLabel"
 	name_label.text = title_text
-	name_label.add_theme_font_size_override("font_size", 28)
 	name_label.add_theme_color_override("font_color", DEBUFF_TEXT_COLOR if is_debuff else BUFF_TEXT_COLOR)
 	name_label.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
 	name_label.add_theme_constant_override("outline_size", 3)
@@ -209,7 +208,6 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 		desc_label.name = "EffectDescLabel"
 		desc_label.text = desc_text
 		desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_label.add_theme_font_size_override("font_size", 22)
 		desc_label.add_theme_color_override("font_color", DESC_TEXT_COLOR)
 		text_vbox.add_child(desc_label)
 
@@ -220,7 +218,6 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 		dur_label.text = duration_text
 		dur_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		dur_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		dur_label.add_theme_font_size_override("font_size", 24)
 		dur_label.add_theme_color_override("font_color", DURATION_TEXT_COLOR)
 		dur_label.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
 		dur_label.add_theme_constant_override("outline_size", 3)

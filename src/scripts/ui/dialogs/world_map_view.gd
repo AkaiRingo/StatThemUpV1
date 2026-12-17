@@ -239,7 +239,7 @@ func _rebuild_map_tabs() -> void:
 		var btn: Button = Button.new()
 		btn.name = "MapTab_%s" % map_def.id
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 62)
+		btn.custom_minimum_size = Vector2(0, 72)
 		btn.clip_text = true
 		var tier_tag: String = "T%d" % map_def.tier
 		if unlocked:
@@ -247,7 +247,6 @@ func _rebuild_map_tabs() -> void:
 		else:
 			btn.text = "%s · %s (%s)" % [tier_tag, map_def.get_localized_name(), tr("WORLD_MAP_LOCKED")]
 		btn.disabled = not unlocked
-		btn.add_theme_font_size_override("font_size", 24)
 		_apply_tab_button_style(btn, is_selected, unlocked, map_def.accent_color)
 
 		var cb: Callable = _on_map_tab_pressed.bind(map_def.id)
@@ -269,10 +268,9 @@ func _rebuild_stage_grid(map_def: MapDefinition) -> void:
 		var btn: Button = Button.new()
 		btn.name = "StageBtn_%d" % stage_num
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 64)
+		btn.custom_minimum_size = Vector2(0, 96 if is_boss else 72)
 		btn.text = "%s\n%s" % [tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), stage_num], tr("WORLD_MAP_BOSS_BADGE")] if is_boss else (tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), stage_num])
 		btn.disabled = not is_unlocked
-		btn.add_theme_font_size_override("font_size", 20 if is_boss else 24)
 		_apply_stage_button_style(btn, is_selected, is_boss, is_cleared, is_unlocked)
 
 		var cb: Callable = _on_stage_button_pressed.bind(stage_num)
@@ -302,7 +300,6 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 
 		var name_lbl: Label = Label.new()
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.add_theme_font_size_override("font_size", 24)
 		var boss_prefix: String = "[%s] " % tr("WORLD_MAP_BOSS_BADGE") if enemy.is_boss else ""
 		name_lbl.text = "%s%s" % [boss_prefix, enemy.get_localized_name()]
 		name_lbl.add_theme_color_override(
@@ -313,7 +310,6 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 
 		var pref_lbl: Label = Label.new()
 		pref_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		pref_lbl.add_theme_font_size_override("font_size", 22)
 		pref_lbl.text = CombatEnums.get_target_preference_name(enemy.target_preference)
 		pref_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.92, 1))
 		row.add_child(pref_lbl)
@@ -369,7 +365,7 @@ func _build_drop_preview_pill(entry: Dictionary) -> PanelContainer:
 	margin.add_child(hbox)
 
 	var icon_rect: TextureRect = TextureRect.new()
-	icon_rect.custom_minimum_size = Vector2(36, 36)
+	icon_rect.custom_minimum_size = Vector2(44, 44)
 	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -381,7 +377,6 @@ func _build_drop_preview_pill(entry: Dictionary) -> PanelContainer:
 	hbox.add_child(text_vbox)
 
 	var name_lbl: Label = Label.new()
-	name_lbl.add_theme_font_size_override("font_size", 20)
 	name_lbl.clip_text = true
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var qty_suffix: String = " x%d" % min_q if min_q == max_q else " x%d-%d" % [min_q, max_q]
@@ -389,7 +384,6 @@ func _build_drop_preview_pill(entry: Dictionary) -> PanelContainer:
 	text_vbox.add_child(name_lbl)
 
 	var rarity_lbl: Label = Label.new()
-	rarity_lbl.add_theme_font_size_override("font_size", 18)
 	rarity_lbl.add_theme_color_override("font_color", RarityColorMapper.map_type(max_rarity, 1.0))
 	rarity_lbl.text = ItemEnums.get_rarity_name(max_rarity)
 	text_vbox.add_child(rarity_lbl)

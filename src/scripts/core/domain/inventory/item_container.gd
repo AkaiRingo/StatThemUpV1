@@ -87,6 +87,32 @@ func simple_space_check(needed_space: int = 1) -> DomainResult:
 	return DomainResult.ok(true)
 
 
+func try_replace_items(
+	remove_pairs: Array[ItemQuantityPair],
+	add_pairs: Array[ItemQuantityPair]
+) -> DomainResult:
+	for pair: ItemQuantityPair in remove_pairs:
+		if pair == null or pair.item == null or pair.quantity <= 0:
+			return DomainResult.fail(ERROR_INVALID_QUANTITY, "Item quantity must be greater than zero.")
+	for pair: ItemQuantityPair in add_pairs:
+		if pair == null or pair.item == null or pair.quantity <= 0:
+			return DomainResult.fail(ERROR_INVALID_QUANTITY, "Item quantity must be greater than zero.")
+	if not has_sufficient_quantities(remove_pairs):
+		return DomainResult.fail(ERROR_INSUFFICIENT_QUANTITY, "Not enough items available.")
+	if not has_space_after_removing(remove_pairs, add_pairs):
+		return DomainResult.fail(ERROR_CONTAINER_FULL, "The container is full.")
+
+	for pair: ItemQuantityPair in remove_pairs:
+		_internal_remove_item(pair)
+	for pair: ItemQuantityPair in add_pairs:
+		_internal_add_item(pair)
+
+	changed.emit()
+	if not add_pairs.is_empty():
+		item_added.emit()
+	return DomainResult.ok(true)
+
+
 func clear_stacks() -> Array[ItemStack]:
 	var removed: Array[ItemStack] = stacks.duplicate()
 	stacks.clear()
@@ -95,20 +121,85 @@ func clear_stacks() -> Array[ItemStack]:
 
 
 func has_space_for(items: Array[ItemQuantityPair]) -> bool:
+	var temp_stacks: Array[Dictionary] = _build_temp_stacks()
+	return _simulate_add_into_temp_stacks(temp_stacks, items, stacks.size())
+
+
+func has_space_after_removing(
+	remove_pairs: Array[ItemQuantityPair],
+	add_pairs: Array[ItemQuantityPair]
+) -> bool:
+	var temp_stacks: Array[Dictionary] = _build_temp_stacks()
+	var invalid_slots: int = stacks.size() - temp_stacks.size()
+
+	for pair: ItemQuantityPair in remove_pairs:
+		if pair == null or pair.item == null or pair.item.definition == null or pair.quantity <= 0:
+			return false
+		var remaining: int = pair.quantity
+		var is_stackable: bool = pair.item.definition.is_stackable()
+		var target_rarity: int = int(pair.item.rarity.rarity_type) if pair.item.rarity != null else 0
+
+		var matching_indices: Array[int] = []
+		for i: int in range(temp_stacks.size()):
+			var entry: Dictionary = temp_stacks[i]
+			if is_stackable:
+				if str(entry["def_id"]) == pair.item.definition.id and int(entry["rarity_type"]) == target_rarity:
+					matching_indices.append(i)
+			else:
+				if str(entry["item_id"]) == pair.item.id:
+					matching_indices.append(i)
+
+		matching_indices.sort_custom(func(idx_a: int, idx_b: int) -> bool:
+			return int(temp_stacks[idx_a]["quantity"]) < int(temp_stacks[idx_b]["quantity"])
+		)
+
+		var depleted_indices: Array[int] = []
+		for idx: int in matching_indices:
+			if remaining <= 0:
+				break
+			var entry: Dictionary = temp_stacks[idx]
+			var available_qty: int = int(entry["quantity"])
+			var consume: int = mini(available_qty, remaining)
+			var new_qty: int = available_qty - consume
+			entry["quantity"] = new_qty
+			remaining -= consume
+			if new_qty <= 0:
+				depleted_indices.append(idx)
+
+		if remaining > 0:
+			return false
+
+		depleted_indices.sort()
+		for j: int in range(depleted_indices.size() - 1, -1, -1):
+			temp_stacks.remove_at(depleted_indices[j])
+
+	return _simulate_add_into_temp_stacks(temp_stacks, add_pairs, invalid_slots + temp_stacks.size())
+
+
+func _build_temp_stacks() -> Array[Dictionary]:
 	var temp_stacks: Array[Dictionary] = []
 	for s: ItemStack in stacks:
 		if s == null or s.item == null or s.item.definition == null:
 			continue
 		var r_type: int = int(s.item.rarity.rarity_type) if s.item.rarity != null else 0
 		temp_stacks.append({
+			"item_id": s.item.id,
 			"def_id": s.item.definition.id,
 			"rarity_type": r_type,
 			"quantity": s.quantity,
-			"max_stack_size": s.item.definition.max_stack_size,
+			"max_stack_size": maxi(1, s.item.definition.max_stack_size),
+			"is_stackable": s.item.definition.is_stackable(),
 		})
+	return temp_stacks
 
-	var used_slots: int = stacks.size()
-	for pair: ItemQuantityPair in items:
+
+func _simulate_add_into_temp_stacks(
+	temp_stacks: Array[Dictionary],
+	add_pairs: Array[ItemQuantityPair],
+	initial_used_slots: int = -1
+) -> bool:
+	var used_slots: int = temp_stacks.size() if initial_used_slots < 0 else initial_used_slots
+	for pair: ItemQuantityPair in add_pairs:
 		if pair == null or pair.item == null or pair.item.definition == null:
 			return false
 		var remaining: int = pair.quantity
@@ -134,10 +225,12 @@ func has_space_for(items: Array[ItemQuantityPair]) -> bool:
 			while left_to_add > 0:
 				var chunk: int = mini(left_to_add, max_sz)
 				temp_stacks.append({
+					"item_id": "",
 					"def_id": definition.id,
 					"rarity_type": r_type,
 					"quantity": chunk,
 					"max_stack_size": max_sz,
+					"is_stackable": definition.is_stackable(),
 				})
 				left_to_add -= chunk
 

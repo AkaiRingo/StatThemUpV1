@@ -83,7 +83,7 @@ theme_override_constants/separation = 8
 
 [node name="AutoButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(118, 56)
+custom_minimum_size = Vector2(126, 64)
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
@@ -91,32 +91,35 @@ text = "BATTLE_AUTO"
 
 [node name="SpeedButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 56)
+custom_minimum_size = Vector2(104, 64)
 layout_mode = 2
 text = "x1"
 
 [node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 56)
+custom_minimum_size = Vector2(120, 64)
 layout_mode = 2
 text = "AFK_BTN_SHORT"
 
-[node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox/HudRow"]
-unique_name_in_owner = true
+[node name="HudSpacer" type="Control" parent="MarginContainer/RootVBox/HudRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 64)
+layout_mode = 2
+text = "BATTLE_START"
+
+[node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 26
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
-
-[node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(148, 56)
-layout_mode = 2
-text = "BATTLE_START"
 
 [node name="BossHpContainer" type="VBoxContainer" parent="MarginContainer/RootVBox"]
 unique_name_in_owner = true
@@ -133,14 +136,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.62, 0.44, 1)
-theme_override_font_sizes/font_size = 22
 text = ""
 
 [node name="BossHpLabel" type="Label" parent="MarginContainer/RootVBox/BossHpContainer/BossHeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.88, 0.88, 1)
-theme_override_font_sizes/font_size = 20
 text = "0/0"
 horizontal_alignment = 2
 
@@ -199,7 +200,7 @@ visible = false
 layout_mode = 2
 
 [node name="OutcomeBanner" type="PanelContainer" parent="MarginContainer/RootVBox/ArenaPanel/OutcomeOverlay"]
-custom_minimum_size = Vector2(720, 220)
+custom_minimum_size = Vector2(780, 240)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_outcome_banner")
 
@@ -219,7 +220,7 @@ theme_override_constants/separation = 14
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 38
+theme_override_font_sizes/font_size = 56
 text = "BATTLE_VICTORY"
 horizontal_alignment = 1
 
@@ -227,7 +228,6 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.88, 0.92, 0.98, 1)
-theme_override_font_sizes/font_size = 24
 text = ""
 horizontal_alignment = 1
 
@@ -244,14 +244,14 @@ theme_override_constants/separation = 12
 
 [node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/ArenaPanel/OutcomeOverlay/OutcomeBanner/MarginContainer/VBoxContainer/ButtonsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 56)
+custom_minimum_size = Vector2(170, 64)
 layout_mode = 2
 text = "BATTLE_RETRY"
 
 [node name="NextStageButton" type="Button" parent="MarginContainer/RootVBox/ArenaPanel/OutcomeOverlay/OutcomeBanner/MarginContainer/VBoxContainer/ButtonsRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(180, 56)
+custom_minimum_size = Vector2(200, 64)
 layout_mode = 2
 text = "BATTLE_NEXT_STAGE"
 
@@ -259,7 +259,6 @@ text = "BATTLE_NEXT_STAGE"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
-theme_override_font_sizes/font_size = 22
 text = "BATTLE_READY_HINT"
 horizontal_alignment = 1
 clip_text = true

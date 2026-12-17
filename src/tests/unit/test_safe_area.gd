@@ -98,3 +98,35 @@ func test_main_and_dialog_view_use_safe_area_container() -> void:
 	var dlg_safe: SafeAreaContainer = dlg_inst.get_node_or_null("SafeArea") as SafeAreaContainer
 	assert_not_null(dlg_safe, "dialog_view.tscn should wrap dialog content in SafeAreaContainer.")
 	assert_eq(dlg_safe.mouse_filter, Control.MOUSE_FILTER_IGNORE, "Dialog SafeArea must ignore mouse so Overlay receives outside taps.")
+
+
+func test_main_scene_bottom_navigation_avoids_double_safe_area_and_party_bar_overlap() -> void:
+	var main_packed: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1080.0, 1920.0)
+	host.size = Vector2(1080.0, 1920.0)
+	add_child_autofree(host)
+
+	var main_inst: Control = main_packed.instantiate() as Control
+	host.add_child(main_inst)
+	SafeAreaContainer.set_desktop_simulation(true, Vector4i(0, 140, 0, 84), get_tree())
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var main_safe: SafeAreaContainer = main_inst.get_node("SafeArea") as SafeAreaContainer
+	var party_bar: PartyBarView = main_inst.get_node("%PartyBar") as PartyBarView
+	var bottom_nav: BottomNavigationView = main_inst.get_node("SafeArea/LayoutVBox/BottomNavigation") as BottomNavigationView
+	var nav_safe: SafeAreaContainer = bottom_nav.get_node("SafeArea") as SafeAreaContainer
+	var nav_hbox: HBoxContainer = nav_safe.get_node("HBoxContainer") as HBoxContainer
+
+	assert_eq(main_safe.get_theme_constant(&"margin_bottom"), main_safe.base_margin_bottom + 84)
+	assert_eq(nav_safe.get_theme_constant(&"margin_bottom"), 0)
+	assert_eq(nav_safe.get_theme_constant(&"margin_left"), 0)
+	assert_eq(nav_safe.get_theme_constant(&"margin_right"), 0)
+
+	var party_rect: Rect2 = party_bar.get_global_rect()
+	var nav_rect: Rect2 = nav_hbox.get_global_rect()
+	assert_true(nav_rect.position.y >= party_rect.end.y, "BottomNavigation must sit cleanly below PartyBar without overlapping.")
+	assert_true((1920.0 - nav_rect.end.y) <= 84.0 + 24.0, "BottomNavigation must sit directly above the bottom safe area inset.")
+	assert_almost_eq(nav_rect.position.x, party_rect.position.x, 2.0)
+	assert_almost_eq(nav_rect.end.x, party_rect.end.x, 2.0)

@@ -319,3 +319,53 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	var unit0: CombatUnit = battle_stage.get_engine().get_hero_unit_for_character(card0.get_character())
 	assert_true(unit0.reserved_is_manual)
 	assert_eq(unit0.reserved_skill_slot, 1)
+
+
+func test_main_hud_damage_meter_and_party_card_font_sizes_match_button_scale() -> void:
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1080.0, 1920.0)
+	host.size = Vector2(1080.0, 1920.0)
+	add_child_autofree(host)
+
+	var main_inst: Control = MAIN_SCENE.instantiate() as Control
+	host.add_child(main_inst)
+	await get_tree().process_frame
+
+	var battle_stage: BattleStageView = main_inst.get_node("%BattleStage") as BattleStageView
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	var auto_btn: Button = battle_stage.get_node("%AutoButton") as Button
+	var stage_title: Label = battle_stage.get_node("%StageTitleLabel") as Label
+	var combat_log: Label = battle_stage.get_node("%CombatLogLabel") as Label
+	var btn_font_sz: int = auto_btn.get_theme_font_size(&"font_size")
+	assert_gte(btn_font_sz, 48)
+	assert_gte(stage_title.get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte(combat_log.get_theme_font_size(&"font_size"), btn_font_sz)
+
+	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	assert_gte((meter.get_node("%TitleLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((meter.get_node("%HeroesHeaderLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((meter.get_node("%EnemiesHeaderLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((meter.get_node("%DmgTabButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
+
+	var hero_rows: VBoxContainer = meter.get_node("%HeroesRows") as VBoxContainer
+	assert_gt(hero_rows.get_child_count(), 0)
+	var first_row: Node = hero_rows.get_child(0)
+	var row_labels: Array[Node] = first_row.find_children("*", "Label", true, false)
+	assert_gt(row_labels.size(), 0)
+	for lbl_node: Node in row_labels:
+		var lbl: Label = lbl_node as Label
+		assert_gte(lbl.get_theme_font_size(&"font_size"), btn_font_sz)
+
+	var hero_tokens: Array[BattleUnitToken] = battle_stage.get_hero_tokens()
+	assert_gt(hero_tokens.size(), 0)
+	assert_gte((hero_tokens[0].get_node("%NameLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+
+	var party_bar: PartyBarView = main_inst.get_node("%PartyBar") as PartyBarView
+	var card0: PartyUnitCard = party_bar.get_card_at(0)
+	assert_not_null(card0)
+	assert_gte((card0.get_node("%NameLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((card0.get_node("%LevelLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((card0.get_node("%ManaLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((card0.get_node("%HpLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)

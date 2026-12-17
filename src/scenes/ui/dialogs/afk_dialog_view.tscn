@@ -50,7 +50,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 52
 text = "AFK_TITLE"
 vertical_alignment = 1
 
@@ -58,7 +58,6 @@ vertical_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
-theme_override_font_sizes/font_size = 28
 text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -82,7 +81,6 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 30
 text = ""
 autowrap_mode = 3
 
@@ -90,7 +88,6 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.82, 0.92, 1)
-theme_override_font_sizes/font_size = 24
 text = ""
 autowrap_mode = 3
 
@@ -107,21 +104,20 @@ show_percentage = false
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.92, 0.80, 1)
-theme_override_font_sizes/font_size = 24
 text = ""
+autowrap_mode = 3
 
 [node name="VictoriesReadyLabel" type="Label" parent="MarginContainer/VBoxContainer/SummaryPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 30
 text = ""
+autowrap_mode = 3
 
 [node name="PendingRewardsLabel" type="Label" parent="MarginContainer/VBoxContainer/SummaryPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 26
 text = ""
 autowrap_mode = 3
 

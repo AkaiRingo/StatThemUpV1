@@ -5,14 +5,22 @@ extends PanelContainer
 
 signal pressed()
 
+const CHECKBOX_CHECKED_TEX: Texture2D = preload("res://assets/sprites/ui_checkbox_checked.png")
+const CHECKBOX_UNCHECKED_TEX: Texture2D = preload("res://assets/sprites/ui_checkbox_unchecked.png")
+
 @onready var _background: PanelContainer = %Background
 @onready var _texture_button: TextureButton = %TextureButton
 @onready var _placeholder_icon: TextureRect = %PlaceholderIcon
 @onready var _quantity_control: Control = %QuantityControl
 @onready var _quantity_label: Label = %QuantityLabel
+@onready var _selection_highlight: Panel = %SelectionHighlight
+@onready var _selection_badge: TextureRect = %SelectionBadge
 
 var _data: ItemStack = null
 var _placeholder_texture: Texture2D = null
+var _selection_mode: bool = false
+var _is_selected: bool = false
+var _is_selection_eligible: bool = true
 
 
 func init(data: ItemStack) -> void:
@@ -39,6 +47,21 @@ func get_placeholder_icon() -> Texture2D:
 
 func is_placeholder_visible() -> bool:
 	return _placeholder_icon != null and _placeholder_icon.visible
+
+
+func set_selection_state(selection_mode: bool, selected: bool, eligible: bool = true) -> void:
+	_selection_mode = selection_mode
+	_is_selected = selected and eligible and selection_mode
+	_is_selection_eligible = eligible
+	_apply_selection_visuals()
+
+
+func is_selected() -> bool:
+	return _selection_mode and _is_selected and _is_selection_eligible
+
+
+func is_selection_eligible() -> bool:
+	return _is_selection_eligible
 
 
 func _ready() -> void:
@@ -68,18 +91,21 @@ func _init_visuals() -> void:
 	_texture_button.texture_normal = tex
 	_texture_button.texture_hover = tex
 	_texture_button.texture_focused = tex
+	_texture_button.texture_disabled = tex
 
 	_quantity_control.visible = _data.item.definition.is_stackable() and _data.quantity > 1
 	_quantity_label.text = str(_data.quantity)
 
 	_background.add_theme_stylebox_override(&"panel", RarityColorMapper.create_panel_style(_data.item.rarity))
 	_apply_placeholder_visuals()
+	_apply_selection_visuals()
 
 
 func _reset_visuals() -> void:
 	_texture_button.texture_normal = null
 	_texture_button.texture_hover = null
 	_texture_button.texture_focused = null
+	_texture_button.texture_disabled = null
 	_quantity_control.visible = false
 	_apply_placeholder_visuals()
 
@@ -95,6 +121,34 @@ func _reset_visuals() -> void:
 	empty_style.corner_radius_bottom_left = 8
 	empty_style.corner_radius_bottom_right = 8
 	_background.add_theme_stylebox_override(&"panel", empty_style)
+	_apply_selection_visuals()
+
+
+func _apply_selection_visuals() -> void:
+	if not is_node_ready():
+		return
+	var has_item: bool = _data != null and _data.item != null and _data.item.definition != null
+	if not _selection_mode or not has_item:
+		_selection_highlight.visible = false
+		_selection_badge.visible = false
+		_texture_button.disabled = false
+		_background.modulate = Color.WHITE
+		_texture_button.modulate = Color.WHITE
+		return
+
+	if _is_selection_eligible:
+		_texture_button.disabled = false
+		_background.modulate = Color.WHITE
+		_texture_button.modulate = Color.WHITE
+		_selection_highlight.visible = _is_selected
+		_selection_badge.visible = true
+		_selection_badge.texture = CHECKBOX_CHECKED_TEX if _is_selected else CHECKBOX_UNCHECKED_TEX
+	else:
+		_texture_button.disabled = true
+		_selection_highlight.visible = false
+		_selection_badge.visible = false
+		_background.modulate = Color(0.55, 0.55, 0.62, 0.72)
+		_texture_button.modulate = Color(0.5, 0.5, 0.55, 0.5)
 
 
 func _apply_placeholder_visuals() -> void:

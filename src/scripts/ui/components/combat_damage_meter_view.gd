@@ -155,6 +155,10 @@ func _update_tab_buttons() -> void:
 		style.border_width_right = 1
 		style.border_width_bottom = 1
 		style.border_color = Color(0.98, 0.88, 0.56, 0.95) if is_active else Color(0.28, 0.32, 0.44, 0.9)
+		style.content_margin_left = 12.0
+		style.content_margin_right = 12.0
+		style.content_margin_top = 4.0
+		style.content_margin_bottom = 4.0
 		style.set_corner_radius_all(4)
 		btn.add_theme_stylebox_override("normal", style)
 		btn.add_theme_stylebox_override("hover", style)
@@ -234,7 +238,7 @@ func _build_row_node(
 	fill_color: Color
 ) -> PanelContainer:
 	var row: PanelContainer = PanelContainer.new()
-	row.custom_minimum_size = Vector2(0, 36)
+	row.custom_minimum_size = Vector2(0, 46)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var row_bg: StyleBoxFlat = StyleBoxFlat.new()
@@ -281,7 +285,6 @@ func _build_row_node(
 	name_lbl.clip_text = true
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 18)
 	var alive: bool = bool(entry["is_alive"])
 	name_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 1.0, 1.0) if alive else Color(0.58, 0.62, 0.70, 0.9))
 	var display_txt: String = str(entry["name"])
@@ -295,7 +298,6 @@ func _build_row_node(
 	var val_lbl: Label = Label.new()
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	val_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	val_lbl.add_theme_font_size_override("font_size", 18)
 	val_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88, 1.0) if alive else Color(0.62, 0.66, 0.74, 0.9))
 	val_lbl.text = ("%d (%d%%)" % [val, pct]) if col_total > 0 else "0"
 	hbox.add_child(val_lbl)

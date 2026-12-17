@@ -24,9 +24,9 @@ bg_color = Color(0.11, 0.12, 0.17, 1)
 bg_color = Color(0.12, 0.13, 0.19, 1)
 
 [node name="MemberView" type="PanelContainer"]
-custom_minimum_size = Vector2(150, 212)
+custom_minimum_size = Vector2(150, 226)
 offset_right = 150.0
-offset_bottom = 212.0
+offset_bottom = 226.0
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 1
@@ -46,7 +46,7 @@ theme_override_constants/separation = 0
 
 [node name="LevelBar" type="PanelContainer" parent="CardPanel/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
@@ -64,7 +64,6 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.78, 0.82, 0.9, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 32
 text = "TEAM_LEVEL_PREFIX"
 vertical_alignment = 1
 
@@ -75,7 +74,6 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.78, 0.82, 0.9, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 32
 text = "1"
 vertical_alignment = 1
 
@@ -103,7 +101,7 @@ auto_play = false
 
 [node name="NameBar" type="PanelContainer" parent="CardPanel/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
@@ -123,7 +121,6 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.94, 0.97, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 32
 text = "Hero"
 horizontal_alignment = 1
 vertical_alignment = 1
