@@ -1,7 +1,7 @@
 extends GutTest
 
 ## Unit & integration tests for Team domain, ProgressionComponent, StarterTeamConfig,
-## SQLite schema v3 TeamRepository persistence, BottomNavigationView wiring, and TeamView UI.
+## SQLite schema v5 TeamRepository persistence, BottomNavigationView wiring, free-positioning FormationView, and TeamView UI.
 
 const TEAM_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/team_view.tscn")
 const BOTTOM_NAV_SCENE: PackedScene = preload("res://scenes/ui/components/bottom_navigation_view.tscn")
@@ -63,6 +63,8 @@ func test_exp_table_and_progression_component() -> void:
 
 
 func test_team_domain_activation_slots_cap_and_min_floor() -> void:
+	assert_eq(Team.MAX_ACTIVE_CHARACTERS, 6)
+
 	var roster: Array[Member] = []
 	for i: int in range(9):
 		roster.append(Member.new(Character.new("id_%d" % i, "Hero%d" % i, 100), false, -1))
@@ -85,7 +87,7 @@ func test_team_domain_activation_slots_cap_and_min_floor() -> void:
 	assert_eq(team.members.size(), 10)
 	assert_signal_emitted(team, "changed")
 
-	# Fill remaining 6 slots (slots 1..6)
+	# Fill remaining 5 slots (slots 1..5, total 6 active)
 	for slot_expected: int in range(1, Team.MAX_ACTIVE_CHARACTERS):
 		var m: Member = team.members[slot_expected]
 		var res: MemberToggleResult = team.toggle_member(m)
@@ -93,11 +95,14 @@ func test_team_domain_activation_slots_cap_and_min_floor() -> void:
 		assert_eq(res.activated_position, slot_expected)
 		assert_true(m.is_active)
 		assert_eq(m.position, slot_expected)
+		assert_true(m.has_formation_position())
+		assert_true(m.formation_position.x >= 0.0 and m.formation_position.x <= 1.0)
+		assert_true(m.formation_position.y >= 0.0 and m.formation_position.y <= 1.0)
 
 	assert_eq(team.active_member_count, Team.MAX_ACTIVE_CHARACTERS)
 
-	# Adding an 8th active hero must fail cleanly
-	var over_res: MemberToggleResult = team.toggle_member(team.members[7])
+	# Adding a 7th active hero must fail cleanly
+	var over_res: MemberToggleResult = team.toggle_member(team.members[6])
 	assert_false(over_res.was_activated)
 	assert_false(over_res.was_deactivated)
 	assert_eq(team.active_member_count, Team.MAX_ACTIVE_CHARACTERS)
@@ -108,9 +113,27 @@ func test_team_domain_activation_slots_cap_and_min_floor() -> void:
 	assert_false(team.members[2].is_active)
 	assert_eq(team.members[2].position, -1)
 
-	var reuse_res: MemberToggleResult = team.toggle_member(team.members[7])
+	var reuse_res: MemberToggleResult = team.toggle_member(team.members[6])
 	assert_true(reuse_res.was_activated)
 	assert_eq(reuse_res.activated_position, 2)
+	assert_true(team.members[6].has_formation_position())
+
+	# Free formation coordinates clamp into [0, 1] x [0, 1] and emit team.changed
+	assert_true(team.set_member_formation_position(team.members[0], Vector2(-0.5, 1.8)))
+	assert_almost_eq(team.members[0].formation_position.x, 0.0, 0.001)
+	assert_almost_eq(team.members[0].formation_position.y, 1.0, 0.001)
+	assert_signal_emitted(team, "changed")
+
+	# Legacy cap trimming: constructing Team with 7 active members trims to MAX_ACTIVE_CHARACTERS (6)
+	var legacy_roster: Array[Member] = []
+	for j: int in range(7):
+		legacy_roster.append(Member.new(Character.new("legacy_%d" % j, "Legacy%d" % j, 100), true, j))
+	var legacy_team: Team = Team.new(legacy_roster, "legacy_team")
+	assert_eq(legacy_team.active_member_count, Team.MAX_ACTIVE_CHARACTERS)
+	assert_false(legacy_team.members[6].is_active)
+	assert_eq(legacy_team.members[6].position, -1)
+	for m_active: Member in legacy_team.active_members:
+		assert_true(m_active.has_formation_position())
 
 	assert_true(team.remove_character(extra_char))
 	assert_eq(team.members.size(), 9)
@@ -128,6 +151,7 @@ func test_starter_team_config_resource() -> void:
 	var active_positions: Array[int] = []
 	for m: Member in team.active_members:
 		active_positions.append(m.position)
+		assert_true(m.has_formation_position())
 	active_positions.sort()
 	assert_eq(active_positions, [0, 1, 2])
 
@@ -143,6 +167,8 @@ func test_sqlite_v3_team_repository_round_trip() -> void:
 
 	var orig: Team = _make_test_team()
 	orig.members[0].character.progression.try_spend_stat_point(4)
+	orig.set_member_formation_position(orig.members[0], Vector2(0.75, 0.35))
+	orig.set_member_formation_position(orig.members[2], Vector2(0.25, 0.80))
 	assert_true(TeamRepository.save_team(db_w, orig))
 	assert_true(TeamRepository.has_team(db_w, "test_team"))
 	db_w.close()
@@ -161,9 +187,13 @@ func test_sqlite_v3_team_repository_round_trip() -> void:
 	assert_eq(loaded.members[0].character.sprite_path, "res://assets/sprites/hero_knight.png")
 	assert_true(loaded.members[0].is_active)
 	assert_eq(loaded.members[0].position, 0)
+	assert_almost_eq(loaded.members[0].formation_position.x, 0.75, 0.001)
+	assert_almost_eq(loaded.members[0].formation_position.y, 0.35, 0.001)
 	assert_eq(loaded.members[2].character.display_name, "Amy")
 	assert_true(loaded.members[2].is_active)
 	assert_eq(loaded.members[2].position, 2)
+	assert_almost_eq(loaded.members[2].formation_position.x, 0.25, 0.001)
+	assert_almost_eq(loaded.members[2].formation_position.y, 0.80, 0.001)
 	assert_false(loaded.members[1].is_active)
 	assert_eq(loaded.members[1].position, -1)
 
@@ -192,6 +222,10 @@ func test_game_state_service_team_autosave_and_reset() -> void:
 	assert_eq(team_a.members.size(), 10)
 	assert_eq(team_a.active_member_count, 3)
 
+	# Move Mona to custom free coordinates -> auto-saves immediately
+	assert_true(team_a.set_member_formation_position(team_a.members[0], Vector2(0.62, 0.44)))
+	assert_false(gs_a.is_team_dirty(), "Auto-save should persist immediately on formation move.")
+
 	# Activate Kristina (first inactive member)
 	var inactive_target: Member = null
 	for m: Member in team_a.members:
@@ -219,6 +253,8 @@ func test_game_state_service_team_autosave_and_reset() -> void:
 
 	var team_b: Team = gs_b.get_team()
 	assert_eq(team_b.active_member_count, 4)
+	assert_almost_eq(team_b.members[0].formation_position.x, 0.62, 0.001)
+	assert_almost_eq(team_b.members[0].formation_position.y, 0.44, 0.001)
 	var reloaded_member: Member = null
 	for m: Member in team_b.active_members:
 		if m.character.display_name == activated_name:
@@ -230,6 +266,8 @@ func test_game_state_service_team_autosave_and_reset() -> void:
 	var team_after_reset: Team = gs_b.get_team()
 	assert_eq(team_after_reset.members.size(), 10)
 	assert_eq(team_after_reset.active_member_count, 3)
+	assert_almost_eq(team_after_reset.members[0].formation_position.x, 0.84, 0.001)
+	assert_almost_eq(team_after_reset.members[0].formation_position.y, 0.50, 0.001)
 
 
 func test_bottom_navigation_opens_team_view_with_injected_team_and_dialog_service() -> void:
@@ -260,6 +298,9 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(TranslationServer.translate("TEAM_SETUP_SELECT"), "Select")
 	assert_eq(TranslationServer.translate("TEAM_LEVEL_PREFIX"), "Lv.")
 	assert_eq(TranslationServer.translate("CHARACTER_DETAIL_TITLE"), "Character Details")
+	assert_eq(TranslationServer.translate("TEAM_FORMATION_BACKLINE"), "Backline")
+	assert_eq(TranslationServer.translate("TEAM_FORMATION_FRONTLINE"), "Frontline ->")
+	assert_eq(TranslationServer.translate("TEAM_FORMATION_HINT"), "Drag heroes to position")
 
 	TranslationServer.set_locale("de")
 	assert_eq(TranslationServer.translate("TEAM_SETUP_SQUAD"), "Trupp aufstellen")
@@ -267,20 +308,28 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(TranslationServer.translate("TEAM_SETUP_SELECT"), "Auswählen")
 	assert_eq(TranslationServer.translate("TEAM_LEVEL_PREFIX"), "Lv.")
 	assert_eq(TranslationServer.translate("CHARACTER_DETAIL_TITLE"), "Charakterdetails")
+	assert_eq(TranslationServer.translate("TEAM_FORMATION_BACKLINE"), "Hinten")
+	assert_eq(TranslationServer.translate("TEAM_FORMATION_FRONTLINE"), "Front ->")
+	assert_eq(TranslationServer.translate("TEAM_FORMATION_HINT"), "Helden zum Positionieren ziehen")
 	TranslationServer.set_locale("en")
 
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1400.0)
+	host.size = Vector2(1040.0, 1400.0)
+	add_child_autofree(host)
+
 	var team: Team = _make_test_team()
 	var team_view: TeamView = TEAM_VIEW_SCENE.instantiate() as TeamView
 	team_view.set_dialog_service(local_dialogs)
 	team_view.init(team)
-	add_child_autofree(team_view)
+	host.add_child(team_view)
 	await get_tree().process_frame
 
 	assert_eq((team_view.get_node("%TitleLabel") as Label).text, "NAV_TEAM")
-	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "2/7")
+	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "2/6")
 	assert_false((team_view.get_node("%SetupIndicator") as Control).visible)
 	assert_eq(team_view.get_state(), TeamView.State.DEFAULT)
 
@@ -292,14 +341,83 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 		ordered_names.append(mv.display_name)
 	assert_eq(ordered_names, ["Amy", "Zoe", "Ben", "Cat"])
 
-	# Formation slots: 0 (Zoe) and 2 (Amy) occupied, others empty
+	# Verify FormationView lives outside any ScrollContainer and renders visible CharacterVisuals tokens
 	var formation: FormationView = team_view.get_formation_view()
 	assert_not_null(formation)
-	assert_eq(formation.get_slot(0).get_child_count(), 1)
-	assert_eq(formation.get_slot(1).get_child_count(), 0)
-	assert_eq(formation.get_slot(2).get_child_count(), 1)
+	var curr_parent: Node = formation.get_parent()
+	while curr_parent != null:
+		assert_false(curr_parent is ScrollContainer, "FormationView must not be wrapped in a ScrollContainer.")
+		curr_parent = curr_parent.get_parent()
 
-	# Clicking a member in DEFAULT mode opens empty CharacterDetailView dialog
+	assert_eq(formation.get_member_token_count(), 2)
+	var zoe_vis: CharacterVisuals = formation.get_member_visuals("c_zoe")
+	var amy_vis: CharacterVisuals = formation.get_member_visuals("c_amy")
+	assert_not_null(zoe_vis)
+	assert_not_null(amy_vis)
+	assert_not_null(zoe_vis.get_layer_texture("body"))
+
+	# Simulate touch press -> drag -> release on Zoe's visible character token
+	var moved_stats: Dictionary = {"count": 0}
+	formation.member_formation_moved.connect(func(_m: Member, _pos: Vector2) -> void:
+		moved_stats["count"] = int(moved_stats["count"]) + 1
+	)
+
+	var zoe_grab: Vector2 = formation.get_member_foot_center("c_zoe") - Vector2(0.0, 24.0)
+	var drag_target: Vector2 = Vector2(formation.size.x * 0.28, formation.size.y * 0.68)
+
+	var t_down: InputEventScreenTouch = InputEventScreenTouch.new()
+	t_down.index = 0
+	t_down.pressed = true
+	t_down.position = zoe_grab
+	formation._gui_input(t_down)
+
+	var t_drag: InputEventScreenDrag = InputEventScreenDrag.new()
+	t_drag.index = 0
+	t_drag.position = drag_target
+	formation._gui_input(t_drag)
+
+	var t_up: InputEventScreenTouch = InputEventScreenTouch.new()
+	t_up.index = 0
+	t_up.pressed = false
+	t_up.position = drag_target
+	formation._gui_input(t_up)
+
+	assert_eq(int(moved_stats["count"]), 1)
+	assert_eq(formation.get_selected_character_id(), "c_zoe")
+	var dragged_norm: Vector2 = team.members[0].formation_position
+	assert_true(dragged_norm.x >= 0.0 and dragged_norm.x <= 1.0)
+	assert_true(dragged_norm.y >= 0.0 and dragged_norm.y <= 1.0)
+	var expected_foot: Vector2 = formation.world_to_local(dragged_norm)
+	assert_almost_eq(formation.get_member_foot_center("c_zoe").x, expected_foot.x, 2.0)
+	assert_almost_eq(formation.get_member_foot_center("c_zoe").y, expected_foot.y, 2.0)
+
+	# Emulated pointer events must be ignored to prevent duplicate touch + mouse triggers
+	var emu_mb: InputEventMouseButton = InputEventMouseButton.new()
+	emu_mb.device = InputEvent.DEVICE_ID_EMULATION
+	emu_mb.button_index = MOUSE_BUTTON_LEFT
+	emu_mb.pressed = true
+	emu_mb.position = Vector2(formation.size.x * 0.80, formation.size.y * 0.40)
+	formation._gui_input(emu_mb)
+	assert_eq(int(moved_stats["count"]), 1)
+
+	# Tap empty ground moves currently selected hero (Zoe)
+	var empty_tap_pos: Vector2 = Vector2(formation.size.x * 0.72, formation.size.y * 0.42)
+	var tap_mb: InputEventMouseButton = InputEventMouseButton.new()
+	tap_mb.button_index = MOUSE_BUTTON_LEFT
+	tap_mb.pressed = true
+	tap_mb.position = empty_tap_pos
+	formation._gui_input(tap_mb)
+	var tap_up: InputEventMouseButton = InputEventMouseButton.new()
+	tap_up.button_index = MOUSE_BUTTON_LEFT
+	tap_up.pressed = false
+	tap_up.position = empty_tap_pos
+	formation._gui_input(tap_up)
+	assert_eq(int(moved_stats["count"]), 2)
+	var expected_tap_norm: Vector2 = formation.local_to_world(empty_tap_pos)
+	assert_almost_eq(team.members[0].formation_position.x, expected_tap_norm.x, 0.01)
+	assert_almost_eq(team.members[0].formation_position.y, expected_tap_norm.y, 0.01)
+
+	# Clicking a member in DEFAULT mode opens CharacterDetailView dialog
 	watch_signals(team_view)
 	var amy_view: MemberView = views[0]
 	(amy_view.get_node("%TextureButton") as TextureButton).pressed.emit()
@@ -319,18 +437,20 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(toggle_btn.text, "BTN_DONE")
 	assert_eq(toggle_btn.theme_type_variation, &"AccentButton")
 
-	# Click inactive Ben -> activates into lowest free slot (1), formation updates
+	# Click inactive Ben -> activates into lowest free slot (1), formation adds visible token (3/6)
 	var ben_view: MemberView = views[2]
 	(ben_view.get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_true(ben_view.is_active)
 	assert_eq(team.active_member_count, 3)
-	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/7")
-	assert_eq(formation.get_slot(1).get_child_count(), 1)
+	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/6")
+	assert_eq(formation.get_member_token_count(), 3)
+	assert_not_null(formation.get_member_visuals("c_ben"))
 
 	# Deactivate Ben & Amy -> Zoe remains (floor = 1); clicking Zoe keeps floor = 1
 	(ben_view.get_node("%TextureButton") as TextureButton).pressed.emit()
 	(amy_view.get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_eq(team.active_member_count, 1)
+	assert_eq(formation.get_member_token_count(), 1)
 	var zoe_view: MemberView = views[1]
 	(zoe_view.get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_eq(team.active_member_count, 1)
@@ -349,7 +469,8 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(reordered_names, ["Ben", "Zoe", "Amy", "Cat"])
 
 	# Verify clean signal disconnect on _exit_tree
-	remove_child(team_view)
+	host.remove_child(team_view)
 	assert_false(toggle_btn.pressed.is_connected(Callable(team_view, "_on_toggle_state_pressed")))
 	assert_false(ben_view.clicked.is_connected(Callable(team_view, "_on_member_clicked")))
+	assert_false(formation.member_formation_moved.is_connected(Callable(team_view, "_on_formation_member_moved")))
 	team_view.queue_free()

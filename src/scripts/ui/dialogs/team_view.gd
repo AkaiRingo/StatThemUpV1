@@ -1,7 +1,7 @@
 class_name TeamView
 extends PanelContainer
 
-## Team management dialog displaying the 7-slot formation, hero roster, and Squad Setup mode.
+## Team management dialog displaying up to 6 free-positioned active heroes, hero roster, and Squad Setup mode.
 
 enum State {
 	DEFAULT,
@@ -12,7 +12,7 @@ signal state_changed(new_state: State)
 signal character_detail_requested(character: Character)
 
 const MEMBER_SCENE: PackedScene = preload("res://scenes/ui/components/member_view.tscn")
-const FORMATION_SCENE: PackedScene = preload("res://scenes/ui/components/simple_formation_view.tscn")
+const FORMATION_SCENE: PackedScene = preload("res://scenes/ui/components/formation_view.tscn")
 const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
 
 @onready var _active_count_label: Label = %ActiveCountLabel
@@ -27,7 +27,6 @@ var _data: Team = null
 var _current_state: State = State.DEFAULT
 var _current_formation_view: FormationView = null
 var _init_tween: Tween = null
-var _spawn_tweens: Dictionary = {}
 
 
 func set_dialog_service(service: DialogService) -> void:
@@ -82,10 +81,7 @@ func _exit_tree() -> void:
 	if _init_tween != null and _init_tween.is_valid():
 		_init_tween.kill()
 	_init_tween = null
-	for tween_val: Variant in _spawn_tweens.values():
-		if tween_val is Tween and (tween_val as Tween).is_valid():
-			(tween_val as Tween).kill()
-	_spawn_tweens.clear()
+	_disconnect_formation_signals()
 	if _toggle_state_button != null and is_instance_valid(_toggle_state_button) and _toggle_state_button.pressed.is_connected(_on_toggle_state_pressed):
 		_toggle_state_button.pressed.disconnect(_on_toggle_state_pressed)
 	if _members_container != null and is_instance_valid(_members_container):
@@ -106,10 +102,19 @@ func _apply_data() -> void:
 
 
 func _initialize_formation() -> void:
+	_disconnect_formation_signals()
 	_clear_children(_formation_container)
 	_current_formation_view = FORMATION_SCENE.instantiate() as FormationView
 	_formation_container.add_child(_current_formation_view)
-	_update_formation_view(-1)
+	if _current_formation_view != null and not _current_formation_view.member_formation_moved.is_connected(_on_formation_member_moved):
+		_current_formation_view.member_formation_moved.connect(_on_formation_member_moved)
+	_update_formation_view("")
+
+
+func _disconnect_formation_signals() -> void:
+	if _current_formation_view != null and is_instance_valid(_current_formation_view):
+		if _current_formation_view.member_formation_moved.is_connected(_on_formation_member_moved):
+			_current_formation_view.member_formation_moved.disconnect(_on_formation_member_moved)
 
 
 func _initialize_member_views() -> void:
@@ -177,6 +182,12 @@ func _on_member_clicked(member_view: MemberView, member: Member) -> void:
 		member_view.play_wobble()
 
 
+func _on_formation_member_moved(member: Member, new_position: Vector2) -> void:
+	if _data == null or member == null:
+		return
+	_data.set_member_formation_position(member, new_position)
+
+
 func _open_character_detail(character: Character) -> void:
 	character_detail_requested.emit(character)
 	var dialogs_svc: DialogService = _get_dialogs()
@@ -191,45 +202,19 @@ func _toggle_member_in_formation(member: Member) -> MemberToggleResult:
 		return MemberToggleResult.unchanged()
 	var result: MemberToggleResult = _data.toggle_member(member)
 	if result.was_activated or result.was_deactivated:
-		_update_formation_view(result.activated_position)
+		var activated_char_id: String = member.character.id if (result.was_activated and member.character != null) else ""
+		_update_formation_view(activated_char_id)
 		_update_active_count()
 	return result
 
 
-func _update_formation_view(spawn_position: int = -1) -> void:
+func _update_formation_view(activated_character_id: String = "") -> void:
 	if _current_formation_view == null or _data == null:
 		return
 	_current_formation_view.init(_data.members)
-	if spawn_position >= 0:
-		play_formation_spawn_tween(spawn_position)
-
-
-func play_formation_spawn_tween(pos: int) -> void:
-	if _current_formation_view == null:
-		return
-	var slot: Control = _current_formation_view.get_slot(pos)
-	if slot == null or slot.get_child_count() == 0:
-		return
-
-	if _spawn_tweens.has(pos):
-		var prev_tween: Variant = _spawn_tweens[pos]
-		if prev_tween is Tween and (prev_tween as Tween).is_valid():
-			(prev_tween as Tween).kill()
-		_spawn_tweens.erase(pos)
-
-	slot.modulate.a = 1.0
-	slot.scale = Vector2.ONE
-	slot.offset_transform_enabled = true
-	slot.offset_transform_position = Vector2.ZERO
-
-	var ft: FluentTween = FluentTween.new(self).transition(Tween.TRANS_BACK)
-	var anim: Tween = ft.parallel([
-		ft.fade(slot, true, 0.0, 0.16),
-		ft.scale(slot, true, Vector2(0.2, 0.2), Vector2.ONE, 0.22),
-		ft.translate(slot, true, Vector2(0.0, 8.0), Vector2.ZERO, 0.18),
-	]).play()
-	if anim != null:
-		_spawn_tweens[pos] = anim
+	if not activated_character_id.is_empty():
+		_current_formation_view.set_selected_character(activated_character_id)
+		_current_formation_view.play_spawn_tween(activated_character_id)
 
 
 func _play_init_animation() -> void:

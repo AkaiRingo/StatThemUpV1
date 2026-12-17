@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 4
+const LATEST_SCHEMA_VERSION: int = 5
 
 
 static func get_default_migrations() -> Dictionary:
@@ -12,6 +12,7 @@ static func get_default_migrations() -> Dictionary:
 		2: _v2_statements(),
 		3: _v3_statements(),
 		4: _v4_statements(),
+		5: _v5_statements(),
 	}
 
 
@@ -171,4 +172,11 @@ static func _v4_statements() -> Array[String]:
 			FOREIGN KEY (character_id) REFERENCES team_members(character_id) ON DELETE CASCADE
 		);""",
 		"CREATE INDEX IF NOT EXISTS idx_character_equipment_char ON character_equipment (character_id, slot);",
+	]
+
+
+static func _v5_statements() -> Array[String]:
+	return [
+		"ALTER TABLE team_members ADD COLUMN formation_x REAL NOT NULL DEFAULT -1.0;",
+		"ALTER TABLE team_members ADD COLUMN formation_y REAL NOT NULL DEFAULT -1.0;",
 	]

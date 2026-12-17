@@ -8,7 +8,8 @@ extends Resource
 @export_range(0, 999999999, 1) var experience: int = 0
 @export_file("*.png") var sprite_path: String = Character.DEFAULT_SPRITE_PATH
 @export var is_active: bool = false
-@export_range(-1, 6, 1) var position: int = -1
+@export_range(-1, 5, 1) var position: int = -1
+@export var formation_position: Vector2 = Member.UNSET_FORMATION_POSITION
 @export var base_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
 @export var skin_tone: CharacterAppearance.SkinTone = CharacterAppearance.SkinTone.FAIR
 @export var hair_style: CharacterAppearance.HairStyle = CharacterAppearance.HairStyle.SHORT
@@ -27,7 +28,8 @@ func _init(
 	p_skin_tone: CharacterAppearance.SkinTone = CharacterAppearance.SkinTone.FAIR,
 	p_hair_style: CharacterAppearance.HairStyle = CharacterAppearance.HairStyle.SHORT,
 	p_hair_color: CharacterAppearance.HairColor = CharacterAppearance.HairColor.BLONDE,
-	p_starter_equipment_ids: Array[String] = []
+	p_starter_equipment_ids: Array[String] = [],
+	p_formation_position: Vector2 = Member.UNSET_FORMATION_POSITION
 ) -> void:
 	character_id = p_character_id
 	display_name = p_display_name
@@ -35,6 +37,7 @@ func _init(
 	sprite_path = p_sprite_path if not p_sprite_path.is_empty() else Character.DEFAULT_SPRITE_PATH
 	is_active = p_is_active
 	position = p_position if p_is_active else -1
+	formation_position = p_formation_position
 	base_class_id = p_base_class_id if not p_base_class_id.is_empty() else ClassVisualProfile.infer_class_from_legacy_sprite(sprite_path)
 	skin_tone = p_skin_tone
 	hair_style = p_hair_style

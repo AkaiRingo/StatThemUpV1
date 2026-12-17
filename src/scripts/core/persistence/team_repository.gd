@@ -30,8 +30,8 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 
 	var insert_member_sql: String = (
 		"INSERT INTO team_members "
-		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, base_class_id, appearance_json) "
-		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
 	)
 	var insert_equip_sql: String = (
 		"INSERT INTO character_equipment "
@@ -65,6 +65,8 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 				character.sprite_path,
 				active_int,
 				pos_val,
+				member.formation_position.x,
+				member.formation_position.y,
 				class_id,
 				appearance_json,
 			]
@@ -119,7 +121,7 @@ static func load_team(
 		return null
 
 	var member_rows: Array[Dictionary] = db.fetch_all(
-		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, base_class_id, appearance_json "
+		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json "
 		+ "FROM team_members WHERE team_id = ? ORDER BY sort_order ASC;",
 		[team_id]
 	)
@@ -133,6 +135,10 @@ static func load_team(
 		var sprite_p: String = str(row.get("sprite_path", Character.DEFAULT_SPRITE_PATH))
 		var active_flag: bool = int(row.get("is_active", 0)) != 0
 		var pos_val: int = int(row.get("position", -1))
+		var form_pos: Vector2 = Vector2(
+			float(row.get("formation_x", -1.0)),
+			float(row.get("formation_y", -1.0))
+		)
 		var raw_class: String = str(row.get("base_class_id", ""))
 		var base_class: String = ClassVisualProfile.normalize_class_id(raw_class) if not raw_class.is_empty() else ClassVisualProfile.infer_class_from_legacy_sprite(sprite_p)
 		var appearance: CharacterAppearance = _parse_appearance_json(str(row.get("appearance_json", "{}")))
@@ -164,7 +170,7 @@ static func load_team(
 			appearance,
 			eq_group
 		)
-		loaded_members.append(Member.new(character, active_flag, pos_val))
+		loaded_members.append(Member.new(character, active_flag, pos_val, form_pos))
 
 	return Team.new(loaded_members, team_id)
 

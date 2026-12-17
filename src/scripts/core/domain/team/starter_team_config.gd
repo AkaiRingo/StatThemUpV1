@@ -71,6 +71,6 @@ func create_team(
 				used_positions[resolved_pos] = true
 				resolved_active = true
 
-		created_members.append(Member.new(character, resolved_active, resolved_pos))
+		created_members.append(Member.new(character, resolved_active, resolved_pos, entry.formation_position))
 
 	return Team.new(created_members, team_id)

@@ -62,3 +62,6 @@ BTN_DONE,Done,Fertig
 TEAM_SETUP_SELECT,Select,Auswählen
 TEAM_LEVEL_PREFIX,Lv.,Lv.
 CHARACTER_DETAIL_TITLE,Character Details,Charakterdetails
+TEAM_FORMATION_BACKLINE,Backline,Hinten
+TEAM_FORMATION_FRONTLINE,Frontline ->,Front ->
+TEAM_FORMATION_HINT,Drag heroes to position,Helden zum Positionieren ziehen

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/dialogs/team_view.gd" id="1_team_view"]
-[ext_resource type="PackedScene" path="res://scenes/ui/components/simple_formation_view.tscn" id="2_formation"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/formation_view.tscn" id="2_formation"]
 
 [node name="TeamView" type="PanelContainer"]
 anchors_preset = 15
@@ -35,7 +35,7 @@ text = "NAV_TEAM"
 [node name="ActiveCountLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "0/7"
+text = "0/6"
 horizontal_alignment = 2
 
 [node name="FormationContainer" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
@@ -44,7 +44,7 @@ custom_minimum_size = Vector2(0, 420)
 layout_mode = 2
 theme_type_variation = &"InsetPanel"
 
-[node name="SimpleFormationView" parent="MarginContainer/VBoxContainer/FormationContainer" instance=ExtResource("2_formation")]
+[node name="FormationView" parent="MarginContainer/VBoxContainer/FormationContainer" instance=ExtResource("2_formation")]
 layout_mode = 2
 
 [node name="MembersSection" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
