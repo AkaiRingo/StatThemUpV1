@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_slot_necklace",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".......kkkkkkkkkk.......",
+                ".....kkhhbbbbbbmmkk.....",
+                "....khbkkkkkkkkkkbmk....",
+                "...khbkk........kkbmk...",
+                "...khbk..........kbmk...",
+                "...khbk..........kbmk...",
+                "...khbk..........kbmk...",
+                "....khbk........kbmk....",
+                "....kbbk........kmmk....",
+                ".....khbk......kbmk.....",
+                "......khbk.kk.kbmk......",
+                ".......kbbkhhkbmk.......",
+                "........kkhHHhkk........",
+                ".......khhHhhbbmk.......",
+                "......khHhhHbbbmmk......",
+                "......khHhhbbbbmmk......",
+                ".......khhbbbbmmk.......",
+                "........khbbbmmk........",
+                ".........kbbmmk.........",
+                "..........kmmk..........",
+                "...........kk...........",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

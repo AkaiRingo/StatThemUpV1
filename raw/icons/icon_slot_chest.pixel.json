@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_slot_chest",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".....kkkk......kkkk.....",
+                "...kkhhbbkk..kkbbmmkk...",
+                "..khhHbbbbkkkkbbbbmmmk..",
+                "..khHbbbbbhbbhbbbbmmmk..",
+                "..khbbbbhhbbbbhhbbmmmk..",
+                "..khbmkhHbbbbbbmmkmmmk..",
+                "..kmmmkhbbhbbhbbmkmmmk..",
+                "...kk.khbbhbbhbbmk.kk...",
+                "......khbbbbbbbbmk......",
+                "......khbmmmmmmbmk......",
+                "......khbbbbbbbbmk......",
+                ".......khbbbbbbmk.......",
+                ".......khhhhhhhhk.......",
+                ".......kmmbHHbmmk.......",
+                "......khhbbbbbbmmk......",
+                "......khbbbbhbbbmk......",
+                ".....khbbbbbhbbbbmk.....",
+                ".....khbbbmkkmbbmmk.....",
+                ".....kmmmmk..kmmmmk.....",
+                "......kkkk....kkkk......",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

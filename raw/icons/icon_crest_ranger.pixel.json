@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_crest_ranger",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........kkkkkkkk........",
+                "...kkkkkeYttttbbkkkkk...",
+                "..keYtttlllkkGGGtttbbk..",
+                "..kYtllgggkwwkggGGGtbk..",
+                "..kYtllggkwSSskgGGGtbk..",
+                "..kYtllgkwSSSsskGGGtbk..",
+                "..kYtllgkwStbSskGGGtbk..",
+                "..kYtllggkkYbkkgGGGtbk..",
+                "..kYtllgggktbkGGGGGtbk..",
+                "..kYtllgggktbkGGGGGtbk..",
+                "..kYtllgggktbkGGGGGtbk..",
+                "...kYlggkkktbkkkGGGbk...",
+                "...kYlggkeYtbYykGGGbk...",
+                "....kYggkeYtbYykGGbk....",
+                "....kYgkeYkbbkYykGbk....",
+                ".....kYgkkGkkGkkGbk.....",
+                "......kYgGGGGGGgbk......",
+                ".......kYgGGGGGbk.......",
+                "........kYtttbbk........",
+                ".........kttbbk.........",
+                "..........kbbk..........",
+                "...........kk...........",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

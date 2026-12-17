@@ -65,3 +65,27 @@ CHARACTER_DETAIL_TITLE,Character Details,Charakterdetails
 TEAM_FORMATION_BACKLINE,Backline,Hinten
 TEAM_FORMATION_FRONTLINE,Frontline ->,Front ->
 TEAM_FORMATION_HINT,Drag heroes to position,Helden zum Positionieren ziehen
+TEAM_FILTER_ALL,All,Alle
+TEAM_FILTER_EMPTY,"No heroes in this class.","Keine Helden in dieser Klasse."
+CLASS_KNIGHT,Knight,Ritter
+CLASS_MAGE,Mage,Magier
+CLASS_RANGER,Ranger,Waldläufer
+CLASS_CLERIC,Cleric,Kleriker
+CHARACTER_ALL_STATS,All Stats,Alle Werte
+CHARACTER_SKILLS,Skills,Fähigkeiten
+CHARACTER_PASSIVES,Passives,Passiv
+CHARACTER_GEAR,Gear,Ausrüstung
+CHARACTER_SELECT_SLOT,"Select %s","%s auswählen"
+CHARACTER_NO_GEAR_FOR_SLOT,"No matching gear in inventory.","Keine passende Ausrüstung im Inventar."
+BTN_DEQUIP,Dequip,Ablegen
+BTN_REPLACE,Replace,Ersetzen
+BTN_SAVE,Save,Speichern
+ALL_STATS_TITLE,All Stats,Alle Werte
+AVAILABLE_STAT_POINTS,Available Stat Points,Verfügbare Attributpunkte
+STAT_CAT_PRIMARY,Primary,Primär
+STAT_CAT_VITALITY,Vitality,Vitalität
+STAT_CAT_OFFENSIVE,Offensive,Offensiv
+STAT_CAT_DEFENSIVE,Defensive,Defensiv
+STAT_CAT_ELEMENTAL,Elemental,Elementar
+STAT_CAT_UTILITY,Utility,Sonstiges
+TOAST_INVENTORY_FULL,Inventory is full.,Inventar ist voll.

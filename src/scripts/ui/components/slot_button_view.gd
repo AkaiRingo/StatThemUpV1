@@ -7,10 +7,12 @@ signal pressed()
 
 @onready var _background: PanelContainer = %Background
 @onready var _texture_button: TextureButton = %TextureButton
+@onready var _placeholder_icon: TextureRect = %PlaceholderIcon
 @onready var _quantity_control: Control = %QuantityControl
 @onready var _quantity_label: Label = %QuantityLabel
 
 var _data: ItemStack = null
+var _placeholder_texture: Texture2D = null
 
 
 func init(data: ItemStack) -> void:
@@ -24,6 +26,19 @@ func init_data(data: Variant) -> void:
 
 func get_data() -> ItemStack:
 	return _data
+
+
+func set_placeholder_icon(tex: Texture2D) -> void:
+	_placeholder_texture = tex
+	_apply_placeholder_visuals()
+
+
+func get_placeholder_icon() -> Texture2D:
+	return _placeholder_texture
+
+
+func is_placeholder_visible() -> bool:
+	return _placeholder_icon != null and _placeholder_icon.visible
 
 
 func _ready() -> void:
@@ -58,6 +73,7 @@ func _init_visuals() -> void:
 	_quantity_label.text = str(_data.quantity)
 
 	_background.add_theme_stylebox_override(&"panel", RarityColorMapper.create_panel_style(_data.item.rarity))
+	_apply_placeholder_visuals()
 
 
 func _reset_visuals() -> void:
@@ -65,6 +81,7 @@ func _reset_visuals() -> void:
 	_texture_button.texture_hover = null
 	_texture_button.texture_focused = null
 	_quantity_control.visible = false
+	_apply_placeholder_visuals()
 
 	var empty_style: StyleBoxFlat = StyleBoxFlat.new()
 	empty_style.bg_color = Color(0.14, 0.14, 0.16, 0.85)
@@ -78,6 +95,14 @@ func _reset_visuals() -> void:
 	empty_style.corner_radius_bottom_left = 8
 	empty_style.corner_radius_bottom_right = 8
 	_background.add_theme_stylebox_override(&"panel", empty_style)
+
+
+func _apply_placeholder_visuals() -> void:
+	if not is_node_ready() or _placeholder_icon == null:
+		return
+	var has_item: bool = _data != null and _data.item != null and _data.item.definition != null
+	_placeholder_icon.texture = _placeholder_texture
+	_placeholder_icon.visible = (not has_item) and (_placeholder_texture != null)
 
 
 func _on_texture_button_pressed() -> void:

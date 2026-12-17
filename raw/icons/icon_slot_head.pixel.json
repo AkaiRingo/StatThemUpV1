@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_slot_head",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".........kkkkkk.........",
+                ".......kkhhHbbbkk.......",
+                "......khhHbbbbbbmk......",
+                ".....khHhbbhhbbbbmk.....",
+                "....khHbbbbhhbbbmmmk....",
+                "....khbbbbbhbbbbmmmk....",
+                "....khbbbbbhbbbbmmmk....",
+                "....kbbmmmmhmmmmmmmk....",
+                "....khhhhhhHhhhhmmmk....",
+                "....kbbbbbbhhbbbmmmk....",
+                "...khbbkkkkhhkkkkmmmk...",
+                "...khbkDDDDhhDDDDkmmk...",
+                "...khbkkDDDhhDDDkkmmk...",
+                "...khbbbkkkhhkkkmmmmk...",
+                "...khbbbbmkhhkmmmmmmk...",
+                "...khbbbmkDhhDkmmmmmk...",
+                "...khbbmmkDDDDkmmmmmk...",
+                "....khbmmkDDDDkmmmmk....",
+                ".....khbk.kkkk.kmmk.....",
+                "......kk........kk......",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

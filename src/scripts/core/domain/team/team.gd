@@ -241,14 +241,14 @@ func _get_next_free_member_position() -> int:
 
 
 func _connect_character_signals(character: Character) -> void:
-	if character != null and not character.visuals_changed.is_connected(_on_character_visuals_changed):
-		character.visuals_changed.connect(_on_character_visuals_changed)
+	if character != null and not character.changed.is_connected(_on_character_changed):
+		character.changed.connect(_on_character_changed)
 
 
 func _disconnect_character_signals(character: Character) -> void:
-	if character != null and character.visuals_changed.is_connected(_on_character_visuals_changed):
-		character.visuals_changed.disconnect(_on_character_visuals_changed)
+	if character != null and character.changed.is_connected(_on_character_changed):
+		character.changed.disconnect(_on_character_changed)
 
 
-func _on_character_visuals_changed() -> void:
+func _on_character_changed() -> void:
 	changed.emit()

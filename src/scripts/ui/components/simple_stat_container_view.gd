@@ -1,0 +1,50 @@
+class_name SimpleStatContainerView
+extends GridContainer
+
+## Two-column GridContainer displaying a summary Array[Stat] via interactive StatView items.
+
+const STAT_VIEW_SCENE: PackedScene = preload("res://scenes/ui/components/stat_view.tscn")
+
+var _stats: Array[Stat] = []
+var _dialogs_override: DialogService = null
+
+
+func init(stats: Array[Stat]) -> void:
+	_stats = stats.duplicate()
+	_apply_data()
+
+
+func init_data(data: Variant) -> void:
+	var out: Array[Stat] = []
+	if data is Array:
+		for item: Variant in (data as Array):
+			if item is Stat:
+				out.append(item as Stat)
+	init(out)
+
+
+func set_dialog_service(service: DialogService) -> void:
+	_dialogs_override = service
+	for child: Node in get_children():
+		if child is StatView:
+			(child as StatView).set_dialog_service(service)
+
+
+func _ready() -> void:
+	_apply_data()
+
+
+func _apply_data() -> void:
+	if not is_node_ready():
+		return
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+
+	for stat_obj: Stat in _stats:
+		if stat_obj == null:
+			continue
+		var view: StatView = STAT_VIEW_SCENE.instantiate() as StatView
+		view.set_dialog_service(_dialogs_override)
+		add_child(view)
+		view.init(stat_obj, false, false)

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/dialogs/team_view.gd" id="1_team_view"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/formation_view.tscn" id="2_formation"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/class_filter_bar_view.tscn" id="3_class_filter"]
 
 [node name="TeamView" type="PanelContainer"]
 anchors_preset = 15
@@ -59,14 +60,15 @@ theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 12
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBoxContainer/MembersSection/MarginContainer"]
+[node name="MembersScrollContainer" type="ScrollContainer" parent="MarginContainer/VBoxContainer/MembersSection/MarginContainer"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 460)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="MembersContainer" type="GridContainer" parent="MarginContainer/VBoxContainer/MembersSection/MarginContainer/ScrollContainer"]
+[node name="MembersContainer" type="GridContainer" parent="MarginContainer/VBoxContainer/MembersSection/MarginContainer/MembersScrollContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -74,6 +76,18 @@ size_flags_vertical = 3
 theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 14
 columns = 5
+
+[node name="EmptyFilterLabel" type="Label" parent="MarginContainer/VBoxContainer/MembersSection/MarginContainer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 460)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "TEAM_FILTER_EMPTY"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="SetupIndicatorOverlay" type="Control" parent="MarginContainer/VBoxContainer/MembersSection"]
 z_index = 2
@@ -107,6 +121,11 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 2
+
+[node name="ClassFilterBarView" parent="MarginContainer/VBoxContainer/Actions" instance=ExtResource("3_class_filter")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="ToggleStateButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
 unique_name_in_owner = true

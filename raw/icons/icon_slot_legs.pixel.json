@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_slot_legs",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".....kkkkkkkkkkkkkk.....",
+                "....khhhhhhhhbbbbmmk....",
+                "....kmmmmmhHHhmmssmk....",
+                "....khhbbbbbbbbbbmmk....",
+                "....khHbbbbbhbbbbmmk....",
+                "....khbbbbbbhbbbbmmk....",
+                "....khbbbbmkkbbbbmmk....",
+                "....khbbbbk..kbbbmmk....",
+                "....khbbbmk..kbbbmmk....",
+                "....khbbmmk..kbbmmmk....",
+                "....khhhhmk..khhhmmk....",
+                "....khHbmmk..khbbmmk....",
+                "....kmmmmmk..kmmmmmk....",
+                ".....khbbmk..kbbmmk.....",
+                ".....khbbmk..kbbmmk.....",
+                ".....khbmmk..kbmmmk.....",
+                ".....khbmmk..kbmmmk.....",
+                "....khhbmmk..khbmmmk....",
+                "....kmmmmmk..kmmmmmk....",
+                "....kkkkkkk..kkkkkkk....",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_crest_cleric",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........kkkkkkkk........",
+                "...kkkkkeeYYYYyykkkkk...",
+                "..keeYYYWWIIIIiiYYYyyk..",
+                "..kYeWWIIkkkkkkIIiiYyk..",
+                "..kYeWWIIkccrrkIIiiYyk..",
+                "..kYeWWIIkccrrkIIiiYyk..",
+                "..kYeWkkkkccrrkkkkiYyk..",
+                "..kYeWkcccceYrrRRkiYyk..",
+                "..kYeWkccrrYYrrRRkiYyk..",
+                "..kYeWkkkkcrRRkkkkiYyk..",
+                "..kYeWWIIkcrRRkIIiiYyk..",
+                "...kYWWIIkcrRRkIIiiyk...",
+                "...kYWWIIkcrRRkIIiiyk...",
+                "....kYWIIkcrRRkIiiyk....",
+                "....kYWIIkRRRRkIiiyk....",
+                ".....kYIIkkkkkkiiyk.....",
+                "......kYIIIiiiiiyk......",
+                ".......kYIIiiiiyk.......",
+                "........kYeYYyyk........",
+                ".........kYYyyk.........",
+                "..........kyyk..........",
+                "...........kk...........",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

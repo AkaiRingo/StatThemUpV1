@@ -1,0 +1,124 @@
+class_name AllStatsView
+extends PanelContainer
+
+## Full categorized stat overview and primary stat-point allocation dialog for a Character.
+
+@onready var _character_name_label: Label = %CharacterNameLabel
+@onready var _unit_stats_container: UnitStatsContainerView = %UnitStatsContainer
+@onready var _available_stat_points_value_label: Label = %AvailableStatPointsValueLabel
+@onready var _reset_button: Button = %ResetButton
+@onready var _save_button: Button = %SaveButton
+
+var _character: Character = null
+var _dialogs_override: DialogService = null
+
+
+func init(character: Character) -> void:
+	_disconnect_character_signals()
+	_character = character
+	_connect_character_signals()
+	_apply_data()
+
+
+func init_data(data: Variant) -> void:
+	init(data as Character if data is Character else null)
+
+
+func set_dialog_service(service: DialogService) -> void:
+	_dialogs_override = service
+	if is_node_ready() and _unit_stats_container != null:
+		_unit_stats_container.set_dialog_service(service)
+
+
+func get_character() -> Character:
+	return _character
+
+
+func get_unit_stats_container() -> UnitStatsContainerView:
+	return _unit_stats_container
+
+
+func _ready() -> void:
+	ButtonFeedback.attach(_reset_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_save_button, "ui_click", HapticsService.Preset.CONFIRM)
+	if not _unit_stats_container.stat_value_changed.is_connected(_on_stat_value_changed):
+		_unit_stats_container.stat_value_changed.connect(_on_stat_value_changed)
+	if not _reset_button.pressed.is_connected(_on_reset_button_pressed):
+		_reset_button.pressed.connect(_on_reset_button_pressed)
+	if not _save_button.pressed.is_connected(_on_save_button_pressed):
+		_save_button.pressed.connect(_on_save_button_pressed)
+	_apply_data()
+
+
+func _exit_tree() -> void:
+	_disconnect_character_signals()
+	if _unit_stats_container != null and is_instance_valid(_unit_stats_container):
+		if _unit_stats_container.stat_value_changed.is_connected(_on_stat_value_changed):
+			_unit_stats_container.stat_value_changed.disconnect(_on_stat_value_changed)
+	if _reset_button != null and is_instance_valid(_reset_button) and _reset_button.pressed.is_connected(_on_reset_button_pressed):
+		_reset_button.pressed.disconnect(_on_reset_button_pressed)
+	if _save_button != null and is_instance_valid(_save_button) and _save_button.pressed.is_connected(_on_save_button_pressed):
+		_save_button.pressed.disconnect(_on_save_button_pressed)
+
+
+func _apply_data() -> void:
+	if not is_node_ready() or _character == null:
+		return
+	_character_name_label.text = _character.display_name
+	_unit_stats_container.set_dialog_service(_dialogs_override)
+	_unit_stats_container.init(_character)
+	_update_available_points()
+
+
+func _update_available_points() -> void:
+	if _character == null or _character.progression == null or _unit_stats_container == null:
+		return
+	var total_spent: int = _unit_stats_container.get_total_spent_points()
+	var remaining: int = maxi(0, _character.progression.available_stat_points - total_spent)
+	_available_stat_points_value_label.text = str(remaining)
+	_unit_stats_container.set_primary_add_disabled(remaining <= 0)
+	_reset_button.disabled = (total_spent <= 0)
+	_save_button.disabled = (total_spent <= 0)
+
+
+func _apply_stat_changes() -> void:
+	if _character == null or _unit_stats_container == null:
+		return
+	var spent_points: Dictionary = _unit_stats_container.get_spent_stat_points()
+	for stat_var: Variant in spent_points.keys():
+		var stat_obj: Stat = stat_var as Stat
+		var amount: int = int(spent_points[stat_var])
+		if stat_obj != null and amount > 0:
+			_character.spend_stat_point(stat_obj.type, amount)
+	_unit_stats_container.reset_spent_points()
+	_update_available_points()
+
+
+func _connect_character_signals() -> void:
+	if _character != null and _character.progression != null:
+		if not _character.progression.stat_points_changed.is_connected(_on_character_points_changed):
+			_character.progression.stat_points_changed.connect(_on_character_points_changed)
+
+
+func _disconnect_character_signals() -> void:
+	if _character != null and _character.progression != null:
+		if _character.progression.stat_points_changed.is_connected(_on_character_points_changed):
+			_character.progression.stat_points_changed.disconnect(_on_character_points_changed)
+
+
+func _on_stat_value_changed(_stat: Stat, _spent: int) -> void:
+	_update_available_points()
+
+
+func _on_character_points_changed() -> void:
+	_update_available_points()
+
+
+func _on_reset_button_pressed() -> void:
+	if _unit_stats_container != null:
+		_unit_stats_container.reset_spent_points()
+	_update_available_points()
+
+
+func _on_save_button_pressed() -> void:
+	_apply_stat_changes()

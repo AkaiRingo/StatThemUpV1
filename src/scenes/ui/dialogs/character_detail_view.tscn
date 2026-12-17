@@ -1,9 +1,26 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/dialogs/character_detail_view.gd" id="1_char_detail"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/exp_progress_view.tscn" id="3_exp_progress"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/simple_stat_container_view.tscn" id="4_simple_stats"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/slot_button_view.tscn" id="5_slot_btn"]
+[ext_resource type="Script" path="res://scripts/ui/components/equipment_group_view.gd" id="6_equip_group"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_points_badge"]
+bg_color = Color(0.898, 0.706, 0.235, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.94, 0.65, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
 
 [node name="CharacterDetailView" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 240)
+custom_minimum_size = Vector2(0, 720)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -13,16 +30,197 @@ script = ExtResource("1_char_detail")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 18
 
-[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="TopHeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="CharacterPreview" type="PanelContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(204, 204)
+clip_contents = true
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="PreviewCenter" type="CenterContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow/CharacterPreview"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CharacterVisuals" parent="MarginContainer/VBoxContainer/TopHeaderRow/CharacterPreview/PreviewCenter" instance=ExtResource("2_char_visuals")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 160)
+layout_mode = 2
+auto_play = true
+
+[node name="IdentityCol" type="VBoxContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="TitleRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol/TitleRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 48
 text = "CHARACTER_DETAIL_TITLE"
+vertical_alignment = 1
+clip_text = true
+
+[node name="JobCrestIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ExpProgress" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol" instance=ExtResource("3_exp_progress")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StatsSectionPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SimpleStatContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer" instance=ExtResource("4_simple_stats")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AllStatsButton" type="Button" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+offset_transform_enabled = true
+text = "CHARACTER_ALL_STATS"
+
+[node name="AvailableStatPointsBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/AllStatsButton"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -84.0
+offset_top = -22.0
+offset_right = -16.0
+offset_bottom = 22.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_points_badge")
+
+[node name="AvailableStatPointsLabel" type="Label" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/AllStatsButton/AvailableStatPointsBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.11, 0.1, 0.14, 1)
+theme_override_font_sizes/font_size = 32
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AbilitiesRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="SkillsColumn" type="VBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "CHARACTER_SKILLS"
+
+[node name="SkillsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SlotButton" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer" instance=ExtResource("5_slot_btn")]
+custom_minimum_size = Vector2(116, 116)
+layout_mode = 2
+
+[node name="SlotButton2" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer" instance=ExtResource("5_slot_btn")]
+custom_minimum_size = Vector2(116, 116)
+layout_mode = 2
+
+[node name="SlotButton3" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer" instance=ExtResource("5_slot_btn")]
+custom_minimum_size = Vector2(116, 116)
+layout_mode = 2
+
+[node name="PassivesColumn" type="VBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "CHARACTER_PASSIVES"
+
+[node name="PassivesContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SlotButton" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn/PassivesContainer" instance=ExtResource("5_slot_btn")]
+custom_minimum_size = Vector2(116, 116)
+layout_mode = 2
+
+[node name="SlotButton2" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn/PassivesContainer" instance=ExtResource("5_slot_btn")]
+custom_minimum_size = Vector2(116, 116)
+layout_mode = 2
+
+[node name="SlotButton3" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn/PassivesContainer" instance=ExtResource("5_slot_btn")]
+custom_minimum_size = Vector2(116, 116)
+layout_mode = 2
+
+[node name="GearSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/GearSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "CHARACTER_GEAR"
+
+[node name="EquipmentContainer" type="GridContainer" parent="MarginContainer/VBoxContainer/GearSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 5
+script = ExtResource("6_equip_group")

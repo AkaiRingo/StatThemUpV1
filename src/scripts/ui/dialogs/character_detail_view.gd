@@ -1,15 +1,33 @@
 class_name CharacterDetailView
 extends PanelContainer
 
-## Empty placeholder dialog view for character details opened from TeamView.
+## Full character detail dialog displaying animated visuals, class/EXP, summary stats, skills, and 9 gear slots.
 
-@onready var _title_label: Label = %TitleLabel
+const ALL_STATS_SCENE: PackedScene = preload("res://scenes/ui/dialogs/all_stats_view.tscn")
+const ITEM_GRID_SCENE: PackedScene = preload("res://scenes/ui/components/item_grid_view.tscn")
+const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
+const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
+
+@onready var _character_visuals: CharacterVisuals = %CharacterVisuals
+@onready var _name_label: Label = %NameLabel
+@onready var _job_crest_icon: TextureRect = %JobCrestIcon
+@onready var _exp_progress: ExpProgressView = %ExpProgress
+@onready var _simple_stat_container: SimpleStatContainerView = %SimpleStatContainer
+@onready var _all_stats_button: Button = %AllStatsButton
+@onready var _available_stat_points_badge: Control = %AvailableStatPointsBadge
+@onready var _available_stat_points_label: Label = %AvailableStatPointsLabel
+@onready var _equipment_container: EquipmentGroupView = %EquipmentContainer
 
 var _character: Character = null
+var _equipment_controller: CharacterEquipmentController = CharacterEquipmentController.new()
+var _dialogs_override: DialogService = null
+var _toasts_override: ToastService = null
 
 
 func init(character: Character) -> void:
+	_disconnect_character_signals()
 	_character = character
+	_connect_character_signals()
 	_apply_data()
 
 
@@ -17,18 +35,255 @@ func init_data(data: Variant) -> void:
 	init(data as Character if data is Character else null)
 
 
+func set_services(
+	dialogs_svc: DialogService = null,
+	inventory: Inventory = null,
+	toasts_svc: ToastService = null
+) -> void:
+	_dialogs_override = dialogs_svc
+	_toasts_override = toasts_svc
+	_equipment_controller.set_inventory(inventory)
+	if is_node_ready() and _simple_stat_container != null:
+		_simple_stat_container.set_dialog_service(dialogs_svc)
+
+
 func get_character() -> Character:
 	return _character
 
 
+func get_equipment_controller() -> CharacterEquipmentController:
+	return _equipment_controller
+
+
+func get_equipment_container() -> EquipmentGroupView:
+	return _equipment_container
+
+
+func get_job_crest_icon() -> TextureRect:
+	return _job_crest_icon
+
+
+func get_simple_stats() -> Array[Stat]:
+	var out: Array[Stat] = []
+	if _character == null:
+		return out
+	var total: StatGroup = _character.get_total_stats()
+	out.append(total.get_by_type(StatEnums.Type.MAX_HEALTH))
+	out.append(total.get_by_type(StatEnums.Type.MAX_MANA))
+	out.append(total.get_by_type(StatEnums.Type.P_DAMAGE))
+	out.append(total.get_by_type(StatEnums.Type.M_DAMAGE))
+	out.append(total.get_by_type(StatEnums.Type.P_DEFENSE))
+	out.append(total.get_by_type(StatEnums.Type.M_DEFENSE))
+	out.append(total.get_by_type(StatEnums.Type.CRIT_CHANCE))
+	for primary_stat: Stat in total.get_by_category(StatEnums.Category.PRIMARY):
+		out.append(primary_stat)
+	return out
+
+
 func _ready() -> void:
+	ButtonFeedback.attach(_all_stats_button, "ui_click", HapticsService.Preset.TAP)
+	if not _all_stats_button.pressed.is_connected(_on_all_stats_button_pressed):
+		_all_stats_button.pressed.connect(_on_all_stats_button_pressed)
+	if not _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
+		_equipment_container.equipment_slot_clicked.connect(_on_equipment_slot_clicked)
 	_apply_data()
+
+
+func _exit_tree() -> void:
+	_disconnect_character_signals()
+	if _all_stats_button != null and is_instance_valid(_all_stats_button) and _all_stats_button.pressed.is_connected(_on_all_stats_button_pressed):
+		_all_stats_button.pressed.disconnect(_on_all_stats_button_pressed)
+	if _equipment_container != null and is_instance_valid(_equipment_container) and _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
+		_equipment_container.equipment_slot_clicked.disconnect(_on_equipment_slot_clicked)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _character != null:
+		_refresh_localized_texts()
 
 
 func _apply_data() -> void:
 	if not is_node_ready():
 		return
-	if _character != null and not _character.display_name.is_empty():
-		_title_label.text = _character.display_name
+	if _character == null:
+		_name_label.text = tr("CHARACTER_DETAIL_TITLE")
+		_job_crest_icon.texture = null
+		_job_crest_icon.visible = false
+		_job_crest_icon.tooltip_text = ""
+		_available_stat_points_badge.visible = false
+		return
+
+	_name_label.text = _character.display_name if not _character.display_name.is_empty() else tr("CHARACTER_DETAIL_TITLE")
+	_job_crest_icon.texture = _character.job.get_crest_icon_texture() if _character.job != null else null
+	_job_crest_icon.visible = (_job_crest_icon.texture != null)
+	_refresh_localized_texts()
+	_character_visuals.init(_character)
+	_exp_progress.init(_character)
+	_simple_stat_container.set_dialog_service(_dialogs_override)
+	_simple_stat_container.init(get_simple_stats())
+	_equipment_container.init(_character.equipment_group)
+	_update_stat_points_badge()
+
+
+func _refresh_localized_texts() -> void:
+	if _character == null:
+		return
+	if _character.display_name.is_empty():
+		_name_label.text = tr("CHARACTER_DETAIL_TITLE")
+	_job_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""
+
+
+func _update_stat_points_badge() -> void:
+	if _character == null or _character.progression == null:
+		_available_stat_points_badge.visible = false
+		return
+	var pts: int = _character.progression.available_stat_points
+	_available_stat_points_label.text = str(pts)
+	_available_stat_points_badge.visible = (pts > 0)
+
+
+func _on_all_stats_button_pressed() -> void:
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null or _character == null:
+		return
+	var content: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
+	content.set_dialog_service(dialogs_svc)
+	content.init(_character)
+	dialogs_svc.open(content, true)
+
+
+func _on_equipment_slot_clicked(slot: ItemEnums.EquipmentSlot, stack: EquipmentStack) -> void:
+	if _character == null:
+		return
+	if stack == null:
+		await _try_select_equipment_and_equip(slot)
 	else:
-		_title_label.text = "CHARACTER_DETAIL_TITLE"
+		_show_equipment_details(stack)
+
+
+func _show_equipment_details(equipment_stack: EquipmentStack) -> void:
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null or equipment_stack == null:
+		return
+	var actions: Array[ItemStackActionButtonView] = _build_equipment_action_buttons(equipment_stack, dialogs_svc)
+	var detail_view: ItemStackDetailView = ITEM_STACK_DETAIL_SCENE.instantiate() as ItemStackDetailView
+	detail_view.set_dialog_service(dialogs_svc)
+	detail_view.init(equipment_stack, actions)
+	dialogs_svc.open(detail_view, false)
+
+
+func _build_equipment_action_buttons(
+	equipment_stack: EquipmentStack,
+	dialogs_svc: DialogService
+) -> Array[ItemStackActionButtonView]:
+	var dequip_btn: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView
+	dequip_btn.text = tr("BTN_DEQUIP")
+	dequip_btn.pressed.connect(_on_dequip_action_pressed.bind(equipment_stack, dialogs_svc))
+
+	var replace_btn: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView
+	replace_btn.text = tr("BTN_REPLACE")
+	replace_btn.pressed.connect(_on_replace_action_pressed.bind(equipment_stack, dialogs_svc))
+
+	return [dequip_btn, replace_btn]
+
+
+func _on_dequip_action_pressed(equipment_stack: EquipmentStack, dialogs_svc: DialogService) -> void:
+	if _character == null:
+		return
+	if not _equipment_controller.dequip(_character, equipment_stack):
+		_show_warning_toast(tr("TOAST_INVENTORY_FULL"))
+		return
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+
+
+func _on_replace_action_pressed(equipment_stack: EquipmentStack, dialogs_svc: DialogService) -> void:
+	if _character == null:
+		return
+	var slot: ItemEnums.EquipmentSlot = CharacterEquipmentController.get_equipment_slot_from(equipment_stack)
+	var available: Array[ItemStack] = _equipment_controller.get_available_equipment_for_slot(slot)
+	if available.is_empty():
+		_show_info_toast(tr("CHARACTER_NO_GEAR_FOR_SLOT"))
+		return
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+	var selected_eq: Equipment = await _select_equipment_from_inventory(slot, available, equipment_stack)
+	if not is_instance_valid(self) or _character == null or selected_eq == null:
+		return
+	if not _equipment_controller.replace(_character, equipment_stack, selected_eq):
+		_show_warning_toast(tr("TOAST_INVENTORY_FULL"))
+
+
+func _try_select_equipment_and_equip(slot: ItemEnums.EquipmentSlot) -> void:
+	var available: Array[ItemStack] = _equipment_controller.get_available_equipment_for_slot(slot)
+	if available.is_empty():
+		_show_info_toast(tr("CHARACTER_NO_GEAR_FOR_SLOT"))
+		return
+	var selected_eq: Equipment = await _select_equipment_from_inventory(slot, available, null)
+	if not is_instance_valid(self) or _character == null or selected_eq == null:
+		return
+	_equipment_controller.equip(_character, selected_eq)
+
+
+func _select_equipment_from_inventory(
+	slot: ItemEnums.EquipmentSlot,
+	available: Array[ItemStack],
+	compare_item: ItemStack
+) -> Equipment:
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return null
+	var grid_view: ItemGridView = ITEM_GRID_SCENE.instantiate() as ItemGridView
+	grid_view.set_dialog_service(dialogs_svc)
+	var heading: String = tr("CHARACTER_SELECT_SLOT") % ItemEnums.get_slot_name(slot)
+	grid_view.init(available, 0, heading, compare_item, true)
+	var selected: Variant = await dialogs_svc.open_and_wait(grid_view, false, Callable(), null)
+	if selected is ItemStack and (selected as ItemStack).item is Equipment:
+		return (selected as ItemStack).item as Equipment
+	return null
+
+
+func _connect_character_signals() -> void:
+	if _character != null and _character.progression != null:
+		if not _character.progression.level_up.is_connected(_on_points_changed):
+			_character.progression.level_up.connect(_on_points_changed)
+		if not _character.progression.stat_points_changed.is_connected(_on_points_changed):
+			_character.progression.stat_points_changed.connect(_on_points_changed)
+
+
+func _disconnect_character_signals() -> void:
+	if _character != null and _character.progression != null:
+		if _character.progression.level_up.is_connected(_on_points_changed):
+			_character.progression.level_up.disconnect(_on_points_changed)
+		if _character.progression.stat_points_changed.is_connected(_on_points_changed):
+			_character.progression.stat_points_changed.disconnect(_on_points_changed)
+
+
+func _on_points_changed() -> void:
+	_update_stat_points_badge()
+
+
+func _show_info_toast(msg: String) -> void:
+	var toasts_svc: ToastService = _get_toasts()
+	if toasts_svc != null:
+		toasts_svc.show_message(msg)
+
+
+func _show_warning_toast(msg: String) -> void:
+	var toasts_svc: ToastService = _get_toasts()
+	if toasts_svc != null:
+		toasts_svc.show_warning(msg)
+
+
+func _get_dialogs() -> DialogService:
+	if _dialogs_override != null:
+		return _dialogs_override
+	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+	return node if node != null else DialogService.instance
+
+
+func _get_toasts() -> ToastService:
+	if _toasts_override != null:
+		return _toasts_override
+	var node: ToastService = get_node_or_null("/root/Toasts") as ToastService
+	return node if node != null else ToastService.instance

@@ -17,15 +17,19 @@ const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/cha
 
 @onready var _active_count_label: Label = %ActiveCountLabel
 @onready var _formation_container: PanelContainer = %FormationContainer
+@onready var _members_scroll_container: ScrollContainer = %MembersScrollContainer
 @onready var _members_container: GridContainer = %MembersContainer
+@onready var _empty_filter_label: Label = %EmptyFilterLabel
 @onready var _setup_indicator: Control = %SetupIndicator
 @onready var _actions: HBoxContainer = %Actions
+@onready var _class_filter_bar: ClassFilterBarView = %ClassFilterBarView
 @onready var _toggle_state_button: Button = %ToggleStateButton
 
 var _dialogs_override: DialogService = null
 var _data: Team = null
 var _current_state: State = State.DEFAULT
 var _current_formation_view: FormationView = null
+var _selected_class_filter: String = JobDefinition.FILTER_ALL
 var _init_tween: Tween = null
 
 
@@ -62,6 +66,24 @@ func get_member_views() -> Array[MemberView]:
 	return views
 
 
+func get_selected_class_filter() -> String:
+	return _selected_class_filter
+
+
+func set_class_filter(class_filter: String) -> void:
+	if is_node_ready():
+		_class_filter_bar.select_filter(class_filter, false)
+		_selected_class_filter = _class_filter_bar.get_selected_filter()
+		if _data != null:
+			_initialize_member_views()
+	else:
+		_selected_class_filter = class_filter
+
+
+func get_class_filter_bar() -> ClassFilterBarView:
+	return _class_filter_bar
+
+
 func _ready() -> void:
 	if _data == null:
 		var gs: GameStateService = _get_game_state()
@@ -72,6 +94,9 @@ func _ready() -> void:
 	_setup_indicator.visible = false
 	_apply_state_button_visuals()
 	ButtonFeedback.attach(_toggle_state_button, "ui_click", HapticsService.Preset.TAP)
+	if not _class_filter_bar.class_selected.is_connected(_on_class_filter_selected):
+		_class_filter_bar.class_selected.connect(_on_class_filter_selected)
+	_class_filter_bar.init(_selected_class_filter)
 	if not _toggle_state_button.pressed.is_connected(_on_toggle_state_pressed):
 		_toggle_state_button.pressed.connect(_on_toggle_state_pressed)
 	_apply_data()
@@ -82,6 +107,8 @@ func _exit_tree() -> void:
 		_init_tween.kill()
 	_init_tween = null
 	_disconnect_formation_signals()
+	if _class_filter_bar != null and is_instance_valid(_class_filter_bar) and _class_filter_bar.class_selected.is_connected(_on_class_filter_selected):
+		_class_filter_bar.class_selected.disconnect(_on_class_filter_selected)
 	if _toggle_state_button != null and is_instance_valid(_toggle_state_button) and _toggle_state_button.pressed.is_connected(_on_toggle_state_pressed):
 		_toggle_state_button.pressed.disconnect(_on_toggle_state_pressed)
 	if _members_container != null and is_instance_valid(_members_container):
@@ -128,12 +155,17 @@ func _initialize_member_views() -> void:
 	for member: Member in _data.members:
 		if member == null or member.character == null:
 			continue
+		if _selected_class_filter != JobDefinition.FILTER_ALL and member.character.base_class_id != _selected_class_filter:
+			continue
 		var view: MemberView = MEMBER_SCENE.instantiate() as MemberView
 		view.init(member)
 		view.clicked.connect(_on_member_clicked)
 		_members_container.add_child(view)
 
 	_sort_member_views()
+	var has_no_matches: bool = get_member_views().is_empty() and _selected_class_filter != JobDefinition.FILTER_ALL
+	_members_scroll_container.visible = not has_no_matches
+	_empty_filter_label.visible = has_no_matches
 
 
 func _sort_member_views() -> void:
@@ -171,6 +203,12 @@ func _on_toggle_state_pressed() -> void:
 	state_changed.emit(_current_state)
 
 
+func _on_class_filter_selected(class_filter: String) -> void:
+	_selected_class_filter = class_filter
+	if _data != null:
+		_initialize_member_views()
+
+
 func _on_member_clicked(member_view: MemberView, member: Member) -> void:
 	if member == null or member.character == null:
 		return
@@ -194,7 +232,10 @@ func _open_character_detail(character: Character) -> void:
 	if dialogs_svc == null:
 		push_warning("TeamView: DialogService not available.")
 		return
-	dialogs_svc.open_scene(CHARACTER_DETAIL_SCENE, character, true)
+	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	detail_view.set_services(dialogs_svc)
+	detail_view.init(character)
+	dialogs_svc.open(detail_view, true)
 
 
 func _toggle_member_in_formation(member: Member) -> MemberToggleResult:

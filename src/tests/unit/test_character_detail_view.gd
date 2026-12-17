@@ -1,0 +1,456 @@
+extends GutTest
+
+## Unit & integration tests for Character stats/jobs/StatScaling, SQLite v6 spent_stats persistence,
+## CharacterEquipmentController, ExpProgressView, EquipmentGroupView, SimpleStatContainerView,
+## UnitStatsContainerView, PrimaryStatView, AllStatsView, and CharacterDetailView.
+
+const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
+const ALL_STATS_SCENE: PackedScene = preload("res://scenes/ui/dialogs/all_stats_view.tscn")
+const STARTER_TEAM_PATH: String = "res://data/starter_team.tres"
+const TEST_DB: String = "user://test_character_detail_unit.db"
+
+
+func before_each() -> void:
+	DatabaseService.remove_database_files(TEST_DB)
+	Dialogs.close_all()
+	Toasts.clear()
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+
+func after_each() -> void:
+	Dialogs.close_all()
+	Toasts.clear()
+	TranslationServer.set_locale("en")
+	DatabaseService.remove_database_files(TEST_DB)
+	await get_tree().process_frame
+
+
+func _make_test_gear_bundle() -> Dictionary:
+	var catalog: ItemCatalog = ItemRegistry.load_default_catalog()
+	var registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
+	var rarity_profile: RarityProfile = registry.get_all_rarities_profile()
+	var common: Rarity = registry.get_rarity(ItemEnums.RarityType.COMMON)
+	var rare: Rarity = registry.get_rarity(ItemEnums.RarityType.RARE)
+
+	var helm_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/equip_head_iron_helm.png") as Texture2D
+	var chest_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/equip_chest_plate.png") as Texture2D
+
+	var helm_def: ArmorDefinition = ArmorDefinition.new(
+		"test_helm",
+		"Test Helm",
+		"Sturdy helm",
+		1,
+		20,
+		50,
+		helm_tex,
+		{StatEnums.Type.P_DEFENSE: 10, StatEnums.Type.ENDURANCE: 2},
+		ItemEnums.EquipmentSlot.HEAD,
+		"",
+		rarity_profile,
+		null,
+		EquipmentVisual.new(helm_tex, true)
+	)
+	var chest_def: ArmorDefinition = ArmorDefinition.new(
+		"test_chest",
+		"Test Plate",
+		"Heavy chestplate",
+		1,
+		40,
+		100,
+		chest_tex,
+		{StatEnums.Type.P_DEFENSE: 15, StatEnums.Type.MAX_HEALTH: 30},
+		ItemEnums.EquipmentSlot.CHEST,
+		"",
+		rarity_profile,
+		null,
+		EquipmentVisual.new(chest_tex, false)
+	)
+	registry.register_definition(helm_def)
+	registry.register_definition(chest_def)
+
+	return {
+		"registry": registry,
+		"common": common,
+		"rare": rare,
+		"helm_def": helm_def,
+		"chest_def": chest_def,
+	}
+
+
+func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(JobDefinition.get_for_class_id("knight").get_display_name(), "Knight")
+	assert_eq(JobDefinition.get_for_class_id("mage").get_display_name(), "Mage")
+	TranslationServer.set_locale("de")
+	assert_eq(JobDefinition.get_for_class_id("knight").get_display_name(), "Ritter")
+	assert_eq(JobDefinition.get_for_class_id("ranger").get_display_name(), "Waldläufer")
+	TranslationServer.set_locale("en")
+
+	assert_eq(JobDefinition.all_class_ids(), ["knight", "mage", "ranger", "cleric"])
+	for cid: String in JobDefinition.all_class_ids():
+		var crest_path: String = JobDefinition.get_crest_icon_path(cid)
+		assert_false(crest_path.is_empty(), "Missing crest path for %s" % cid)
+		assert_true(ResourceLoader.exists(crest_path), "Missing crest PNG at %s" % crest_path)
+		var def_obj: JobDefinition = JobDefinition.get_for_class_id(cid)
+		var crest_tex: Texture2D = def_obj.get_crest_icon_texture()
+		assert_not_null(crest_tex)
+		assert_eq(crest_tex.get_size(), Vector2(24.0, 24.0))
+
+	var mona: Character = Character.new("c_mona", "Mona", 100, "", 4, "knight")
+	var total: StatGroup = mona.get_total_stats()
+
+	# Verify base + knight job + StatScaling propagation
+	# Base: STR 5, END 5, HP 50, P.Dmg 5, P.Def 3
+	# Knight Job: END 6, STR 4, HP 60, P.Def 8
+	# Scaling: END(11)*5=55 HP, STR(9)*1=9 P.Dmg, END(11)*1.2=13 P.Def
+	var base_str: int = total.get_by_type(StatEnums.Type.STRENGTH).get_value()
+	var base_pdmg: int = total.get_by_type(StatEnums.Type.P_DAMAGE).get_value()
+	assert_eq(base_str, 9)
+	assert_eq(base_pdmg, 14)
+	assert_gt(total.get_by_type(StatEnums.Type.MAX_HEALTH).get_value(), 100)
+
+	# Invalid spend on non-primary or > available fails cleanly
+	assert_false(mona.spend_stat_point(StatEnums.Type.MAX_HEALTH, 1))
+	assert_false(mona.spend_stat_point(StatEnums.Type.STRENGTH, 10))
+	assert_eq(mona.progression.available_stat_points, 4)
+
+	# Spend 2 primary STRENGTH points -> updates total STRENGTH & derived P_DAMAGE via bindings
+	assert_true(mona.spend_stat_point(StatEnums.Type.STRENGTH, 2))
+	assert_eq(mona.progression.available_stat_points, 2)
+	assert_eq(total.get_by_type(StatEnums.Type.STRENGTH).get_value(), base_str + 2)
+	assert_eq(total.get_by_type(StatEnums.Type.P_DAMAGE).get_value(), base_pdmg + 2)
+	assert_eq(mona.get_spent_stats().get(StatEnums.Type.STRENGTH, 0), 2)
+
+	# Persist through TeamRepository -> SQLite v6 and reload cleanly
+	var settings_a: AppSettingsService = AppSettingsService.new(TEST_DB)
+	add_child_autofree(settings_a)
+	var starter: StarterTeamConfig = ResourceLoader.load(STARTER_TEAM_PATH) as StarterTeamConfig
+	var gs_a: GameStateService = GameStateService.new(settings_a, null, "det_inv", null, "det_team", starter)
+	add_child_autofree(gs_a)
+
+	assert_eq(settings_a.get_database().get_schema_version(), DatabaseMigrations.LATEST_SCHEMA_VERSION)
+	var saved_mona: Character = gs_a.get_team().members[0].character
+	var expected_pts_before: int = saved_mona.progression.available_stat_points
+	if expected_pts_before < 2:
+		saved_mona.progression.add_experience(500)
+		expected_pts_before = saved_mona.progression.available_stat_points
+	var str_before_save: int = saved_mona.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value()
+	assert_true(saved_mona.spend_stat_point(StatEnums.Type.STRENGTH, 2))
+	assert_false(gs_a.is_team_dirty(), "Spending stat points must auto-save via Character.changed -> Team.changed.")
+
+	var settings_b: AppSettingsService = AppSettingsService.new(TEST_DB)
+	add_child_autofree(settings_b)
+	var gs_b: GameStateService = GameStateService.new(settings_b, null, "det_inv", null, "det_team", starter)
+	add_child_autofree(gs_b)
+
+	var reloaded_mona: Character = gs_b.get_team().members[0].character
+	assert_eq(reloaded_mona.progression.available_stat_points, expected_pts_before - 2)
+	assert_eq(int(reloaded_mona.get_spent_stats().get(StatEnums.Type.STRENGTH, 0)), 2)
+	assert_eq(reloaded_mona.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), str_before_save + 2)
+
+
+func test_character_equipment_controller_equip_dequip_replace_and_full_inventory_rollback() -> void:
+	var gear: Dictionary = _make_test_gear_bundle()
+	var common: Rarity = gear["common"] as Rarity
+	var rare: Rarity = gear["rare"] as Rarity
+	var helm_def: ArmorDefinition = gear["helm_def"] as ArmorDefinition
+	var chest_def: ArmorDefinition = gear["chest_def"] as ArmorDefinition
+
+	var helm_common: Armor = Armor.new(helm_def, common, null, "eq_hc")
+	var helm_rare: Armor = Armor.new(helm_def, rare, null, "eq_hr")
+	var chest_common: Armor = Armor.new(chest_def, common, null, "eq_cc")
+
+	var inv: Inventory = Inventory.new(3, Wallet.new(0), [
+		EquipmentStack.new(helm_common),
+		EquipmentStack.new(helm_rare),
+		EquipmentStack.new(chest_common),
+	])
+	var hero: Character = Character.new("c_eq", "Karl", 0, "", 0, "knight")
+	var ctrl: CharacterEquipmentController = CharacterEquipmentController.new(inv)
+
+	var available_heads: Array[ItemStack] = ctrl.get_available_equipment_for_slot(ItemEnums.EquipmentSlot.HEAD)
+	assert_eq(available_heads.size(), 2)
+	assert_eq(available_heads[0].item.id, "eq_hr", "Rare helm should sort ahead of common helm.")
+
+	var hp_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value()
+	assert_true(ctrl.equip(hero, helm_common))
+	assert_eq(hero.equipment_group.get_by_slot(ItemEnums.EquipmentSlot.HEAD), helm_common)
+	assert_gt(hero.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value(), hp_before)
+	assert_eq(inv.stacks.size(), 2)
+
+	# Replace common helm with rare helm -> common helm returns to inventory
+	var old_stack: EquipmentStack = EquipmentStack.new(helm_common)
+	assert_true(ctrl.replace(hero, old_stack, helm_rare))
+	assert_eq(hero.equipment_group.get_by_slot(ItemEnums.EquipmentSlot.HEAD), helm_rare)
+	assert_eq(inv.stacks.size(), 2)
+	assert_true(inv.has_sufficient_quantity(ItemQuantityPair.new(helm_common, 1)))
+
+	# Fill remaining inventory slot, then dequip must fail cleanly without dropping item
+	var filler_chest: Armor = Armor.new(chest_def, common, null, "eq_filler")
+	assert_true(inv.try_add_item(ItemQuantityPair.new(filler_chest, 1)).is_success)
+	assert_eq(inv.stacks.size(), 3)
+	assert_false(ctrl.dequip(hero, EquipmentStack.new(helm_rare)))
+	assert_eq(hero.equipment_group.get_by_slot(ItemEnums.EquipmentSlot.HEAD), helm_rare)
+
+	# Free space, then dequip succeeds
+	assert_true(inv.try_remove_item(ItemQuantityPair.new(filler_chest, 1)).is_success)
+	assert_true(ctrl.dequip(hero, EquipmentStack.new(helm_rare)))
+	assert_null(hero.equipment_group.get_by_slot(ItemEnums.EquipmentSlot.HEAD))
+
+
+func test_character_detail_view_ui_visuals_stats_equipment_dialogs_and_cleanup() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(TranslationServer.translate("CHARACTER_ALL_STATS"), "All Stats")
+	assert_eq(TranslationServer.translate("CHARACTER_SKILLS"), "Skills")
+	assert_eq(TranslationServer.translate("CHARACTER_PASSIVES"), "Passives")
+	assert_eq(TranslationServer.translate("CHARACTER_GEAR"), "Gear")
+	assert_eq(TranslationServer.translate("BTN_DEQUIP"), "Dequip")
+	assert_eq(TranslationServer.translate("BTN_REPLACE"), "Replace")
+
+	TranslationServer.set_locale("de")
+	assert_eq(TranslationServer.translate("CHARACTER_ALL_STATS"), "Alle Werte")
+	assert_eq(TranslationServer.translate("CHARACTER_SKILLS"), "Fähigkeiten")
+	assert_eq(TranslationServer.translate("CHARACTER_PASSIVES"), "Passiv")
+	assert_eq(TranslationServer.translate("CHARACTER_GEAR"), "Ausrüstung")
+	assert_eq(TranslationServer.translate("BTN_DEQUIP"), "Ablegen")
+	assert_eq(TranslationServer.translate("BTN_REPLACE"), "Ersetzen")
+	TranslationServer.set_locale("en")
+
+	var gear: Dictionary = _make_test_gear_bundle()
+	var common: Rarity = gear["common"] as Rarity
+	var rare: Rarity = gear["rare"] as Rarity
+	var helm_def: ArmorDefinition = gear["helm_def"] as ArmorDefinition
+	var helm_common: Armor = Armor.new(helm_def, common, null, "ui_hc")
+	var helm_rare: Armor = Armor.new(helm_def, rare, null, "ui_hr")
+
+	var inv: Inventory = Inventory.new(12, Wallet.new(0), [
+		EquipmentStack.new(helm_common),
+		EquipmentStack.new(helm_rare),
+	])
+	var hero: Character = Character.new("c_ui", "Aria", 250, "", -1, "mage")
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+	var local_toasts: ToastService = ToastService.new()
+	add_child_autofree(local_toasts)
+
+	var detail: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	detail.set_services(local_dialogs, inv, local_toasts)
+	detail.init(hero)
+	local_dialogs.open(detail, true)
+	await get_tree().process_frame
+
+	assert_eq((detail.get_node("%NameLabel") as Label).text, "Aria")
+	assert_null(detail.get_node_or_null("%JobLabel"), "Text JobLabel should be replaced by JobCrestIcon.")
+	var job_crest: TextureRect = detail.get_job_crest_icon()
+	assert_not_null(job_crest)
+	assert_true(job_crest.visible)
+	assert_not_null(job_crest.texture)
+	assert_eq(job_crest.texture.get_size(), Vector2(24.0, 24.0))
+	assert_eq(job_crest.texture.resource_path, JobDefinition.get_crest_icon_path("mage"))
+	assert_eq(job_crest.tooltip_text, "Mage")
+	var visuals: CharacterVisuals = detail.get_node("%CharacterVisuals") as CharacterVisuals
+	assert_not_null(visuals)
+	assert_not_null(visuals.get_layer_texture("body"))
+
+	# Localization change updates JobCrestIcon tooltip live
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(job_crest.tooltip_text, "Magier")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+	assert_eq(job_crest.tooltip_text, "Mage")
+
+	# Verify 12 summary stats with distinct P_DEFENSE and M_DEFENSE
+	var summary_stats: Array[Stat] = detail.get_simple_stats()
+	assert_eq(summary_stats.size(), 12)
+	var types_seen: Array[int] = []
+	for s: Stat in summary_stats:
+		assert_false(types_seen.has(int(s.type)), "Duplicate stat type in SimpleStatContainer: %d" % int(s.type))
+		types_seen.append(int(s.type))
+	assert_true(types_seen.has(int(StatEnums.Type.P_DEFENSE)))
+	assert_true(types_seen.has(int(StatEnums.Type.M_DEFENSE)))
+
+	# Verify stat points badge and live EXP updates
+	var initial_pts: int = hero.progression.available_stat_points
+	assert_true((detail.get_node("%AvailableStatPointsBadge") as Control).visible)
+	assert_eq((detail.get_node("%AvailableStatPointsLabel") as Label).text, str(initial_pts))
+	hero.progression.add_experience(400)
+	await get_tree().process_frame
+	assert_gt(hero.progression.available_stat_points, initial_pts)
+	assert_eq((detail.get_node("%AvailableStatPointsLabel") as Label).text, str(hero.progression.available_stat_points))
+
+	# Verify 9 equipment slots rendered with 24x24 placeholder icons and localized tooltips
+	var equip_group: EquipmentGroupView = detail.get_equipment_container()
+	assert_eq(equip_group.get_child_count(), 9)
+	for slot: ItemEnums.EquipmentSlot in EquipmentGroupView.DISPLAYED_SLOTS:
+		var slot_icon_path: String = ItemEnums.get_equipment_slot_icon_path(slot)
+		assert_false(slot_icon_path.is_empty(), "Missing icon path for EquipmentSlot %d" % int(slot))
+		assert_true(ResourceLoader.exists(slot_icon_path), "Missing texture at %s" % slot_icon_path)
+		var slot_btn: SlotButtonView = equip_group.get_slot_button(slot)
+		assert_not_null(slot_btn)
+		assert_not_null(slot_btn.get_placeholder_icon())
+		assert_eq(slot_btn.get_placeholder_icon().get_size(), Vector2(24.0, 24.0))
+		assert_true(slot_btn.is_placeholder_visible())
+		assert_eq(slot_btn.tooltip_text, TranslationServer.translate(ItemEnums.get_slot_key(slot)))
+
+	var head_slot: SlotButtonView = equip_group.get_slot_button(ItemEnums.EquipmentSlot.HEAD)
+	assert_not_null(head_slot)
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(head_slot.tooltip_text, "Kopf")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+	assert_eq(head_slot.tooltip_text, "Head")
+
+	# Flow 0: Click empty CHEST slot with no matching gear in inventory -> shows info toast, pushes no dialog
+	var chest_slot: SlotButtonView = equip_group.get_slot_button(ItemEnums.EquipmentSlot.CHEST)
+	assert_not_null(chest_slot)
+	(chest_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_true(local_toasts.is_showing())
+	assert_eq(local_toasts.get_active_message(), TranslationServer.translate("CHARACTER_NO_GEAR_FOR_SLOT"))
+	local_toasts.clear()
+
+	# Flow 1: Click empty HEAD slot -> ItemGridView -> pick rare helm -> ItemStackDetailView -> Equip
+	(head_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var grid_view: ItemGridView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ItemGridView
+	assert_not_null(grid_view)
+	var first_item_slot: SlotButtonView = (grid_view.get_node("%ItemStackGridView") as ItemStackGridView).get_slots()[0]
+	(first_item_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	var item_detail: ItemStackDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
+	var equip_btn: Button = item_detail.get_node("%ActionsContainer").get_child(0) as Button
+	equip_btn.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_eq(hero.equipment_group.get_by_slot(ItemEnums.EquipmentSlot.HEAD), helm_rare)
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	head_slot = equip_group.get_slot_button(ItemEnums.EquipmentSlot.HEAD)
+	assert_false(head_slot.is_placeholder_visible())
+	assert_true(equip_group.get_slot_button(ItemEnums.EquipmentSlot.CHEST).is_placeholder_visible())
+
+	# Flow 2: Click occupied HEAD slot -> Replace -> ItemGridView -> compare view -> Equip common helm
+	(head_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var occupied_detail: ItemStackDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
+	var replace_btn: Button = occupied_detail.get_node("%ActionsContainer").get_child(1) as Button
+	replace_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var replace_grid: ItemGridView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ItemGridView
+	assert_not_null(replace_grid)
+	var cand_slot: SlotButtonView = (replace_grid.get_node("%ItemStackGridView") as ItemStackGridView).get_slots()[0]
+	(cand_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	var compare_view: ItemStackCompareView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ItemStackCompareView
+	assert_not_null(compare_view)
+	var compare_equip_btn: Button = (compare_view.get_node("%ItemB") as ItemStackDetailView).get_node("%ActionsContainer").get_child(0) as Button
+	compare_equip_btn.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_eq(hero.equipment_group.get_by_slot(ItemEnums.EquipmentSlot.HEAD), helm_common)
+	assert_true(inv.has_sufficient_quantity(ItemQuantityPair.new(helm_rare, 1)))
+
+	# Flow 3: Click occupied HEAD slot -> Dequip -> helm returns to inventory
+	head_slot = equip_group.get_slot_button(ItemEnums.EquipmentSlot.HEAD)
+	(head_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var dequip_detail: ItemStackDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
+	var dequip_btn: Button = dequip_detail.get_node("%ActionsContainer").get_child(0) as Button
+	dequip_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_null(hero.equipment_group.get_by_slot(ItemEnums.EquipmentSlot.HEAD))
+	assert_eq(inv.stacks.size(), 2)
+	assert_true(equip_group.get_slot_button(ItemEnums.EquipmentSlot.HEAD).is_placeholder_visible())
+
+	# Flow 4: Click All Stats button -> opens AllStatsView
+	(detail.get_node("%AllStatsButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var all_stats: AllStatsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as AllStatsView
+	assert_not_null(all_stats)
+	assert_eq(all_stats.get_character(), hero)
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+
+func test_all_stats_view_allocation_reset_save_and_cleanup() -> void:
+	var hero: Character = Character.new("c_all", "Felix", 0, "", 3, "ranger")
+	var str_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value()
+	var pdmg_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value()
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(960.0, 1200.0)
+	host.size = Vector2(960.0, 1200.0)
+	add_child_autofree(host)
+
+	var view: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
+	view.set_dialog_service(local_dialogs)
+	view.init(hero)
+	host.add_child(view)
+	await get_tree().process_frame
+
+	var unit_stats: UnitStatsContainerView = view.get_unit_stats_container()
+	var str_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.STRENGTH)
+	var end_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.ENDURANCE)
+	var pts_label: Label = view.get_node("%AvailableStatPointsValueLabel") as Label
+	var reset_btn: Button = view.get_node("%ResetButton") as Button
+	var save_btn: Button = view.get_node("%SaveButton") as Button
+
+	assert_eq(pts_label.text, "3")
+	assert_true(reset_btn.disabled)
+	assert_true(save_btn.disabled)
+	assert_true((str_row.get_node("%SubtractButton") as Button).disabled)
+
+	# Spend all 3 temporarily (2 STR + 1 END) -> remaining becomes 0 and + buttons disable
+	(str_row.get_node("%AddButton") as Button).pressed.emit()
+	(str_row.get_node("%AddButton") as Button).pressed.emit()
+	(end_row.get_node("%AddButton") as Button).pressed.emit()
+	assert_eq(pts_label.text, "0")
+	assert_true((str_row.get_node("%AddButton") as Button).disabled)
+	assert_true((end_row.get_node("%AddButton") as Button).disabled)
+	assert_false(reset_btn.disabled)
+	assert_false(save_btn.disabled)
+
+	# Reset restores pending allocations without modifying hero
+	reset_btn.pressed.emit()
+	assert_eq(pts_label.text, "3")
+	assert_eq(str_row.get_spent_points(), 0)
+	assert_eq(hero.progression.available_stat_points, 3)
+
+	# Allocate 2 STR, then decrement 1, then add 1 back, then Save -> persists to Character + derived P_DAMAGE
+	(str_row.get_node("%AddButton") as Button).pressed.emit()
+	(str_row.get_node("%AddButton") as Button).pressed.emit()
+	(str_row.get_node("%SubtractButton") as Button).pressed.emit()
+	(str_row.get_node("%AddButton") as Button).pressed.emit()
+	assert_eq(str_row.get_spent_points(), 2)
+	assert_eq(pts_label.text, "1")
+
+	save_btn.pressed.emit()
+	assert_eq(hero.progression.available_stat_points, 1)
+	assert_eq(pts_label.text, "1")
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), str_before + 2)
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value(), pdmg_before + 2)
+	assert_false((str_row.get_node("%AddButton") as Button).disabled)
+	assert_true(reset_btn.disabled)
+	assert_true(save_btn.disabled)
+
+	host.remove_child(view)
+	assert_false(reset_btn.pressed.is_connected(Callable(view, "_on_reset_button_pressed")))
+	assert_false(save_btn.pressed.is_connected(Callable(view, "_on_save_button_pressed")))
+	assert_false(hero.progression.stat_points_changed.is_connected(Callable(view, "_on_character_points_changed")))
+	view.queue_free()

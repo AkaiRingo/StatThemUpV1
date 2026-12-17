@@ -86,6 +86,18 @@ const _CATEGORY_ICON_PATHS: Dictionary = {
 	ItemCategory.MISC: "res://assets/icons/icon_category_misc.png",
 }
 
+const _EQUIPMENT_SLOT_ICON_PATHS: Dictionary = {
+	EquipmentSlot.HEAD: "res://assets/icons/icon_slot_head.png",
+	EquipmentSlot.CHEST: "res://assets/icons/icon_slot_chest.png",
+	EquipmentSlot.LEGS: "res://assets/icons/icon_slot_legs.png",
+	EquipmentSlot.MAIN_HAND: "res://assets/icons/icon_slot_main_hand.png",
+	EquipmentSlot.HANDS: "res://assets/icons/icon_slot_hands.png",
+	EquipmentSlot.OFF_HAND: "res://assets/icons/icon_slot_off_hand.png",
+	EquipmentSlot.RING_LEFT: "res://assets/icons/icon_slot_ring_left.png",
+	EquipmentSlot.NECKLACE: "res://assets/icons/icon_slot_necklace.png",
+	EquipmentSlot.RING_RIGHT: "res://assets/icons/icon_slot_ring_right.png",
+}
+
 const _SORT_PROPERTY_KEYS: Dictionary = {
 	SortProperty.NAME: "SORT_NAME",
 	SortProperty.CATEGORY: "SORT_CATEGORY",
@@ -126,6 +138,10 @@ static func get_category_name(category: ItemCategory) -> String:
 
 static func get_category_icon_path(category_filter: int) -> String:
 	return str(_CATEGORY_ICON_PATHS.get(category_filter, ""))
+
+
+static func get_equipment_slot_icon_path(slot: EquipmentSlot) -> String:
+	return str(_EQUIPMENT_SLOT_ICON_PATHS.get(slot, ""))
 
 
 static func get_filter_label(category_filter: int) -> String:

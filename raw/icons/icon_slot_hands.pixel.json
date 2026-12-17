@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_slot_hands",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/ui.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".........kkkkkk.........",
+                "......kkkkhhkhhk........",
+                "......khhkhhkhhkkk......",
+                "......khbkhbkhbkhmk.....",
+                "......khbkhbkhbkhmk.....",
+                "......khbkhbkhbkhmk.....",
+                "......khhHhhhHhhmmk.....",
+                "...kk.khhbbbbbbbmmk.....",
+                "..khhkkhbbbbbbbbmmk.....",
+                "..khHbkhbbbbbbbbmmk.....",
+                "..kbbmkhbbbbbbbbmmk.....",
+                "...kbbmbbbbbbbbbmmk.....",
+                "....kbbmbbbbbbbbmmk.....",
+                ".....kbbbbbbbbbmmk......",
+                "......kmmmmmmmmmk.......",
+                ".....khhhhhhhhhmmk......",
+                ".....khHbbbbbbbmmk......",
+                "....khbbbbbbbbbbmmk.....",
+                "....kmmmmmmmmmmmmmk.....",
+                ".....kkkkkkkkkkkkk......",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

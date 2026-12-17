@@ -122,6 +122,162 @@
       ]
     },
     {
+      "name": "icon_slot_head",
+      "file": "raw/icons/icon_slot_head.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_head.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_head.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_slot_chest",
+      "file": "raw/icons/icon_slot_chest.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_chest.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_chest.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_slot_legs",
+      "file": "raw/icons/icon_slot_legs.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_legs.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_legs.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_slot_main_hand",
+      "file": "raw/icons/icon_slot_main_hand.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_main_hand.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_main_hand.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_slot_hands",
+      "file": "raw/icons/icon_slot_hands.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_hands.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_hands.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_slot_off_hand",
+      "file": "raw/icons/icon_slot_off_hand.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_off_hand.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_off_hand.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_slot_ring_left",
+      "file": "raw/icons/icon_slot_ring_left.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_ring_left.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_ring_left.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_slot_necklace",
+      "file": "raw/icons/icon_slot_necklace.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_necklace.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_necklace.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_slot_ring_right",
+      "file": "raw/icons/icon_slot_ring_right.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_slot_ring_right.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_slot_ring_right.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_crest_knight",
+      "file": "raw/icons/icon_crest_knight.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_crest_knight.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_crest_knight.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_crest_mage",
+      "file": "raw/icons/icon_crest_mage.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_crest_mage.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_crest_mage.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_crest_ranger",
+      "file": "raw/icons/icon_crest_ranger.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_crest_ranger.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_crest_ranger.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_crest_cleric",
+      "file": "raw/icons/icon_crest_cleric.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_crest_cleric.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_crest_cleric.aseprite"
+        }
+      ]
+    },
+    {
       "name": "ui_button",
       "file": "raw/sprites/ui_button.pixel.json",
       "outputs": [

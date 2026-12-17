@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/simple_stat_container_view.gd" id="1_simple_stats"]
+
+[node name="SimpleStatContainerView" type="GridContainer"]
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 8
+columns = 2
+script = ExtResource("1_simple_stats")

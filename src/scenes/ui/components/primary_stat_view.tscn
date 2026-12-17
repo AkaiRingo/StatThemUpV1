@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/primary_stat_view.gd" id="1_primary_stat"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/stat_view.tscn" id="2_stat_view"]
+
+[node name="PrimaryStatView" type="HBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+alignment = 1
+script = ExtResource("1_primary_stat")
+
+[node name="StatView" parent="." instance=ExtResource("2_stat_view")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ControlsRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SubtractButton" type="Button" parent="ControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+offset_transform_enabled = true
+text = "-"
+
+[node name="SpentStatPointsLabel" type="Label" parent="ControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AddButton" type="Button" parent="ControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+offset_transform_enabled = true
+text = "+"

@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 5
+const LATEST_SCHEMA_VERSION: int = 6
 
 
 static func get_default_migrations() -> Dictionary:
@@ -13,6 +13,7 @@ static func get_default_migrations() -> Dictionary:
 		3: _v3_statements(),
 		4: _v4_statements(),
 		5: _v5_statements(),
+		6: _v6_statements(),
 	}
 
 
@@ -179,4 +180,10 @@ static func _v5_statements() -> Array[String]:
 	return [
 		"ALTER TABLE team_members ADD COLUMN formation_x REAL NOT NULL DEFAULT -1.0;",
 		"ALTER TABLE team_members ADD COLUMN formation_y REAL NOT NULL DEFAULT -1.0;",
+	]
+
+
+static func _v6_statements() -> Array[String]:
+	return [
+		"ALTER TABLE team_members ADD COLUMN spent_stats_json TEXT NOT NULL DEFAULT '{}';",
 	]

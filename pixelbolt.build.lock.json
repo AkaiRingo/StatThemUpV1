@@ -181,6 +181,240 @@
         }
       }
     },
+    "icon_slot_head": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_head.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:4b9fd343439fbdf81de3d4f80cf4d33703354a4df1d4a8e7ca40e9207ed3640e",
+          "files": {
+            "src/assets/icons/icon_slot_head.png": "sha256:adc412375d5291574291a903a264d22dd1214580a65dfa0f3b3533af9498d087"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_head.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:5a5082eb11697f079bb8a7fc01d44248ff783eda2a39e0fd597e5ffe46ad2c2f",
+          "files": {
+            "raw/work/icons/icon_slot_head.aseprite": "sha256:e43dd6efb39ff0b8a8f221d079b612a8f6027a20cc49d8f4307fb682d9d662e0"
+          }
+        }
+      }
+    },
+    "icon_slot_chest": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_chest.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:cc1c54ca0b17dab9ee96ef3bff0d37a0eea1b3f5cc87b4505e08fc94c6a5e659",
+          "files": {
+            "src/assets/icons/icon_slot_chest.png": "sha256:0a596d2f0e3298e4ebeb10e82e0999f957b0ac586363d04b2e587791a300e7cb"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_chest.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:f117d335549a7eaa347cc0b61f49b0abe935dac9e4c27026948cd51de679fe1b",
+          "files": {
+            "raw/work/icons/icon_slot_chest.aseprite": "sha256:c992e333eb929c2abdf5589ee8f53dfc314b8d2824ab0fa6f9ee398f2843807f"
+          }
+        }
+      }
+    },
+    "icon_slot_legs": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_legs.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a40d47b409177c849e43a47e07cd3c0bba97a1f9194ee093e091686d68e9fd39",
+          "files": {
+            "src/assets/icons/icon_slot_legs.png": "sha256:047a97729bbf17056f4c5ff102b3ce4f4a6752699d79dcd58dd8065933a93587"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_legs.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:638883e0340ba5574c12e35e2a7683ee856f7a0f083da681acf14d2b49b8bbfa",
+          "files": {
+            "raw/work/icons/icon_slot_legs.aseprite": "sha256:f2a98a80b01f1c2433435b93d7dfbd689260b6b375445825d7f110b019a3bfba"
+          }
+        }
+      }
+    },
+    "icon_slot_main_hand": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_main_hand.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:1c223afb4fca3d2324d3f8f0cee40626c48e0cab85c435a9abd17aebdfce7220",
+          "files": {
+            "src/assets/icons/icon_slot_main_hand.png": "sha256:31c84b92c006035b4297c915a946b2a6914fd7a3433e65db7af755c8e5932242"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_main_hand.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:11fb6f7554d589e2aab38c4051e315b53968a2b1f6b163a2506f5a6945262bd8",
+          "files": {
+            "raw/work/icons/icon_slot_main_hand.aseprite": "sha256:1e05d3880e2efd2b27bc649f2fa706fdcbd142bdec462f25358c7f2c1b4bcde8"
+          }
+        }
+      }
+    },
+    "icon_slot_hands": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_hands.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:8d86bd4c3ba5ef085d4ff278220dc3e269a165bf82aa399f1b86dc416d5b0696",
+          "files": {
+            "src/assets/icons/icon_slot_hands.png": "sha256:7c15da478a9c0b933a22945a0baa2116bb1ad2c1d153ac28811d35e6cbc0e275"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_hands.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:d6085d198e5ca79ff8d1c341c29e95bd01e645f403ad49cbdfa1b95bc80c88fc",
+          "files": {
+            "raw/work/icons/icon_slot_hands.aseprite": "sha256:28f926ae4ea93036e3ca3f6b1323f82931b8ba5062e1e752a457f575dace8abf"
+          }
+        }
+      }
+    },
+    "icon_slot_off_hand": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_off_hand.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:e5401c53938e53a6f27a4a9dd866f0d8472f19be07c52dcaab52e66a76d1219a",
+          "files": {
+            "src/assets/icons/icon_slot_off_hand.png": "sha256:67d2e5687f11a7d57664a2d17a1d56e24d8e560375be6720fd89e04d3d48db7b"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_off_hand.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:9b9d7c622a6be36b9f1412587b0bfb5e8369ad9e934762efa1f21e95663354f1",
+          "files": {
+            "raw/work/icons/icon_slot_off_hand.aseprite": "sha256:66940ab96a6fc7ae2e9cc2a9cc03121f8e758f90951a2a7c9319636ed0f5b2ea"
+          }
+        }
+      }
+    },
+    "icon_slot_ring_left": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_ring_left.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:4de2b904be3d8842b70c8e9a547af806758d94bbfc7c7cf02ca56ef1ba2eda24",
+          "files": {
+            "src/assets/icons/icon_slot_ring_left.png": "sha256:9fb57a101f535386d7292dcd01b5c4767f9b1d2ff635c5ffb946a6511c27e1ac"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_ring_left.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a6a689e11fd6fce62134619209f672d72b96c4acdc7c6a13596477aa97ce0393",
+          "files": {
+            "raw/work/icons/icon_slot_ring_left.aseprite": "sha256:b9ea834e53b41b6278c1e813a114a006e1ed961c6b2b8e3f6713f0af44832e19"
+          }
+        }
+      }
+    },
+    "icon_slot_necklace": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_necklace.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:6391c391dab7e36362c9892338d35ae7576145ad3c449982f64ec53cd70c2e85",
+          "files": {
+            "src/assets/icons/icon_slot_necklace.png": "sha256:c00aeb350d7eeb385924a06fcd154a31558e8cd16489f86fd1d12968e09eb745"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_necklace.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:becd0bada1be3451bc8624b746c620da762cefea7d25d99c1761ed103c288702",
+          "files": {
+            "raw/work/icons/icon_slot_necklace.aseprite": "sha256:7a366b95aa5d438e3e8c87fcf4b2e811156592a93a6f9cc97c1341b0718118b1"
+          }
+        }
+      }
+    },
+    "icon_slot_ring_right": {
+      "outputs": {
+        "still src/assets/icons/icon_slot_ring_right.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:e675478c5bc54d2bce68ef5f4fca25552d1aac65abed2c74b17dd269b66d6592",
+          "files": {
+            "src/assets/icons/icon_slot_ring_right.png": "sha256:229ba5e9d53a6edbfee3585d6c042fccc77a533fb899f71a455a4aef84e986e0"
+          }
+        },
+        "aseprite raw/work/icons/icon_slot_ring_right.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:6fbcf70d5ea20884dc9385d86b98b397c52acb919ba1e376d456652f43589ea5",
+          "files": {
+            "raw/work/icons/icon_slot_ring_right.aseprite": "sha256:c753ca623a92e2394d69c516a30ab6e29c121aab3249169a2e089433d9c33a8e"
+          }
+        }
+      }
+    },
+    "icon_crest_knight": {
+      "outputs": {
+        "still src/assets/icons/icon_crest_knight.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:5b683d53d1e4f43c8230e9f80a49d965a1f00e6df106c0835283eefe47c9eae0",
+          "files": {
+            "src/assets/icons/icon_crest_knight.png": "sha256:aef2e8099b546ad1910d8edcf60d2826776c3fd2355d383bbbdecdef51cdfc50"
+          }
+        },
+        "aseprite raw/work/icons/icon_crest_knight.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:b45a55c981e0da7066bb2bac9a4aa4758e76e30fa2a3675842f2444f2a8d3050",
+          "files": {
+            "raw/work/icons/icon_crest_knight.aseprite": "sha256:3094068b099115e8d2460b851b38b60e4ec0886c829917a9b50951faea406274"
+          }
+        }
+      }
+    },
+    "icon_crest_mage": {
+      "outputs": {
+        "still src/assets/icons/icon_crest_mage.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:a94d9f545030e213c82ba4e3385fc6b3a02856e8c13c1a56423f17dd11ca8911",
+          "files": {
+            "src/assets/icons/icon_crest_mage.png": "sha256:f4ed46be72e7476e5e47afda442840d6c8c95bd201e00779c4bc52c9ad269258"
+          }
+        },
+        "aseprite raw/work/icons/icon_crest_mage.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:456c0a3dabe74cea8dd5e3cd7f6de2b94267e23cf894d2aa6f9bd668b8d51d8a",
+          "files": {
+            "raw/work/icons/icon_crest_mage.aseprite": "sha256:7af1e2e9262070dcf9d25b2ba87af96c7c7f4fff7e2bed861c1d7ee04b3f9b97"
+          }
+        }
+      }
+    },
+    "icon_crest_ranger": {
+      "outputs": {
+        "still src/assets/icons/icon_crest_ranger.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:4b4a08c9e6d3a562a84c1c549a845cc36416330bf65315d0b4c0a6da51700ab1",
+          "files": {
+            "src/assets/icons/icon_crest_ranger.png": "sha256:d0e868fb437b72194ba4639d36e8458df03680f33c28e7c8ba4ad39608264d95"
+          }
+        },
+        "aseprite raw/work/icons/icon_crest_ranger.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c8f24430329427b8770b805cec0c3f7f6b005a578e91fb310ce17c9f84041f90",
+          "files": {
+            "raw/work/icons/icon_crest_ranger.aseprite": "sha256:7915673a8d9e587bb3b28804999243be41cfcf5a28f3c3fbd1a4cfedf4e42dd7"
+          }
+        }
+      }
+    },
+    "icon_crest_cleric": {
+      "outputs": {
+        "still src/assets/icons/icon_crest_cleric.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:490cac65e6c95a9af978d2136ffa6e1c7429f4de4f3fe10481a76de4e36ad0da",
+          "files": {
+            "src/assets/icons/icon_crest_cleric.png": "sha256:660054564c615c6a12fff08de0152bd4255eb2971f265b1085003d312fa4d731"
+          }
+        },
+        "aseprite raw/work/icons/icon_crest_cleric.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:9653656118cdb2de5cc6e63513cbc91319b4cdc42bb2ad6a6e1e06a6287c5853",
+          "files": {
+            "raw/work/icons/icon_crest_cleric.aseprite": "sha256:7ada18f94e65f4b41db116288cc24de0f066b18aeb584b6c929daf09feab55f7"
+          }
+        }
+      }
+    },
     "ui_button": {
       "outputs": {
         "still src/assets/sprites/ui_button_normal.png": {

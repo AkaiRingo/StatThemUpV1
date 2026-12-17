@@ -463,7 +463,7 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	var detail: CharacterDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CharacterDetailView
 	assert_not_null(detail)
 	assert_eq(detail.get_character().display_name, "Amy")
-	assert_eq((detail.get_node("%TitleLabel") as Label).text, "Amy")
+	assert_eq((detail.get_node("%NameLabel") as Label).text, "Amy")
 	local_dialogs.close_all()
 
 	# Toggle into SETUP mode
@@ -511,3 +511,113 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_false(ben_view.clicked.is_connected(Callable(team_view, "_on_member_clicked")))
 	assert_false(formation.member_formation_moved.is_connected(Callable(team_view, "_on_formation_member_moved")))
 	team_view.queue_free()
+
+
+func test_team_view_class_filter_bar_filtering_empty_state_and_cleanup() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(TranslationServer.translate("TEAM_FILTER_ALL"), "All")
+	assert_eq(TranslationServer.translate("TEAM_FILTER_EMPTY"), "No heroes in this class.")
+	TranslationServer.set_locale("de")
+	assert_eq(TranslationServer.translate("TEAM_FILTER_ALL"), "Alle")
+	assert_eq(TranslationServer.translate("TEAM_FILTER_EMPTY"), "Keine Helden in dieser Klasse.")
+	TranslationServer.set_locale("en")
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1400.0)
+	host.size = Vector2(1040.0, 1400.0)
+	add_child_autofree(host)
+
+	var team: Team = _make_test_team()
+	var team_view: TeamView = TEAM_VIEW_SCENE.instantiate() as TeamView
+	team_view.set_dialog_service(local_dialogs)
+	team_view.init(team)
+	host.add_child(team_view)
+	await get_tree().process_frame
+
+	var actions: HBoxContainer = team_view.get_node("%Actions") as HBoxContainer
+	var filter_bar: ClassFilterBarView = team_view.get_class_filter_bar()
+	var toggle_btn: Button = team_view.get_node("%ToggleStateButton") as Button
+	assert_not_null(filter_bar)
+	assert_eq(filter_bar.get_parent(), actions)
+	assert_lt(filter_bar.get_index(), toggle_btn.get_index())
+
+	var expected_order: Array[String] = [JobDefinition.FILTER_ALL, "knight", "mage", "ranger", "cleric"]
+	var buttons: Array[Button] = filter_bar.get_filter_buttons()
+	assert_eq(buttons.size(), 5)
+	for cid: String in expected_order:
+		var btn: Button = filter_bar.get_filter_button(cid)
+		assert_not_null(btn, "Missing class filter button for '%s'" % cid)
+		assert_not_null(btn.icon)
+		assert_eq(btn.icon.get_size(), Vector2(24.0, 24.0))
+		assert_eq(btn.tooltip_text, JobDefinition.get_filter_label(cid))
+
+	# Live locale change updates tooltips
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(filter_bar.get_filter_button("knight").tooltip_text, "Ritter")
+	assert_eq(filter_bar.get_filter_button(JobDefinition.FILTER_ALL).tooltip_text, "Alle")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+	assert_eq(filter_bar.get_filter_button("knight").tooltip_text, "Knight")
+
+	# Filter to 'mage' in DEFAULT mode -> only Amy shown in roster, formation keeps 2 active tokens
+	var formation: FormationView = team_view.get_formation_view()
+	filter_bar.get_filter_button("mage").pressed.emit()
+	assert_eq(team_view.get_selected_class_filter(), "mage")
+	var mage_views: Array[MemberView] = team_view.get_member_views()
+	assert_eq(mage_views.size(), 1)
+	assert_eq(mage_views[0].display_name, "Amy")
+	assert_eq(formation.get_member_token_count(), 2)
+
+	# Switch to SETUP mode and filter to 'ranger' -> Ben shown; clicking Ben activates him
+	toggle_btn.pressed.emit()
+	assert_eq(team_view.get_state(), TeamView.State.SETUP)
+	filter_bar.get_filter_button("ranger").pressed.emit()
+	var ranger_views: Array[MemberView] = team_view.get_member_views()
+	assert_eq(ranger_views.size(), 1)
+	assert_eq(ranger_views[0].display_name, "Ben")
+	(ranger_views[0].get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_eq(team.active_member_count, 3)
+	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/6")
+	assert_eq(formation.get_member_token_count(), 3)
+
+	# Reset filter to All -> all 4 members restored in sorted order (active Amy, Ben, Zoe then inactive Cat)
+	filter_bar.get_filter_button(JobDefinition.FILTER_ALL).pressed.emit()
+	var restored_names: Array[String] = []
+	for mv: MemberView in team_view.get_member_views():
+		restored_names.append(mv.display_name)
+	assert_eq(restored_names, ["Amy", "Ben", "Zoe", "Cat"])
+
+	# Verify clean signal disconnect on _exit_tree
+	host.remove_child(team_view)
+	assert_false(filter_bar.class_selected.is_connected(Callable(team_view, "_on_class_filter_selected")))
+	team_view.queue_free()
+
+	# Empty class filter state on a 1-knight team
+	var solo_team: Team = Team.new([Member.new(Character.new("c_solo", "Solo", 100, "", -1, "knight"), true, 0)], "solo_team")
+	var solo_view: TeamView = TEAM_VIEW_SCENE.instantiate() as TeamView
+	solo_view.set_dialog_service(local_dialogs)
+	solo_view.init(solo_team)
+	host.add_child(solo_view)
+	await get_tree().process_frame
+
+	var solo_filter_bar: ClassFilterBarView = solo_view.get_class_filter_bar()
+	var empty_lbl: Label = solo_view.get_node("%EmptyFilterLabel") as Label
+	var members_scroll: ScrollContainer = solo_view.get_node("%MembersScrollContainer") as ScrollContainer
+	solo_filter_bar.get_filter_button("cleric").pressed.emit()
+	assert_eq(solo_view.get_selected_class_filter(), "cleric")
+	assert_true(solo_view.get_member_views().is_empty())
+	assert_true(empty_lbl.visible)
+	assert_false(members_scroll.visible)
+	assert_eq(solo_view.get_formation_view().get_member_token_count(), 1)
+
+	solo_filter_bar.get_filter_button(JobDefinition.FILTER_ALL).pressed.emit()
+	assert_eq(solo_view.get_member_views().size(), 1)
+	assert_false(empty_lbl.visible)
+	assert_true(members_scroll.visible)
+
+	host.remove_child(solo_view)
+	solo_view.queue_free()

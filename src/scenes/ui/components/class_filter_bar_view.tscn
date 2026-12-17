@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/class_filter_bar_view.gd" id="1_class_filter_bar"]
+
+[node name="ClassFilterBarView" type="HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+script = ExtResource("1_class_filter_bar")

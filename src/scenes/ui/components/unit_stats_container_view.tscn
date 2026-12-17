@@ -1,0 +1,181 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/unit_stats_container_view.gd" id="1_unit_stats"]
+
+[node name="UnitStatsContainerView" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+script = ExtResource("1_unit_stats")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="."]
+custom_minimum_size = Vector2(0, 480)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 0
+
+[node name="SectionsVBox" type="VBoxContainer" parent="ScrollContainer/MarginContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="VitalitySection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/VitalitySection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "STAT_CAT_VITALITY"
+
+[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/VitalitySection"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="VitalityStatsContainer" type="GridContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/VitalitySection/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="OffensiveSection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/OffensiveSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "STAT_CAT_OFFENSIVE"
+
+[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/OffensiveSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="OffensiveStatsContainer" type="GridContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/OffensiveSection/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="DefensiveSection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/DefensiveSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "STAT_CAT_DEFENSIVE"
+
+[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/DefensiveSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="DefensiveStatsContainer" type="GridContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/DefensiveSection/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="ElementalSection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/ElementalSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "STAT_CAT_ELEMENTAL"
+
+[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/ElementalSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="ElementalStatsContainer" type="GridContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/ElementalSection/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="UtilitySection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/UtilitySection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "STAT_CAT_UTILITY"
+
+[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/UtilitySection"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="UtilityStatsContainer" type="GridContainer" parent="ScrollContainer/MarginContainer/SectionsVBox/UtilitySection/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="PrimarySection" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="PrimarySection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+text = "STAT_CAT_PRIMARY"
+
+[node name="MarginContainer" type="MarginContainer" parent="PrimarySection"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="PrimaryStatsContainer" type="VBoxContainer" parent="PrimarySection/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
