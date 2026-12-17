@@ -97,18 +97,37 @@ func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
 		assert_not_null(crest_tex)
 		assert_eq(crest_tex.get_size(), Vector2(24.0, 24.0))
 
+	# Verify MOVEMENT_SPEED was replaced by INITIATIVE and DEXTERITY -> INITIATIVE scaling
+	assert_false(StatEnums.Type.has("MOVEMENT_SPEED"))
+	assert_true(StatEnums.Type.has("INITIATIVE"))
+	assert_eq(StatEnums.get_long_name_key(StatEnums.Type.INITIATIVE), "STAT_INITIATIVE_LONG")
+	assert_eq(StatEnums.get_short_name_key(StatEnums.Type.INITIATIVE), "STAT_INITIATIVE_SHORT")
+
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	assert_eq(tr("STAT_INITIATIVE_LONG"), "Initiative")
+	assert_eq(tr("STAT_INITIATIVE_SHORT"), "Init")
+	TranslationServer.set_locale("de")
+	assert_eq(tr("STAT_INITIATIVE_LONG"), "Initiative")
+	assert_eq(tr("STAT_INITIATIVE_SHORT"), "Init")
+	TranslationServer.set_locale(prev_locale)
+
 	var mona: Character = Character.new("c_mona", "Mona", 100, "", 4, "knight")
 	var total: StatGroup = mona.get_total_stats()
+	var felix: Character = Character.new("c_felix", "Felix", 100, "", 0, "ranger")
 
 	# Verify base + knight job + StatScaling propagation
-	# Base: STR 5, END 5, HP 50, P.Dmg 5, P.Def 3
+	# Base: STR 5, DEX 5, END 5, HP 50, P.Dmg 5, P.Def 3, Init 10
 	# Knight Job: END 6, STR 4, HP 60, P.Def 8
-	# Scaling: END(11)*5=55 HP, STR(9)*1=9 P.Dmg, END(11)*1.2=13 P.Def
+	# Scaling: END(11)*5=55 HP, STR(9)*1=9 P.Dmg, END(11)*1.2=13 P.Def, DEX(5)*1.0=5 Init -> 15 Init
+	# Ranger Job: DEX 7 -> Felix DEX 12 -> 10 + 12 = 22 Init
 	var base_str: int = total.get_by_type(StatEnums.Type.STRENGTH).get_value()
 	var base_pdmg: int = total.get_by_type(StatEnums.Type.P_DAMAGE).get_value()
 	assert_eq(base_str, 9)
 	assert_eq(base_pdmg, 14)
 	assert_gt(total.get_by_type(StatEnums.Type.MAX_HEALTH).get_value(), 100)
+	assert_eq(total.get_by_type(StatEnums.Type.INITIATIVE).get_value(), 15)
+	assert_eq(felix.get_total_stats().get_by_type(StatEnums.Type.INITIATIVE).get_value(), 22)
 
 	# Invalid spend on non-primary or > available fails cleanly
 	assert_false(mona.spend_stat_point(StatEnums.Type.MAX_HEALTH, 1))
@@ -121,6 +140,11 @@ func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
 	assert_eq(total.get_by_type(StatEnums.Type.STRENGTH).get_value(), base_str + 2)
 	assert_eq(total.get_by_type(StatEnums.Type.P_DAMAGE).get_value(), base_pdmg + 2)
 	assert_eq(mona.get_spent_stats().get(StatEnums.Type.STRENGTH, 0), 2)
+
+	# Spend 1 primary DEXTERITY point -> updates INITIATIVE by +1 (15 -> 16)
+	assert_true(mona.spend_stat_point(StatEnums.Type.DEXTERITY, 1))
+	assert_eq(mona.progression.available_stat_points, 1)
+	assert_eq(total.get_by_type(StatEnums.Type.INITIATIVE).get_value(), 16)
 
 	# Persist through TeamRepository -> SQLite v6 and reload cleanly
 	var settings_a: AppSettingsService = AppSettingsService.new(TEST_DB)

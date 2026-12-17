@@ -1,179 +1,237 @@
 class_name PartyUnitCard
-extends PanelContainer
+extends Control
 
-## Compact party card displaying one active hero's visuals, class crest, name, level, HP/MP bars, skill slots, and status rows.
+## Compact horizontal party unit card with overhanging character portrait, class crest,
+## clickable status-effect strip, Mana-above-HP bars, and 3 square cooldown/reserved skill slots.
 
-signal character_pressed(character: Character)
+signal card_pressed(character: Character)
 signal skill_slot_pressed(character: Character, slot_index: int)
 signal status_effects_pressed(character: Character)
 
-const MAX_SKILL_SLOTS: int = 3
+const SKILL_SLOT_COUNT: int = 3
+const MAX_VISIBLE_STATUS_ICONS: int = 3
+const BUFF_SLOT_BG: Color = Color(0.11, 0.22, 0.15, 0.95)
+const BUFF_SLOT_BORDER: Color = Color(0.28, 0.78, 0.44, 0.95)
+const DEBUFF_SLOT_BG: Color = Color(0.24, 0.11, 0.13, 0.95)
+const DEBUFF_SLOT_BORDER: Color = Color(0.86, 0.30, 0.34, 0.95)
 
-const _CLASS_PORTRAIT_BG_COLORS: Dictionary = {
-	"knight": Color(0.24, 0.11, 0.14, 1.0),
-	"mage": Color(0.11, 0.16, 0.28, 1.0),
-	"ranger": Color(0.10, 0.20, 0.14, 1.0),
-	"cleric": Color(0.24, 0.21, 0.15, 1.0),
-}
-
-@onready var _portrait_bg: ColorRect = %PortraitBg
+@onready var _card_frame: PanelContainer = %CardFrame
+@onready var _card_click_button: Button = %CardClickButton
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
+@onready var _portrait_button: Button = %PortraitButton
 @onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _name_label: Label = %NameLabel
 @onready var _level_label: Label = %LevelLabel
-@onready var _portrait_button: Button = %PortraitButton
+@onready var _status_overflow_label: Label = %StatusOverflowLabel
+@onready var _status_click_button: Button = %StatusClickButton
+@onready var _mana_bar: ProgressBar = %ManaBar
+@onready var _mana_label: Label = %ManaLabel
 @onready var _hp_bar: ProgressBar = %HpBar
 @onready var _hp_label: Label = %HpLabel
-@onready var _mp_bar: ProgressBar = %MpBar
-@onready var _mp_label: Label = %MpLabel
-@onready var _skills_col: VBoxContainer = %SkillsCol
-@onready var _buff_overflow_label: Label = %BuffOverflowLabel
-@onready var _debuff_overflow_label: Label = %DebuffOverflowLabel
-@onready var _status_click_button: Button = %StatusClickButton
+
+@onready var _status_slots: Array[PanelContainer] = [
+	%StatusSlot0,
+	%StatusSlot1,
+	%StatusSlot2,
+]
+
+@onready var _skill_slots_nodes: Array[PanelContainer] = [
+	%Skill0,
+	%Skill1,
+	%Skill2,
+]
 
 var _character: Character = null
-var _skill_button_callbacks: Array[Dictionary] = []
+var _has_hp_override: bool = false
+var _hp_current: int = 0
+var _hp_max: int = 1
+var _has_mana_override: bool = false
+var _mana_current: int = 0
+var _mana_max: int = 1
+var _status_effects: Array[Dictionary] = []
+var _skill_slots_data: Array[Dictionary] = [{}, {}, {}]
+var _skill_callbacks: Array[Callable] = []
 
 
 func init(character: Character) -> void:
-	bind_character(character)
+	var character_changed: bool = (character != _character)
+	_disconnect_character_signals()
+	_character = character
+	if character_changed:
+		_has_hp_override = false
+		_has_mana_override = false
+		_status_effects.clear()
+		_skill_slots_data = [{}, {}, {}]
+	_connect_character_signals()
+	_apply_data()
 
 
 func init_data(data: Variant) -> void:
-	bind_character(data as Character if data is Character else null)
-
-
-func bind_character(character: Character) -> void:
-	_disconnect_character_signals()
-	_character = character
-	_connect_character_signals()
-	if not is_node_ready():
-		return
-	refresh_from_character()
+	init(data as Character if data is Character else null)
 
 
 func get_character() -> Character:
 	return _character
 
 
-func refresh_from_character() -> void:
-	if not is_node_ready():
+func set_hp(current_hp: int, max_hp: int) -> void:
+	_has_hp_override = true
+	_hp_max = maxi(1, max_hp)
+	_hp_current = clampi(current_hp, 0, _hp_max)
+	_update_vitals_ui()
+
+
+func set_mana(current_mana: int, max_mana: int) -> void:
+	_has_mana_override = true
+	_mana_max = maxi(1, max_mana)
+	_mana_current = clampi(current_mana, 0, _mana_max)
+	_update_vitals_ui()
+
+
+func set_combat_vitals(current_hp: int, max_hp: int, current_mana: int, max_mana: int) -> void:
+	_has_hp_override = true
+	_hp_max = maxi(1, max_hp)
+	_hp_current = clampi(current_hp, 0, _hp_max)
+	_has_mana_override = true
+	_mana_max = maxi(1, max_mana)
+	_mana_current = clampi(current_mana, 0, _mana_max)
+	_update_vitals_ui()
+
+
+func clear_combat_vitals() -> void:
+	_has_hp_override = false
+	_has_mana_override = false
+	_update_vitals_ui()
+
+
+func set_status_effects(effects: Array[Dictionary]) -> void:
+	_status_effects.clear()
+	for entry: Dictionary in effects:
+		_status_effects.append(entry.duplicate())
+	_update_status_ui()
+
+
+func get_status_effects() -> Array[Dictionary]:
+	var copy: Array[Dictionary] = []
+	for entry: Dictionary in _status_effects:
+		copy.append(entry.duplicate())
+	return copy
+
+
+func set_skill_slots(slots: Array[Dictionary]) -> void:
+	for i: int in range(SKILL_SLOT_COUNT):
+		if i < slots.size():
+			_skill_slots_data[i] = slots[i].duplicate()
+		else:
+			_skill_slots_data[i] = {}
+	_update_skills_ui()
+
+
+func set_skill_slot(slot_index: int, slot_data: Dictionary) -> void:
+	if slot_index < 0 or slot_index >= SKILL_SLOT_COUNT:
 		return
-	if _character == null:
-		visible = false
-		_name_label.text = ""
-		_level_label.text = ""
-		_class_crest_icon.texture = null
-		_class_crest_icon.visible = false
-		_character_visuals.init(null)
-		_portrait_button.disabled = true
-		_portrait_button.mouse_default_cursor_shape = Control.CURSOR_ARROW
-		_status_click_button.disabled = true
-		_buff_overflow_label.visible = false
-		_debuff_overflow_label.visible = false
-		update_vitals(0, 0, 0, 0)
-		return
-
-	visible = true
-	var class_id: String = ClassVisualProfile.normalize_class_id(_character.base_class_id)
-	_portrait_bg.color = _CLASS_PORTRAIT_BG_COLORS.get(class_id, Color(0.12, 0.14, 0.2, 1.0)) as Color
-	_character_visuals.init(_character)
-
-	var crest_tex: Texture2D = _character.job.get_crest_icon_texture() if _character.job != null else null
-	_class_crest_icon.texture = crest_tex
-	_class_crest_icon.visible = (crest_tex != null)
-
-	_name_label.text = _character.display_name
-	_refresh_localized_level()
-
-	_portrait_button.disabled = false
-	_portrait_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-	var total_stats: StatGroup = _character.get_total_stats()
-	var max_hp: int = maxi(1, total_stats.get_by_type(StatEnums.Type.MAX_HEALTH).get_value())
-	var max_mp: int = maxi(0, total_stats.get_by_type(StatEnums.Type.MAX_MANA).get_value())
-	update_vitals(max_hp, max_hp, max_mp, max_mp)
+	_skill_slots_data[slot_index] = slot_data.duplicate()
+	_update_skills_ui()
 
 
-func update_vitals(current_hp: int, max_hp: int, current_mp: int, max_mp: int) -> void:
-	if not is_node_ready():
-		return
-	var clamped_max_hp: int = maxi(0, max_hp)
-	var clamped_hp: int = clampi(current_hp, 0, clamped_max_hp)
-	var hp_ratio: float = float(clamped_hp) / float(clamped_max_hp) if clamped_max_hp > 0 else 0.0
-	_hp_bar.value = clampf(hp_ratio, 0.0, 1.0) * 100.0
-	_hp_label.text = "%d/%d" % [clamped_hp, clamped_max_hp]
+func get_skill_slot(slot_index: int) -> Dictionary:
+	if slot_index < 0 or slot_index >= SKILL_SLOT_COUNT:
+		return {}
+	return _skill_slots_data[slot_index].duplicate()
 
-	var clamped_max_mp: int = maxi(0, max_mp)
-	var clamped_mp: int = clampi(current_mp, 0, clamped_max_mp)
-	var mp_ratio: float = float(clamped_mp) / float(clamped_max_mp) if clamped_max_mp > 0 else 0.0
-	_mp_bar.value = clampf(mp_ratio, 0.0, 1.0) * 100.0
-	_mp_label.text = "%d/%d" % [clamped_mp, clamped_max_mp]
+
+func get_visible_status_slot_count() -> int:
+	var count: int = 0
+	for slot: PanelContainer in _status_slots:
+		if slot != null and slot.visible:
+			count += 1
+	return count
+
+
+func get_status_overflow_text() -> String:
+	return _status_overflow_label.text if _status_overflow_label != null and _status_overflow_label.visible else ""
+
+
+func get_hp_bar() -> ProgressBar:
+	return _hp_bar
+
+
+func get_mana_bar() -> ProgressBar:
+	return _mana_bar
+
+
+func get_card_frame() -> PanelContainer:
+	return _card_frame
+
+
+func get_character_visuals() -> CharacterVisuals:
+	return _character_visuals
 
 
 func get_portrait_button() -> Button:
 	return _portrait_button
 
 
-func get_hp_text() -> String:
-	return _hp_label.text if _hp_label != null else ""
+func get_status_button() -> Button:
+	return _status_click_button
 
 
-func get_mp_text() -> String:
-	return _mp_label.text if _mp_label != null else ""
+func get_skill_button(slot_index: int) -> Button:
+	if slot_index < 0 or slot_index >= _skill_slots_nodes.size():
+		return null
+	return _skill_slots_nodes[slot_index].get_node_or_null("SlotContent/ClickButton") as Button
 
 
-func get_skill_slot_count() -> int:
-	return _skills_col.get_child_count() if _skills_col != null else 0
-
-
-func get_class_crest_icon() -> TextureRect:
-	return _class_crest_icon
+func get_skill_slot_node(slot_index: int) -> PanelContainer:
+	if slot_index < 0 or slot_index >= _skill_slots_nodes.size():
+		return null
+	return _skill_slots_nodes[slot_index]
 
 
 func _ready() -> void:
+	clip_contents = false
 	ButtonFeedback.attach(_portrait_button, "ui_click", HapticsService.Preset.TAP)
-	if not _portrait_button.pressed.is_connected(_on_portrait_button_pressed):
-		_portrait_button.pressed.connect(_on_portrait_button_pressed)
-	if not _status_click_button.pressed.is_connected(_on_status_click_button_pressed):
-		_status_click_button.pressed.connect(_on_status_click_button_pressed)
-	for slot_idx: int in range(mini(MAX_SKILL_SLOTS, _skills_col.get_child_count())):
-		var slot: Node = _skills_col.get_child(slot_idx)
-		var click_btn: Button = slot.get_node_or_null("ClickButton") as Button
-		if click_btn != null:
-			var cb: Callable = _on_skill_slot_pressed.bind(slot_idx)
-			if not click_btn.pressed.is_connected(cb):
-				click_btn.pressed.connect(cb)
-			_skill_button_callbacks.append({"button": click_btn, "cb": cb})
-	refresh_from_character()
+	ButtonFeedback.attach(_status_click_button, "ui_click", HapticsService.Preset.TAP)
+
+	if not _portrait_button.pressed.is_connected(_on_card_button_pressed):
+		_portrait_button.pressed.connect(_on_card_button_pressed)
+	if not _card_click_button.pressed.is_connected(_on_card_button_pressed):
+		_card_click_button.pressed.connect(_on_card_button_pressed)
+	if not _status_click_button.pressed.is_connected(_on_status_button_pressed):
+		_status_click_button.pressed.connect(_on_status_button_pressed)
+
+	_skill_callbacks.clear()
+	for i: int in range(_skill_slots_nodes.size()):
+		var btn: Button = get_skill_button(i)
+		var cb: Callable = _on_skill_button_pressed.bind(i)
+		_skill_callbacks.append(cb)
+		if btn != null:
+			ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
+			if not btn.pressed.is_connected(cb):
+				btn.pressed.connect(cb)
+
+	_apply_data()
 
 
 func _exit_tree() -> void:
 	_disconnect_character_signals()
-	if _portrait_button != null and is_instance_valid(_portrait_button) \
-	and _portrait_button.pressed.is_connected(_on_portrait_button_pressed):
-		_portrait_button.pressed.disconnect(_on_portrait_button_pressed)
-	if _status_click_button != null and is_instance_valid(_status_click_button) \
-	and _status_click_button.pressed.is_connected(_on_status_click_button_pressed):
-		_status_click_button.pressed.disconnect(_on_status_click_button_pressed)
-	for entry: Dictionary in _skill_button_callbacks:
-		var btn: Button = entry.get("button", null) as Button
-		var cb: Callable = entry.get("cb", Callable()) as Callable
-		if btn != null and is_instance_valid(btn) and cb.is_valid() and btn.pressed.is_connected(cb):
+	if _portrait_button != null and is_instance_valid(_portrait_button) and _portrait_button.pressed.is_connected(_on_card_button_pressed):
+		_portrait_button.pressed.disconnect(_on_card_button_pressed)
+	if _card_click_button != null and is_instance_valid(_card_click_button) and _card_click_button.pressed.is_connected(_on_card_button_pressed):
+		_card_click_button.pressed.disconnect(_on_card_button_pressed)
+	if _status_click_button != null and is_instance_valid(_status_click_button) and _status_click_button.pressed.is_connected(_on_status_button_pressed):
+		_status_click_button.pressed.disconnect(_on_status_button_pressed)
+	for i: int in range(mini(_skill_slots_nodes.size(), _skill_callbacks.size())):
+		var btn: Button = get_skill_button(i)
+		var cb: Callable = _skill_callbacks[i]
+		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(cb):
 			btn.pressed.disconnect(cb)
-	_skill_button_callbacks.clear()
+	_skill_callbacks.clear()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _character != null:
-		_refresh_localized_level()
-
-
-func _refresh_localized_level() -> void:
-	if _character == null or _level_label == null:
-		return
-	var lvl: int = _character.progression.level if _character.progression != null else 1
-	_level_label.text = "%s%d" % [tr("TEAM_LEVEL_PREFIX"), lvl]
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_apply_data()
 
 
 func _connect_character_signals() -> void:
@@ -187,19 +245,205 @@ func _disconnect_character_signals() -> void:
 
 
 func _on_character_changed() -> void:
-	refresh_from_character()
+	_apply_data()
 
 
-func _on_portrait_button_pressed() -> void:
+func _on_card_button_pressed() -> void:
 	if _character != null:
-		character_pressed.emit(_character)
+		card_pressed.emit(_character)
 
 
-func _on_status_click_button_pressed() -> void:
+func _on_status_button_pressed() -> void:
 	if _character != null:
 		status_effects_pressed.emit(_character)
 
 
-func _on_skill_slot_pressed(slot_index: int) -> void:
+func _on_skill_button_pressed(slot_index: int) -> void:
 	if _character != null:
 		skill_slot_pressed.emit(_character, slot_index)
+
+
+func _apply_data() -> void:
+	if not is_node_ready():
+		return
+
+	var has_char: bool = _character != null
+	_portrait_button.disabled = not has_char
+	_card_click_button.disabled = not has_char
+	_status_click_button.disabled = not has_char
+
+	if has_char:
+		_character_visuals.visible = true
+		_character_visuals.init(_character)
+		_name_label.text = _character.display_name
+		_level_label.text = "Lv.%d" % _character.progression.level
+		_class_crest_icon.texture = _resolve_crest_texture(_character)
+		_class_crest_icon.visible = (_class_crest_icon.texture != null)
+	else:
+		_character_visuals.init(null)
+		_character_visuals.visible = false
+		_name_label.text = ""
+		_level_label.text = ""
+		_class_crest_icon.texture = null
+		_class_crest_icon.visible = false
+
+	_update_vitals_ui()
+	_update_status_ui()
+	_update_skills_ui()
+
+
+func _resolve_crest_texture(character: Character) -> Texture2D:
+	if character == null:
+		return null
+	if character.job != null:
+		var tex: Texture2D = character.job.get_crest_icon_texture()
+		if tex != null:
+			return tex
+	var crest_path: String = JobDefinition.get_crest_icon_path(character.base_class_id)
+	if not crest_path.is_empty() and ResourceLoader.exists(crest_path):
+		return ResourceLoader.load(crest_path) as Texture2D
+	return null
+
+
+func _update_vitals_ui() -> void:
+	if not is_node_ready():
+		return
+
+	var cur_hp: int = 0
+	var max_hp: int = 1
+	var cur_mana: int = 0
+	var max_mana: int = 1
+
+	if _character != null:
+		var total_stats: StatGroup = _character.get_total_stats()
+		var hp_stat: Stat = total_stats.get_by_type(StatEnums.Type.MAX_HEALTH) if total_stats != null else null
+		var mana_stat: Stat = total_stats.get_by_type(StatEnums.Type.MAX_MANA) if total_stats != null else null
+		var stat_hp: int = maxi(1, hp_stat.get_value() if hp_stat != null else 100)
+		var stat_mana: int = maxi(1, mana_stat.get_value() if mana_stat != null else 50)
+		max_hp = _hp_max if _has_hp_override else stat_hp
+		cur_hp = _hp_current if _has_hp_override else max_hp
+		max_mana = _mana_max if _has_mana_override else stat_mana
+		cur_mana = _mana_current if _has_mana_override else max_mana
+
+	_mana_bar.max_value = float(max_mana)
+	_mana_bar.value = float(cur_mana)
+	_mana_label.text = "%d/%d" % [cur_mana, max_mana] if _character != null else "0/0"
+
+	_hp_bar.max_value = float(max_hp)
+	_hp_bar.value = float(cur_hp)
+	_hp_label.text = "%d/%d" % [cur_hp, max_hp] if _character != null else "0/0"
+
+
+func _update_status_ui() -> void:
+	if not is_node_ready():
+		return
+
+	var total_effects: int = _status_effects.size()
+	for i: int in range(_status_slots.size()):
+		var slot: PanelContainer = _status_slots[i]
+		if i >= total_effects:
+			slot.visible = false
+			continue
+
+		var effect: Dictionary = _status_effects[i]
+		var is_debuff: bool = _is_effect_debuff(effect)
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		style.bg_color = DEBUFF_SLOT_BG if is_debuff else BUFF_SLOT_BG
+		style.border_width_left = 1
+		style.border_width_top = 1
+		style.border_width_right = 1
+		style.border_width_bottom = 1
+		style.border_color = DEBUFF_SLOT_BORDER if is_debuff else BUFF_SLOT_BORDER
+		style.content_margin_left = 3
+		style.content_margin_top = 3
+		style.content_margin_right = 3
+		style.content_margin_bottom = 3
+		style.set_corner_radius_all(3)
+		slot.add_theme_stylebox_override("panel", style)
+
+		var icon_rect: TextureRect = slot.get_node_or_null("Icon") as TextureRect
+		var fallback_dot: ColorRect = slot.get_node_or_null("FallbackDot") as ColorRect
+		var tex: Texture2D = _resolve_texture(effect.get("icon", null), str(effect.get("icon_path", "")))
+		if icon_rect != null:
+			icon_rect.texture = tex
+			icon_rect.visible = (tex != null)
+		if fallback_dot != null:
+			fallback_dot.color = DEBUFF_SLOT_BORDER if is_debuff else BUFF_SLOT_BORDER
+			fallback_dot.visible = (tex == null)
+
+		slot.visible = true
+
+	var overflow: int = total_effects - MAX_VISIBLE_STATUS_ICONS
+	if overflow > 0:
+		_status_overflow_label.text = "+%d" % overflow
+		_status_overflow_label.visible = true
+	else:
+		_status_overflow_label.text = ""
+		_status_overflow_label.visible = false
+
+
+func _update_skills_ui() -> void:
+	if not is_node_ready():
+		return
+
+	var has_char: bool = _character != null
+	for i: int in range(_skill_slots_nodes.size()):
+		var slot_node: PanelContainer = _skill_slots_nodes[i]
+		var slot_data: Dictionary = _skill_slots_data[i] if i < _skill_slots_data.size() else {}
+
+		var icon_rect: TextureRect = slot_node.get_node_or_null("SlotContent/SkillIcon") as TextureRect
+		var empty_label: Label = slot_node.get_node_or_null("SlotContent/EmptyLabel") as Label
+		var cd_overlay: ColorRect = slot_node.get_node_or_null("SlotContent/CooldownOverlay") as ColorRect
+		var cd_label: Label = slot_node.get_node_or_null("SlotContent/CooldownLabel") as Label
+		var reserved_highlight: Panel = slot_node.get_node_or_null("SlotContent/ReservedHighlight") as Panel
+		var reserved_banner: PanelContainer = slot_node.get_node_or_null("SlotContent/ReservedBanner") as PanelContainer
+		var reserved_label: Label = slot_node.get_node_or_null("SlotContent/ReservedBanner/ReservedLabel") as Label
+		var click_button: Button = slot_node.get_node_or_null("SlotContent/ClickButton") as Button
+
+		var tex: Texture2D = _resolve_texture(slot_data.get("icon", null), str(slot_data.get("icon_path", "")))
+		var cooldown: int = maxi(0, int(slot_data.get("cooldown", 0)))
+		var is_reserved: bool = bool(slot_data.get("reserved", false))
+		var has_content: bool = has_char and (tex != null or not slot_data.is_empty())
+
+		if icon_rect != null:
+			icon_rect.texture = tex
+			icon_rect.visible = has_char and (tex != null)
+		if empty_label != null:
+			empty_label.visible = not (has_char and tex != null)
+
+		var show_cd: bool = has_char and cooldown > 0
+		if cd_overlay != null:
+			cd_overlay.visible = show_cd
+		if cd_label != null:
+			cd_label.text = str(cooldown) if show_cd else ""
+			cd_label.visible = show_cd
+
+		var show_reserved: bool = has_char and is_reserved
+		if reserved_highlight != null:
+			reserved_highlight.visible = show_reserved
+		if reserved_banner != null:
+			reserved_banner.visible = show_reserved
+		if reserved_label != null:
+			reserved_label.text = tr("SKILL_RESERVED")
+
+		if click_button != null:
+			var explicitly_disabled: bool = bool(slot_data.get("disabled", false))
+			click_button.disabled = (not has_char) or explicitly_disabled
+			var name_key: String = str(slot_data.get("name_key", ""))
+			click_button.tooltip_text = tr(name_key) if not name_key.is_empty() else str(slot_data.get("name", ""))
+			if has_content and click_button.tooltip_text.is_empty():
+				click_button.tooltip_text = ""
+
+
+func _is_effect_debuff(effect: Dictionary) -> bool:
+	if effect.has("is_debuff"):
+		return bool(effect.get("is_debuff", false))
+	return str(effect.get("type", "buff")).to_lower() == "debuff"
+
+
+func _resolve_texture(raw_tex: Variant, path: String) -> Texture2D:
+	if raw_tex is Texture2D:
+		return raw_tex as Texture2D
+	if not path.is_empty() and ResourceLoader.exists(path):
+		return ResourceLoader.load(path) as Texture2D
+	return null

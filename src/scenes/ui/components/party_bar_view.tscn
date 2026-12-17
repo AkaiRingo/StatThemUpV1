@@ -1,11 +1,86 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/components/party_bar_view.gd" id="1_party_bar"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/party_unit_card.tscn" id="2_party_card"]
 
-[node name="PartyBarView" type="GridContainer"]
+[node name="PartyBarView" type="HBoxContainer"]
+clip_contents = false
+custom_minimum_size = Vector2(0, 244)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 10
-columns = 3
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
 script = ExtResource("1_party_bar")
+
+[node name="PartySlot0" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = false
+custom_minimum_size = Vector2(0, 244)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+mouse_filter = 2
+
+[node name="Card" parent="PartySlot0" instance=ExtResource("2_party_card")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PartySlot1" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = false
+custom_minimum_size = Vector2(0, 244)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+mouse_filter = 2
+
+[node name="Card" parent="PartySlot1" instance=ExtResource("2_party_card")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PartySlot2" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = false
+custom_minimum_size = Vector2(0, 244)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+mouse_filter = 2
+
+[node name="Card" parent="PartySlot2" instance=ExtResource("2_party_card")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PartySlot3" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = false
+custom_minimum_size = Vector2(0, 244)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+mouse_filter = 2
+
+[node name="Card" parent="PartySlot3" instance=ExtResource("2_party_card")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

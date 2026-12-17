@@ -9,6 +9,7 @@ var strength_to_physical_damage: float = 1.0
 var intelligence_to_magic_damage: float = 2.0
 var endurance_to_physical_defense: float = 1.2
 var wisdom_to_magic_defense: float = 1.2
+var dexterity_to_initiative: float = 1.0
 
 
 func _init(
@@ -17,7 +18,8 @@ func _init(
 	p_strength_to_physical_damage: float = 1.0,
 	p_intelligence_to_magic_damage: float = 2.0,
 	p_endurance_to_physical_defense: float = 1.2,
-	p_wisdom_to_magic_defense: float = 1.2
+	p_wisdom_to_magic_defense: float = 1.2,
+	p_dexterity_to_initiative: float = 1.0
 ) -> void:
 	endurance_to_max_health = p_endurance_to_max_health
 	wisdom_to_max_mana = p_wisdom_to_max_mana
@@ -25,6 +27,7 @@ func _init(
 	intelligence_to_magic_damage = p_intelligence_to_magic_damage
 	endurance_to_physical_defense = p_endurance_to_physical_defense
 	wisdom_to_magic_defense = p_wisdom_to_magic_defense
+	dexterity_to_initiative = p_dexterity_to_initiative
 
 
 func register_bindings(stats: StatGroup) -> void:
@@ -53,4 +56,8 @@ func register_bindings(stats: StatGroup) -> void:
 	stats.get_by_type(StatEnums.Type.M_DEFENSE).bind(
 		stats.get_by_type(StatEnums.Type.WISDOM),
 		wisdom_to_magic_defense
+	)
+	stats.get_by_type(StatEnums.Type.INITIATIVE).bind(
+		stats.get_by_type(StatEnums.Type.DEXTERITY),
+		dexterity_to_initiative
 	)

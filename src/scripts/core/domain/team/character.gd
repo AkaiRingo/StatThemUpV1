@@ -126,7 +126,7 @@ func _create_default_base_stats() -> StatGroup:
 		StatEnums.Type.CRIT_CHANCE: 5,
 		StatEnums.Type.CRIT_DAMAGE: 150,
 		StatEnums.Type.ATTACK_SPEED: 10,
-		StatEnums.Type.MOVEMENT_SPEED: 10,
+		StatEnums.Type.INITIATIVE: 10,
 	})
 
 

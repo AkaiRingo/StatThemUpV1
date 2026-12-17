@@ -1,19 +1,17 @@
 class_name Team
 extends RefCounted
 
-## Player roster managing recruited characters and up to 6 active formation heroes with free 2D coordinates.
+## Player roster managing recruited characters and up to 4 active formation heroes with free 2D coordinates.
 
 signal changed()
 
 const MIN_ACTIVE_CHARACTERS: int = 1
-const MAX_ACTIVE_CHARACTERS: int = 6
+const MAX_ACTIVE_CHARACTERS: int = 4
 const MIN_SPAWN_SPACING: float = 0.14
 const DEFAULT_FORMATION_POSITIONS: Array[Vector2] = [
 	Vector2(0.84, 0.50), # Frontline center
 	Vector2(0.56, 0.28), # Midline top
 	Vector2(0.56, 0.74), # Midline bottom
-	Vector2(0.84, 0.24), # Frontline top
-	Vector2(0.84, 0.76), # Frontline bottom
 	Vector2(0.22, 0.50), # Backline center
 ]
 

@@ -1,189 +1,161 @@
 class_name PartyBarView
-extends GridContainer
+extends HBoxContainer
 
-## Event-driven 3x2 party bar above BottomNavigation displaying up to 6 active heroes from Team.
+## Single horizontal 4-slot party HUD bar bound to active Team members, opening
+## CharacterDetailView on hero/card tap and StatusEffectsDetailView on status-area tap.
 
-signal character_inspected(character: Character)
+signal character_selected(character: Character)
+signal skill_slot_selected(character: Character, slot_index: int)
+signal status_effects_selected(character: Character, effects: Array[Dictionary])
 
-const PARTY_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/party_unit_card.tscn")
-const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
 const MAX_PARTY_SLOTS: int = Team.MAX_ACTIVE_CHARACTERS
-const GRID_COLUMNS: int = 3
-const CARD_HEIGHT: float = 320.0
+const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
+const STATUS_EFFECTS_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/status_effects_detail_view.tscn")
 
 @export var auto_open_character_detail: bool = true
+@export var auto_open_status_details: bool = true
 
-var _slot_holders: Array[Control] = []
-var _cards: Array[PartyUnitCard] = []
-var _card_by_char_id: Dictionary = {}
+@onready var _slot_holders: Array[Control] = [
+	%PartySlot0,
+	%PartySlot1,
+	%PartySlot2,
+	%PartySlot3,
+]
+
+@onready var _cards: Array[PartyUnitCard] = [
+	%PartySlot0/Card,
+	%PartySlot1/Card,
+	%PartySlot2/Card,
+	%PartySlot3/Card,
+]
+
+var _game_state: GameStateService = null
 var _team: Team = null
-var _has_explicit_team: bool = false
-var _game_state_override: GameStateService = null
-var _connected_game_state: GameStateService = null
 var _dialogs_override: DialogService = null
 
 
+func set_game_state(game_state: GameStateService) -> void:
+	_disconnect_game_state_signals()
+	_game_state = game_state
+	_connect_game_state_signals()
+	set_team(_game_state.get_team() if _game_state != null else null)
+
+
+func get_game_state() -> GameStateService:
+	return _game_state
+
+
 func set_team(team: Team) -> void:
-	if team != null:
-		_has_explicit_team = true
-		_disconnect_game_state()
-		_bind_team(team)
-		return
-	_has_explicit_team = false
-	if is_node_ready():
-		_connect_game_state()
-		var gs: GameStateService = _get_game_state()
-		_bind_team(gs.get_team() if gs != null else null)
-	else:
-		_bind_team(null)
-
-
-func set_game_state(service: GameStateService) -> void:
-	_disconnect_game_state()
-	_game_state_override = service
-	if not _has_explicit_team and is_node_ready():
-		_connect_game_state()
-		var gs: GameStateService = _get_game_state()
-		_bind_team(gs.get_team() if gs != null else null)
-
-
-func set_dialog_service(service: DialogService) -> void:
-	_dialogs_override = service
+	_disconnect_team_signals()
+	_team = team
+	_connect_team_signals()
+	refresh()
 
 
 func get_team() -> Team:
 	return _team
 
 
+func set_dialog_service(service: DialogService) -> void:
+	_dialogs_override = service
+
+
+func get_slot_holders() -> Array[Control]:
+	return _slot_holders.duplicate()
+
+
 func get_cards() -> Array[PartyUnitCard]:
 	return _cards.duplicate()
+
+
+func get_card_at(index: int) -> PartyUnitCard:
+	if index < 0 or index >= _cards.size():
+		return null
+	return _cards[index]
+
+
+func get_card_for_character(character: Character) -> PartyUnitCard:
+	if character == null:
+		return null
+	for card: PartyUnitCard in _cards:
+		if card != null and card.get_character() == character:
+			return card
+	return null
+
+
+func get_slot_count() -> int:
+	return MAX_PARTY_SLOTS
 
 
 func get_visible_card_count() -> int:
 	var count: int = 0
 	for card: PartyUnitCard in _cards:
-		if card != null and card.visible:
+		if card != null and card.visible and card.get_character() != null:
 			count += 1
 	return count
 
 
-func get_visible_slot_holder_count() -> int:
-	var count: int = 0
-	for holder: Control in _slot_holders:
-		if holder != null and holder.visible:
-			count += 1
-	return count
+func refresh() -> void:
+	if not is_node_ready():
+		return
 
-
-func get_card_for_character(character_id: String) -> PartyUnitCard:
-	return _card_by_char_id.get(character_id, null) as PartyUnitCard
+	var active: Array[Member] = _team.active_members if _team != null else []
+	for i: int in range(MAX_PARTY_SLOTS):
+		if i < _slot_holders.size() and _slot_holders[i] != null:
+			_slot_holders[i].visible = true
+		if i >= _cards.size() or _cards[i] == null:
+			continue
+		var card: PartyUnitCard = _cards[i]
+		if i < active.size() and active[i] != null and active[i].character != null:
+			card.init(active[i].character)
+			card.visible = true
+		else:
+			card.init(null)
+			card.visible = false
 
 
 func _ready() -> void:
-	columns = GRID_COLUMNS
-	add_theme_constant_override(&"h_separation", 10)
-	add_theme_constant_override(&"v_separation", 10)
-	_ensure_card_pool()
-	if not _has_explicit_team:
-		_connect_game_state()
-		var gs: GameStateService = _get_game_state()
-		_bind_team(gs.get_team() if gs != null else null)
-	else:
-		_refresh_party()
+	clip_contents = false
+	for card: PartyUnitCard in _cards:
+		if card == null:
+			continue
+		if not card.card_pressed.is_connected(_on_card_pressed):
+			card.card_pressed.connect(_on_card_pressed)
+		if not card.skill_slot_pressed.is_connected(_on_skill_slot_pressed):
+			card.skill_slot_pressed.connect(_on_skill_slot_pressed)
+		if not card.status_effects_pressed.is_connected(_on_status_effects_pressed):
+			card.status_effects_pressed.connect(_on_status_effects_pressed)
+
+	if _game_state == null and _team == null:
+		var gs: GameStateService = _resolve_game_state()
+		if gs != null:
+			set_game_state(gs)
+
+	refresh()
 
 
 func _exit_tree() -> void:
-	_disconnect_game_state()
+	_disconnect_game_state_signals()
 	_disconnect_team_signals()
 	for card: PartyUnitCard in _cards:
-		if card != null and is_instance_valid(card) and card.character_pressed.is_connected(_on_card_character_pressed):
-			card.character_pressed.disconnect(_on_card_character_pressed)
+		if card == null or not is_instance_valid(card):
+			continue
+		if card.card_pressed.is_connected(_on_card_pressed):
+			card.card_pressed.disconnect(_on_card_pressed)
+		if card.skill_slot_pressed.is_connected(_on_skill_slot_pressed):
+			card.skill_slot_pressed.disconnect(_on_skill_slot_pressed)
+		if card.status_effects_pressed.is_connected(_on_status_effects_pressed):
+			card.status_effects_pressed.disconnect(_on_status_effects_pressed)
 
 
-func _ensure_card_pool() -> void:
-	if not _cards.is_empty():
-		return
-	for i: int in range(MAX_PARTY_SLOTS):
-		var holder: Control = Control.new()
-		holder.name = "PartySlot%d" % i
-		holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		holder.custom_minimum_size = Vector2(0.0, CARD_HEIGHT)
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.visible = (i < GRID_COLUMNS)
-
-		var card: PartyUnitCard = PARTY_CARD_SCENE.instantiate() as PartyUnitCard
-		card.visible = false
-		card.character_pressed.connect(_on_card_character_pressed)
-
-		holder.add_child(card)
-		card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		add_child(holder)
-
-		_slot_holders.append(holder)
-		_cards.append(card)
+func _connect_game_state_signals() -> void:
+	if _game_state != null and not _game_state.team_loaded.is_connected(_on_team_loaded):
+		_game_state.team_loaded.connect(_on_team_loaded)
 
 
-func _bind_team(team: Team) -> void:
-	if _team != team:
-		_disconnect_team_signals()
-		_team = team
-		_connect_team_signals()
-	_refresh_party()
-
-
-func _refresh_party() -> void:
-	if not is_node_ready():
-		return
-	_ensure_card_pool()
-	_card_by_char_id.clear()
-
-	var ordered_active: Array[Member] = []
-	if _team != null:
-		ordered_active = _team.active_members
-		ordered_active.sort_custom(
-			func(a: Member, b: Member) -> bool:
-				return a.position < b.position
-		)
-
-	var show_second_row: bool = ordered_active.size() > GRID_COLUMNS
-	for i: int in range(MAX_PARTY_SLOTS):
-		if i < _slot_holders.size():
-			_slot_holders[i].visible = (i < GRID_COLUMNS) or show_second_row
-		var card: PartyUnitCard = _cards[i]
-		if i < ordered_active.size() and ordered_active[i] != null and ordered_active[i].character != null:
-			var ch: Character = ordered_active[i].character
-			card.bind_character(ch)
-			_card_by_char_id[ch.id] = card
-		else:
-			card.bind_character(null)
-
-
-func _get_game_state() -> GameStateService:
-	if _game_state_override != null and is_instance_valid(_game_state_override):
-		return _game_state_override
-	var node: GameStateService = get_node_or_null("/root/GameState") as GameStateService
-	return node if node != null else GameStateService.instance
-
-
-func _get_dialogs() -> DialogService:
-	if _dialogs_override != null and is_instance_valid(_dialogs_override):
-		return _dialogs_override
-	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
-	return node if node != null else DialogService.instance
-
-
-func _connect_game_state() -> void:
-	var gs: GameStateService = _get_game_state()
-	if gs != null and not gs.team_loaded.is_connected(_on_game_state_team_loaded):
-		gs.team_loaded.connect(_on_game_state_team_loaded)
-		_connected_game_state = gs
-
-
-func _disconnect_game_state() -> void:
-	if _connected_game_state != null and is_instance_valid(_connected_game_state):
-		if _connected_game_state.team_loaded.is_connected(_on_game_state_team_loaded):
-			_connected_game_state.team_loaded.disconnect(_on_game_state_team_loaded)
-	_connected_game_state = null
+func _disconnect_game_state_signals() -> void:
+	if _game_state != null and is_instance_valid(_game_state) and _game_state.team_loaded.is_connected(_on_team_loaded):
+		_game_state.team_loaded.disconnect(_on_team_loaded)
 
 
 func _connect_team_signals() -> void:
@@ -192,31 +164,71 @@ func _connect_team_signals() -> void:
 
 
 func _disconnect_team_signals() -> void:
-	if _team != null and _team.changed.is_connected(_on_team_changed):
+	if _team != null and is_instance_valid(_team) and _team.changed.is_connected(_on_team_changed):
 		_team.changed.disconnect(_on_team_changed)
 
 
-func _on_game_state_team_loaded(new_team: Team) -> void:
-	if _has_explicit_team:
-		return
-	_bind_team(new_team)
+func _on_team_loaded(team: Team) -> void:
+	set_team(team)
 
 
 func _on_team_changed() -> void:
-	_refresh_party()
+	refresh()
 
 
-func _on_card_character_pressed(character: Character) -> void:
+func _on_card_pressed(character: Character) -> void:
 	if character == null:
 		return
-	character_inspected.emit(character)
+	character_selected.emit(character)
 	if not auto_open_character_detail:
 		return
-	var dialogs_svc: DialogService = _get_dialogs()
+	var dialogs_svc: DialogService = _resolve_dialogs()
 	if dialogs_svc == null:
-		push_warning("PartyBarView: DialogService not available.")
 		return
 	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
-	detail_view.set_services(dialogs_svc)
+	var gs: GameStateService = _resolve_game_state()
+	var inv: Inventory = gs.get_inventory() if gs != null else null
+	detail_view.set_services(dialogs_svc, inv, _resolve_toasts())
 	detail_view.init(character)
-	dialogs_svc.open(detail_view, true)
+	dialogs_svc.open(detail_view, false)
+
+
+func _on_skill_slot_pressed(character: Character, slot_index: int) -> void:
+	if character == null:
+		return
+	skill_slot_selected.emit(character, slot_index)
+
+
+func _on_status_effects_pressed(character: Character) -> void:
+	if character == null:
+		return
+	var card: PartyUnitCard = get_card_for_character(character)
+	var effects: Array[Dictionary] = card.get_status_effects() if card != null else []
+	status_effects_selected.emit(character, effects)
+	if not auto_open_status_details:
+		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return
+	var status_view: StatusEffectsDetailView = STATUS_EFFECTS_DETAIL_SCENE.instantiate() as StatusEffectsDetailView
+	status_view.init(character, effects)
+	dialogs_svc.open(status_view, false)
+
+
+func _resolve_dialogs() -> DialogService:
+	if _dialogs_override != null:
+		return _dialogs_override
+	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+	return node if node != null else DialogService.instance
+
+
+func _resolve_game_state() -> GameStateService:
+	if _game_state != null:
+		return _game_state
+	var node: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+	return node if node != null else GameStateService.instance
+
+
+func _resolve_toasts() -> ToastService:
+	var node: ToastService = get_node_or_null("/root/Toasts") as ToastService
+	return node if node != null else ToastService.instance

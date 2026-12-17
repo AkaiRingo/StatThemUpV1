@@ -63,7 +63,7 @@ func test_exp_table_and_progression_component() -> void:
 
 
 func test_team_domain_activation_slots_cap_and_min_floor() -> void:
-	assert_eq(Team.MAX_ACTIVE_CHARACTERS, 6)
+	assert_eq(Team.MAX_ACTIVE_CHARACTERS, 4)
 
 	var roster: Array[Member] = []
 	for i: int in range(9):
@@ -87,7 +87,7 @@ func test_team_domain_activation_slots_cap_and_min_floor() -> void:
 	assert_eq(team.members.size(), 10)
 	assert_signal_emitted(team, "changed")
 
-	# Fill remaining 5 slots (slots 1..5, total 6 active)
+	# Fill remaining 3 slots (slots 1..3, total 4 active)
 	for slot_expected: int in range(1, Team.MAX_ACTIVE_CHARACTERS):
 		var m: Member = team.members[slot_expected]
 		var res: MemberToggleResult = team.toggle_member(m)
@@ -101,8 +101,8 @@ func test_team_domain_activation_slots_cap_and_min_floor() -> void:
 
 	assert_eq(team.active_member_count, Team.MAX_ACTIVE_CHARACTERS)
 
-	# Adding a 7th active hero must fail cleanly
-	var over_res: MemberToggleResult = team.toggle_member(team.members[6])
+	# Adding a 5th active hero must fail cleanly
+	var over_res: MemberToggleResult = team.toggle_member(team.members[4])
 	assert_false(over_res.was_activated)
 	assert_false(over_res.was_deactivated)
 	assert_eq(team.active_member_count, Team.MAX_ACTIVE_CHARACTERS)
@@ -113,10 +113,10 @@ func test_team_domain_activation_slots_cap_and_min_floor() -> void:
 	assert_false(team.members[2].is_active)
 	assert_eq(team.members[2].position, -1)
 
-	var reuse_res: MemberToggleResult = team.toggle_member(team.members[6])
+	var reuse_res: MemberToggleResult = team.toggle_member(team.members[4])
 	assert_true(reuse_res.was_activated)
 	assert_eq(reuse_res.activated_position, 2)
-	assert_true(team.members[6].has_formation_position())
+	assert_true(team.members[4].has_formation_position())
 
 	# Free formation coordinates clamp into [0, 1] x [0, 1] and emit team.changed
 	assert_true(team.set_member_formation_position(team.members[0], Vector2(-0.5, 1.8)))
@@ -124,14 +124,16 @@ func test_team_domain_activation_slots_cap_and_min_floor() -> void:
 	assert_almost_eq(team.members[0].formation_position.y, 1.0, 0.001)
 	assert_signal_emitted(team, "changed")
 
-	# Legacy cap trimming: constructing Team with 7 active members trims to MAX_ACTIVE_CHARACTERS (6)
+	# Legacy cap trimming: constructing Team with 6 active members trims to MAX_ACTIVE_CHARACTERS (4)
 	var legacy_roster: Array[Member] = []
-	for j: int in range(7):
+	for j: int in range(6):
 		legacy_roster.append(Member.new(Character.new("legacy_%d" % j, "Legacy%d" % j, 100), true, j))
 	var legacy_team: Team = Team.new(legacy_roster, "legacy_team")
 	assert_eq(legacy_team.active_member_count, Team.MAX_ACTIVE_CHARACTERS)
-	assert_false(legacy_team.members[6].is_active)
-	assert_eq(legacy_team.members[6].position, -1)
+	assert_false(legacy_team.members[4].is_active)
+	assert_eq(legacy_team.members[4].position, -1)
+	assert_false(legacy_team.members[5].is_active)
+	assert_eq(legacy_team.members[5].position, -1)
 	for m_active: Member in legacy_team.active_members:
 		assert_true(m_active.has_formation_position())
 
@@ -329,7 +331,7 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	await get_tree().process_frame
 
 	assert_eq((team_view.get_node("%TitleLabel") as Label).text, "NAV_TEAM")
-	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "2/6")
+	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "2/4")
 	assert_false((team_view.get_node("%SetupIndicator") as Control).visible)
 	assert_eq(team_view.get_state(), TeamView.State.DEFAULT)
 
@@ -474,12 +476,12 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(toggle_btn.text, "BTN_DONE")
 	assert_eq(toggle_btn.theme_type_variation, &"AccentButton")
 
-	# Click inactive Ben -> activates into lowest free slot (1), formation adds visible token (3/6)
+	# Click inactive Ben -> activates into lowest free slot (1), formation adds visible token (3/4)
 	var ben_view: MemberView = views[2]
 	(ben_view.get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_true(ben_view.is_active)
 	assert_eq(team.active_member_count, 3)
-	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/6")
+	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/4")
 	assert_eq(formation.get_member_token_count(), 3)
 	assert_not_null(formation.get_member_visuals("c_ben"))
 
@@ -581,7 +583,7 @@ func test_team_view_class_filter_bar_filtering_empty_state_and_cleanup() -> void
 	assert_eq(ranger_views[0].display_name, "Ben")
 	(ranger_views[0].get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_eq(team.active_member_count, 3)
-	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/6")
+	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/4")
 	assert_eq(formation.get_member_token_count(), 3)
 
 	# Reset filter to All -> all 4 members restored in sorted order (active Amy, Ben, Zoe then inactive Cat)

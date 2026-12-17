@@ -1,298 +1,402 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/components/party_unit_card.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/ui/components/party_unit_card.gd" id="1_party_card"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_Card"]
-bg_color = Color(0.11, 0.12, 0.17, 0.94)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.32, 0.36, 0.48, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_frame"]
+bg_color = Color(0.14, 0.15, 0.22, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.32, 0.35, 0.48, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
-corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_PortraitFrame"]
-bg_color = Color(0.08, 0.1, 0.15, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait_bg"]
+bg_color = Color(0.10, 0.11, 0.16, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.28, 0.34, 0.48, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+border_color = Color(0.45, 0.48, 0.62, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
 
-[sub_resource type="StyleBoxEmpty" id="StyleBox_BtnEmpty"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_transparent"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_BtnHover"]
-bg_color = Color(1, 1, 1, 0.12)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.96, 0.85, 0.42, 0.9)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_BtnPressed"]
-bg_color = Color(1, 0.9, 0.55, 0.2)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1, 0.92, 0.55, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_BarBg"]
-bg_color = Color(0.06, 0.07, 0.1, 0.95)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2, 0.24, 0.34, 0.9)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_HpFill"]
-bg_color = Color(0.86, 0.16, 0.18, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_MpFill"]
-bg_color = Color(0.16, 0.52, 0.92, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_SkillSlot"]
-bg_color = Color(0.16, 0.19, 0.27, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.35, 0.42, 0.56, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_StatusArea"]
-bg_color = Color(0.08, 0.09, 0.14, 0.72)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.22, 0.26, 0.36, 0.7)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_BuffBadge"]
-bg_color = Color(0.24, 0.68, 0.24, 0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.54, 0.96, 0.44, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_DebuffBadge"]
-bg_color = Color(0.78, 0.2, 0.22, 0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.98, 0.44, 0.42, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_StatusAreaHover"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover_tint"]
 bg_color = Color(1, 1, 1, 0.08)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_status_strip"]
+bg_color = Color(0.09, 0.10, 0.15, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.27, 0.37, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mana_bg"]
+bg_color = Color(0.07, 0.10, 0.17, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.20, 0.28, 0.44, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mana_fill"]
+bg_color = Color(0.18, 0.56, 0.96, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
+bg_color = Color(0.07, 0.12, 0.09, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.18, 0.34, 0.22, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.22, 0.78, 0.34, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skill_slot"]
+bg_color = Color(0.10, 0.11, 0.16, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.72, 0.84, 1, 0.75)
+border_color = Color(0.30, 0.33, 0.44, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
-corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_StatusAreaPressed"]
-bg_color = Color(1, 1, 1, 0.16)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.96, 0.85, 0.42, 0.9)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
 corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
-[node name="PartyUnitCard" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 320)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reserved_highlight"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.98, 0.84, 0.30, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reserved_banner"]
+bg_color = Color(0.24, 0.17, 0.04, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.84, 0.30, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+
+[node name="PartyUnitCard" type="Control"]
+clip_contents = false
+custom_minimum_size = Vector2(0, 244)
+layout_mode = 3
+anchors_preset = 0
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBox_Card")
-script = ExtResource("1_card")
+mouse_filter = 1
+script = ExtResource("1_party_card")
 
-[node name="Margin" type="MarginContainer" parent="."]
-layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
-
-[node name="VBox" type="VBoxContainer" parent="Margin"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TopRow" type="HBoxContainer" parent="Margin/VBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 6
-
-[node name="PortraitCol" type="VBoxContainer" parent="Margin/VBox/TopRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 4
-
-[node name="PortraitFrame" type="Panel" parent="Margin/VBox/TopRow/PortraitCol"]
-clip_contents = true
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBox_PortraitFrame")
-
-[node name="PortraitBg" type="ColorRect" parent="Margin/VBox/TopRow/PortraitCol/PortraitFrame"]
+[node name="CardFrame" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 24.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.12, 0.14, 0.2, 1)
+theme_override_styles/panel = SubResource("StyleBoxFlat_card_frame")
 
-[node name="CharacterVisuals" parent="Margin/VBox/TopRow/PortraitCol/PortraitFrame" instance=ExtResource("2_char_visuals")]
+[node name="CardClickButton" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
+flat = true
+
+[node name="PortraitArea" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = false
+layout_mode = 1
+anchors_preset = 0
 offset_left = 4.0
-offset_top = 30.0
-offset_right = -4.0
-offset_bottom = -2.0
+offset_top = 0.0
+offset_right = 104.0
+offset_bottom = 108.0
+mouse_filter = 1
+
+[node name="PortraitBg" type="Panel" parent="PortraitArea"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 0
+offset_top = 18.0
+offset_right = 100.0
+offset_bottom = 108.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_bg")
+
+[node name="CharacterVisuals" parent="PortraitArea" instance=ExtResource("2_char_visuals")]
+unique_name_in_owner = true
+clip_contents = false
+layout_mode = 1
+anchors_preset = 0
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 98.0
+offset_bottom = 106.0
+mouse_filter = 2
+
+[node name="PortraitButton" type="Button" parent="PortraitArea"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-auto_play = false
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
+flat = true
 
-[node name="HeaderShade" type="ColorRect" parent="Margin/VBox/TopRow/PortraitCol/PortraitFrame"]
+[node name="RightHeaderVBox" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 30.0
+offset_left = 106.0
+offset_top = 28.0
+offset_right = -6.0
+offset_bottom = 106.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.04, 0.05, 0.09, 0.78)
+theme_override_constants/separation = 6
 
-[node name="HeaderRow" type="HBoxContainer" parent="Margin/VBox/TopRow/PortraitCol/PortraitFrame/HeaderShade"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 4.0
-offset_right = -6.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="IdentityRow" type="HBoxContainer" parent="RightHeaderVBox"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="ClassCrestIcon" type="TextureRect" parent="Margin/VBox/TopRow/PortraitCol/PortraitFrame/HeaderShade/HeaderRow"]
+[node name="ClassCrestIcon" type="TextureRect" parent="RightHeaderVBox/IdentityRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(24, 24)
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="Margin/VBox/TopRow/PortraitCol/PortraitFrame/HeaderShade/HeaderRow"]
+[node name="NameLabel" type="Label" parent="RightHeaderVBox/IdentityRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 26
-text = "Hero"
+theme_override_font_sizes/font_size = 22
+text = ""
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="LevelLabel" type="Label" parent="Margin/VBox/TopRow/PortraitCol/PortraitFrame/HeaderShade/HeaderRow"]
+[node name="LevelLabel" type="Label" parent="RightHeaderVBox/IdentityRow"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 26
-text = "Lv.1"
+theme_override_font_sizes/font_size = 20
+text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="PortraitButton" type="Button" parent="Margin/VBox/TopRow/PortraitCol/PortraitFrame"]
+[node name="StatusArea" type="PanelContainer" parent="RightHeaderVBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_status_strip")
+
+[node name="MarginContainer" type="MarginContainer" parent="RightHeaderVBox/StatusArea"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 3
+
+[node name="StatusIconsRow" type="HBoxContainer" parent="RightHeaderVBox/StatusArea/MarginContainer"]
 unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="StatusSlot0" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow/StatusSlot0"]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FallbackDot" type="ColorRect" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow/StatusSlot0"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.42, 0.9, 0.54, 1)
+
+[node name="StatusSlot1" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow/StatusSlot1"]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FallbackDot" type="ColorRect" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow/StatusSlot1"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.42, 0.9, 0.54, 1)
+
+[node name="StatusSlot2" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow/StatusSlot2"]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FallbackDot" type="ColorRect" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow/StatusSlot2"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.42, 0.9, 0.54, 1)
+
+[node name="StatusOverflowLabel" type="Label" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 18
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="StatusClickButton" type="Button" parent="RightHeaderVBox/StatusArea"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
+flat = true
+
+[node name="LowerVBox" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 110.0
+offset_right = -6.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/pressed = SubResource("StyleBox_BtnPressed")
-theme_override_styles/hover = SubResource("StyleBox_BtnHover")
-theme_override_styles/disabled = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/focus = SubResource("StyleBox_BtnEmpty")
+mouse_filter = 2
+theme_override_constants/separation = 5
 
-[node name="HpBar" type="ProgressBar" parent="Margin/VBox/TopRow/PortraitCol"]
+[node name="ManaBar" type="ProgressBar" parent="LowerVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBox_BarBg")
-theme_override_styles/fill = SubResource("StyleBox_HpFill")
+theme_override_styles/background = SubResource("StyleBoxFlat_mana_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_mana_fill")
+max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="HpLabel" type="Label" parent="Margin/VBox/TopRow/PortraitCol/HpBar"]
+[node name="ManaLabel" type="Label" parent="LowerVBox/ManaBar"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -301,25 +405,26 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.06, 0.95)
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.07, 0.14, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 22
-text = "100/100"
+theme_override_font_sizes/font_size = 15
+text = "0/0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MpBar" type="ProgressBar" parent="Margin/VBox/TopRow/PortraitCol"]
+[node name="HpBar" type="ProgressBar" parent="LowerVBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBox_BarBg")
-theme_override_styles/fill = SubResource("StyleBox_MpFill")
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="MpLabel" type="Label" parent="Margin/VBox/TopRow/PortraitCol/MpBar"]
+[node name="HpLabel" type="Label" parent="LowerVBox/HpBar"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -328,44 +433,50 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.06, 0.95)
+theme_override_colors/font_color = Color(0.96, 1, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.09, 0.05, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 20
-text = "50/50"
+theme_override_font_sizes/font_size = 17
+text = "0/0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SkillsCol" type="VBoxContainer" parent="Margin/VBox/TopRow"]
+[node name="SkillsRow" type="HBoxContainer" parent="LowerVBox"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
 alignment = 1
-theme_override_constants/separation = 6
 
-[node name="Skill0" type="Panel" parent="Margin/VBox/TopRow/SkillsCol"]
-modulate = Color(1, 1, 1, 0.35)
-clip_contents = true
-custom_minimum_size = Vector2(70, 70)
+[node name="Skill0" type="PanelContainer" parent="LowerVBox/SkillsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 68)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_SkillSlot")
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_skill_slot")
 
-[node name="SkillIcon" type="TextureRect" parent="Margin/VBox/TopRow/SkillsCol/Skill0"]
-visible = false
+[node name="SlotContent" type="Control" parent="LowerVBox/SkillsRow/Skill0"]
+clip_contents = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SkillIcon" type="TextureRect" parent="LowerVBox/SkillsRow/Skill0/SlotContent"]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SkillName" type="Label" parent="Margin/VBox/TopRow/SkillsCol/Skill0"]
+[node name="EmptyLabel" type="Label" parent="LowerVBox/SkillsRow/Skill0/SlotContent"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -373,12 +484,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 0.48, 0.58, 0.7)
 theme_override_font_sizes/font_size = 24
-text = "--"
+text = "-"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CooldownOverlay" type="ColorRect" parent="Margin/VBox/TopRow/SkillsCol/Skill0"]
+[node name="CooldownOverlay" type="ColorRect" parent="LowerVBox/SkillsRow/Skill0/SlotContent"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -387,9 +499,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.03, 0.04, 0.08, 0.72)
+color = Color(0.04, 0.05, 0.08, 0.72)
 
-[node name="CooldownLabel" type="Label" parent="Margin/VBox/TopRow/SkillsCol/Skill0"]
+[node name="CooldownLabel" type="Label" parent="LowerVBox/SkillsRow/Skill0/SlotContent"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -398,53 +510,88 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.06, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 24
-text = "3.0"
+theme_override_colors/font_color = Color(1, 0.94, 0.76, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 34
+text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ClickButton" type="Button" parent="Margin/VBox/TopRow/SkillsCol/Skill0"]
+[node name="ReservedHighlight" type="Panel" parent="LowerVBox/SkillsRow/Skill0/SlotContent"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-disabled = true
-focus_mode = 0
-theme_override_styles/normal = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/pressed = SubResource("StyleBox_BtnPressed")
-theme_override_styles/hover = SubResource("StyleBox_BtnHover")
-theme_override_styles/disabled = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/focus = SubResource("StyleBox_BtnEmpty")
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_reserved_highlight")
 
-[node name="Skill1" type="Panel" parent="Margin/VBox/TopRow/SkillsCol"]
-modulate = Color(1, 1, 1, 0.35)
-clip_contents = true
-custom_minimum_size = Vector2(70, 70)
+[node name="ReservedBanner" type="PanelContainer" parent="LowerVBox/SkillsRow/Skill0/SlotContent"]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 20.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_reserved_banner")
+
+[node name="ReservedLabel" type="Label" parent="LowerVBox/SkillsRow/Skill0/SlotContent/ReservedBanner"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_SkillSlot")
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.02, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "SKILL_RESERVED"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="SkillIcon" type="TextureRect" parent="Margin/VBox/TopRow/SkillsCol/Skill1"]
-visible = false
+[node name="ClickButton" type="Button" parent="LowerVBox/SkillsRow/Skill0/SlotContent"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
+flat = true
+
+[node name="Skill1" type="PanelContainer" parent="LowerVBox/SkillsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_skill_slot")
+
+[node name="SlotContent" type="Control" parent="LowerVBox/SkillsRow/Skill1"]
+clip_contents = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SkillIcon" type="TextureRect" parent="LowerVBox/SkillsRow/Skill1/SlotContent"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SkillName" type="Label" parent="Margin/VBox/TopRow/SkillsCol/Skill1"]
+[node name="EmptyLabel" type="Label" parent="LowerVBox/SkillsRow/Skill1/SlotContent"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -452,12 +599,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 0.48, 0.58, 0.7)
 theme_override_font_sizes/font_size = 24
-text = "--"
+text = "-"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CooldownOverlay" type="ColorRect" parent="Margin/VBox/TopRow/SkillsCol/Skill1"]
+[node name="CooldownOverlay" type="ColorRect" parent="LowerVBox/SkillsRow/Skill1/SlotContent"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -466,9 +614,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.03, 0.04, 0.08, 0.72)
+color = Color(0.04, 0.05, 0.08, 0.72)
 
-[node name="CooldownLabel" type="Label" parent="Margin/VBox/TopRow/SkillsCol/Skill1"]
+[node name="CooldownLabel" type="Label" parent="LowerVBox/SkillsRow/Skill1/SlotContent"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -477,53 +625,88 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.06, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 24
-text = "3.0"
+theme_override_colors/font_color = Color(1, 0.94, 0.76, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 34
+text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ClickButton" type="Button" parent="Margin/VBox/TopRow/SkillsCol/Skill1"]
+[node name="ReservedHighlight" type="Panel" parent="LowerVBox/SkillsRow/Skill1/SlotContent"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-disabled = true
-focus_mode = 0
-theme_override_styles/normal = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/pressed = SubResource("StyleBox_BtnPressed")
-theme_override_styles/hover = SubResource("StyleBox_BtnHover")
-theme_override_styles/disabled = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/focus = SubResource("StyleBox_BtnEmpty")
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_reserved_highlight")
 
-[node name="Skill2" type="Panel" parent="Margin/VBox/TopRow/SkillsCol"]
-modulate = Color(1, 1, 1, 0.35)
-clip_contents = true
-custom_minimum_size = Vector2(70, 70)
+[node name="ReservedBanner" type="PanelContainer" parent="LowerVBox/SkillsRow/Skill1/SlotContent"]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 20.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_reserved_banner")
+
+[node name="ReservedLabel" type="Label" parent="LowerVBox/SkillsRow/Skill1/SlotContent/ReservedBanner"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_SkillSlot")
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.02, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "SKILL_RESERVED"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="SkillIcon" type="TextureRect" parent="Margin/VBox/TopRow/SkillsCol/Skill2"]
-visible = false
+[node name="ClickButton" type="Button" parent="LowerVBox/SkillsRow/Skill1/SlotContent"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
+flat = true
+
+[node name="Skill2" type="PanelContainer" parent="LowerVBox/SkillsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_skill_slot")
+
+[node name="SlotContent" type="Control" parent="LowerVBox/SkillsRow/Skill2"]
+clip_contents = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SkillIcon" type="TextureRect" parent="LowerVBox/SkillsRow/Skill2/SlotContent"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SkillName" type="Label" parent="Margin/VBox/TopRow/SkillsCol/Skill2"]
+[node name="EmptyLabel" type="Label" parent="LowerVBox/SkillsRow/Skill2/SlotContent"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -531,12 +714,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 0.48, 0.58, 0.7)
 theme_override_font_sizes/font_size = 24
-text = "--"
+text = "-"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CooldownOverlay" type="ColorRect" parent="Margin/VBox/TopRow/SkillsCol/Skill2"]
+[node name="CooldownOverlay" type="ColorRect" parent="LowerVBox/SkillsRow/Skill2/SlotContent"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -545,9 +729,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.03, 0.04, 0.08, 0.72)
+color = Color(0.04, 0.05, 0.08, 0.72)
 
-[node name="CooldownLabel" type="Label" parent="Margin/VBox/TopRow/SkillsCol/Skill2"]
+[node name="CooldownLabel" type="Label" parent="LowerVBox/SkillsRow/Skill2/SlotContent"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -556,139 +740,57 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.06, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 24
-text = "3.0"
+theme_override_colors/font_color = Color(1, 0.94, 0.76, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 34
+text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ClickButton" type="Button" parent="Margin/VBox/TopRow/SkillsCol/Skill2"]
+[node name="ReservedHighlight" type="Panel" parent="LowerVBox/SkillsRow/Skill2/SlotContent"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-disabled = true
-focus_mode = 0
-theme_override_styles/normal = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/pressed = SubResource("StyleBox_BtnPressed")
-theme_override_styles/hover = SubResource("StyleBox_BtnHover")
-theme_override_styles/disabled = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/focus = SubResource("StyleBox_BtnEmpty")
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_reserved_highlight")
 
-[node name="StatusArea" type="Panel" parent="Margin/VBox"]
-clip_contents = true
-custom_minimum_size = Vector2(0, 68)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_StatusArea")
-
-[node name="StatusRows" type="VBoxContainer" parent="Margin/VBox/StatusArea"]
+[node name="ReservedBanner" type="PanelContainer" parent="LowerVBox/SkillsRow/Skill2/SlotContent"]
+visible = false
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 2.0
-offset_right = -4.0
-offset_bottom = -2.0
+offset_bottom = 20.0
 grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_reserved_banner")
 
-[node name="BuffsRow" type="HBoxContainer" parent="Margin/VBox/StatusArea/StatusRows"]
-custom_minimum_size = Vector2(0, 30)
+[node name="ReservedLabel" type="Label" parent="LowerVBox/SkillsRow/Skill2/SlotContent/ReservedBanner"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="BuffSlot0" type="Panel" parent="Margin/VBox/StatusArea/StatusRows/BuffsRow"]
-visible = false
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_BuffBadge")
-
-[node name="BuffSlot1" type="Panel" parent="Margin/VBox/StatusArea/StatusRows/BuffsRow"]
-visible = false
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_BuffBadge")
-
-[node name="BuffSlot2" type="Panel" parent="Margin/VBox/StatusArea/StatusRows/BuffsRow"]
-visible = false
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_BuffBadge")
-
-[node name="BuffOverflowLabel" type="Label" parent="Margin/VBox/StatusArea/StatusRows/BuffsRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.68, 0.98, 0.6, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.04, 0.95)
+theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.02, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 22
-text = "+1"
+theme_override_font_sizes/font_size = 13
+text = "SKILL_RESERVED"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="DebuffsRow" type="HBoxContainer" parent="Margin/VBox/StatusArea/StatusRows"]
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="DebuffSlot0" type="Panel" parent="Margin/VBox/StatusArea/StatusRows/DebuffsRow"]
-visible = false
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_DebuffBadge")
-
-[node name="DebuffSlot1" type="Panel" parent="Margin/VBox/StatusArea/StatusRows/DebuffsRow"]
-visible = false
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_DebuffBadge")
-
-[node name="DebuffSlot2" type="Panel" parent="Margin/VBox/StatusArea/StatusRows/DebuffsRow"]
-visible = false
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_DebuffBadge")
-
-[node name="DebuffOverflowLabel" type="Label" parent="Margin/VBox/StatusArea/StatusRows/DebuffsRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.56, 0.54, 1)
-theme_override_colors/font_outline_color = Color(0.05, 0.02, 0.02, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 22
-text = "+1"
-vertical_alignment = 1
-
-[node name="StatusClickButton" type="Button" parent="Margin/VBox/StatusArea"]
-unique_name_in_owner = true
+[node name="ClickButton" type="Button" parent="LowerVBox/SkillsRow/Skill2/SlotContent"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-disabled = true
 focus_mode = 0
-theme_override_styles/normal = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/pressed = SubResource("StyleBox_StatusAreaPressed")
-theme_override_styles/hover = SubResource("StyleBox_StatusAreaHover")
-theme_override_styles/disabled = SubResource("StyleBox_BtnEmpty")
-theme_override_styles/focus = SubResource("StyleBox_BtnEmpty")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover_tint")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_transparent")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
+flat = true

@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/status_effects_detail_view.gd" id="1_status_view"]
+
+[node name="StatusEffectsDetailView" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 380)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_status_view")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 44
+text = "PARTY_STATUS_EFFECTS_TITLE"
+vertical_alignment = 1
+
+[node name="CharacterNameLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.94, 1)
+theme_override_font_sizes/font_size = 36
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="EmptyLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.7, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 32
+text = "PARTY_STATUS_NONE"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SectionsVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="BuffsSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ScrollContainer/SectionsVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BuffsHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/ScrollContainer/SectionsVBox/BuffsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.9, 0.54, 1)
+theme_override_font_sizes/font_size = 30
+text = "PARTY_STATUS_BUFFS"
+
+[node name="BuffsList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ScrollContainer/SectionsVBox/BuffsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DebuffsSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ScrollContainer/SectionsVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DebuffsHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/ScrollContainer/SectionsVBox/DebuffsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.42, 0.42, 1)
+theme_override_font_sizes/font_size = 30
+text = "PARTY_STATUS_DEBUFFS"
+
+[node name="DebuffsList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ScrollContainer/SectionsVBox/DebuffsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8

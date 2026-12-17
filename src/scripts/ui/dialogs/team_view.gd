@@ -1,7 +1,7 @@
 class_name TeamView
 extends PanelContainer
 
-## Team management dialog displaying up to 6 free-positioned active heroes, hero roster, and Squad Setup mode.
+## Team management dialog displaying up to 4 free-positioned active heroes, hero roster, and Squad Setup mode.
 
 enum State {
 	DEFAULT,

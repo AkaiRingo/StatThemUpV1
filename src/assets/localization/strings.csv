@@ -89,3 +89,10 @@ STAT_CAT_DEFENSIVE,Defensive,Defensiv
 STAT_CAT_ELEMENTAL,Elemental,Elementar
 STAT_CAT_UTILITY,Utility,Sonstiges
 TOAST_INVENTORY_FULL,Inventory is full.,Inventar ist voll.
+SKILL_RESERVED,Reserved,Vorgemerkt
+PARTY_STATUS_EFFECTS_TITLE,Status Effects,Statuseffekte
+PARTY_STATUS_BUFFS,Buffs,Buffs
+PARTY_STATUS_DEBUFFS,Debuffs,Debuffs
+PARTY_STATUS_NONE,No active status effects.,Keine aktiven Statuseffekte.
+PARTY_STATUS_TURNS,"%d turns","%d Runden"
+PARTY_STATUS_TURN,"1 turn","1 Runde"
