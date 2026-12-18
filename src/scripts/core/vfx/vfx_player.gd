@@ -32,7 +32,9 @@ func play_definition(
 	def: VfxDefinition,
 	p_auto_free: bool = true,
 	p_flip_h: bool = false,
-	additive: bool = false
+	additive: bool = false,
+	p_speed_scale: float = 1.0,
+	p_modulate: Color = Color.WHITE
 ) -> bool:
 	if def == null or def.sprite_frames == null:
 		return false
@@ -47,6 +49,8 @@ func play_definition(
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	flip_h = p_flip_h
 	offset = def.get_sprite_offset(p_flip_h)
+	speed_scale = maxf(0.1, p_speed_scale)
+	modulate = p_modulate
 
 	if additive:
 		var mat: CanvasItemMaterial = CanvasItemMaterial.new()
@@ -65,12 +69,18 @@ func play_effect(
 	p_auto_free: bool = true,
 	p_flip_h: bool = false,
 	additive: bool = false,
-	base_dir: String = VfxSheetLoader.DEFAULT_VFX_DIR
+	base_dir: String = VfxSheetLoader.DEFAULT_VFX_DIR,
+	p_speed_scale: float = 1.0,
+	p_modulate: Color = Color.WHITE
 ) -> bool:
 	var def: VfxDefinition = VfxSheetLoader.load_by_name(effect_name, base_dir)
 	if def == null:
 		return false
-	return play_definition(def, p_auto_free, p_flip_h, additive)
+	return play_definition(def, p_auto_free, p_flip_h, additive, p_speed_scale, p_modulate)
+
+
+func set_playback_speed(p_speed_scale: float) -> void:
+	speed_scale = maxf(0.1, p_speed_scale)
 
 
 func stop_effect() -> void:
@@ -86,15 +96,19 @@ static func spawn_at(
 	p_scale: Vector2 = Vector2.ONE,
 	p_flip_h: bool = false,
 	additive: bool = false,
-	base_dir: String = VfxSheetLoader.DEFAULT_VFX_DIR
+	base_dir: String = VfxSheetLoader.DEFAULT_VFX_DIR,
+	p_speed_scale: float = 1.0,
+	p_modulate: Color = Color.WHITE,
+	p_rotation: float = 0.0
 ) -> VfxPlayer:
 	if parent == null or not is_instance_valid(parent):
 		return null
 	var player: VfxPlayer = VfxPlayer.new()
 	player.position = world_pos
 	player.scale = p_scale
+	player.rotation = p_rotation
 	parent.add_child(player)
-	if not player.play_effect(effect_name, true, p_flip_h, additive, base_dir):
+	if not player.play_effect(effect_name, true, p_flip_h, additive, base_dir, p_speed_scale, p_modulate):
 		player.queue_free()
 		return null
 	return player
@@ -107,9 +121,10 @@ func _schedule_hit_timers(def: VfxDefinition, gen: int) -> void:
 	if tree == null:
 		return
 	var self_ref: WeakRef = weakref(self)
+	var effective_speed: float = maxf(0.1, speed_scale)
 	for idx: int in range(def.hit_times.size()):
 		var hit_idx: int = idx
-		var hit_time: float = maxf(0.0, def.hit_times[hit_idx])
+		var hit_time: float = maxf(0.0, def.hit_times[hit_idx] / effective_speed)
 		var freeze_sec: float = def.freeze_times[hit_idx] if hit_idx < def.freeze_times.size() else 0.0
 		var timer: SceneTreeTimer = tree.create_timer(hit_time, false)
 		_hit_timers.append(timer)

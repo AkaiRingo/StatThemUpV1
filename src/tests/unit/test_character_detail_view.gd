@@ -755,3 +755,84 @@ func test_all_stats_view_min_button_and_green_derived_stat_preview() -> void:
 	assert_false(str_min_btn.pressed.is_connected(Callable(str_row, "_on_min_pressed")))
 	view.queue_free()
 	await get_tree().process_frame
+
+
+func test_all_stats_view_shows_all_stats_without_scroll_and_stat_descriptions() -> void:
+	var prev_locale: String = TranslationServer.get_locale()
+	for loc: String in ["en", "de"]:
+		TranslationServer.set_locale(loc)
+		for st_type: StatEnums.Type in StatEnums.all_types():
+			var d_key: String = StatEnums.get_description_key(st_type)
+			var desc: String = StatEnums.get_description(st_type)
+			assert_false(d_key.is_empty(), "Expected desc_key for StatEnums.Type %d" % int(st_type))
+			assert_false(desc.is_empty(), "Expected localized description for %s (%s)" % [d_key, loc])
+			assert_ne(desc, d_key, "Expected translated string instead of raw key for %s (%s)" % [d_key, loc])
+	TranslationServer.set_locale("en")
+	assert_true(StatEnums.get_description(StatEnums.Type.INITIATIVE).contains("earlier, more frequent"))
+	TranslationServer.set_locale("de")
+	assert_true(StatEnums.get_description(StatEnums.Type.ENDURANCE).contains("physische Verteidigung"))
+	TranslationServer.set_locale("en")
+
+	var hero: Character = Character.new("c_desc", "Aria", 200, "", 2, "mage")
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1080.0, 1920.0)
+	host.size = Vector2(1080.0, 1920.0)
+	add_child_autofree(host)
+
+	var view: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
+	view.set_dialog_service(local_dialogs)
+	view.init(hero)
+	host.add_child(view)
+	await get_tree().process_frame
+
+	var unit_stats: UnitStatsContainerView = view.get_unit_stats_container()
+	var scroll: ScrollContainer = unit_stats.get_node("%ScrollContainer") as ScrollContainer
+	var sections_vbox: VBoxContainer = unit_stats.get_node("%SectionsVBox") as VBoxContainer
+	assert_not_null(scroll)
+	assert_not_null(sections_vbox)
+	assert_gte(scroll.size.y, sections_vbox.size.y, "All derived stat sections must fit without scrolling on 1080x1920.")
+	assert_lte(view.get_combined_minimum_size().y, 1560.0)
+
+	var init_stat_view: StatView = unit_stats.get_stat_view(StatEnums.Type.INITIATIVE)
+	var mp_reg_view: StatView = unit_stats.get_stat_view(StatEnums.Type.MANA_REGENERATION)
+	assert_not_null(init_stat_view)
+	assert_not_null(mp_reg_view)
+	assert_eq((init_stat_view.get_node("%Button") as TextureButton).tooltip_text, StatEnums.get_description(StatEnums.Type.INITIATIVE))
+	assert_eq((mp_reg_view.get_node("%Button") as TextureButton).tooltip_text, StatEnums.get_description(StatEnums.Type.MANA_REGENERATION))
+
+	(init_stat_view.get_node("%Button") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var contrib_dlg: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(contrib_dlg)
+	var contrib_view: StatContributionsView = contrib_dlg.get_content_container().get_child(0) as StatContributionsView
+	assert_not_null(contrib_view)
+	assert_eq((contrib_view.get_node("%StatTitleLabel") as Label).text, "Initiative")
+	var desc_lbl: Label = contrib_view.get_description_label()
+	assert_true(desc_lbl.visible)
+	assert_eq(desc_lbl.text, StatEnums.get_description(StatEnums.Type.INITIATIVE))
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((contrib_view.get_node("%StatTitleLabel") as Label).text, "Initiative")
+	assert_eq(desc_lbl.text, "Füllt die Aktionsleiste schneller für frühere, häufigere Züge.")
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
+	TranslationServer.set_locale("en")
+
+	# Also test a zero-contribution stat (no duplicate separator between description & total)
+	(mp_reg_view.get_node("%Button") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var mp_contrib: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
+	assert_eq((mp_contrib.get_node("%StatTitleLabel") as Label).text, "Mana Regeneration")
+	assert_true(mp_contrib.get_description_label().visible)
+	assert_eq(mp_contrib.get_description_label().text, "Bonus mana gained each turn (+10 base).")
+	assert_false((mp_contrib.get_node("%DescriptionSeparator") as HSeparator).visible)
+
+	local_dialogs.close_all()
+	TranslationServer.set_locale(prev_locale)
+	await get_tree().process_frame

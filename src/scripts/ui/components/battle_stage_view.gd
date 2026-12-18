@@ -32,6 +32,7 @@ const FLOATING_X_OFFSETS: Array[float] = [-24.0, 24.0, -12.0, 12.0, 0.0]
 @onready var _boss_hp_label: Label = %BossHpLabel
 @onready var _boss_hp_bar: DeltaProgressBar = %BossHpBar
 @onready var _arena_canvas: Control = %ArenaCanvas
+@onready var _vfx_layer: Node2D = %VfxLayer
 @onready var _floating_numbers_layer: Control = %FloatingNumbersLayer
 @onready var _retry_button: Button = %RetryButton
 @onready var _prev_stage_button: Button = %PrevStageButton
@@ -57,13 +58,20 @@ var _current_map_id: String = "map_whispering_woods"
 var _current_stage: int = 1
 var _running: bool = false
 var _speed_index: int = 0
-var _step_accum: float = 0.0
+var _post_action_cooldown: float = 0.0
 var _last_result: CombatResult = null
 var _active_outcome_view: BattleOutcomeDialogView = null
 var _boss_bar_uid: String = ""
 var _floating_pool: Array[FloatingNumber] = []
 var _active_floating_numbers: Array[FloatingNumber] = []
 var _floating_jitter_idx: int = 0
+var _active_projectiles: Array[BattleProjectile] = []
+var _active_oneshot_vfx: Array[VfxPlayer] = []
+var _delayed_callbacks: Array[Dictionary] = []
+var _action_in_progress: bool = false
+var _defer_state_sync_for_impact: bool = false
+var _pending_finish_active: bool = false
+var _pending_finish_participants: Array[Dictionary] = []
 
 
 func bind_services(
@@ -91,10 +99,11 @@ func bind_services(
 
 func load_stage_preview(map_id: String, stage_number: int) -> void:
 	_running = false
-	_step_accum = 0.0
+	_post_action_cooldown = 0.0
 	_last_result = null
 	_boss_bar_uid = ""
 	_floating_jitter_idx = 0
+	_clear_combat_visuals()
 	_release_all_floating_numbers()
 	_close_active_outcome_dialog_if_open()
 
@@ -137,7 +146,7 @@ func start_battle(map_id: String = "", stage_number: int = -1) -> void:
 	if _engine == null:
 		return
 	_running = true
-	_step_accum = 0.0
+	_post_action_cooldown = 0.18
 	_sync_stage_action_buttons()
 	battle_started.emit(_current_map_id, _current_stage)
 
@@ -202,6 +211,22 @@ func get_active_floating_numbers() -> Array[FloatingNumber]:
 	return _active_floating_numbers.duplicate()
 
 
+func get_active_projectiles() -> Array[BattleProjectile]:
+	return _active_projectiles.duplicate()
+
+
+func get_active_oneshot_vfx_count() -> int:
+	var count: int = 0
+	for player: VfxPlayer in _active_oneshot_vfx:
+		if player != null and is_instance_valid(player):
+			count += 1
+	return count
+
+
+func is_action_in_progress() -> bool:
+	return _action_in_progress
+
+
 func _ready() -> void:
 	ButtonFeedback.attach(_auto_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_speed_button, "ui_click", HapticsService.Preset.TAP)
@@ -238,6 +263,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_running = false
 	_active_outcome_view = null
+	_clear_combat_visuals()
 	_active_floating_numbers.clear()
 	_floating_pool.clear()
 	_disconnect_engine_signals()
@@ -271,14 +297,31 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var speed_mult: float = get_speed_multiplier()
 	_tick_floating_numbers(delta)
+	_tick_token_motions(delta)
+	_tick_projectiles(delta)
+	_tick_delayed_callbacks(delta, speed_mult)
+
+	if _action_in_progress and not _has_pending_choreography():
+		_action_in_progress = false
+		_defer_state_sync_for_impact = false
+		_sync_all_ui(false)
+		if _pending_finish_active:
+			_pending_finish_active = false
+			_schedule_delayed_callback(0.28, false, true, _finalize_battle_outcome_ui)
+		else:
+			_post_action_cooldown = maxf(_post_action_cooldown, 0.12)
+
 	if not _running or _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
 		return
-	var step_interval: float = BASE_TURN_INTERVAL_SEC / get_speed_multiplier()
-	_step_accum += delta
-	if _step_accum < step_interval:
+	if _action_in_progress:
 		return
-	_step_accum = 0.0
+
+	_post_action_cooldown -= delta * speed_mult
+	if _post_action_cooldown > 0.0:
+		return
+	_post_action_cooldown = 0.0
 	step_battle_turn()
 
 
@@ -347,6 +390,7 @@ func _on_auto_button_toggled(pressed_val: bool) -> void:
 func _on_speed_button_pressed() -> void:
 	_speed_index = (_speed_index + 1) % SPEED_OPTIONS.size()
 	_update_speed_button_text()
+	_propagate_speed_multiplier(get_speed_multiplier())
 
 
 func _on_afk_button_pressed() -> void:
@@ -409,6 +453,9 @@ func _on_damage_meter_enemy_pressed(unit: CombatUnit) -> void:
 
 
 func _on_engine_state_changed() -> void:
+	if _defer_state_sync_for_impact:
+		_sync_actor_cast_ui()
+		return
 	_sync_all_ui(false)
 
 
@@ -419,68 +466,44 @@ func _on_engine_action_resolved(event: CombatActionEvent) -> void:
 	if not event.summary.is_empty():
 		_combat_log_label.text = event.summary
 
-	if event.kind == CombatActionEvent.Kind.BASIC_ATTACK or event.kind == CombatActionEvent.Kind.SKILL_CAST:
-		var actor_token: BattleUnitToken = _tokens_by_uid.get(event.actor_uid, null) as BattleUnitToken
-		if actor_token != null:
-			actor_token.play_attack_anim()
+	var is_attack_or_skill: bool = (
+		event.kind == CombatActionEvent.Kind.BASIC_ATTACK
+		or event.kind == CombatActionEvent.Kind.SKILL_CAST
+	)
+	if not is_attack_or_skill:
+		_apply_all_targets_impact(event, {}, false)
+		if _running:
+			_post_action_cooldown = maxf(_post_action_cooldown, 0.36)
+		return
 
-	for t_info: Dictionary in event.targets:
-		var t_uid: String = str(t_info.get("uid", ""))
-		var t_token: BattleUnitToken = _tokens_by_uid.get(t_uid, null) as BattleUnitToken
-		if t_token == null:
-			continue
-		var anchor: Vector2 = t_token.get_floating_number_anchor()
-		var t_unit: CombatUnit = t_token.get_unit()
-		var is_hero_target: bool = (t_unit != null and t_unit.is_hero)
+	var actor_token: BattleUnitToken = _tokens_by_uid.get(event.actor_uid, null) as BattleUnitToken
+	var actor_unit: CombatUnit = actor_token.get_unit() if actor_token != null else null
+	var spec: Dictionary = (
+		CombatVisualProfile.get_basic_attack_spec(actor_unit)
+		if event.kind == CombatActionEvent.Kind.BASIC_ATTACK
+		else CombatVisualProfile.get_skill_spec(event.skill_id, actor_unit)
+	)
+	var is_choreographed: bool = _running and actor_token != null and _vfx_layer != null
 
-		if bool(t_info.get("is_dodged", false)):
-			_spawn_floating_number(anchor, tr("BATTLE_DODGE"), Color(0.76, 0.86, 1.0, 1.0), false, null, Color.WHITE)
-			continue
+	if actor_token == null:
+		_apply_all_targets_impact(event, spec, true)
+		return
 
-		var dmg_hp: int = int(t_info.get("damage", 0))
-		var shield_abs: int = int(t_info.get("shield_absorbed", 0))
-		var total_dmg: int = dmg_hp + shield_abs
-		if total_dmg > 0:
-			t_token.play_hit_anim()
-			var is_crit: bool = bool(t_info.get("is_crit", false))
-			var is_blocked: bool = bool(t_info.get("is_blocked", false)) or (dmg_hp == 0 and shield_abs > 0)
-			var dmg_type: CombatEnums.DamageType = int(t_info.get("damage_type", CombatEnums.DamageType.PHYSICAL)) as CombatEnums.DamageType
-			var txt: String = ("-%d!" % total_dmg) if is_crit else ("-%d" % total_dmg)
+	if is_choreographed:
+		_action_in_progress = true
+		_defer_state_sync_for_impact = true
+		_sync_actor_cast_ui()
 
-			var num_color: Color = Color(1.0, 0.40, 0.38, 1.0)
-			var icon_tex: Texture2D = ICON_COMBAT_DAMAGE
-			var icon_tint: Color = Color.WHITE
-
-			if is_crit:
-				num_color = Color(1.0, 0.28, 0.28, 1.0) if is_hero_target else Color(1.0, 0.86, 0.22, 1.0)
-				icon_tex = ICON_COMBAT_CRIT
-				icon_tint = Color.WHITE
-			elif is_blocked:
-				num_color = Color(0.68, 0.82, 0.98, 1.0)
-				icon_tex = ICON_COMBAT_BLOCK
-				icon_tint = Color.WHITE
-			elif event.kind == CombatActionEvent.Kind.DOT_TICK and (dmg_type == CombatEnums.DamageType.FIRE or dmg_type == CombatEnums.DamageType.POISON):
-				num_color = _color_for_damage_type(dmg_type)
-				icon_tex = ICON_STATUS_BURN if dmg_type == CombatEnums.DamageType.FIRE else ICON_STATUS_POISON
-				icon_tint = Color.WHITE
-			else:
-				num_color = Color(1.0, 0.40, 0.38, 1.0) if is_hero_target else _color_for_damage_type(dmg_type)
-				icon_tex = ICON_COMBAT_DAMAGE
-				icon_tint = num_color
-
-			_spawn_floating_number(anchor, txt, num_color, is_crit, icon_tex, icon_tint)
-
-		var heal_amt: int = int(t_info.get("heal", 0))
-		if heal_amt > 0:
-			var heal_anchor: Vector2 = anchor - Vector2(0.0, 28.0) if total_dmg > 0 else anchor
-			_spawn_floating_number(
-				heal_anchor,
-				"+%d" % heal_amt,
-				Color(0.32, 0.98, 0.50, 1.0),
-				false,
-				ICON_COMBAT_HEAL,
-				Color.WHITE
-			)
+	var delivery: CombatVisualProfile.DeliveryMode = int(spec.get("delivery", CombatVisualProfile.DeliveryMode.TARGET_VFX)) as CombatVisualProfile.DeliveryMode
+	match delivery:
+		CombatVisualProfile.DeliveryMode.MELEE_LEAP, CombatVisualProfile.DeliveryMode.MELEE_CENTER_CLEAVE:
+			_dispatch_melee_action(event, actor_token, actor_unit, spec, delivery, is_choreographed)
+		CombatVisualProfile.DeliveryMode.PROJECTILE:
+			_dispatch_projectile_action(event, actor_token, spec, false, is_choreographed)
+		CombatVisualProfile.DeliveryMode.PROJECTILE_VOLLEY:
+			_dispatch_projectile_action(event, actor_token, spec, true, is_choreographed)
+		_:
+			_dispatch_vfx_cast_action(event, actor_token, spec, delivery, is_choreographed)
 
 
 func _on_engine_battle_finished(result: CombatResult) -> void:
@@ -530,9 +553,13 @@ func _on_engine_battle_finished(result: CombatResult) -> void:
 			"exp_gained": exp_gained,
 		})
 
-	_sync_all_ui(true)
-	_open_outcome_dialog(participants)
-	battle_completed.emit(_last_result)
+	if _action_in_progress:
+		_pending_finish_active = true
+		_pending_finish_participants = participants
+		return
+
+	_pending_finish_participants = participants
+	_finalize_battle_outcome_ui()
 
 
 func _rebuild_tokens() -> void:
@@ -608,8 +635,10 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 		_sync_stage_action_buttons()
 
 	for token: BattleUnitToken in _hero_tokens:
+		token.set_vfx_speed_scale(get_speed_multiplier())
 		token.sync_from_unit(immediate_bars)
 	for token: BattleUnitToken in _enemy_tokens:
+		token.set_vfx_speed_scale(get_speed_multiplier())
 		token.sync_from_unit(immediate_bars)
 
 	_sync_boss_bar(immediate_bars)
@@ -869,6 +898,500 @@ func _color_for_damage_type(dmg_type: CombatEnums.DamageType) -> Color:
 		CombatEnums.DamageType.TRUE:
 			return Color(1.0, 0.96, 0.65, 1.0)
 	return Color(1.0, 0.94, 0.86, 1.0)
+
+
+func _finalize_battle_outcome_ui() -> void:
+	var participants: Array[Dictionary] = _pending_finish_participants
+	_pending_finish_participants = []
+	_pending_finish_active = false
+	_sync_all_ui(true)
+	_open_outcome_dialog(participants)
+	battle_completed.emit(_last_result)
+
+
+func _sync_actor_cast_ui() -> void:
+	if _party_bar == null or _engine == null:
+		return
+	for h_unit: CombatUnit in _engine.heroes:
+		if h_unit == null or h_unit.character == null:
+			continue
+		var card: PartyUnitCard = _party_bar.get_card_for_character(h_unit.character)
+		if card == null:
+			continue
+		card.set_mana(h_unit.current_mana, h_unit.max_mana)
+		card.set_skill_slots(h_unit.get_skill_slot_dicts())
+
+
+func _collect_target_tokens(event: CombatActionEvent) -> Array[BattleUnitToken]:
+	var out: Array[BattleUnitToken] = []
+	for t_info: Dictionary in event.targets:
+		var t_uid: String = str(t_info.get("uid", ""))
+		var tok: BattleUnitToken = _tokens_by_uid.get(t_uid, null) as BattleUnitToken
+		if tok != null:
+			out.append(tok)
+	return out
+
+
+func _compute_centroid_feet(tokens: Array[BattleUnitToken], fallback_token: BattleUnitToken) -> Vector2:
+	if tokens.is_empty():
+		return fallback_token.get_feet_anchor() if fallback_token != null else Vector2(490.0, 210.0)
+	var sum: Vector2 = Vector2.ZERO
+	for tok: BattleUnitToken in tokens:
+		sum += tok.get_feet_anchor()
+	return sum / float(tokens.size())
+
+
+func _dispatch_melee_action(
+	event: CombatActionEvent,
+	actor_token: BattleUnitToken,
+	actor_unit: CombatUnit,
+	spec: Dictionary,
+	delivery: CombatVisualProfile.DeliveryMode,
+	is_choreographed: bool
+) -> void:
+	var target_tokens: Array[BattleUnitToken] = _collect_target_tokens(event)
+	var primary_target: BattleUnitToken = target_tokens[0] if not target_tokens.is_empty() else null
+	var actor_is_hero: bool = (actor_unit == null or actor_unit.is_hero)
+	var landing_center: Vector2 = actor_token.get_impact_center()
+	var slash_pos: Vector2 = actor_token.get_feet_anchor()
+
+	if delivery == CombatVisualProfile.DeliveryMode.MELEE_CENTER_CLEAVE and not target_tokens.is_empty():
+		var sum_center: Vector2 = Vector2.ZERO
+		for tok: BattleUnitToken in target_tokens:
+			sum_center += tok.get_impact_center()
+		var center_avg: Vector2 = sum_center / float(target_tokens.size())
+		var stop_off: float = -BattleUnitToken.MELEE_STOP_OFFSET_X if actor_is_hero else BattleUnitToken.MELEE_STOP_OFFSET_X
+		landing_center = center_avg + Vector2(stop_off, 0.0)
+		slash_pos = _compute_centroid_feet(target_tokens, actor_token)
+	elif primary_target != null:
+		landing_center = primary_target.get_melee_landing_center(actor_is_hero)
+		slash_pos = Vector2(
+			lerpf(landing_center.x, primary_target.get_impact_center().x, 0.45),
+			primary_target.get_feet_anchor().y
+		)
+
+	var cast_vfx: String = str(spec.get("cast_vfx", ""))
+	var cast_scale: float = float(spec.get("cast_scale", 1.5))
+	var cast_speed: float = float(spec.get("cast_speed_scale", 1.0))
+	var cast_tint: Color = spec.get("cast_tint", Color.WHITE) as Color
+	var cast_add: bool = bool(spec.get("cast_additive", false))
+	var flip_slash: bool = not actor_is_hero
+
+	var impact_cb: Callable = func() -> void:
+		if not cast_vfx.is_empty():
+			_spawn_oneshot_vfx(cast_vfx, slash_pos, cast_scale, flip_slash, cast_add, cast_tint, cast_speed)
+		_apply_all_targets_impact(event, spec, true)
+		_defer_state_sync_for_impact = false
+		_sync_all_ui(false)
+
+	var extra_cb: Callable = func() -> void:
+		if primary_target != null and is_instance_valid(primary_target):
+			var kb_dir: float = 1.0 if actor_is_hero else -1.0
+			primary_target.play_hit_anim(kb_dir)
+			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 1.25, not actor_is_hero, false, Color.WHITE, 1.2)
+
+	if is_choreographed:
+		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb)
+	else:
+		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier())
+		if not cast_vfx.is_empty():
+			_spawn_oneshot_vfx(cast_vfx, slash_pos, cast_scale, flip_slash, cast_add, cast_tint, cast_speed)
+		_apply_all_targets_impact(event, spec, true)
+
+
+func _dispatch_projectile_action(
+	event: CombatActionEvent,
+	actor_token: BattleUnitToken,
+	spec: Dictionary,
+	is_volley: bool,
+	is_choreographed: bool
+) -> void:
+	actor_token.start_ranged_cast(get_speed_multiplier())
+	var proj_vfx: String = str(spec.get("projectile_vfx", "vfx_proj_arrow"))
+	var proj_scale: float = float(spec.get("projectile_scale", 1.35))
+	var proj_arc: float = float(spec.get("projectile_arc", 0.0))
+	var proj_tint: Color = spec.get("projectile_tint", Color.WHITE) as Color
+	var proj_add: bool = bool(spec.get("projectile_additive", false))
+	var proj_speed_mult: float = float(spec.get("projectile_speed_mult", 1.0))
+	var impact_vfx: String = str(spec.get("impact_vfx", "vfx_impact_hit"))
+	var impact_scale: float = float(spec.get("impact_scale", 1.3))
+	var impact_speed: float = float(spec.get("impact_speed_scale", 1.0))
+	var impact_tint: Color = spec.get("impact_tint", Color.WHITE) as Color
+	var impact_add: bool = bool(spec.get("impact_additive", false))
+	var actor_is_hero: bool = (actor_token.get_unit() == null or actor_token.get_unit().is_hero)
+
+	var valid_entries: Array[Dictionary] = []
+	for t_info: Dictionary in event.targets:
+		var t_uid: String = str(t_info.get("uid", ""))
+		var tok: BattleUnitToken = _tokens_by_uid.get(t_uid, null) as BattleUnitToken
+		if tok != null:
+			valid_entries.append({"info": t_info, "token": tok})
+
+	if valid_entries.is_empty():
+		if is_choreographed:
+			_defer_state_sync_for_impact = false
+			_sync_all_ui(false)
+		return
+
+	var remaining_primary: Array[int] = [valid_entries.size()]
+	var multi_bolts: int = 1 if (is_volley or valid_entries.size() > 1) else clampi(event.hit_count, 1, 3)
+
+	for idx: int in range(valid_entries.size()):
+		var entry: Dictionary = valid_entries[idx]
+		var t_info: Dictionary = entry["info"] as Dictionary
+		var t_token: BattleUnitToken = entry["token"] as BattleUnitToken
+		var t_uid: String = str(t_info.get("uid", ""))
+		var start_pos: Vector2 = actor_token.get_projectile_origin()
+		var end_pos: Vector2 = t_token.get_impact_center()
+		var kb_dir: float = 1.0 if actor_is_hero else -1.0
+
+		for b_idx: int in range(multi_bolts):
+			var delay_sec: float = float(idx) * 0.045 if is_volley else float(b_idx) * 0.065
+			var cb: Callable = Callable()
+			if is_choreographed:
+				if b_idx == 0:
+					cb = func() -> void:
+						_apply_single_target_impact(event, t_info, spec, true)
+						remaining_primary[0] -= 1
+						if remaining_primary[0] <= 0:
+							_defer_state_sync_for_impact = false
+						_sync_all_ui(false)
+				else:
+					cb = func() -> void:
+						if is_instance_valid(t_token):
+							t_token.play_hit_anim(kb_dir)
+							_spawn_oneshot_vfx(impact_vfx, _resolve_vfx_anchor(t_token, impact_vfx), impact_scale, not actor_is_hero, impact_add, impact_tint, impact_speed)
+
+			var proj: BattleProjectile = BattleProjectile.new()
+			_vfx_layer.add_child(proj)
+			proj.launch(
+				start_pos,
+				end_pos,
+				0.24,
+				proj_arc,
+				proj_vfx,
+				proj_scale,
+				proj_tint,
+				proj_add,
+				delay_sec,
+				get_speed_multiplier(),
+				t_uid,
+				cb,
+				proj_speed_mult
+			)
+			_active_projectiles.append(proj)
+
+	if not is_choreographed:
+		_apply_all_targets_impact(event, spec, true)
+
+
+func _dispatch_vfx_cast_action(
+	event: CombatActionEvent,
+	actor_token: BattleUnitToken,
+	spec: Dictionary,
+	delivery: CombatVisualProfile.DeliveryMode,
+	is_choreographed: bool
+) -> void:
+	actor_token.start_ranged_cast(get_speed_multiplier())
+	var target_tokens: Array[BattleUnitToken] = _collect_target_tokens(event)
+	var aoe_vfx: String = str(spec.get("aoe_vfx", ""))
+	if not aoe_vfx.is_empty():
+		var center_pos: Vector2 = (
+			actor_token.get_feet_anchor()
+			if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
+			else _compute_centroid_feet(target_tokens, actor_token)
+		)
+		_spawn_oneshot_vfx(
+			aoe_vfx,
+			center_pos,
+			float(spec.get("aoe_scale", 1.5)),
+			false,
+			bool(spec.get("aoe_additive", false)),
+			spec.get("aoe_tint", Color.WHITE) as Color,
+			float(spec.get("aoe_speed_scale", 1.0))
+		)
+
+	if is_choreographed:
+		_schedule_delayed_callback(0.14, true, true, func() -> void:
+			_apply_all_targets_impact(event, spec, true)
+			_defer_state_sync_for_impact = false
+			_sync_all_ui(false)
+		)
+		_schedule_delayed_callback(0.32, true, true, func() -> void:
+			pass
+		)
+	else:
+		_apply_all_targets_impact(event, spec, true)
+
+
+func _apply_all_targets_impact(event: CombatActionEvent, spec: Dictionary, play_vfx: bool) -> void:
+	for t_info: Dictionary in event.targets:
+		_apply_single_target_impact(event, t_info, spec, play_vfx)
+
+
+func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, spec: Dictionary, play_vfx: bool) -> void:
+	var t_uid: String = str(t_info.get("uid", ""))
+	var t_token: BattleUnitToken = _tokens_by_uid.get(t_uid, null) as BattleUnitToken
+	if t_token == null:
+		return
+	var anchor: Vector2 = t_token.get_floating_number_anchor()
+	var t_unit: CombatUnit = t_token.get_unit()
+	var is_hero_target: bool = (t_unit != null and t_unit.is_hero)
+	var actor_token: BattleUnitToken = _tokens_by_uid.get(event.actor_uid, null) as BattleUnitToken
+	var actor_is_hero: bool = (actor_token == null or actor_token.get_unit() == null or actor_token.get_unit().is_hero)
+	var kb_dir: float = 1.0 if actor_is_hero else -1.0
+
+	if bool(t_info.get("is_dodged", false)):
+		_spawn_floating_number(anchor, tr("BATTLE_DODGE"), Color(0.76, 0.86, 1.0, 1.0), false, null, Color.WHITE)
+		return
+
+	var dmg_hp: int = int(t_info.get("damage", 0))
+	var shield_abs: int = int(t_info.get("shield_absorbed", 0))
+	var total_dmg: int = dmg_hp + shield_abs
+	if total_dmg > 0:
+		t_token.play_hit_anim(kb_dir)
+		var is_crit: bool = bool(t_info.get("is_crit", false))
+		var is_blocked: bool = bool(t_info.get("is_blocked", false)) or (dmg_hp == 0 and shield_abs > 0)
+		var dmg_type: CombatEnums.DamageType = int(t_info.get("damage_type", CombatEnums.DamageType.PHYSICAL)) as CombatEnums.DamageType
+		var txt: String = ("-%d!" % total_dmg) if is_crit else ("-%d" % total_dmg)
+
+		var num_color: Color = Color(1.0, 0.40, 0.38, 1.0)
+		var icon_tex: Texture2D = ICON_COMBAT_DAMAGE
+		var icon_tint: Color = Color.WHITE
+
+		if is_crit:
+			num_color = Color(1.0, 0.28, 0.28, 1.0) if is_hero_target else Color(1.0, 0.86, 0.22, 1.0)
+			icon_tex = ICON_COMBAT_CRIT
+			icon_tint = Color.WHITE
+		elif is_blocked:
+			num_color = Color(0.68, 0.82, 0.98, 1.0)
+			icon_tex = ICON_COMBAT_BLOCK
+			icon_tint = Color.WHITE
+		elif event.kind == CombatActionEvent.Kind.DOT_TICK and (dmg_type == CombatEnums.DamageType.FIRE or dmg_type == CombatEnums.DamageType.POISON):
+			num_color = _color_for_damage_type(dmg_type)
+			icon_tex = ICON_STATUS_BURN if dmg_type == CombatEnums.DamageType.FIRE else ICON_STATUS_POISON
+			icon_tint = Color.WHITE
+		else:
+			num_color = Color(1.0, 0.40, 0.38, 1.0) if is_hero_target else _color_for_damage_type(dmg_type)
+			icon_tex = ICON_COMBAT_DAMAGE
+			icon_tint = num_color
+
+		_spawn_floating_number(anchor, txt, num_color, is_crit, icon_tex, icon_tint)
+
+		if play_vfx:
+			_spawn_damage_impact_vfx(t_token, spec, is_crit, is_blocked, is_hero_target, actor_is_hero)
+
+	var heal_amt: int = int(t_info.get("heal", 0))
+	if heal_amt > 0:
+		var heal_anchor: Vector2 = anchor - Vector2(0.0, 28.0) if total_dmg > 0 else anchor
+		_spawn_floating_number(
+			heal_anchor,
+			"+%d" % heal_amt,
+			Color(0.32, 0.98, 0.50, 1.0),
+			false,
+			ICON_COMBAT_HEAL,
+			Color.WHITE
+		)
+		if play_vfx:
+			var heal_vfx: String = str(spec.get("impact_vfx", "vfx_holy_heal"))
+			if not heal_vfx.is_empty():
+				_spawn_oneshot_vfx(
+					heal_vfx,
+					_resolve_vfx_anchor(t_token, heal_vfx),
+					float(spec.get("impact_scale", 1.7)),
+					false,
+					bool(spec.get("impact_additive", true)),
+					spec.get("impact_tint", Color.WHITE) as Color,
+					float(spec.get("impact_speed_scale", 1.5))
+				)
+	elif total_dmg == 0 and play_vfx:
+		var buff_vfx: String = str(spec.get("impact_vfx", ""))
+		if not buff_vfx.is_empty():
+			_spawn_oneshot_vfx(
+				buff_vfx,
+				_resolve_vfx_anchor(t_token, buff_vfx),
+				float(spec.get("impact_scale", 1.5)),
+				false,
+				bool(spec.get("impact_additive", false)),
+				spec.get("impact_tint", Color.WHITE) as Color,
+				float(spec.get("impact_speed_scale", 1.0))
+			)
+
+
+func _spawn_damage_impact_vfx(
+	t_token: BattleUnitToken,
+	spec: Dictionary,
+	is_crit: bool,
+	is_blocked: bool,
+	is_hero_target: bool,
+	actor_is_hero: bool
+) -> void:
+	if is_blocked:
+		_spawn_oneshot_vfx("vfx_impact_block", _resolve_vfx_anchor(t_token, "vfx_impact_block"), 1.35, not is_hero_target, false, Color.WHITE, 1.2)
+		return
+	var vfx_name: String = "vfx_impact_crit" if is_crit else str(spec.get("impact_vfx", "vfx_impact_hit"))
+	if vfx_name.is_empty():
+		return
+	var p_scale: float = 1.45 if is_crit else float(spec.get("impact_scale", 1.35))
+	var p_add: bool = true if is_crit else bool(spec.get("impact_additive", false))
+	var p_tint: Color = Color.WHITE if is_crit else (spec.get("impact_tint", Color.WHITE) as Color)
+	var p_spd: float = 1.2 if is_crit else float(spec.get("impact_speed_scale", 1.0))
+	_spawn_oneshot_vfx(vfx_name, _resolve_vfx_anchor(t_token, vfx_name), p_scale, not actor_is_hero, p_add, p_tint, p_spd)
+
+
+func _resolve_vfx_anchor(token: BattleUnitToken, vfx_name: String) -> Vector2:
+	if vfx_name == "spark_burst":
+		return token.get_impact_center()
+	return token.get_feet_anchor()
+
+
+func _spawn_oneshot_vfx(
+	vfx_name: String,
+	world_pos: Vector2,
+	p_scale: float = 1.0,
+	p_flip_h: bool = false,
+	additive: bool = false,
+	p_tint: Color = Color.WHITE,
+	p_base_speed_scale: float = 1.0
+) -> VfxPlayer:
+	if vfx_name.is_empty() or _vfx_layer == null or not is_instance_valid(_vfx_layer):
+		return null
+	var base_spd: float = maxf(0.1, p_base_speed_scale)
+	var eff_spd: float = base_spd * get_speed_multiplier()
+	var player: VfxPlayer = VfxPlayer.spawn_at(
+		_vfx_layer,
+		vfx_name,
+		world_pos,
+		Vector2(p_scale, p_scale),
+		p_flip_h,
+		additive,
+		VfxSheetLoader.DEFAULT_VFX_DIR,
+		eff_spd,
+		p_tint,
+		0.0
+	)
+	if player == null:
+		return null
+	player.set_meta(&"base_vfx_speed", base_spd)
+	_active_oneshot_vfx.append(player)
+	if not player.vfx_finished.is_connected(_on_oneshot_vfx_finished):
+		player.vfx_finished.connect(_on_oneshot_vfx_finished.bind(player))
+	if player.definition != null and player.definition.loop:
+		_schedule_delayed_callback(0.85, false, true, func() -> void:
+			if is_instance_valid(player):
+				player.stop_effect()
+				_active_oneshot_vfx.erase(player)
+				player.queue_free()
+		)
+	return player
+
+
+func _on_oneshot_vfx_finished(_effect_name: String, player: VfxPlayer) -> void:
+	_active_oneshot_vfx.erase(player)
+
+
+func _schedule_delayed_callback(
+	unscaled_sec: float,
+	is_action_blocking: bool,
+	scale_with_speed: bool,
+	cb: Callable
+) -> void:
+	_delayed_callbacks.append({
+		"remaining": maxf(0.0, unscaled_sec),
+		"is_action_blocking": is_action_blocking,
+		"scale_with_speed": scale_with_speed,
+		"callback": cb,
+	})
+
+
+func _tick_token_motions(delta: float) -> void:
+	for token: BattleUnitToken in _hero_tokens:
+		if token != null and is_instance_valid(token):
+			token.tick_motion(delta)
+	for token: BattleUnitToken in _enemy_tokens:
+		if token != null and is_instance_valid(token):
+			token.tick_motion(delta)
+
+
+func _tick_projectiles(delta: float) -> void:
+	for i: int in range(_active_projectiles.size() - 1, -1, -1):
+		var proj: BattleProjectile = _active_projectiles[i]
+		if proj == null or not is_instance_valid(proj):
+			_active_projectiles.remove_at(i)
+			continue
+		if proj.tick(delta):
+			_active_projectiles.remove_at(i)
+			proj.queue_free()
+
+
+func _tick_delayed_callbacks(delta: float, speed_mult: float) -> void:
+	for i: int in range(_delayed_callbacks.size() - 1, -1, -1):
+		var entry: Dictionary = _delayed_callbacks[i]
+		var dt: float = delta * speed_mult if bool(entry.get("scale_with_speed", true)) else delta
+		var rem: float = float(entry.get("remaining", 0.0)) - dt
+		entry["remaining"] = rem
+		if rem <= 0.0:
+			_delayed_callbacks.remove_at(i)
+			var cb: Callable = entry.get("callback", Callable()) as Callable
+			if cb.is_valid():
+				cb.call()
+
+
+func _has_pending_choreography() -> bool:
+	if not _active_projectiles.is_empty():
+		return true
+	for token: BattleUnitToken in _hero_tokens:
+		if token != null and is_instance_valid(token) and token.is_leaping():
+			return true
+	for token: BattleUnitToken in _enemy_tokens:
+		if token != null and is_instance_valid(token) and token.is_leaping():
+			return true
+	for entry: Dictionary in _delayed_callbacks:
+		if bool(entry.get("is_action_blocking", false)):
+			return true
+	return false
+
+
+func _propagate_speed_multiplier(mult: float) -> void:
+	for token: BattleUnitToken in _hero_tokens:
+		if token != null and is_instance_valid(token):
+			token.set_vfx_speed_scale(mult)
+	for token: BattleUnitToken in _enemy_tokens:
+		if token != null and is_instance_valid(token):
+			token.set_vfx_speed_scale(mult)
+	for proj: BattleProjectile in _active_projectiles:
+		if proj != null and is_instance_valid(proj):
+			proj.set_playback_speed(mult)
+	for i: int in range(_active_oneshot_vfx.size() - 1, -1, -1):
+		var player: VfxPlayer = _active_oneshot_vfx[i]
+		if player == null or not is_instance_valid(player):
+			_active_oneshot_vfx.remove_at(i)
+			continue
+		var base_spd: float = float(player.get_meta(&"base_vfx_speed", 1.0))
+		player.set_playback_speed(base_spd * mult)
+
+
+func _clear_combat_visuals() -> void:
+	_action_in_progress = false
+	_defer_state_sync_for_impact = false
+	_pending_finish_active = false
+	_pending_finish_participants.clear()
+	_delayed_callbacks.clear()
+	for proj: BattleProjectile in _active_projectiles:
+		if proj != null and is_instance_valid(proj):
+			proj.cancel_and_free()
+	_active_projectiles.clear()
+	for player: VfxPlayer in _active_oneshot_vfx:
+		if player != null and is_instance_valid(player):
+			player.stop_effect()
+			player.queue_free()
+	_active_oneshot_vfx.clear()
+	for token: BattleUnitToken in _hero_tokens:
+		if token != null and is_instance_valid(token):
+			token.reset_motion_immediate()
+	for token: BattleUnitToken in _enemy_tokens:
+		if token != null and is_instance_valid(token):
+			token.reset_motion_immediate()
 
 
 func _resolve_game_state() -> GameStateService:

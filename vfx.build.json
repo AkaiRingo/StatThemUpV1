@@ -15,6 +15,190 @@
       "fps": 24,
       "seed": 3,
       "no_actor": true
+    },
+    {
+      "name": "vfx_melee_slash",
+      "effect": "melee/sword-slash",
+      "fps": 24,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_melee_cleave",
+      "effect": "melee/heavy-cleave",
+      "fps": 20,
+      "seed": 5,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_proj_arrow",
+      "effect": "projectiles/arrow",
+      "fps": 24,
+      "seed": 3,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_proj_fireball",
+      "effect": "fire/fireball",
+      "fps": 24,
+      "seed": 5,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_proj_poison",
+      "effect": "projectiles/plasma-shot",
+      "fps": 24,
+      "seed": 3,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_proj_arcane",
+      "effect": "projectiles/plasma-shot",
+      "fps": 24,
+      "seed": 4,
+      "palette": ["#0c0824", "#1f1854", "#3d2f99", "#6a54e8", "#9e8cff", "#d6ccff", "#f2eeff", "#ffffff"],
+      "no_actor": true
+    },
+    {
+      "name": "vfx_proj_holy",
+      "effect": "projectiles/plasma-shot",
+      "fps": 24,
+      "seed": 6,
+      "palette": ["#2b1a08", "#613a10", "#9c6218", "#d69422", "#f5c542", "#ffe484", "#fff5c4", "#ffffff"],
+      "no_actor": true
+    },
+    {
+      "name": "vfx_impact_hit",
+      "effect": "impacts/hit-spark",
+      "fps": 24,
+      "seed": 4,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_impact_crit",
+      "effect": "impacts/crit-hit",
+      "fps": 24,
+      "seed": 3,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_impact_block",
+      "effect": "impacts/shield-block",
+      "fps": 24,
+      "seed": 12,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_holy_heal",
+      "effect": "holy/heal",
+      "fps": 20,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_heal_aoe",
+      "effect": "holy/heal-aoe",
+      "fps": 18,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_frost_nova",
+      "effect": "ice/frost-nova",
+      "fps": 16,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_arcane_burst",
+      "effect": "arcane/mana-burst",
+      "fps": 20,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_poison_splash",
+      "effect": "nature/acid-splash",
+      "fps": 18,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_fire_burst",
+      "effect": "fire/fire-ring",
+      "fps": 16,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_stunned",
+      "effect": "status/stunned",
+      "fps": 20,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_shield",
+      "effect": "holy/divine-shield",
+      "fps": 20,
+      "seed": 8,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_burn",
+      "effect": "custom/status-burn",
+      "fps": 20,
+      "seed": 3,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_poison",
+      "effect": "custom/status-poison",
+      "fps": 20,
+      "seed": 5,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_haste",
+      "effect": "custom/status-haste",
+      "fps": 20,
+      "seed": 4,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_slow",
+      "effect": "custom/status-slow",
+      "fps": 20,
+      "seed": 7,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_regen",
+      "effect": "custom/status-regen",
+      "fps": 20,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_taunt",
+      "effect": "custom/status-taunt",
+      "fps": 20,
+      "seed": 6,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_buff",
+      "effect": "custom/status-buff",
+      "fps": 20,
+      "seed": 8,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_status_debuff",
+      "effect": "custom/status-debuff",
+      "fps": 20,
+      "seed": 9,
+      "no_actor": true
     }
   ]
 }

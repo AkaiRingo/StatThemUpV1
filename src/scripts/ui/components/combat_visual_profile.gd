@@ -1,0 +1,342 @@
+class_name CombatVisualProfile
+extends RefCounted
+
+## Central presentation mapping for combat attack styles (melee leap vs ranged projectile),
+## per-skill pixelfx delivery specs, and looping status-effect overlay definitions.
+
+enum AttackStyle {
+	MELEE = 0,
+	RANGED = 1,
+}
+
+enum DeliveryMode {
+	MELEE_LEAP = 0,
+	MELEE_CENTER_CLEAVE = 1,
+	PROJECTILE = 2,
+	PROJECTILE_VOLLEY = 3,
+	TARGET_VFX = 4,
+	AOE_CENTER_VFX = 5,
+	SELF_VFX = 6,
+}
+
+const MAX_STATUS_OVERLAYS_PER_UNIT: int = 3
+const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker"]
+
+const _SKILL_SPECS: Dictionary = {
+	"knight_shield_bash": {
+		"delivery": DeliveryMode.MELEE_LEAP,
+		"cast_vfx": "vfx_melee_slash",
+		"cast_scale": 1.85,
+		"cast_speed_scale": 1.35,
+		"impact_vfx": "vfx_impact_block",
+		"impact_scale": 1.45,
+		"impact_tint": Color(1.0, 0.90, 0.55, 1.0),
+	},
+	"knight_iron_bastion": {
+		"delivery": DeliveryMode.SELF_VFX,
+		"impact_vfx": "vfx_impact_block",
+		"impact_scale": 1.65,
+		"impact_tint": Color(1.0, 0.88, 0.45, 1.0),
+		"impact_additive": true,
+	},
+	"knight_valiant_cleave": {
+		"delivery": DeliveryMode.MELEE_CENTER_CLEAVE,
+		"cast_vfx": "vfx_melee_cleave",
+		"cast_scale": 1.9,
+		"cast_speed_scale": 2.2,
+		"impact_vfx": "vfx_impact_hit",
+		"impact_scale": 1.4,
+	},
+	"mage_fireball": {
+		"delivery": DeliveryMode.PROJECTILE,
+		"projectile_vfx": "vfx_proj_fireball",
+		"projectile_scale": 1.55,
+		"projectile_arc": 8.0,
+		"projectile_additive": true,
+		"impact_vfx": "vfx_fire_burst",
+		"impact_scale": 1.45,
+		"impact_speed_scale": 2.6,
+		"impact_additive": true,
+	},
+	"mage_frost_nova": {
+		"delivery": DeliveryMode.AOE_CENTER_VFX,
+		"aoe_vfx": "vfx_frost_nova",
+		"aoe_scale": 1.65,
+		"aoe_speed_scale": 2.4,
+		"impact_vfx": "vfx_impact_hit",
+		"impact_tint": Color(0.58, 0.90, 1.0, 1.0),
+	},
+	"mage_arcane_meteor": {
+		"delivery": DeliveryMode.AOE_CENTER_VFX,
+		"aoe_vfx": "vfx_arcane_burst",
+		"aoe_scale": 1.85,
+		"aoe_speed_scale": 1.8,
+		"aoe_additive": true,
+		"impact_vfx": "vfx_impact_crit",
+		"impact_tint": Color(0.76, 0.58, 1.0, 1.0),
+	},
+	"ranger_piercing_shot": {
+		"delivery": DeliveryMode.PROJECTILE,
+		"projectile_vfx": "vfx_proj_arrow",
+		"projectile_scale": 1.7,
+		"projectile_arc": 0.0,
+		"projectile_speed_mult": 1.35,
+		"projectile_tint": Color(1.0, 0.96, 0.72, 1.0),
+		"impact_vfx": "vfx_impact_crit",
+		"impact_scale": 1.35,
+	},
+	"ranger_venom_volley": {
+		"delivery": DeliveryMode.PROJECTILE_VOLLEY,
+		"projectile_vfx": "vfx_proj_arrow",
+		"projectile_scale": 1.45,
+		"projectile_arc": 28.0,
+		"projectile_tint": Color(0.45, 0.98, 0.42, 1.0),
+		"impact_vfx": "vfx_poison_splash",
+		"impact_scale": 1.15,
+		"impact_speed_scale": 2.3,
+	},
+	"ranger_wind_stride": {
+		"delivery": DeliveryMode.TARGET_VFX,
+		"impact_vfx": "pulse_ring",
+		"impact_scale": 1.75,
+		"impact_tint": Color(0.55, 0.95, 1.0, 1.0),
+		"impact_additive": true,
+	},
+	"cleric_holy_mend": {
+		"delivery": DeliveryMode.TARGET_VFX,
+		"impact_vfx": "vfx_holy_heal",
+		"impact_scale": 1.85,
+		"impact_speed_scale": 1.8,
+		"impact_additive": true,
+	},
+	"cleric_radiant_aegis": {
+		"delivery": DeliveryMode.AOE_CENTER_VFX,
+		"aoe_vfx": "vfx_heal_aoe",
+		"aoe_scale": 1.75,
+		"aoe_speed_scale": 2.2,
+		"aoe_additive": true,
+	},
+	"cleric_sanctuary_light": {
+		"delivery": DeliveryMode.AOE_CENTER_VFX,
+		"aoe_vfx": "vfx_heal_aoe",
+		"aoe_scale": 1.9,
+		"aoe_speed_scale": 2.1,
+		"aoe_additive": true,
+		"impact_vfx": "vfx_holy_heal",
+		"impact_scale": 1.55,
+		"impact_speed_scale": 2.0,
+		"impact_additive": true,
+	},
+	"enemy_brutal_cleave": {
+		"delivery": DeliveryMode.MELEE_LEAP,
+		"cast_vfx": "vfx_melee_cleave",
+		"cast_scale": 1.85,
+		"cast_speed_scale": 2.2,
+		"cast_tint": Color(1.0, 0.45, 0.38, 1.0),
+		"impact_vfx": "vfx_impact_hit",
+		"impact_scale": 1.35,
+	},
+	"enemy_poison_spit": {
+		"delivery": DeliveryMode.PROJECTILE,
+		"projectile_vfx": "vfx_proj_poison",
+		"projectile_scale": 1.35,
+		"projectile_arc": 16.0,
+		"impact_vfx": "vfx_poison_splash",
+		"impact_scale": 1.15,
+		"impact_speed_scale": 2.3,
+	},
+	"enemy_dark_mend": {
+		"delivery": DeliveryMode.TARGET_VFX,
+		"impact_vfx": "vfx_holy_heal",
+		"impact_scale": 1.8,
+		"impact_speed_scale": 1.8,
+		"impact_tint": Color(0.78, 0.45, 1.0, 1.0),
+		"impact_additive": true,
+	},
+	"enemy_boss_cataclysm": {
+		"delivery": DeliveryMode.AOE_CENTER_VFX,
+		"aoe_vfx": "vfx_fire_burst",
+		"aoe_scale": 2.1,
+		"aoe_speed_scale": 2.5,
+		"aoe_additive": true,
+		"impact_vfx": "vfx_impact_crit",
+		"impact_scale": 1.4,
+	},
+}
+
+const _STATUS_LOOP_SPECS: Dictionary = {
+	CombatEnums.StatusKind.STUN: {
+		"vfx_name": "vfx_status_stunned",
+		"priority": 100,
+		"scale": 1.65,
+		"offset": Vector2(0.0, -10.0),
+		"additive": false,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.SHIELD: {
+		"vfx_name": "vfx_status_shield",
+		"priority": 90,
+		"scale": 1.85,
+		"offset": Vector2(0.0, 2.0),
+		"additive": true,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.BURN: {
+		"vfx_name": "vfx_status_burn",
+		"priority": 80,
+		"scale": 1.75,
+		"offset": Vector2(0.0, 0.0),
+		"additive": true,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.POISON: {
+		"vfx_name": "vfx_status_poison",
+		"priority": 75,
+		"scale": 1.75,
+		"offset": Vector2(0.0, 0.0),
+		"additive": false,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.TAUNT: {
+		"vfx_name": "vfx_status_taunt",
+		"priority": 70,
+		"scale": 1.75,
+		"offset": Vector2(0.0, 4.0),
+		"additive": true,
+		"behind": true,
+	},
+	CombatEnums.StatusKind.HASTE: {
+		"vfx_name": "vfx_status_haste",
+		"priority": 60,
+		"scale": 1.7,
+		"offset": Vector2(0.0, -4.0),
+		"additive": true,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.SLOW: {
+		"vfx_name": "vfx_status_slow",
+		"priority": 55,
+		"scale": 1.7,
+		"offset": Vector2(0.0, 2.0),
+		"additive": false,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.REGEN: {
+		"vfx_name": "vfx_status_regen",
+		"priority": 50,
+		"scale": 1.7,
+		"offset": Vector2(0.0, 0.0),
+		"additive": true,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.ATK_UP: {
+		"vfx_name": "vfx_status_buff",
+		"priority": 30,
+		"scale": 1.6,
+		"offset": Vector2(0.0, 2.0),
+		"additive": true,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.DEF_UP: {
+		"vfx_name": "vfx_status_buff",
+		"priority": 30,
+		"scale": 1.6,
+		"offset": Vector2(0.0, 2.0),
+		"additive": true,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.ATK_DOWN: {
+		"vfx_name": "vfx_status_debuff",
+		"priority": 25,
+		"scale": 1.6,
+		"offset": Vector2(0.0, 2.0),
+		"additive": false,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.DEF_DOWN: {
+		"vfx_name": "vfx_status_debuff",
+		"priority": 25,
+		"scale": 1.6,
+		"offset": Vector2(0.0, 2.0),
+		"additive": false,
+		"behind": false,
+	},
+}
+
+
+static func get_unit_class_id(unit: CombatUnit) -> String:
+	if unit == null:
+		return ClassVisualProfile.DEFAULT_CLASS_ID
+	if unit.character != null:
+		return ClassVisualProfile.normalize_class_id(unit.character.base_class_id)
+	if unit.enemy_def != null:
+		return ClassVisualProfile.normalize_class_id(unit.enemy_def.archetype_class_id)
+	return ClassVisualProfile.DEFAULT_CLASS_ID
+
+
+static func get_unit_attack_style(unit: CombatUnit) -> AttackStyle:
+	if unit == null:
+		return AttackStyle.MELEE
+	if unit.enemy_def != null:
+		if MELEE_ENEMY_IDS.has(unit.enemy_def.id):
+			return AttackStyle.MELEE
+		var arch: String = ClassVisualProfile.normalize_class_id(unit.enemy_def.archetype_class_id)
+		return AttackStyle.MELEE if arch == "knight" else AttackStyle.RANGED
+	var cls_id: String = get_unit_class_id(unit)
+	return AttackStyle.MELEE if cls_id == "knight" else AttackStyle.RANGED
+
+
+static func get_basic_attack_spec(actor: CombatUnit) -> Dictionary:
+	if get_unit_attack_style(actor) == AttackStyle.MELEE:
+		return {
+			"delivery": DeliveryMode.MELEE_LEAP,
+			"cast_vfx": "vfx_melee_slash",
+			"cast_scale": 1.7,
+			"cast_speed_scale": 1.35,
+			"impact_vfx": "vfx_impact_hit",
+			"impact_scale": 1.35,
+		}
+
+	var cls_id: String = get_unit_class_id(actor)
+	match cls_id:
+		"mage":
+			return {
+				"delivery": DeliveryMode.PROJECTILE,
+				"projectile_vfx": "vfx_proj_arcane",
+				"projectile_scale": 1.3,
+				"projectile_arc": 0.0,
+				"impact_vfx": "spark_burst",
+				"impact_scale": 1.5,
+				"impact_additive": true,
+			}
+		"cleric":
+			return {
+				"delivery": DeliveryMode.PROJECTILE,
+				"projectile_vfx": "vfx_proj_holy",
+				"projectile_scale": 1.25,
+				"projectile_arc": 0.0,
+				"impact_vfx": "spark_burst",
+				"impact_scale": 1.45,
+				"impact_tint": Color(1.0, 0.92, 0.55, 1.0),
+				"impact_additive": true,
+			}
+	return {
+		"delivery": DeliveryMode.PROJECTILE,
+		"projectile_vfx": "vfx_proj_arrow",
+		"projectile_scale": 1.45,
+		"projectile_arc": 22.0,
+		"impact_vfx": "vfx_impact_hit",
+		"impact_scale": 1.3,
+	}
+
+
+static func get_skill_spec(skill_id: String, actor: CombatUnit) -> Dictionary:
+	if _SKILL_SPECS.has(skill_id):
+		return (_SKILL_SPECS[skill_id] as Dictionary).duplicate()
+	return get_basic_attack_spec(actor)
+
+
+static func get_status_loop_spec(kind: CombatEnums.StatusKind) -> Dictionary:
+	if _STATUS_LOOP_SPECS.has(kind):
+		return (_STATUS_LOOP_SPECS[kind] as Dictionary).duplicate()
+	return {}

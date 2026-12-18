@@ -774,3 +774,204 @@ func test_combat_meter_enemy_click_opens_enemy_detail_dialog() -> void:
 
 	local_dialogs.close_all()
 	await get_tree().process_frame
+
+
+func test_combat_visual_profile_attack_styles_and_skill_overrides() -> void:
+	var knight_unit: CombatUnit = CombatUnit.from_member(Member.new(Character.new("cv0", "Mona", 0, "", 0, "knight"), true, 0), 0)
+	var ranger_unit: CombatUnit = CombatUnit.from_member(Member.new(Character.new("cv1", "Felix", 0, "", 0, "ranger"), true, 1), 1)
+	var mage_unit: CombatUnit = CombatUnit.from_member(Member.new(Character.new("cv2", "Aria", 0, "", 0, "mage"), true, 2), 2)
+	var cleric_unit: CombatUnit = CombatUnit.from_member(Member.new(Character.new("cv3", "Clara", 0, "", 0, "cleric"), true, 3), 3)
+
+	assert_eq(CombatVisualProfile.get_unit_attack_style(knight_unit), CombatVisualProfile.AttackStyle.MELEE)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(ranger_unit), CombatVisualProfile.AttackStyle.RANGED)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(mage_unit), CombatVisualProfile.AttackStyle.RANGED)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(cleric_unit), CombatVisualProfile.AttackStyle.RANGED)
+
+	var goblin: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("goblin_raider"), 1, 1, 0)
+	var assassin: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("crypt_assassin"), 1, 1, 1)
+	var stalker: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("frost_stalker"), 1, 1, 2)
+	var archer: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("forest_archer"), 1, 1, 3)
+	var pyromancer: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("ash_pyromancer"), 1, 1, 4)
+
+	assert_eq(CombatVisualProfile.get_unit_attack_style(goblin), CombatVisualProfile.AttackStyle.MELEE)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(assassin), CombatVisualProfile.AttackStyle.MELEE)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(stalker), CombatVisualProfile.AttackStyle.MELEE)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(archer), CombatVisualProfile.AttackStyle.RANGED)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(pyromancer), CombatVisualProfile.AttackStyle.RANGED)
+
+	assert_eq(int(CombatVisualProfile.get_skill_spec("enemy_poison_spit", assassin)["delivery"]), CombatVisualProfile.DeliveryMode.PROJECTILE)
+	assert_eq(int(CombatVisualProfile.get_skill_spec("knight_valiant_cleave", knight_unit)["delivery"]), CombatVisualProfile.DeliveryMode.MELEE_CENTER_CLEAVE)
+	assert_eq(int(CombatVisualProfile.get_skill_spec("ranger_venom_volley", ranger_unit)["delivery"]), CombatVisualProfile.DeliveryMode.PROJECTILE_VOLLEY)
+	assert_eq(int(CombatVisualProfile.get_skill_spec("mage_fireball", mage_unit)["delivery"]), CombatVisualProfile.DeliveryMode.PROJECTILE)
+	assert_eq(int(CombatVisualProfile.get_skill_spec("cleric_holy_mend", cleric_unit)["delivery"]), CombatVisualProfile.DeliveryMode.TARGET_VFX)
+
+
+func test_melee_leap_moves_only_visual_pivot_and_defers_impact_while_running() -> void:
+	var team: Team = Team.new([Member.new(Character.new("ml0", "Mona", 2500, "", 0, "knight"), true, 0)])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1000.0, 900.0)
+	host.size = Vector2(1000.0, 900.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
+	(battle_stage.get_node("%AutoButton") as Button).button_pressed = false
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	var hero_token: BattleUnitToken = battle_stage.get_hero_tokens()[0]
+	var initial_token_pos: Vector2 = hero_token.position
+	battle_stage.get_engine().heroes[0].action_gauge = CombatEngine.ACTION_GAUGE_THRESHOLD
+
+	battle_stage.start_battle()
+	for _i: int in range(6):
+		battle_stage._process(0.05)
+		if battle_stage.is_action_in_progress():
+			break
+
+	assert_true(battle_stage.is_action_in_progress())
+	assert_true(hero_token.is_leaping())
+
+	battle_stage._process(0.06)
+	var pivot: Control = hero_token.get_node("%VisualPivot") as Control
+	assert_eq(hero_token.position, initial_token_pos, "Token HUD/bounds must stay anchored at formation spot.")
+	assert_gt(hero_token.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x)
+	assert_lt(hero_token.get_visual_pivot_position().y, BattleUnitToken.BASE_VISUAL_PIVOT_POS.y)
+	assert_eq(pivot.z_index, 10)
+	assert_true(battle_stage.get_active_floating_numbers().is_empty(), "Impact damage numbers must wait until landing.")
+
+	# Tick through landing -> impact fires
+	for _i: int in range(5):
+		battle_stage._process(0.04)
+		if not battle_stage.get_active_floating_numbers().is_empty():
+			break
+	assert_false(battle_stage.get_active_floating_numbers().is_empty(), "Landing should trigger floating number impact.")
+
+	# Tick through strike + leap back
+	for _i: int in range(15):
+		battle_stage._process(0.04)
+		if not battle_stage.is_action_in_progress():
+			break
+	assert_false(battle_stage.is_action_in_progress())
+	assert_false(hero_token.is_leaping())
+	assert_eq(hero_token.get_visual_pivot_position(), BattleUnitToken.BASE_VISUAL_PIVOT_POS)
+	assert_eq(pivot.z_index, 0)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+
+
+func test_ranged_projectile_flight_defers_impact_and_cleans_up() -> void:
+	var team: Team = Team.new([Member.new(Character.new("rp0", "Felix", 2500, "", 0, "ranger"), true, 0)])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1000.0, 900.0)
+	host.size = Vector2(1000.0, 900.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
+	(battle_stage.get_node("%AutoButton") as Button).button_pressed = false
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	battle_stage.get_engine().heroes[0].action_gauge = CombatEngine.ACTION_GAUGE_THRESHOLD
+	battle_stage.start_battle()
+	for _i: int in range(6):
+		battle_stage._process(0.05)
+		if battle_stage.is_action_in_progress():
+			break
+
+	assert_true(battle_stage.is_action_in_progress())
+	assert_gte(battle_stage.get_active_projectiles().size(), 1)
+
+	# Mid-flight: projectile still active and no floating damage yet
+	battle_stage._process(0.06)
+	assert_gte(battle_stage.get_active_projectiles().size(), 1)
+	assert_true(battle_stage.get_active_floating_numbers().is_empty())
+
+	# Tick until projectile arrives and clears
+	for _i: int in range(12):
+		battle_stage._process(0.04)
+		if battle_stage.get_active_projectiles().is_empty():
+			break
+	assert_true(battle_stage.get_active_projectiles().is_empty())
+	assert_false(battle_stage.get_active_floating_numbers().is_empty())
+	assert_false(battle_stage.is_action_in_progress())
+
+	# Launch another projectile mid-flight and verify load_stage_preview cleans up without leaks
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	battle_stage.get_engine().heroes[0].action_gauge = CombatEngine.ACTION_GAUGE_THRESHOLD
+	battle_stage.start_battle()
+	for _i: int in range(6):
+		battle_stage._process(0.05)
+		if not battle_stage.get_active_projectiles().is_empty():
+			break
+	assert_gte(battle_stage.get_active_projectiles().size(), 1)
+
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	assert_true(battle_stage.get_active_projectiles().is_empty())
+	assert_eq(battle_stage.get_active_oneshot_vfx_count(), 0)
+	assert_false(battle_stage.is_action_in_progress())
+
+
+func test_status_loop_vfx_overlays_spawn_prioritize_and_cleanup() -> void:
+	var team: Team = Team.new([Member.new(Character.new("sv0", "Mona", 400, "", 0, "knight"), true, 0)])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1000.0, 900.0)
+	host.size = Vector2(1000.0, 900.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	var hero_token: BattleUnitToken = battle_stage.get_hero_tokens()[0]
+	var hero_unit: CombatUnit = hero_token.get_unit()
+	assert_true(hero_token.get_active_status_vfx_names().is_empty())
+
+	hero_unit.apply_status(StatusEffectDefinition.get_by_id("stun"), 2, 0)
+	hero_unit.apply_status(StatusEffectDefinition.get_by_id("shield"), 2, 40)
+	hero_unit.apply_status(StatusEffectDefinition.get_by_id("burn"), 2, 10)
+	hero_unit.apply_status(StatusEffectDefinition.get_by_id("poison"), 2, 10)
+	hero_unit.apply_status(StatusEffectDefinition.get_by_id("haste"), 2, 0)
+	hero_token.sync_from_unit(false)
+
+	var top_three: Array[String] = hero_token.get_active_status_vfx_names()
+	assert_eq(top_three, ["vfx_status_burn", "vfx_status_shield", "vfx_status_stunned"])
+
+	# Removing stun promotes poison into the 3rd overlay slot
+	hero_unit.cleanse_debuffs(1)
+	hero_token.sync_from_unit(false)
+	var next_three: Array[String] = hero_token.get_active_status_vfx_names()
+	assert_eq(next_three, ["vfx_status_burn", "vfx_status_poison", "vfx_status_shield"])
+
+	# Unit death clears all looping status overlays cleanly
+	hero_unit.current_hp = 0
+	hero_token.sync_from_unit(false)
+	await get_tree().process_frame
+	assert_true(hero_token.get_active_status_vfx_names().is_empty())

@@ -43,6 +43,10 @@ func get_display_name_short() -> String:
 	return StatEnums.get_short_name(type)
 
 
+func get_description() -> String:
+	return StatEnums.get_description(type)
+
+
 func get_category() -> StatEnums.Category:
 	return StatEnums.get_category(type)
 

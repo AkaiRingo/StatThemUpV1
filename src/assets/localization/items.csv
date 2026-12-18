@@ -87,3 +87,28 @@ MOD_STAT_SPENDING,Stat Spending,Attributpunkte
 MOD_GENERIC,Generic,Allgemein
 MOD_RARITY,Rarity,Seltenheit
 MOD_UPGRADE,Upgrade,Aufwertung
+STAT_MAX_HEALTH_DESC,Maximum hit points in battle.,Maximale Lebenspunkte im Kampf.
+STAT_MAX_MANA_DESC,Maximum mana pool for skills.,Maximales Mana für Fähigkeiten.
+STAT_HEALTH_REGENERATION_DESC,Restores health each turn.,Stellt pro Zug Leben wieder her.
+STAT_MANA_REGENERATION_DESC,Bonus mana gained each turn (+10 base).,Bonus-Mana zu Beginn jedes Zugs (+10 Basis).
+STAT_P_DAMAGE_DESC,Base damage of physical attacks and skills.,Grundschaden physischer Angriffe und Fähigkeiten.
+STAT_M_DAMAGE_DESC,Base power of magical skills and healing.,Grundstärke magischer Fähigkeiten und Heilungen.
+STAT_CRIT_CHANCE_DESC,Chance (%) to land a critical hit.,Chance (%) auf einen kritischen Treffer.
+STAT_CRIT_DAMAGE_DESC,Damage multiplier (%) on critical hits.,Schadensmultiplikator (%) bei kritischen Treffern.
+STAT_ATTACK_SPEED_DESC,Chance for extra basic-attack hits (up to 4).,Chance auf Zusatztreffer bei Basisangriffen (bis zu 4).
+STAT_AIM_DESC,Reduces the target's evasion chance.,Verringert die Ausweichchance des Ziels.
+STAT_P_DEFENSE_DESC,Reduces incoming physical damage.,Verringert erlittenen physischen Schaden.
+STAT_M_DEFENSE_DESC,Reduces incoming magical and elemental damage.,Verringert erlittenen magischen und Elementarschaden.
+STAT_CRIT_RESISTANCE_DESC,Reduces incoming critical hit chance.,Verringert die Chance auf kritische Gegentreffer.
+STAT_BLOCK_CHANCE_DESC,Chance (%) to block and cut hit damage by 45%.,Chance (%) zu blocken und Trefferschaden um 45 % zu senken.
+STAT_EVASION_DESC,Chance (%) to dodge incoming attacks.,Chance (%) eingehenden Angriffen auszuweichen.
+STAT_INITIATIVE_DESC,"Fills the action gauge faster for earlier, more frequent turns.","Füllt die Aktionsleiste schneller für frühere, häufigere Züge."
+STAT_STRENGTH_DESC,Increases Physical Damage (+1 per point).,Erhöht physischen Schaden (+1 pro Punkt).
+STAT_ENDURANCE_DESC,Increases Max Health (+5) and Physical Defense (+1.2).,"Erhöht Max. Leben (+5) und physische Verteidigung (+1,2)."
+STAT_INTELLIGENCE_DESC,Increases Magical Damage (+2 per point).,Erhöht magischen Schaden (+2 pro Punkt).
+STAT_WISDOM_DESC,Increases Max Mana (+2) and Magical Defense (+1.2).,"Erhöht Max. Mana (+2) und magische Verteidigung (+1,2)."
+STAT_DEXTERITY_DESC,Increases Initiative (+1 per point).,Erhöht Initiative (+1 pro Punkt).
+STAT_FIRE_DAMAGE_DESC,Increases fire damage dealt.,Erhöht verursachten Feuerschaden.
+STAT_FIRE_RESISTANCE_DESC,Reduces incoming fire damage.,Verringert erlittenen Feuerschaden.
+STAT_POISON_DAMAGE_DESC,Increases poison damage dealt.,Erhöht verursachten Giftschaden.
+STAT_POISON_RESISTANCE_DESC,Reduces incoming poison damage.,Verringert erlittenen Giftschaden.

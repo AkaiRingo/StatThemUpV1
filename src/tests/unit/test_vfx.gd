@@ -170,3 +170,109 @@ func test_main_scene_vfx_buttons_spawn_and_toggle() -> void:
 	toggle_btn.pressed.emit()
 	await get_tree().process_frame
 	assert_eq(stage.get_child_count(), 1, "Second ToggleLoopVfxButton press should stop and free pulse_ring.")
+
+
+func test_vfx_player_speed_scale_modulate_and_rotation() -> void:
+	var stage: Node2D = Node2D.new()
+	add_child_autofree(stage)
+
+	var tint: Color = Color(0.45, 0.95, 0.50, 1.0)
+	var player: VfxPlayer = VfxPlayer.spawn_at(
+		stage,
+		"vfx_proj_arrow",
+		Vector2(40.0, 50.0),
+		Vector2(1.5, 1.5),
+		false,
+		false,
+		VfxSheetLoader.DEFAULT_VFX_DIR,
+		2.0,
+		tint,
+		0.75
+	)
+	assert_not_null(player)
+	assert_almost_eq(player.speed_scale, 2.0, 0.01)
+	assert_eq(player.modulate, tint)
+	assert_almost_eq(player.rotation, 0.75, 0.001)
+	player.set_playback_speed(1.5)
+	assert_almost_eq(player.speed_scale, 1.5, 0.01)
+	player.stop_effect()
+
+	# Act hit timer scales inversely with speed_scale
+	var tex: Texture2D = load("res://assets/vfx/spark_burst.png") as Texture2D
+	assert_not_null(tex)
+	var payload: Dictionary = {
+		"frames": [
+			{"filename": "spd 0", "frame": {"x": 0, "y": 0, "w": 64, "h": 64}, "duration": 200},
+			{"filename": "spd 1", "frame": {"x": 64, "y": 0, "w": 64, "h": 64}, "duration": 200},
+		],
+		"meta": {
+			"image": "spark_burst.png",
+			"frameTags": [{"name": "spd"}],
+			"pixelfx": {
+				"id": "custom/spd-test",
+				"fps": 24,
+				"loop": false,
+				"frameSize": [64, 64],
+				"pivot": [32, 36],
+				"act": {"hits": [{"t": 0.24, "freeze": 0.0}]},
+			},
+		},
+	}
+	var file: FileAccess = FileAccess.open(TEST_ACT_JSON, FileAccess.WRITE)
+	assert_not_null(file)
+	file.store_string(JSON.stringify(payload))
+	file.close()
+
+	var def: VfxDefinition = VfxSheetLoader.load_from_json(TEST_ACT_JSON, tex, false)
+	var fast_player: VfxPlayer = VfxPlayer.new()
+	add_child_autofree(fast_player)
+	assert_true(fast_player.play_definition(def, false, false, false, 3.0, Color.WHITE))
+	assert_true(await wait_for_signal(fast_player.hit_triggered, 0.18), "Hit timer at 3x speed (0.08s) should fire well before unscaled 0.24s.")
+
+
+func test_combat_and_status_pixelfx_sheets_load_cleanly() -> void:
+	var one_shot_names: Array[String] = [
+		"vfx_melee_slash",
+		"vfx_melee_cleave",
+		"vfx_impact_hit",
+		"vfx_impact_crit",
+		"vfx_impact_block",
+		"vfx_holy_heal",
+		"vfx_heal_aoe",
+		"vfx_frost_nova",
+		"vfx_arcane_burst",
+		"vfx_poison_splash",
+		"vfx_fire_burst",
+	]
+	for effect_name: String in one_shot_names:
+		var def: VfxDefinition = VfxSheetLoader.load_by_name(effect_name)
+		assert_not_null(def, "Expected combat VFX '%s' to load." % effect_name)
+		if def != null:
+			assert_false(def.loop, "One-shot VFX '%s' should not loop." % effect_name)
+			assert_gt(def.frame_count, 0)
+			assert_true(def.sprite_frames.get_frame_texture(def.animation_name, 0) is AtlasTexture)
+
+	var loop_names: Array[String] = [
+		"vfx_proj_arrow",
+		"vfx_proj_fireball",
+		"vfx_proj_poison",
+		"vfx_proj_arcane",
+		"vfx_proj_holy",
+		"vfx_status_stunned",
+		"vfx_status_shield",
+		"vfx_status_burn",
+		"vfx_status_poison",
+		"vfx_status_haste",
+		"vfx_status_slow",
+		"vfx_status_regen",
+		"vfx_status_taunt",
+		"vfx_status_buff",
+		"vfx_status_debuff",
+	]
+	for effect_name: String in loop_names:
+		var def: VfxDefinition = VfxSheetLoader.load_by_name(effect_name)
+		assert_not_null(def, "Expected looping VFX '%s' to load." % effect_name)
+		if def != null:
+			assert_true(def.loop, "Projectile/status VFX '%s' should loop." % effect_name)
+			assert_gt(def.frame_count, 0)
+			assert_true(def.sprite_frames.get_frame_texture(def.animation_name, 0) is AtlasTexture)

@@ -5,6 +5,9 @@ extends PanelContainer
 
 const KEY_VALUE_PAIR_SCENE: PackedScene = preload("res://scenes/ui/components/key_value_pair_view.tscn")
 
+@onready var _stat_title_label: Label = %StatTitleLabel
+@onready var _description_label: Label = %DescriptionLabel
+@onready var _description_separator: HSeparator = %DescriptionSeparator
 @onready var _contributions: VBoxContainer = %Contributions
 @onready var _total: KeyValuePairView = %Total
 
@@ -25,6 +28,10 @@ func init_data(data: Variant) -> void:
 			init(raw_stat as Stat)
 
 
+func get_description_label() -> Label:
+	return _description_label
+
+
 func _ready() -> void:
 	_apply_data()
 
@@ -43,9 +50,19 @@ func _apply_data() -> void:
 		child.queue_free()
 
 	if _stat == null:
+		_stat_title_label.text = ""
+		_description_label.text = ""
+		_description_label.visible = false
+		_description_separator.visible = false
 		return
 
+	_stat_title_label.text = _stat.get_display_name_long()
+	var desc: String = _stat.get_description()
+	_description_label.text = desc
+	_description_label.visible = not desc.is_empty()
+
 	var contribs: Dictionary = _stat.get_contributions()
+	_description_separator.visible = not contribs.is_empty()
 	var keys: Array = contribs.keys()
 	keys.sort()
 	for raw_cat: Variant in keys:

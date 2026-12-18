@@ -10,11 +10,12 @@ grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 script = ExtResource("1_unit_stats")
 
 [node name="ScrollContainer" type="ScrollContainer" parent="."]
-custom_minimum_size = Vector2(0, 480)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 780)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -28,13 +29,14 @@ theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 0
 
 [node name="SectionsVBox" type="VBoxContainer" parent="ScrollContainer/MarginContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="VitalitySection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/VitalitySection"]
 layout_mode = 2
@@ -53,12 +55,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 28
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="OffensiveSection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/OffensiveSection"]
 layout_mode = 2
@@ -77,12 +79,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 28
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="DefensiveSection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/DefensiveSection"]
 layout_mode = 2
@@ -101,12 +103,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 28
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="ElementalSection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/ElementalSection"]
 layout_mode = 2
@@ -125,12 +127,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 28
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="UtilitySection" type="VBoxContainer" parent="ScrollContainer/MarginContainer/SectionsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="ScrollContainer/MarginContainer/SectionsVBox/UtilitySection"]
 layout_mode = 2
@@ -149,12 +151,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 28
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="PrimarySection" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="PrimarySection"]
 layout_mode = 2
@@ -172,4 +174,4 @@ theme_override_constants/margin_bottom = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6

@@ -72,6 +72,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _stat != null:
 		_display_name.text = _stat.get_display_name_long() if _use_long_name else _stat.get_display_name_short()
+		_button.tooltip_text = _stat.get_description()
 
 
 func _exit_tree() -> void:
@@ -87,6 +88,7 @@ func _apply_data() -> void:
 	if not _stat.value_changed.is_connected(_on_stat_value_changed):
 		_stat.value_changed.connect(_on_stat_value_changed)
 	_display_name.text = _stat.get_display_name_long() if _use_long_name else _stat.get_display_name_short()
+	_button.tooltip_text = _stat.get_description()
 	_update_visibility_and_value()
 
 
