@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/battle_outcome_dialog_view.gd" id="1_outcome_view"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/item_grid_view.tscn" id="2_item_grid"]
+
+[node name="BattleOutcomeDialogView" type="PanelContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_outcome_view")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="OutcomeTitleLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 56
+text = "BATTLE_VICTORY"
+horizontal_alignment = 1
+
+[node name="StageSubtitleLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.82, 0.92, 1)
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="OutcomeDetailsLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="ContentVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="HeroesSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeroesHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/ContentVBox/HeroesSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = "BATTLE_OUTCOME_PARTY"
+
+[node name="HeroesList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox/HeroesSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LootSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LootHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/ContentVBox/LootSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = "BATTLE_VIEW_LOOT"
+
+[node name="OutcomeLootGrid" parent="MarginContainer/VBoxContainer/ContentVBox/LootSection" instance=ExtResource("2_item_grid")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+offset_transform_enabled = true
+theme_type_variation = &"AccentButton"
+text = "BTN_CONFIRM"

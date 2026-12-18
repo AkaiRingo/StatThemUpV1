@@ -6,10 +6,14 @@ extends Control
 
 signal card_pressed(character: Character)
 signal skill_slot_pressed(character: Character, slot_index: int)
+signal skill_slot_info_requested(character: Character, slot_index: int)
 signal status_effects_pressed(character: Character)
 
 const SKILL_SLOT_COUNT: int = 3
 const MAX_VISIBLE_STATUS_ICONS: int = 3
+const LONG_PRESS_DRAG_CANCEL_PX: float = 24.0
+
+@export var long_press_duration_sec: float = 0.4
 const BUFF_SLOT_BG: Color = Color(0.11, 0.22, 0.15, 0.95)
 const BUFF_SLOT_BORDER: Color = Color(0.28, 0.78, 0.44, 0.95)
 const DEBUFF_SLOT_BG: Color = Color(0.24, 0.11, 0.13, 0.95)
@@ -21,12 +25,11 @@ const DEBUFF_SLOT_BORDER: Color = Color(0.86, 0.30, 0.34, 0.95)
 @onready var _portrait_button: Button = %PortraitButton
 @onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _name_label: Label = %NameLabel
-@onready var _level_label: Label = %LevelLabel
 @onready var _status_overflow_label: Label = %StatusOverflowLabel
 @onready var _status_click_button: Button = %StatusClickButton
 @onready var _mana_bar: ProgressBar = %ManaBar
 @onready var _mana_label: Label = %ManaLabel
-@onready var _hp_bar: ProgressBar = %HpBar
+@onready var _hp_bar: DeltaProgressBar = %HpBar
 @onready var _hp_label: Label = %HpLabel
 
 @onready var _status_slots: Array[PanelContainer] = [
@@ -51,6 +54,13 @@ var _mana_max: int = 1
 var _status_effects: Array[Dictionary] = []
 var _skill_slots_data: Array[Dictionary] = [{}, {}, {}]
 var _skill_callbacks: Array[Callable] = []
+var _skill_down_callbacks: Array[Callable] = []
+var _skill_up_callbacks: Array[Callable] = []
+var _skill_gui_input_callbacks: Array[Callable] = []
+var _long_press_timer: Timer = null
+var _long_press_slot: int = -1
+var _long_press_origin: Vector2 = Vector2.ZERO
+var _suppressed_press_slot: int = -1
 
 
 func init(character: Character) -> void:
@@ -58,6 +68,8 @@ func init(character: Character) -> void:
 	_disconnect_character_signals()
 	_character = character
 	if character_changed:
+		_cancel_long_press()
+		_suppressed_press_slot = -1
 		_has_hp_override = false
 		_has_mana_override = false
 		_status_effects.clear()
@@ -74,34 +86,34 @@ func get_character() -> Character:
 	return _character
 
 
-func set_hp(current_hp: int, max_hp: int) -> void:
+func set_hp(current_hp: int, max_hp: int, immediate: bool = false) -> void:
 	_has_hp_override = true
 	_hp_max = maxi(1, max_hp)
 	_hp_current = clampi(current_hp, 0, _hp_max)
-	_update_vitals_ui()
+	_update_vitals_ui(immediate)
 
 
 func set_mana(current_mana: int, max_mana: int) -> void:
 	_has_mana_override = true
 	_mana_max = maxi(1, max_mana)
 	_mana_current = clampi(current_mana, 0, _mana_max)
-	_update_vitals_ui()
+	_update_vitals_ui(false)
 
 
-func set_combat_vitals(current_hp: int, max_hp: int, current_mana: int, max_mana: int) -> void:
+func set_combat_vitals(current_hp: int, max_hp: int, current_mana: int, max_mana: int, immediate: bool = false) -> void:
 	_has_hp_override = true
 	_hp_max = maxi(1, max_hp)
 	_hp_current = clampi(current_hp, 0, _hp_max)
 	_has_mana_override = true
 	_mana_max = maxi(1, max_mana)
 	_mana_current = clampi(current_mana, 0, _mana_max)
-	_update_vitals_ui()
+	_update_vitals_ui(immediate)
 
 
 func clear_combat_vitals() -> void:
 	_has_hp_override = false
 	_has_mana_override = false
-	_update_vitals_ui()
+	_update_vitals_ui(true)
 
 
 func set_status_effects(effects: Array[Dictionary]) -> void:
@@ -156,6 +168,10 @@ func get_hp_bar() -> ProgressBar:
 	return _hp_bar
 
 
+func get_hp_delta_bar() -> DeltaProgressBar:
+	return _hp_bar
+
+
 func get_mana_bar() -> ProgressBar:
 	return _mana_bar
 
@@ -200,33 +216,69 @@ func _ready() -> void:
 	if not _status_click_button.pressed.is_connected(_on_status_button_pressed):
 		_status_click_button.pressed.connect(_on_status_button_pressed)
 
+	if _long_press_timer == null:
+		_long_press_timer = Timer.new()
+		_long_press_timer.one_shot = true
+		_long_press_timer.process_callback = Timer.TIMER_PROCESS_IDLE
+		add_child(_long_press_timer)
+	if not _long_press_timer.timeout.is_connected(_on_long_press_timeout):
+		_long_press_timer.timeout.connect(_on_long_press_timeout)
+
 	_skill_callbacks.clear()
+	_skill_down_callbacks.clear()
+	_skill_up_callbacks.clear()
+	_skill_gui_input_callbacks.clear()
 	for i: int in range(_skill_slots_nodes.size()):
 		var btn: Button = get_skill_button(i)
 		var cb: Callable = _on_skill_button_pressed.bind(i)
+		var down_cb: Callable = _on_skill_button_down.bind(i)
+		var up_cb: Callable = _on_skill_button_up.bind(i)
+		var gui_cb: Callable = _on_skill_button_gui_input.bind(i)
 		_skill_callbacks.append(cb)
+		_skill_down_callbacks.append(down_cb)
+		_skill_up_callbacks.append(up_cb)
+		_skill_gui_input_callbacks.append(gui_cb)
 		if btn != null:
 			ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
 			if not btn.pressed.is_connected(cb):
 				btn.pressed.connect(cb)
+			if not btn.button_down.is_connected(down_cb):
+				btn.button_down.connect(down_cb)
+			if not btn.button_up.is_connected(up_cb):
+				btn.button_up.connect(up_cb)
+			if not btn.gui_input.is_connected(gui_cb):
+				btn.gui_input.connect(gui_cb)
 
 	_apply_data()
 
 
 func _exit_tree() -> void:
+	_cancel_long_press()
 	_disconnect_character_signals()
+	if _long_press_timer != null and is_instance_valid(_long_press_timer) and _long_press_timer.timeout.is_connected(_on_long_press_timeout):
+		_long_press_timer.timeout.disconnect(_on_long_press_timeout)
 	if _portrait_button != null and is_instance_valid(_portrait_button) and _portrait_button.pressed.is_connected(_on_card_button_pressed):
 		_portrait_button.pressed.disconnect(_on_card_button_pressed)
 	if _card_click_button != null and is_instance_valid(_card_click_button) and _card_click_button.pressed.is_connected(_on_card_button_pressed):
 		_card_click_button.pressed.disconnect(_on_card_button_pressed)
 	if _status_click_button != null and is_instance_valid(_status_click_button) and _status_click_button.pressed.is_connected(_on_status_button_pressed):
 		_status_click_button.pressed.disconnect(_on_status_button_pressed)
-	for i: int in range(mini(_skill_slots_nodes.size(), _skill_callbacks.size())):
+	for i: int in range(_skill_slots_nodes.size()):
 		var btn: Button = get_skill_button(i)
-		var cb: Callable = _skill_callbacks[i]
-		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(cb):
-			btn.pressed.disconnect(cb)
+		if btn == null or not is_instance_valid(btn):
+			continue
+		if i < _skill_callbacks.size() and btn.pressed.is_connected(_skill_callbacks[i]):
+			btn.pressed.disconnect(_skill_callbacks[i])
+		if i < _skill_down_callbacks.size() and btn.button_down.is_connected(_skill_down_callbacks[i]):
+			btn.button_down.disconnect(_skill_down_callbacks[i])
+		if i < _skill_up_callbacks.size() and btn.button_up.is_connected(_skill_up_callbacks[i]):
+			btn.button_up.disconnect(_skill_up_callbacks[i])
+		if i < _skill_gui_input_callbacks.size() and btn.gui_input.is_connected(_skill_gui_input_callbacks[i]):
+			btn.gui_input.disconnect(_skill_gui_input_callbacks[i])
 	_skill_callbacks.clear()
+	_skill_down_callbacks.clear()
+	_skill_up_callbacks.clear()
+	_skill_gui_input_callbacks.clear()
 
 
 func _notification(what: int) -> void:
@@ -258,9 +310,106 @@ func _on_status_button_pressed() -> void:
 		status_effects_pressed.emit(_character)
 
 
+func resolve_skill_definition(slot_index: int) -> SkillDefinition:
+	if _character == null or slot_index < 0 or slot_index >= SKILL_SLOT_COUNT:
+		return null
+	var slot_data: Dictionary = _skill_slots_data[slot_index]
+	var skill_id: String = str(slot_data.get("id", ""))
+	if not skill_id.is_empty():
+		var by_id: SkillDefinition = SkillDefinition.get_by_id(skill_id)
+		if by_id != null:
+			return by_id
+	var skills: Array[SkillDefinition] = _character.get_skills()
+	if slot_index < skills.size():
+		return skills[slot_index]
+	return null
+
+
+func trigger_skill_long_press(slot_index: int) -> bool:
+	_cancel_long_press()
+	if _character == null or resolve_skill_definition(slot_index) == null:
+		return false
+	_suppressed_press_slot = slot_index
+	_play_long_press_feedback()
+	skill_slot_info_requested.emit(_character, slot_index)
+	return true
+
+
 func _on_skill_button_pressed(slot_index: int) -> void:
+	_cancel_long_press()
+	if _suppressed_press_slot == slot_index:
+		_suppressed_press_slot = -1
+		return
+	_suppressed_press_slot = -1
 	if _character != null:
 		skill_slot_pressed.emit(_character, slot_index)
+
+
+func _on_skill_button_down(slot_index: int) -> void:
+	_suppressed_press_slot = -1
+	_cancel_long_press()
+	if _character == null or resolve_skill_definition(slot_index) == null:
+		return
+	var btn: Button = get_skill_button(slot_index)
+	_long_press_slot = slot_index
+	_long_press_origin = btn.get_local_mouse_position() if btn != null else Vector2.ZERO
+	if _long_press_timer != null:
+		_long_press_timer.start(maxf(0.01, long_press_duration_sec))
+
+
+func _on_skill_button_up(slot_index: int) -> void:
+	if _long_press_slot == slot_index:
+		_cancel_long_press()
+
+
+func _on_skill_button_gui_input(event: InputEvent, slot_index: int) -> void:
+	if _long_press_slot != slot_index or _long_press_timer == null or _long_press_timer.is_stopped():
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed:
+			_long_press_origin = mb.position
+		return
+	if event is InputEventScreenTouch:
+		var touch: InputEventScreenTouch = event as InputEventScreenTouch
+		if touch.pressed:
+			_long_press_origin = touch.position
+		return
+	var pos: Vector2 = Vector2.ZERO
+	var has_pos: bool = false
+	if event is InputEventMouseMotion:
+		pos = (event as InputEventMouseMotion).position
+		has_pos = true
+	elif event is InputEventScreenDrag:
+		pos = (event as InputEventScreenDrag).position
+		has_pos = true
+	if has_pos and pos.distance_to(_long_press_origin) > LONG_PRESS_DRAG_CANCEL_PX:
+		_cancel_long_press()
+
+
+func _on_long_press_timeout() -> void:
+	var slot_index: int = _long_press_slot
+	_long_press_slot = -1
+	if slot_index >= 0:
+		trigger_skill_long_press(slot_index)
+
+
+func _cancel_long_press() -> void:
+	_long_press_slot = -1
+	if _long_press_timer != null and not _long_press_timer.is_stopped():
+		_long_press_timer.stop()
+
+
+func _play_long_press_feedback() -> void:
+	if is_inside_tree():
+		var audio: AudioManager = get_node_or_null("/root/Audio") as AudioManager
+		if audio != null:
+			audio.play_ui("ui_click")
+	var haptics: HapticsService = (get_node_or_null("/root/Haptics") as HapticsService) if is_inside_tree() else null
+	if haptics == null:
+		haptics = HapticsService.instance
+	if haptics != null:
+		haptics.trigger(HapticsService.Preset.MEDIUM)
 
 
 func _apply_data() -> void:
@@ -276,18 +425,16 @@ func _apply_data() -> void:
 		_character_visuals.visible = true
 		_character_visuals.init(_character)
 		_name_label.text = _character.display_name
-		_level_label.text = "Lv.%d" % _character.progression.level
 		_class_crest_icon.texture = _resolve_crest_texture(_character)
 		_class_crest_icon.visible = (_class_crest_icon.texture != null)
 	else:
 		_character_visuals.init(null)
 		_character_visuals.visible = false
 		_name_label.text = ""
-		_level_label.text = ""
 		_class_crest_icon.texture = null
 		_class_crest_icon.visible = false
 
-	_update_vitals_ui()
+	_update_vitals_ui(true)
 	_update_status_ui()
 	_update_skills_ui()
 
@@ -305,7 +452,7 @@ func _resolve_crest_texture(character: Character) -> Texture2D:
 	return null
 
 
-func _update_vitals_ui() -> void:
+func _update_vitals_ui(immediate_hp: bool = false) -> void:
 	if not is_node_ready():
 		return
 
@@ -329,8 +476,10 @@ func _update_vitals_ui() -> void:
 	_mana_bar.value = float(cur_mana)
 	_mana_label.text = "%d/%d" % [cur_mana, max_mana] if _character != null else "0/0"
 
-	_hp_bar.max_value = float(max_hp)
-	_hp_bar.value = float(cur_hp)
+	if immediate_hp:
+		_hp_bar.set_value_immediate(float(cur_hp), float(max_hp))
+	else:
+		_hp_bar.set_combat_value(float(cur_hp), float(max_hp))
 	_hp_label.text = "%d/%d" % [cur_hp, max_hp] if _character != null else "0/0"
 
 
@@ -354,10 +503,10 @@ func _update_status_ui() -> void:
 		style.border_width_right = 1
 		style.border_width_bottom = 1
 		style.border_color = DEBUFF_SLOT_BORDER if is_debuff else BUFF_SLOT_BORDER
-		style.content_margin_left = 3
-		style.content_margin_top = 3
-		style.content_margin_right = 3
-		style.content_margin_bottom = 3
+		style.content_margin_left = 2
+		style.content_margin_top = 2
+		style.content_margin_right = 2
+		style.content_margin_bottom = 2
 		style.set_corner_radius_all(3)
 		slot.add_theme_stylebox_override("panel", style)
 

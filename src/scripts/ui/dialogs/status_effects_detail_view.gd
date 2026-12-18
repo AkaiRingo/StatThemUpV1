@@ -16,7 +16,7 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _title_label: Label = %TitleLabel
 @onready var _character_name_label: Label = %CharacterNameLabel
 @onready var _empty_label: Label = %EmptyLabel
-@onready var _scroll_container: ScrollContainer = %ScrollContainer
+@onready var _sections_vbox: VBoxContainer = %SectionsVBox
 @onready var _buffs_section: VBoxContainer = %BuffsSection
 @onready var _buffs_header_label: Label = %BuffsHeaderLabel
 @onready var _buffs_list: VBoxContainer = %BuffsList
@@ -120,13 +120,13 @@ func _apply_data() -> void:
 
 	if _effects.is_empty():
 		_empty_label.visible = true
-		_scroll_container.visible = false
+		_sections_vbox.visible = false
 		_buffs_section.visible = false
 		_debuffs_section.visible = false
 		return
 
 	_empty_label.visible = false
-	_scroll_container.visible = true
+	_sections_vbox.visible = true
 
 	var buff_count: int = 0
 	var debuff_count: int = 0
@@ -160,9 +160,9 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 
 	var margin: MarginContainer = MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_top", 8)
 	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_bottom", 10)
+	margin.add_theme_constant_override("margin_bottom", 8)
 	row_panel.add_child(margin)
 
 	var hbox: HBoxContainer = HBoxContainer.new()

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/components/exp_progress_view.gd" id="1_exp_progress"]
+[ext_resource type="Script" path="res://scripts/ui/components/delta_progress_bar.gd" id="2_delta_bar"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exp_bg"]
 bg_color = Color(0.11, 0.12, 0.17, 0.95)
@@ -66,3 +67,4 @@ theme_override_styles/background = SubResource("StyleBoxFlat_exp_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_exp_fill")
 value = 30.0
 show_percentage = false
+script = ExtResource("2_delta_bar")

@@ -823,6 +823,38 @@
         { "still": "src/assets/icons/icon_status_atk_down.png" },
         { "aseprite": "raw/work/icons/icon_status_atk_down.aseprite" }
       ]
+    },
+    {
+      "name": "icon_combat_damage",
+      "file": "raw/icons/icon_combat_damage.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_combat_damage.png" },
+        { "aseprite": "raw/work/icons/icon_combat_damage.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_combat_crit",
+      "file": "raw/icons/icon_combat_crit.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_combat_crit.png" },
+        { "aseprite": "raw/work/icons/icon_combat_crit.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_combat_block",
+      "file": "raw/icons/icon_combat_block.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_combat_block.png" },
+        { "aseprite": "raw/work/icons/icon_combat_block.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_combat_heal",
+      "file": "raw/icons/icon_combat_heal.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_combat_heal.png" },
+        { "aseprite": "raw/work/icons/icon_combat_heal.aseprite" }
+      ]
     }
   ]
 }

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "name": "icon_combat_crit",
+  "width": 16,
+  "height": 16,
+  "palette": {
+    "$ref": "../palettes/heroes.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                ".......kk.......",
+                "......kYYk......",
+                "......kYYk......",
+                "..kk..kYYk..kk..",
+                "..kYykYeeYkyYk..",
+                "...kYYeWWeYYk...",
+                ".kkkyeeWWeeykkk.",
+                "kYYYYeWWWWeYYYYk",
+                "kYYYYeWWWWeYYYYk",
+                ".kkkyeeWWeeykkk.",
+                "...kYYeWWeYYk...",
+                "..kYykYeeYkyYk..",
+                "..kk..kYYk..kk..",
+                "......kyyk......",
+                "......kyyk......",
+                ".......kk......."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

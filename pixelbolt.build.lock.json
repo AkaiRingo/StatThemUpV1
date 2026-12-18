@@ -1327,6 +1327,78 @@
           }
         }
       }
+    },
+    "icon_combat_damage": {
+      "outputs": {
+        "still src/assets/icons/icon_combat_damage.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:05af1d5b3c247d7f86bd24ea95d89e592aadf66fdf95cd72e67025c11397dbb4",
+          "files": {
+            "src/assets/icons/icon_combat_damage.png": "sha256:d9209ab0e2b15a3711af72c26b63bb221ca81c57931b9c69c3c528bd81b4f9ef"
+          }
+        },
+        "aseprite raw/work/icons/icon_combat_damage.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7f53e5a3b76436f3d24bf65c066ab1afe5b2ae3e1e16b23f477b0f5d88a948d6",
+          "files": {
+            "raw/work/icons/icon_combat_damage.aseprite": "sha256:6000bda3169e07f5db30b5b97a4c388fce9fe4d4c7ef5c4e2b7118b052665a3f"
+          }
+        }
+      }
+    },
+    "icon_combat_crit": {
+      "outputs": {
+        "still src/assets/icons/icon_combat_crit.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:efd2f6943e2e814a56847fc6f2a11eafb3811f4d3e66040fa19632eb978f44c8",
+          "files": {
+            "src/assets/icons/icon_combat_crit.png": "sha256:e7d471c5bb2114ea8111b8d7fa1db7caa5e4ddbe8906c296385e0409e9f73ee3"
+          }
+        },
+        "aseprite raw/work/icons/icon_combat_crit.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:85f334483cb578db42d44031cc5c381a87624514e04d0f9e067d64067100dc31",
+          "files": {
+            "raw/work/icons/icon_combat_crit.aseprite": "sha256:da5f59d71c175a6ce03c9a2ec62ae9af640f1b08d91e43466bb51ba39c87c554"
+          }
+        }
+      }
+    },
+    "icon_combat_block": {
+      "outputs": {
+        "still src/assets/icons/icon_combat_block.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:176a1a7e67d8ca197d381c8f54be53cc5ae6748043255fdeb67139aea2b083cc",
+          "files": {
+            "src/assets/icons/icon_combat_block.png": "sha256:f9fe2019aa75fd29c68a1c43b67cd64554d184620726e7c31b37ef9bcf9fe222"
+          }
+        },
+        "aseprite raw/work/icons/icon_combat_block.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:6eb1bc00a00adf61d37ccc007cda83f0549b9e436de0ddfb83538c1442f0f699",
+          "files": {
+            "raw/work/icons/icon_combat_block.aseprite": "sha256:0e7b52967953e80d6828fc8e912c965c7d46493c1a92dffe62f105d8968bcf50"
+          }
+        }
+      }
+    },
+    "icon_combat_heal": {
+      "outputs": {
+        "still src/assets/icons/icon_combat_heal.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:11e3ac7c8bea4a547c55aaff9b8f1465fda2d3696a1d29f1308d59a0b7859883",
+          "files": {
+            "src/assets/icons/icon_combat_heal.png": "sha256:854c0cf02f35ce0e5051a131c2995b50e43357f3aee4cb73030a6e7c839ec426"
+          }
+        },
+        "aseprite raw/work/icons/icon_combat_heal.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:8bde4f04ce5d6df4939a055b723a79947eafab2cb5dcbb4f064182c1720607c2",
+          "files": {
+            "raw/work/icons/icon_combat_heal.aseprite": "sha256:2587ea33a343fc9cc0a7a2d7a6e8f507688076e17389caeadee2195e1d6f4e22"
+          }
+        }
+      }
     }
   }
 }

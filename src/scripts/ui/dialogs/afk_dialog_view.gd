@@ -2,11 +2,11 @@ class_name AfkDialogView
 extends PanelContainer
 
 ## Dialog displaying the player's current stage AFK rate, offline-banked AFK progress & cap,
-## and one-tap Claim settlement with RewardView loot preview.
+## and one-tap Claim settlement with BattleOutcomeDialogView EXP + loot summary.
 
 signal rewards_claimed(result: AfkClaimResult)
 
-const REWARD_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/reward_view.tscn")
+const BATTLE_OUTCOME_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn")
 
 @onready var _cap_badge_label: Label = %CapBadgeLabel
 @onready var _target_stage_label: Label = %TargetStageLabel
@@ -173,6 +173,20 @@ func _on_state_changed() -> void:
 func _on_claim_button_pressed() -> void:
 	if _afk_state == null:
 		return
+	var snapshots: Array[Dictionary] = []
+	if _team != null:
+		for member: Member in _team.active_members:
+			if member == null or member.character == null:
+				continue
+			var ch: Character = member.character
+			var lvl_before: int = ch.progression.level if ch.progression != null else 1
+			var exp_before: int = ch.progression.experience if ch.progression != null else 0
+			snapshots.append({
+				"character": ch,
+				"level_before": lvl_before,
+				"exp_before": exp_before,
+			})
+
 	var res: AfkClaimResult = AfkService.claim_rewards(
 		_afk_state,
 		_team,
@@ -183,6 +197,24 @@ func _on_claim_button_pressed() -> void:
 		_progress
 	)
 	_last_claim_result = res
+
+	var participants: Array[Dictionary] = []
+	for snap: Dictionary in snapshots:
+		var ch: Character = snap["character"] as Character
+		var lvl_before: int = int(snap["level_before"])
+		var exp_before: int = int(snap["exp_before"])
+		var lvl_after: int = ch.progression.level if ch.progression != null else lvl_before
+		var exp_after: int = ch.progression.experience if ch.progression != null else exp_before
+		var exp_gained: int = maxi(0, exp_after - exp_before) if res.victories_claimed > 0 else 0
+		participants.append({
+			"character": ch,
+			"level_before": lvl_before,
+			"level_after": lvl_after,
+			"exp_before": exp_before,
+			"exp_after": exp_after,
+			"exp_gained": exp_gained,
+		})
+
 	refresh()
 	rewards_claimed.emit(res)
 
@@ -191,11 +223,10 @@ func _on_claim_button_pressed() -> void:
 		if toasts_svc != null:
 			toasts_svc.show_success(tr("AFK_CLAIMED_TOAST_FMT") % [res.victories_claimed, res.exp_awarded, res.aurum_awarded])
 		var dialogs_svc: DialogService = _resolve_dialogs()
-		if dialogs_svc != null and not res.granted_stacks.is_empty():
-			var reward_view: RewardView = REWARD_VIEW_SCENE.instantiate() as RewardView
-			reward_view.set_dialog_service(dialogs_svc)
-			reward_view.init(res.granted_stacks)
-			dialogs_svc.open(reward_view, true)
+		if dialogs_svc != null:
+			var outcome_view: BattleOutcomeDialogView = BATTLE_OUTCOME_DIALOG_SCENE.instantiate() as BattleOutcomeDialogView
+			outcome_view.init_afk_claim(res, participants, dialogs_svc)
+			dialogs_svc.open(outcome_view, true)
 
 
 func _format_duration_hms(total_seconds: int) -> String:

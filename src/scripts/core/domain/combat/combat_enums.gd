@@ -78,6 +78,16 @@ const _TARGET_TYPE_KEYS: Dictionary = {
 	TargetType.ALL_ALLIES: "TARGET_TYPE_ALL_ALLIES",
 }
 
+const _DAMAGE_TYPE_KEYS: Dictionary = {
+	DamageType.PHYSICAL: "DAMAGE_TYPE_PHYSICAL",
+	DamageType.MAGICAL: "DAMAGE_TYPE_MAGICAL",
+	DamageType.FIRE: "DAMAGE_TYPE_FIRE",
+	DamageType.ICE: "DAMAGE_TYPE_ICE",
+	DamageType.LIGHTNING: "DAMAGE_TYPE_LIGHTNING",
+	DamageType.POISON: "DAMAGE_TYPE_POISON",
+	DamageType.TRUE: "DAMAGE_TYPE_TRUE",
+}
+
 
 static func get_target_preference_key(pref: TargetPreference) -> String:
 	return str(_TARGET_PREFERENCE_KEYS.get(pref, "TARGET_PREF_FRONT_FIRST"))
@@ -93,3 +103,11 @@ static func get_target_type_key(target_type: TargetType) -> String:
 
 static func get_target_type_name(target_type: TargetType) -> String:
 	return str(TranslationServer.translate(get_target_type_key(target_type)))
+
+
+static func get_damage_type_key(damage_type: DamageType) -> String:
+	return str(_DAMAGE_TYPE_KEYS.get(damage_type, "DAMAGE_TYPE_PHYSICAL"))
+
+
+static func get_damage_type_name(damage_type: DamageType) -> String:
+	return str(TranslationServer.translate(get_damage_type_key(damage_type)))

@@ -331,12 +331,14 @@ func _compare_turn_priority(a: CombatUnit, b: CombatUnit) -> bool:
 func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 	var total_dot: int = 0
 	var total_hot: int = 0
+	var dot_dmg_type: CombatEnums.DamageType = CombatEnums.DamageType.TRUE
 	var killed: bool = false
 	var statuses_copy: Array[StatusEffectInstance] = actor.status_effects.duplicate()
 	for inst: StatusEffectInstance in statuses_copy:
 		if inst == null or inst.is_expired() or inst.definition == null:
 			continue
 		if inst.definition.kind == CombatEnums.StatusKind.BURN or inst.definition.kind == CombatEnums.StatusKind.POISON:
+			dot_dmg_type = CombatEnums.DamageType.FIRE if inst.definition.kind == CombatEnums.StatusKind.BURN else CombatEnums.DamageType.POISON
 			var dmg: int = maxi(1, inst.potency * inst.stacks)
 			var dmg_res: Dictionary = actor.apply_damage(dmg)
 			var dot_hp: int = int(dmg_res.get("hp_damage", 0))
@@ -369,7 +371,7 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 			"actor_uid": actor.uid,
 			"actor_name": actor.display_name,
 			"hit_count": 1,
-			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": total_dot, "shield_absorbed": 0, "heal": total_hot, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
+			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": total_dot, "shield_absorbed": 0, "heal": total_hot, "damage_type": int(dot_dmg_type), "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
 			"summary": "%s -%d HP" % [actor.display_name, total_dot],
 		})
 		if actor.is_alive():
@@ -519,6 +521,7 @@ func _execute_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 			"damage": total_hp_damage,
 			"shield_absorbed": total_shield_absorbed,
 			"heal": 0,
+			"damage_type": int(dmg_type),
 			"is_crit": any_crit,
 			"is_dodged": all_dodged,
 			"is_blocked": any_blocked,
@@ -545,6 +548,7 @@ func _execute_skill_cast(
 		var t_dmg: int = 0
 		var t_shield_abs: int = 0
 		var t_heal: int = 0
+		var t_dmg_type: CombatEnums.DamageType = CombatEnums.DamageType.PHYSICAL
 		var t_crit: bool = false
 		var t_dodged: bool = false
 		var t_blocked: bool = false
@@ -560,6 +564,7 @@ func _execute_skill_cast(
 				CombatEnums.SkillEffectKind.DAMAGE:
 					if not tgt.is_alive():
 						continue
+					t_dmg_type = fx.damage_type
 					var strike: Dictionary = _resolve_damage_hit(
 						actor,
 						tgt,
@@ -624,6 +629,7 @@ func _execute_skill_cast(
 			"damage": t_dmg,
 			"shield_absorbed": t_shield_abs,
 			"heal": t_heal,
+			"damage_type": int(t_dmg_type),
 			"is_crit": t_crit,
 			"is_dodged": t_dodged and t_dmg == 0 and t_shield_abs == 0,
 			"is_blocked": t_blocked,

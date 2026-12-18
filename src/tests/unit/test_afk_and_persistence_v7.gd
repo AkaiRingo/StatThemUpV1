@@ -402,7 +402,25 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	assert_not_null(dlg_view.get_last_claim_result())
 	var reward_dlg: DialogView = local_dialogs.get_current_dialog()
 	assert_not_null(reward_dlg)
-	assert_true(reward_dlg.get_content_container().get_child(0) is RewardView)
+	var afk_outcome_view: BattleOutcomeDialogView = reward_dlg.get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_not_null(afk_outcome_view)
+	assert_eq(afk_outcome_view.get_afk_result(), claimed_events[0])
+	assert_null(afk_outcome_view.find_child("ContentScroll", true, false))
+	assert_lte(afk_outcome_view.get_combined_minimum_size().y, 1550.0)
+	assert_eq(afk_outcome_view.get_hero_row_count(), team.active_members.size())
+	var afk_row0: PanelContainer = afk_outcome_view.get_hero_rows()[0]
+	var afk_exp0: ExpProgressView = afk_row0.find_child("HeroExpProgress", true, false) as ExpProgressView
+	assert_not_null(afk_exp0)
+	var afk_delta0: DeltaProgressBar = afk_exp0.get_exp_progress_bar()
+	assert_true(afk_delta0.is_delta_visible())
+	assert_eq(afk_delta0.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
+	assert_lt(afk_delta0.get_delta_from(), afk_delta0.get_delta_to())
+	assert_eq((afk_outcome_view.get_node("%OutcomeTitleLabel") as Label).text, "AFK Rewards!")
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((afk_outcome_view.get_node("%OutcomeTitleLabel") as Label).text, "AFK-Belohnungen!")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
 	local_dialogs.close_all()
 	await get_tree().process_frame
 

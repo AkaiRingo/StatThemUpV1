@@ -10,7 +10,7 @@ const BUFF_PIP_COLOR: Color = Color(0.32, 0.88, 0.48, 1)
 const DEBUFF_PIP_COLOR: Color = Color(0.94, 0.32, 0.34, 1)
 
 @onready var _status_dots_row: HBoxContainer = %StatusDotsRow
-@onready var _hp_bar: ProgressBar = %HpBar
+@onready var _hp_bar: DeltaProgressBar = %HpBar
 @onready var _gauge_bar: ProgressBar = %GaugeBar
 @onready var _visual_pivot: Control = %VisualPivot
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
@@ -26,19 +26,27 @@ func bind_unit(unit: CombatUnit) -> void:
 	_unit = unit
 	_enemy_proxy_character = null
 	_apply_binding()
-	sync_from_unit()
+	sync_from_unit(true)
 
 
 func get_unit() -> CombatUnit:
 	return _unit
 
 
-func sync_from_unit() -> void:
+func get_hp_bar() -> DeltaProgressBar:
+	return _hp_bar
+
+
+func sync_from_unit(immediate: bool = false) -> void:
 	if not is_node_ready() or _unit == null:
 		return
 
-	_hp_bar.max_value = float(maxi(1, _unit.max_hp))
-	_hp_bar.value = float(maxi(0, _unit.current_hp))
+	var max_hp_f: float = float(maxi(1, _unit.max_hp))
+	var cur_hp_f: float = float(maxi(0, _unit.current_hp))
+	if immediate:
+		_hp_bar.set_value_immediate(cur_hp_f, max_hp_f)
+	else:
+		_hp_bar.set_combat_value(cur_hp_f, max_hp_f)
 	_gauge_bar.max_value = CombatEngine.ACTION_GAUGE_THRESHOLD
 	_gauge_bar.value = clampf(_unit.action_gauge, 0.0, CombatEngine.ACTION_GAUGE_THRESHOLD)
 
@@ -78,28 +86,8 @@ func play_hit_anim() -> void:
 	tw.tween_property(_character_visuals, "modulate", orig_mod, 0.12)
 
 
-func spawn_floating_text(text: String, color: Color) -> void:
-	if not is_node_ready() or not is_inside_tree() or text.is_empty():
-		return
-	var lbl: Label = Label.new()
-	lbl.text = text
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 48)
-	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.08, 1))
-	lbl.add_theme_constant_override("outline_size", 3)
-	lbl.position = Vector2(-46.0, 14.0)
-	lbl.size = Vector2(220.0, 46.0)
-	lbl.z_index = 10
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(lbl)
-
-	var tw: Tween = create_tween()
-	_active_tweens.append(tw)
-	tw.set_parallel(true)
-	tw.tween_property(lbl, "position:y", lbl.position.y - 28.0, 0.48)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.48)
-	tw.chain().tween_callback(lbl.queue_free)
+func get_floating_number_anchor() -> Vector2:
+	return position + Vector2(size.x * 0.5, 22.0)
 
 
 func _ready() -> void:
@@ -107,7 +95,7 @@ func _ready() -> void:
 	_hp_fill_style.set_corner_radius_all(2)
 	_hp_bar.add_theme_stylebox_override("fill", _hp_fill_style)
 	_apply_binding()
-	sync_from_unit()
+	sync_from_unit(true)
 
 
 func _exit_tree() -> void:

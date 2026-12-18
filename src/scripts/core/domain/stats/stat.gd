@@ -144,6 +144,21 @@ func clear_contributions() -> void:
 	_contributions.clear()
 
 
+func calculate_bound_delta(pending_deltas: Dictionary) -> int:
+	var total_delta: int = 0
+	for target_var: Variant in _bindings.keys():
+		var target_stat: Stat = target_var as Stat
+		if target_stat == null:
+			continue
+		var delta: int = int(pending_deltas.get(target_stat, 0))
+		if delta == 0:
+			continue
+		var entry: Dictionary = _bindings[target_stat] as Dictionary
+		var factor: float = float(entry.get("factor", 0.0))
+		total_delta += int(round(float(delta) * factor))
+	return total_delta
+
+
 func _on_target_changed(target_stat: Stat, delta: int, category: StatEnums.ModifierCategory) -> void:
 	if not _bindings.has(target_stat):
 		return

@@ -19,6 +19,13 @@ layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
+[node name="MinButton" type="Button" parent="ControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 64)
+layout_mode = 2
+offset_transform_enabled = true
+text = "BTN_MIN"
+
 [node name="SubtractButton" type="Button" parent="ControlsRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(64, 64)
@@ -28,7 +35,7 @@ text = "-"
 
 [node name="SpentStatPointsLabel" type="Label" parent="ControlsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(68, 0)
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 text = "0"
 horizontal_alignment = 1

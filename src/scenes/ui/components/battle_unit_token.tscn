@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/components/battle_unit_token.gd" id="1_battle_token"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
+[ext_resource type="Script" path="res://scripts/ui/components/delta_progress_bar.gd" id="3_delta_bar"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
 bg_color = Color(0.08, 0.09, 0.13, 0.92)
@@ -64,6 +65,7 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_hp_hero")
 max_value = 100.0
 value = 100.0
 show_percentage = false
+script = ExtResource("3_delta_bar")
 
 [node name="GaugeBar" type="ProgressBar" parent="TopHudVBox"]
 unique_name_in_owner = true

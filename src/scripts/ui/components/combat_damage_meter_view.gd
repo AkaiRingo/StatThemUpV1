@@ -7,6 +7,7 @@ extends PanelContainer
 enum Metric { DAMAGE_DONE, HEALING_DONE, DAMAGE_TAKEN }
 
 signal metric_changed(metric: Metric)
+signal enemy_row_pressed(unit: CombatUnit)
 
 const METRIC_COLORS: Dictionary = {
 	Metric.DAMAGE_DONE: Color(0.84, 0.30, 0.24, 0.72),
@@ -26,8 +27,10 @@ const METRIC_COLORS: Dictionary = {
 var _metric: Metric = Metric.DAMAGE_DONE
 var _heroes: Array[CombatUnit] = []
 var _enemies: Array[CombatUnit] = []
+var _enemy_units_by_uid: Dictionary = {}
 var _hero_entries: Array[Dictionary] = []
 var _enemy_entries: Array[Dictionary] = []
+var _row_button_connections: Array[Dictionary] = []
 var _hero_total: int = 0
 var _enemy_total: int = 0
 
@@ -47,6 +50,10 @@ func get_metric() -> Metric:
 func sync_from_units(heroes: Array[CombatUnit], enemies: Array[CombatUnit]) -> void:
 	_heroes = heroes.duplicate()
 	_enemies = enemies.duplicate()
+	_enemy_units_by_uid.clear()
+	for e_unit: CombatUnit in _enemies:
+		if e_unit != null and not e_unit.uid.is_empty():
+			_enemy_units_by_uid[e_unit.uid] = e_unit
 	_refresh_all()
 
 
@@ -70,6 +77,14 @@ func get_enemy_entry_dicts() -> Array[Dictionary]:
 	return _enemy_entries.duplicate(true)
 
 
+func get_enemy_row_button(index: int) -> Button:
+	if not is_node_ready() or _enemies_rows == null:
+		return null
+	if index < 0 or index >= _enemies_rows.get_child_count():
+		return null
+	return _enemies_rows.get_child(index).get_node_or_null("RowClickButton") as Button
+
+
 func _ready() -> void:
 	for binding: Dictionary in _get_tab_bindings():
 		var btn: Button = binding["button"] as Button
@@ -81,6 +96,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_disconnect_row_button_signals()
 	for binding: Dictionary in _get_tab_bindings():
 		var btn: Button = binding["button"] as Button
 		var handler: Callable = binding["handler"] as Callable
@@ -88,6 +104,7 @@ func _exit_tree() -> void:
 			btn.pressed.disconnect(handler)
 	_heroes.clear()
 	_enemies.clear()
+	_enemy_units_by_uid.clear()
 	_hero_entries.clear()
 	_enemy_entries.clear()
 
@@ -137,8 +154,9 @@ func _refresh_all() -> void:
 	_enemies_header_label.text = tr("BATTLE_METER_ENEMIES_FMT") % _enemy_total
 
 	var fill_color: Color = METRIC_COLORS.get(_metric, METRIC_COLORS[Metric.DAMAGE_DONE]) as Color
-	_render_column_rows(_heroes_rows, _hero_entries, _hero_total, hero_max, fill_color)
-	_render_column_rows(_enemies_rows, _enemy_entries, _enemy_total, enemy_max, fill_color)
+	_disconnect_row_button_signals()
+	_render_column_rows(_heroes_rows, _hero_entries, _hero_total, hero_max, fill_color, {})
+	_render_column_rows(_enemies_rows, _enemy_entries, _enemy_total, enemy_max, fill_color, _enemy_units_by_uid)
 
 
 func _update_tab_buttons() -> void:
@@ -223,11 +241,14 @@ func _render_column_rows(
 	entries: Array[Dictionary],
 	col_total: int,
 	col_max: int,
-	fill_color: Color
+	fill_color: Color,
+	clickable_units_by_uid: Dictionary = {}
 ) -> void:
 	_clear_container(container)
 	for entry: Dictionary in entries:
-		var row: PanelContainer = _build_row_node(entry, col_total, col_max, fill_color)
+		var uid: String = str(entry.get("uid", ""))
+		var unit_obj: CombatUnit = clickable_units_by_uid.get(uid, null) as CombatUnit
+		var row: PanelContainer = _build_row_node(entry, col_total, col_max, fill_color, unit_obj)
 		container.add_child(row)
 
 
@@ -235,7 +256,8 @@ func _build_row_node(
 	entry: Dictionary,
 	col_total: int,
 	col_max: int,
-	fill_color: Color
+	fill_color: Color,
+	clickable_unit: CombatUnit = null
 ) -> PanelContainer:
 	var row: PanelContainer = PanelContainer.new()
 	row.custom_minimum_size = Vector2(0, 46)
@@ -302,7 +324,44 @@ func _build_row_node(
 	val_lbl.text = ("%d (%d%%)" % [val, pct]) if col_total > 0 else "0"
 	hbox.add_child(val_lbl)
 
+	if clickable_unit != null:
+		var click_btn: Button = Button.new()
+		click_btn.name = "RowClickButton"
+		click_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+		click_btn.flat = true
+		click_btn.focus_mode = Control.FOCUS_NONE
+		click_btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		var empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+		var hover_sb: StyleBoxFlat = StyleBoxFlat.new()
+		hover_sb.bg_color = Color(1.0, 1.0, 1.0, 0.10)
+		hover_sb.set_corner_radius_all(4)
+		click_btn.add_theme_stylebox_override("normal", empty_sb)
+		click_btn.add_theme_stylebox_override("hover", hover_sb)
+		click_btn.add_theme_stylebox_override("pressed", hover_sb)
+		click_btn.add_theme_stylebox_override("disabled", empty_sb)
+		click_btn.add_theme_stylebox_override("focus", empty_sb)
+		ButtonFeedback.attach(click_btn, "ui_click", HapticsService.Preset.TAP)
+		var cb: Callable = _on_enemy_row_button_pressed.bind(clickable_unit.uid)
+		click_btn.pressed.connect(cb)
+		_row_button_connections.append({"btn": click_btn, "cb": cb})
+		row.add_child(click_btn)
+
 	return row
+
+
+func _on_enemy_row_button_pressed(uid: String) -> void:
+	var unit: CombatUnit = _enemy_units_by_uid.get(uid, null) as CombatUnit
+	if unit != null:
+		enemy_row_pressed.emit(unit)
+
+
+func _disconnect_row_button_signals() -> void:
+	for conn: Dictionary in _row_button_connections:
+		var btn: Button = conn.get("btn", null) as Button
+		var cb: Callable = conn.get("cb", Callable()) as Callable
+		if btn != null and is_instance_valid(btn) and cb.is_valid() and btn.pressed.is_connected(cb):
+			btn.pressed.disconnect(cb)
+	_row_button_connections.clear()
 
 
 func _clear_container(container: VBoxContainer) -> void:

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/components/party_unit_card.gd" id="1_party_card"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
+[ext_resource type="Script" path="res://scripts/ui/components/delta_progress_bar.gd" id="3_delta_bar"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_frame"]
 bg_color = Color(0.14, 0.15, 0.22, 0.96)
@@ -164,7 +165,7 @@ clip_contents = false
 layout_mode = 1
 anchors_preset = 0
 offset_left = 4.0
-offset_top = 0.0
+offset_top = 20.0
 offset_right = 82.0
 offset_bottom = 124.0
 mouse_filter = 1
@@ -172,10 +173,11 @@ mouse_filter = 1
 [node name="PortraitBg" type="Panel" parent="PortraitArea"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 0
-offset_top = 20.0
-offset_right = 78.0
-offset_bottom = 124.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_bg")
 
@@ -183,11 +185,15 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_bg")
 unique_name_in_owner = true
 clip_contents = false
 layout_mode = 1
-anchors_preset = 0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 2.0
-offset_top = 0.0
-offset_right = 76.0
-offset_bottom = 120.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
 [node name="PortraitButton" type="Button" parent="PortraitArea"]
@@ -213,22 +219,22 @@ anchor_right = 1.0
 offset_left = 86.0
 offset_top = 22.0
 offset_right = -6.0
-offset_bottom = 126.0
+offset_bottom = 124.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 4
 
 [node name="IdentityRow" type="HBoxContainer" parent="RightHeaderVBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
 [node name="ClassCrestIcon" type="TextureRect" parent="RightHeaderVBox/IdentityRow"]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -248,20 +254,9 @@ vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="LevelLabel" type="Label" parent="RightHeaderVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
-theme_override_constants/outline_size = 3
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
 [node name="StatusArea" type="PanelContainer" parent="RightHeaderVBox"]
-custom_minimum_size = Vector2(0, 34)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -271,21 +266,21 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_status_strip")
 [node name="MarginContainer" type="MarginContainer" parent="RightHeaderVBox/StatusArea"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 4
+theme_override_constants/margin_left = 3
 theme_override_constants/margin_top = 3
-theme_override_constants/margin_right = 4
+theme_override_constants/margin_right = 3
 theme_override_constants/margin_bottom = 3
 
 [node name="StatusIconsRow" type="HBoxContainer" parent="RightHeaderVBox/StatusArea/MarginContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="StatusSlot0" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(26, 26)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -306,7 +301,7 @@ color = Color(0.42, 0.9, 0.54, 1)
 [node name="StatusSlot1" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(26, 26)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -327,7 +322,7 @@ color = Color(0.42, 0.9, 0.54, 1)
 [node name="StatusSlot2" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(26, 26)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -354,7 +349,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 38
 text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -421,6 +416,7 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
 max_value = 100.0
 value = 100.0
 show_percentage = false
+script = ExtResource("3_delta_bar")
 
 [node name="HpLabel" type="Label" parent="LowerVBox/HpBar"]
 unique_name_in_owner = true

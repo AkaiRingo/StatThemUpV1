@@ -1,0 +1,348 @@
+class_name BattleOutcomeDialogView
+extends PanelContainer
+
+## Standard dialog showing battle outcome summary, participating heroes with EXP progress, and earned loot.
+
+signal confirmed()
+
+const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
+const EXP_PROGRESS_SCENE: PackedScene = preload("res://scenes/ui/components/exp_progress_view.tscn")
+
+const VICTORY_TITLE_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
+const DEFEAT_TITLE_COLOR: Color = Color(0.95, 0.38, 0.38, 1.0)
+const EXP_GAINED_COLOR: Color = Color(0.42, 0.90, 0.54, 1.0)
+const LEVEL_UP_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
+const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
+
+@onready var _outcome_title_label: Label = %OutcomeTitleLabel
+@onready var _stage_subtitle_label: Label = %StageSubtitleLabel
+@onready var _outcome_details_label: Label = %OutcomeDetailsLabel
+@onready var _content_vbox: VBoxContainer = %ContentVBox
+@onready var _heroes_section: VBoxContainer = %HeroesSection
+@onready var _heroes_header_label: Label = %HeroesHeaderLabel
+@onready var _heroes_list: VBoxContainer = %HeroesList
+@onready var _loot_section: VBoxContainer = %LootSection
+@onready var _loot_header_label: Label = %LootHeaderLabel
+@onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
+@onready var _confirm_button: Button = %ConfirmButton
+
+var _result: CombatResult = null
+var _afk_result: AfkClaimResult = null
+var _participants: Array[Dictionary] = []
+var _hero_rows: Array[PanelContainer] = []
+var _dialogs_override: DialogService = null
+
+
+func init(
+	result: CombatResult,
+	participants: Array[Dictionary],
+	dialogs_svc: DialogService = null
+) -> void:
+	_result = result
+	_afk_result = null
+	_participants.clear()
+	for entry: Dictionary in participants:
+		if entry != null:
+			_participants.append(entry.duplicate())
+	if dialogs_svc != null:
+		_dialogs_override = dialogs_svc
+	_apply_data()
+
+
+func init_afk_claim(
+	claim_result: AfkClaimResult,
+	participants: Array[Dictionary],
+	dialogs_svc: DialogService = null
+) -> void:
+	_result = null
+	_afk_result = claim_result
+	_participants.clear()
+	for entry: Dictionary in participants:
+		if entry != null:
+			_participants.append(entry.duplicate())
+	if dialogs_svc != null:
+		_dialogs_override = dialogs_svc
+	_apply_data()
+
+
+func init_data(data: Variant) -> void:
+	if data is Dictionary:
+		var dict: Dictionary = data as Dictionary
+		var typed_participants: Array[Dictionary] = []
+		var raw_parts: Variant = dict.get("participants", [])
+		if raw_parts is Array:
+			for entry: Variant in raw_parts as Array:
+				if entry is Dictionary:
+					typed_participants.append((entry as Dictionary).duplicate())
+		var raw_dlgs: Variant = dict.get("dialogs", null)
+		var dlgs_obj: DialogService = raw_dlgs as DialogService if raw_dlgs is DialogService else null
+		var raw_afk: Variant = dict.get("afk_result", null)
+		if raw_afk is AfkClaimResult:
+			init_afk_claim(raw_afk as AfkClaimResult, typed_participants, dlgs_obj)
+			return
+		var raw_result: Variant = dict.get("result", null)
+		var res_obj: CombatResult = raw_result as CombatResult if raw_result is CombatResult else null
+		init(res_obj, typed_participants, dlgs_obj)
+	else:
+		init(null, [], null)
+
+
+func set_dialog_service(service: DialogService) -> void:
+	_dialogs_override = service
+	if is_node_ready() and _outcome_loot_grid != null:
+		_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
+
+
+func get_result() -> CombatResult:
+	return _result
+
+
+func get_afk_result() -> AfkClaimResult:
+	return _afk_result
+
+
+func get_hero_row_count() -> int:
+	return _hero_rows.size()
+
+
+func get_hero_rows() -> Array[PanelContainer]:
+	return _hero_rows.duplicate()
+
+
+func get_loot_grid() -> ItemGridView:
+	return _outcome_loot_grid
+
+
+func get_confirm_button() -> Button:
+	return _confirm_button
+
+
+func _ready() -> void:
+	ButtonFeedback.attach(_confirm_button, "ui_click", HapticsService.Preset.CONFIRM)
+	if not _confirm_button.pressed.is_connected(_on_confirm_pressed):
+		_confirm_button.pressed.connect(_on_confirm_pressed)
+	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
+	_apply_data()
+
+
+func _exit_tree() -> void:
+	if _confirm_button != null and is_instance_valid(_confirm_button) and _confirm_button.pressed.is_connected(_on_confirm_pressed):
+		_confirm_button.pressed.disconnect(_on_confirm_pressed)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_apply_data()
+
+
+func _apply_data() -> void:
+	if not is_node_ready():
+		return
+
+	_confirm_button.text = tr("BTN_CONFIRM")
+	_heroes_header_label.text = tr("BATTLE_OUTCOME_PARTY")
+	_loot_header_label.text = tr("BATTLE_VIEW_LOOT")
+	_clear_hero_rows()
+
+	if _result == null and _afk_result == null:
+		_outcome_title_label.text = ""
+		_stage_subtitle_label.text = ""
+		_stage_subtitle_label.visible = false
+		_outcome_details_label.text = ""
+		_outcome_details_label.visible = false
+		_heroes_section.visible = false
+		_clear_loot_section()
+		_content_vbox.visible = false
+		return
+
+	if _afk_result != null:
+		_outcome_title_label.text = tr("AFK_CLAIM_TITLE")
+		_outcome_title_label.add_theme_color_override("font_color", VICTORY_TITLE_COLOR)
+		var stage_sub: String = _format_stage_subtitle(_afk_result.map_id, _afk_result.stage_number)
+		var vic_txt: String = tr("AFK_CLAIMED_VICTORY_ONE") if _afk_result.victories_claimed == 1 else (tr("AFK_CLAIMED_VICTORIES_FMT") % _afk_result.victories_claimed)
+		_outcome_subtitle_set(stage_sub, vic_txt)
+		var afk_exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _afk_result.exp_awarded
+		var afk_aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _afk_result.aurum_awarded
+		_outcome_details_label.text = "%s   |   %s" % [afk_exp_txt, afk_aurum_txt]
+		_outcome_details_label.visible = true
+		_apply_loot_stacks(_afk_result.granted_stacks)
+	else:
+		_stage_subtitle_label.text = _format_stage_subtitle(_result.map_id, _result.stage_number)
+		_stage_subtitle_label.visible = not _stage_subtitle_label.text.is_empty()
+
+		if _result.outcome == CombatResult.Outcome.VICTORY:
+			_outcome_title_label.text = tr("BATTLE_VICTORY")
+			_outcome_title_label.add_theme_color_override("font_color", VICTORY_TITLE_COLOR)
+			var exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _result.exp_awarded
+			var aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _result.aurum_awarded
+			_outcome_details_label.text = "%s   |   %s" % [exp_txt, aurum_txt]
+			_outcome_details_label.visible = true
+			_apply_loot_stacks(_result.granted_stacks)
+		else:
+			_outcome_title_label.text = tr("BATTLE_DEFEAT")
+			_outcome_title_label.add_theme_color_override("font_color", DEFEAT_TITLE_COLOR)
+			_outcome_details_label.text = ""
+			_outcome_details_label.visible = false
+			_clear_loot_section()
+
+	var show_exp_section: bool = (_afk_result != null) or (_result != null and _result.outcome == CombatResult.Outcome.VICTORY)
+	if show_exp_section:
+		for entry: Dictionary in _participants:
+			var ch_var: Variant = entry.get("character", null)
+			if not (ch_var is Character):
+				continue
+			var row: PanelContainer = _build_hero_row(entry)
+			_hero_rows.append(row)
+			_heroes_list.add_child(row)
+	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
+	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
+
+
+func _outcome_subtitle_set(stage_sub: String, extra_sub: String) -> void:
+	if not stage_sub.is_empty() and not extra_sub.is_empty():
+		_stage_subtitle_label.text = "%s   |   %s" % [stage_sub, extra_sub]
+	elif not stage_sub.is_empty():
+		_stage_subtitle_label.text = stage_sub
+	else:
+		_stage_subtitle_label.text = extra_sub
+	_stage_subtitle_label.visible = not _stage_subtitle_label.text.is_empty()
+
+
+func _apply_loot_stacks(stacks: Array[ItemStack]) -> void:
+	if stacks.is_empty():
+		_clear_loot_section()
+		return
+	_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
+	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
+	var row_count: int = clampi(int(ceili(float(stacks.size()) / 5.0)), 1, 3)
+	var grid_height: float = float(row_count) * 148.0 + float(maxi(0, row_count - 1)) * 14.0 + 8.0
+	_outcome_loot_grid.set_grid_min_height(grid_height)
+	_outcome_loot_grid.init(
+		stacks,
+		stacks.size(),
+		"",
+		null,
+		false
+	)
+	_loot_section.visible = true
+
+
+func _build_hero_row(entry: Dictionary) -> PanelContainer:
+	var ch: Character = entry.get("character", null) as Character
+	var exp_gained: int = maxi(0, int(entry.get("exp_gained", 0)))
+	var level_before: int = int(entry.get("level_before", 0))
+	var level_after: int = int(entry.get("level_after", 0))
+	var fallback_exp_before: int = (ch.progression.experience - exp_gained) if ch.progression != null else 0
+	var exp_before: int = int(entry.get("exp_before", fallback_exp_before))
+
+	var row_panel: PanelContainer = PanelContainer.new()
+	row_panel.theme_type_variation = &"InsetPanel"
+	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_bottom", 6)
+	row_panel.add_child(margin)
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 12)
+	margin.add_child(hbox)
+
+	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
+	visuals.name = "HeroVisuals"
+	visuals.custom_minimum_size = Vector2(64.0, 64.0)
+	visuals.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	visuals.auto_play = false
+	hbox.add_child(visuals)
+	visuals.init(ch)
+
+	var right_vbox: VBoxContainer = VBoxContainer.new()
+	right_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_vbox.add_theme_constant_override("separation", 2)
+	hbox.add_child(right_vbox)
+
+	var name_row: HBoxContainer = HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	right_vbox.add_child(name_row)
+
+	var name_label: Label = Label.new()
+	name_label.name = "HeroNameLabel"
+	name_label.text = ch.display_name
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.clip_text = true
+	name_row.add_child(name_label)
+
+	if level_after > level_before:
+		var lvl_up_label: Label = Label.new()
+		lvl_up_label.name = "LevelUpLabel"
+		lvl_up_label.text = tr("BATTLE_OUTCOME_LEVEL_UP")
+		lvl_up_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lvl_up_label.add_theme_color_override("font_color", LEVEL_UP_COLOR)
+		lvl_up_label.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
+		lvl_up_label.add_theme_constant_override("outline_size", 3)
+		name_row.add_child(lvl_up_label)
+
+	if exp_gained > 0:
+		var exp_label: Label = Label.new()
+		exp_label.name = "ExpGainedLabel"
+		exp_label.text = tr("WORLD_MAP_EXP_FMT") % exp_gained
+		exp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		exp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		exp_label.add_theme_color_override("font_color", EXP_GAINED_COLOR)
+		name_row.add_child(exp_label)
+
+	var exp_progress: ExpProgressView = EXP_PROGRESS_SCENE.instantiate() as ExpProgressView
+	exp_progress.name = "HeroExpProgress"
+	exp_progress.add_theme_constant_override("separation", 2)
+	var exp_bar_node: ProgressBar = exp_progress.get_node("%ExpProgressBar") as ProgressBar
+	if exp_bar_node != null:
+		exp_bar_node.custom_minimum_size.y = 20.0
+	right_vbox.add_child(exp_progress)
+	exp_progress.init(ch)
+	if exp_gained > 0:
+		exp_progress.set_exp_gain_highlight(exp_before, level_before)
+
+	return row_panel
+
+
+func _format_stage_subtitle(map_id: String, stage_number: int) -> String:
+	var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
+	if map_def == null:
+		return ""
+	var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), stage_number]
+	if map_def.is_boss_stage(stage_number):
+		stage_str += " [%s]" % tr("WORLD_MAP_BOSS_BADGE")
+	return "%s · %s" % [map_def.get_localized_name(), stage_str]
+
+
+func _clear_hero_rows() -> void:
+	_hero_rows.clear()
+	for child: Node in _heroes_list.get_children():
+		_heroes_list.remove_child(child)
+		child.queue_free()
+
+
+func _clear_loot_section() -> void:
+	_loot_section.visible = false
+	var empty_stacks: Array[ItemStack] = []
+	_outcome_loot_grid.init(empty_stacks, 0)
+
+
+func _on_confirm_pressed() -> void:
+	confirmed.emit()
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+
+
+func _resolve_dialogs() -> DialogService:
+	if _dialogs_override != null:
+		return _dialogs_override
+	if is_inside_tree():
+		var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+		if node != null:
+			return node
+	return DialogService.instance

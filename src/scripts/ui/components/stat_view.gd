@@ -4,14 +4,18 @@ extends PanelContainer
 ## Displays a single Stat label/value row and opens StatContributionsView on tap.
 
 const CONTRIBUTIONS_SCENE: PackedScene = preload("res://scenes/ui/dialogs/stat_contributions_view.tscn")
+const PREVIEW_POSITIVE_COLOR: Color = Color(0.42, 0.90, 0.54, 1.0)
+const PREVIEW_NEGATIVE_COLOR: Color = Color(0.95, 0.42, 0.42, 1.0)
 
 @onready var _display_name: Label = %DisplayName
 @onready var _value: Label = %Value
+@onready var _preview_delta_label: Label = %PreviewDelta
 @onready var _button: TextureButton = %Button
 
 var _stat: Stat = null
 var _use_long_name: bool = false
 var _is_hidden_on_zero_value: bool = false
+var _preview_delta: int = 0
 var _dialogs_override: DialogService = null
 
 
@@ -25,6 +29,7 @@ func init(
 	_stat = stat
 	_use_long_name = use_long_name
 	_is_hidden_on_zero_value = is_hidden_on_zero_value
+	_preview_delta = 0
 	_apply_data()
 
 
@@ -43,6 +48,19 @@ func init_data(data: Variant) -> void:
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+
+
+func get_stat() -> Stat:
+	return _stat
+
+
+func set_preview_delta(delta: int) -> void:
+	_preview_delta = delta
+	_update_visibility_and_value()
+
+
+func get_preview_delta() -> int:
+	return _preview_delta
 
 
 func _ready() -> void:
@@ -75,8 +93,20 @@ func _apply_data() -> void:
 func _update_visibility_and_value() -> void:
 	if _stat == null:
 		return
-	visible = not (_is_hidden_on_zero_value and _stat.get_value() <= 0)
+	visible = not (_is_hidden_on_zero_value and _stat.get_value() <= 0 and _preview_delta == 0)
 	_value.text = _stat.format_value()
+	if _preview_delta_label != null:
+		if _preview_delta > 0:
+			_preview_delta_label.text = "+%s" % GameConfig.format_number(_preview_delta)
+			_preview_delta_label.add_theme_color_override("font_color", PREVIEW_POSITIVE_COLOR)
+			_preview_delta_label.visible = true
+		elif _preview_delta < 0:
+			_preview_delta_label.text = "-%s" % GameConfig.format_number(absi(_preview_delta))
+			_preview_delta_label.add_theme_color_override("font_color", PREVIEW_NEGATIVE_COLOR)
+			_preview_delta_label.visible = true
+		else:
+			_preview_delta_label.text = ""
+			_preview_delta_label.visible = false
 
 
 func _on_stat_value_changed(_s: Stat, _delta: int, _cat: StatEnums.ModifierCategory) -> void:
@@ -94,5 +124,5 @@ func _on_button_pressed() -> void:
 func _get_dialogs() -> DialogService:
 	if _dialogs_override != null:
 		return _dialogs_override
-	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+	var node: DialogService = (get_node_or_null("/root/Dialogs") as DialogService) if is_inside_tree() else null
 	return node if node != null else DialogService.instance

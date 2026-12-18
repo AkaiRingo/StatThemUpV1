@@ -150,10 +150,43 @@ func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 	assert_eq(finished_results[0].outcome, CombatResult.Outcome.VICTORY)
 	assert_true(prog.is_stage_cleared("map_whispering_woods", 1))
 	assert_gt(inv.wallet.aurum, 0)
-	assert_true((battle_stage.get_node("%OutcomeOverlay") as Control).visible)
+	assert_null(battle_stage.get_node_or_null("%OutcomeOverlay"))
 	assert_null(battle_stage.get_node_or_null("%ViewLootButton"))
 
-	var loot_grid: ItemGridView = battle_stage.get_node("%OutcomeLootGrid") as ItemGridView
+	# Outcome opens as a standard DialogService dialog with participating hero EXP rows, loot grid, and Confirm only
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var outcome_dlg: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(outcome_dlg)
+	var outcome_view: BattleOutcomeDialogView = outcome_dlg.get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_not_null(outcome_view)
+	assert_eq(outcome_view, battle_stage.get_last_outcome_dialog())
+	assert_null(outcome_view.find_child("RetryButton", true, false))
+	assert_null(outcome_view.find_child("NextStageButton", true, false))
+
+	assert_eq(outcome_view.get_hero_row_count(), 4)
+	assert_null(outcome_view.find_child("ContentScroll", true, false))
+	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
+	var hero_row0: PanelContainer = outcome_view.get_hero_rows()[0]
+	assert_eq((hero_row0.find_child("HeroNameLabel", true, false) as Label).text, "Mona")
+	var exp_gain_lbl: Label = hero_row0.find_child("ExpGainedLabel", true, false) as Label
+	assert_not_null(exp_gain_lbl)
+	assert_eq(exp_gain_lbl.text, "+%d EXP" % finished_results[0].exp_awarded)
+	var exp_col: Color = exp_gain_lbl.get_theme_color("font_color")
+	assert_gt(exp_col.g, exp_col.r)
+	assert_gt(exp_col.g, exp_col.b)
+	var exp_progress0: ExpProgressView = hero_row0.find_child("HeroExpProgress", true, false) as ExpProgressView
+	assert_not_null(exp_progress0)
+	assert_eq(
+		(exp_progress0.get_node("%CurrentLevelLabel") as Label).text,
+		"Lv. %d" % team.active_members[0].character.progression.level
+	)
+	var exp_delta0: DeltaProgressBar = exp_progress0.get_exp_progress_bar()
+	assert_not_null(exp_delta0)
+	assert_true(exp_delta0.is_delta_visible())
+	assert_eq(exp_delta0.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
+	assert_lt(exp_delta0.get_delta_from(), exp_delta0.get_delta_to())
+
+	var loot_grid: ItemGridView = outcome_view.get_loot_grid()
 	assert_not_null(loot_grid)
 	assert_true(loot_grid.visible)
 	var slots: Array[SlotButtonView] = loot_grid.get_slots()
@@ -164,24 +197,86 @@ func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 	slots[0].pressed.emit()
 	await get_tree().process_frame
 
-	var dlg: DialogView = local_dialogs.get_current_dialog()
-	assert_not_null(dlg)
-	assert_true(dlg.get_content_container().get_child(0) is ItemStackDetailView)
-	local_dialogs.close_all()
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var item_dlg: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(item_dlg)
+	assert_true(item_dlg.get_content_container().get_child(0) is ItemStackDetailView)
+	local_dialogs.close_current()
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq((battle_stage.get_node("%OutcomeTitleLabel") as Label).text, "Sieg!")
-	assert_eq((loot_grid.get_node("%HeadingLabel") as Label).text, "Beute")
+	assert_eq((outcome_view.get_node("%OutcomeTitleLabel") as Label).text, "Sieg!")
+	assert_eq((outcome_view.get_node("%HeroesHeaderLabel") as Label).text, "Team-Erfahrung")
+	var loot_header_lbl: Label = outcome_view.get_node("%LootHeaderLabel") as Label
+	assert_eq(loot_header_lbl.text, "Beute")
+	assert_eq(
+		loot_header_lbl.get_theme_color("font_color"),
+		(outcome_view.get_node("%HeroesHeaderLabel") as Label).get_theme_color("font_color")
+	)
+	assert_false((loot_grid.get_node("%HeadingLabel") as Label).visible)
+	assert_eq(outcome_view.get_confirm_button().text, "Bestätigen")
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 
-	battle_stage.start_battle()
+	outcome_view.get_confirm_button().pressed.emit()
 	await get_tree().process_frame
-	assert_false((battle_stage.get_node("%OutcomeOverlay") as Control).visible)
-	assert_false(loot_grid.visible)
+	assert_eq(local_dialogs.get_stack_count(), 0)
+
+	# Bottom HudRow shows Battle & Next after victory without auto-starting when navigating
+	var retry_btn: Button = battle_stage.get_node("%RetryButton") as Button
+	var prev_btn: Button = battle_stage.get_node("%PrevStageButton") as Button
+	var next_btn: Button = battle_stage.get_node("%NextStageButton") as Button
+	var action_btn: Button = battle_stage.get_node("%ActionButton") as Button
+	assert_false(retry_btn.visible)
+	assert_false(prev_btn.visible)
+	assert_true(action_btn.visible)
+	assert_eq(action_btn.text, "Battle")
+	assert_true(next_btn.visible)
+	assert_eq(next_btn.text, "Next")
+
+	next_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_false(battle_stage.is_running())
+	assert_eq(prog.selected_stage, 2)
+	assert_true(prev_btn.visible)
+	assert_eq(prev_btn.text, "Previous")
+	assert_true(action_btn.visible)
+	assert_eq(action_btn.text, "Battle")
+	assert_false(retry_btn.visible)
+	assert_false(next_btn.visible)
+
+	prev_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_false(battle_stage.is_running())
+	assert_eq(prog.selected_stage, 1)
+	assert_false(prev_btn.visible)
+	assert_true(next_btn.visible)
+	assert_eq(action_btn.text, "Battle")
+
+	next_btn.pressed.emit()
+	await get_tree().process_frame
+	action_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_true(battle_stage.is_running())
+	assert_eq(prog.selected_stage, 2)
+	assert_true(action_btn.visible)
+	assert_eq(action_btn.text, "Pause")
+	assert_false(retry_btn.visible)
+	assert_false(prev_btn.visible)
+	assert_false(next_btn.visible)
+
+	# Pausing mid-battle reveals Resume + Retry in HudRow while stage nav stays hidden
+	battle_stage.step_battle_turn()
 	battle_stage.pause_battle()
+	await get_tree().process_frame
+	assert_false(battle_stage.is_running())
+	assert_true(action_btn.visible)
+	assert_eq(action_btn.text, "Resume")
+	assert_true(retry_btn.visible)
+	assert_false(prev_btn.visible)
+	assert_false(next_btn.visible)
 
 
 func test_battle_stage_damage_meter_tracks_dmg_heal_taken_and_tab_switching() -> void:
@@ -289,13 +384,18 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_eq(party_bar.get_index(), bottom_nav.get_index() - 1)
 	assert_eq(battle_stage.get_hero_tokens().size(), GameState.get_team().active_member_count)
 
+	var stage_title: Control = battle_stage.get_node("%StageTitleLabel") as Control
 	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	var hud_row: Control = battle_stage.get_node("%HudRow") as Control
 	assert_not_null(meter)
+	assert_not_null(hud_row)
 	assert_true(meter.visible)
+	assert_lt(stage_title.global_position.y, arena_panel.global_position.y)
 	assert_lt(arena_panel.size.y, battle_stage.size.y)
 	assert_gt(meter.global_position.y, arena_panel.global_position.y)
-	assert_lt(meter.global_position.y, party_bar.global_position.y)
+	assert_gt(hud_row.global_position.y, meter.global_position.y)
+	assert_lt(hud_row.global_position.y, party_bar.global_position.y)
 
 	# Opening WorldMap and pressing Battle starts Combat cleanly and closes dialog
 	var map_dlg: DialogView = bottom_nav.open_map()
@@ -366,6 +466,311 @@ func test_main_hud_damage_meter_and_party_card_font_sizes_match_button_scale() -
 	var card0: PartyUnitCard = party_bar.get_card_at(0)
 	assert_not_null(card0)
 	assert_gte((card0.get_node("%NameLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
-	assert_gte((card0.get_node("%LevelLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_null(card0.get_node_or_null("%LevelLabel"))
 	assert_gte((card0.get_node("%ManaLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_gte((card0.get_node("%HpLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+
+
+func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highlight() -> void:
+	var hero: Character = Character.new("dt0", "Mona", 400, "", 0, "knight")
+	var team: Team = Team.new([Member.new(hero, true, 0)])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	prog.mark_stage_cleared("map_whispering_woods", 9)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1000.0, 900.0)
+	host.size = Vector2(1000.0, 900.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+
+	var boss_bar: DeltaProgressBar = battle_stage.get_node("%BossHpBar") as DeltaProgressBar
+	assert_not_null(boss_bar)
+	assert_false(boss_bar.is_delta_visible())
+	boss_bar.trail_hold_sec = 0.02
+	boss_bar.trail_decay_sec = 0.04
+
+	var boss_tokens: Array[BattleUnitToken] = battle_stage.get_enemy_tokens()
+	assert_gt(boss_tokens.size(), 0)
+	var boss_token: BattleUnitToken = boss_tokens[0]
+	for t: BattleUnitToken in boss_tokens:
+		if t.get_unit() != null and t.get_unit().is_boss:
+			boss_token = t
+			break
+	var token_bar: DeltaProgressBar = boss_token.get_hp_bar()
+	assert_not_null(token_bar)
+	assert_false(token_bar.is_delta_visible())
+	token_bar.trail_hold_sec = 0.02
+	token_bar.trail_decay_sec = 0.04
+
+	var boss_unit: CombatUnit = boss_token.get_unit()
+	assert_not_null(boss_unit)
+	var orig_hp: int = boss_unit.current_hp
+	boss_unit.current_hp = maxi(1, orig_hp - 45)
+	battle_stage.get_engine().state_changed.emit()
+	await get_tree().process_frame
+
+	assert_true(boss_bar.is_delta_visible())
+	assert_eq(boss_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.DAMAGE_TRAIL)
+	assert_almost_eq(boss_bar.get_delta_to(), float(orig_hp), 0.1)
+	assert_true(token_bar.is_delta_visible())
+	assert_almost_eq(token_bar.get_delta_to(), float(orig_hp), 0.1)
+
+	await get_tree().create_timer(0.14).timeout
+	assert_false(boss_bar.is_delta_visible())
+	assert_false(token_bar.is_delta_visible())
+
+	# Level-up EXP highlight clamps highlight start to current_level_min_xp
+	var exp_view: ExpProgressView = preload("res://scenes/ui/components/exp_progress_view.tscn").instantiate() as ExpProgressView
+	host.add_child(exp_view)
+	await get_tree().process_frame
+
+	var ch: Character = Character.new("exp0", "Aria", 100, "", 1, "mage")
+	var lvl_before: int = ch.progression.level
+	var exp_before: int = ch.progression.experience
+	var req_to_level: int = ch.progression.next_level_max_xp - ch.progression.experience
+	ch.progression.add_experience(req_to_level + 25)
+	assert_gt(ch.progression.level, lvl_before)
+
+	exp_view.init(ch)
+	exp_view.set_exp_gain_highlight(exp_before, lvl_before)
+	var exp_bar: DeltaProgressBar = exp_view.get_exp_progress_bar()
+	assert_true(exp_bar.is_delta_visible())
+	assert_eq(exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
+	assert_almost_eq(exp_bar.get_delta_from(), float(ch.progression.current_level_min_xp), 0.01)
+	assert_almost_eq(exp_bar.get_delta_to(), float(ch.progression.experience), 0.01)
+
+
+func test_battle_outcome_dialog_hides_exp_section_on_defeat() -> void:
+	var hero: Character = Character.new("df0", "Mona", 100, "", 1, "knight")
+	var defeat_result: CombatResult = CombatResult.new({
+		"outcome": CombatResult.Outcome.DEFEAT,
+		"map_id": "map_whispering_woods",
+		"stage_number": 1,
+		"turns_taken": 4,
+	})
+	var defeat_view: BattleOutcomeDialogView = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn").instantiate() as BattleOutcomeDialogView
+	add_child_autofree(defeat_view)
+	defeat_view.init(defeat_result, [{
+		"character": hero,
+		"level_before": 1,
+		"level_after": 1,
+		"exp_before": 0,
+		"exp_after": 0,
+		"exp_gained": 0,
+	}])
+	await get_tree().process_frame
+
+	assert_eq((defeat_view.get_node("%OutcomeTitleLabel") as Label).text, tr("BATTLE_DEFEAT"))
+	assert_eq(defeat_view.get_hero_row_count(), 0)
+	assert_false((defeat_view.get_node("%HeroesSection") as Control).visible)
+	assert_false((defeat_view.get_node("%LootSection") as Control).visible)
+	assert_false((defeat_view.get_node("%ContentVBox") as Control).visible)
+
+
+func test_floating_number_icons_pooling_and_battle_stage_spawn() -> void:
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1000.0, 900.0)
+	host.size = Vector2(1000.0, 900.0)
+	add_child_autofree(host)
+
+	# 1. Direct FloatingNumber component lifecycle: normal tinted sword vs crit gold starburst, rise & fade, pool reset
+	var fn: FloatingNumber = FloatingNumber.new()
+	host.add_child(fn)
+	var fire_col: Color = Color(1.0, 0.45, 0.20, 1.0)
+	fn.launch(Vector2(200.0, 160.0), "-42", fire_col, false, 0.85, BattleStageView.ICON_COMBAT_DAMAGE, fire_col)
+	assert_true(fn.visible)
+	assert_true(fn.is_icon_visible())
+	assert_eq(fn.get_icon_texture(), BattleStageView.ICON_COMBAT_DAMAGE)
+	assert_eq(fn.get_icon_modulate(), fire_col)
+	assert_eq(fn.get_icon_min_size(), Vector2(float(FloatingNumber.NORMAL_ICON_SIZE), float(FloatingNumber.NORMAL_ICON_SIZE)))
+	assert_eq(fn.get_font_size(), FloatingNumber.NORMAL_FONT_SIZE)
+	assert_eq(fn.get_text_color(), fire_col)
+
+	var y0: float = fn.position.y
+	assert_false(fn.tick(0.30))
+	assert_lt(fn.position.y, y0)
+	assert_almost_eq(fn.modulate.a, 1.0, 0.01)
+	assert_true(fn.tick(0.60))
+	assert_lt(fn.modulate.a, 0.1)
+
+	fn.launch(Vector2(220.0, 160.0), "-99!", Color(1.0, 0.86, 0.22, 1.0), true, 0.85, BattleStageView.ICON_COMBAT_CRIT, Color.WHITE)
+	assert_true(fn.is_icon_visible())
+	assert_eq(fn.get_icon_texture(), BattleStageView.ICON_COMBAT_CRIT)
+	assert_eq(fn.get_icon_modulate(), Color.WHITE)
+	assert_eq(fn.get_icon_min_size(), Vector2(float(FloatingNumber.CRIT_ICON_SIZE), float(FloatingNumber.CRIT_ICON_SIZE)))
+	assert_eq(fn.get_font_size(), FloatingNumber.CRIT_FONT_SIZE)
+
+	fn.reset_for_pool()
+	assert_false(fn.visible)
+	assert_false(fn.is_icon_visible())
+	assert_eq(fn.text, "")
+
+	# 2. BattleStageView spawns pooled icon+number popups on %FloatingNumbersLayer and recycles cleanly
+	var team: Team = Team.new([Member.new(Character.new("fn0", "Mona", 400, "", 0, "knight"), true, 0)])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	var hero_uid: String = battle_stage.get_hero_tokens()[0].get_unit().uid
+	var enemy_uid: String = battle_stage.get_enemy_tokens()[0].get_unit().uid
+	var layer: Control = battle_stage.get_node("%FloatingNumbersLayer") as Control
+	assert_not_null(layer)
+	assert_eq(layer.get_child_count(), BattleStageView.FLOATING_NUMBER_POOL_PREWARM)
+	assert_true(battle_stage.get_active_floating_numbers().is_empty())
+
+	var evt: CombatActionEvent = CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.SKILL_CAST,
+		"turn_number": 1,
+		"actor_uid": hero_uid,
+		"targets": [
+			{"uid": enemy_uid, "damage": 42, "shield_absorbed": 0, "heal": 0, "damage_type": int(CombatEnums.DamageType.FIRE), "is_crit": false, "is_dodged": false, "is_blocked": false},
+			{"uid": enemy_uid, "damage": 99, "shield_absorbed": 0, "heal": 0, "damage_type": int(CombatEnums.DamageType.PHYSICAL), "is_crit": true, "is_dodged": false, "is_blocked": false},
+			{"uid": hero_uid, "damage": 0, "shield_absorbed": 25, "heal": 0, "damage_type": int(CombatEnums.DamageType.PHYSICAL), "is_crit": false, "is_dodged": false, "is_blocked": true},
+			{"uid": hero_uid, "damage": 0, "shield_absorbed": 0, "heal": 35, "damage_type": int(CombatEnums.DamageType.TRUE), "is_crit": false, "is_dodged": false, "is_blocked": false},
+			{"uid": enemy_uid, "damage": 0, "shield_absorbed": 0, "heal": 0, "damage_type": int(CombatEnums.DamageType.PHYSICAL), "is_crit": false, "is_dodged": true, "is_blocked": false},
+		],
+	})
+	battle_stage.get_engine().action_resolved.emit(evt)
+
+	var dot_evt: CombatActionEvent = CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.DOT_TICK,
+		"turn_number": 2,
+		"actor_uid": enemy_uid,
+		"targets": [
+			{"uid": enemy_uid, "damage": 18, "shield_absorbed": 0, "heal": 0, "damage_type": int(CombatEnums.DamageType.FIRE), "is_crit": false, "is_dodged": false, "is_blocked": false},
+		],
+	})
+	battle_stage.get_engine().action_resolved.emit(dot_evt)
+
+	var active: Array[FloatingNumber] = battle_stage.get_active_floating_numbers()
+	assert_eq(active.size(), 6)
+	assert_eq(active[0].text, "-42")
+	assert_eq(active[0].get_icon_texture(), BattleStageView.ICON_COMBAT_DAMAGE)
+	assert_eq(active[0].get_icon_modulate(), Color(1.0, 0.45, 0.20, 1.0))
+	assert_eq(active[1].text, "-99!")
+	assert_eq(active[1].get_icon_texture(), BattleStageView.ICON_COMBAT_CRIT)
+	assert_eq(active[1].get_icon_min_size(), Vector2(float(FloatingNumber.CRIT_ICON_SIZE), float(FloatingNumber.CRIT_ICON_SIZE)))
+	assert_eq(active[2].text, "-25")
+	assert_eq(active[2].get_icon_texture(), BattleStageView.ICON_COMBAT_BLOCK)
+	assert_eq(active[3].text, "+35")
+	assert_eq(active[3].get_icon_texture(), BattleStageView.ICON_COMBAT_HEAL)
+	assert_eq(active[4].text, tr("BATTLE_DODGE"))
+	assert_false(active[4].is_icon_visible())
+	assert_eq(active[5].text, "-18")
+	assert_eq(active[5].get_icon_texture(), BattleStageView.ICON_STATUS_BURN)
+
+	# Ticking completes and recycles even when _running is false
+	battle_stage._process(0.50)
+	battle_stage._process(0.50)
+	assert_true(battle_stage.get_active_floating_numbers().is_empty())
+
+	# load_stage_preview clears any in-flight floating numbers cleanly
+	battle_stage.get_engine().action_resolved.emit(dot_evt)
+	assert_eq(battle_stage.get_active_floating_numbers().size(), 1)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	assert_true(battle_stage.get_active_floating_numbers().is_empty())
+
+
+func test_combat_meter_enemy_click_opens_enemy_detail_dialog() -> void:
+	var team: Team = Team.new([Member.new(Character.new("em0", "Mona", 400, "", 0, "knight"), true, 0)])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	prog.mark_stage_cleared("map_whispering_woods", 9)
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1080.0, 1200.0)
+	host.size = Vector2(1080.0, 1200.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	battle_stage.bind_services(null, null, local_dialogs, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+
+	var prev_btn: Button = battle_stage.get_node("%PrevStageButton") as Button
+	var action_btn: Button = battle_stage.get_node("%ActionButton") as Button
+	assert_true(prev_btn.visible)
+	assert_eq(prev_btn.text, "Previous")
+	assert_eq(action_btn.text, "Battle")
+
+	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	assert_gt(meter.get_enemy_row_count(), 0)
+	var row0_btn: Button = meter.get_enemy_row_button(0)
+	assert_not_null(row0_btn)
+	row0_btn.pressed.emit()
+	await get_tree().process_frame
+
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var dlg: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(dlg)
+	var enemy_view: EnemyDetailView = dlg.get_content_container().get_child(0) as EnemyDetailView
+	assert_not_null(enemy_view)
+	assert_null(enemy_view.find_child("ScrollContainer", true, false))
+	assert_lte(enemy_view.get_combined_minimum_size().y, 1550.0)
+
+	var unit: CombatUnit = enemy_view.get_unit()
+	assert_not_null(unit)
+	assert_eq((enemy_view.get_node("%EnemyNameLabel") as Label).text, unit.display_name)
+	assert_true((enemy_view.get_node("%BossBadgeLabel") as Label).visible == unit.is_boss)
+
+	var stats_grid: GridContainer = enemy_view.get_node("%StatsGrid") as GridContainer
+	assert_eq(stats_grid.get_child_count(), 8)
+	var hp_cell: Control = stats_grid.get_child(0)
+	assert_eq((hp_cell.get_child(1) as Label).text, "%d / %d" % [unit.current_hp, unit.max_hp])
+	var pdmg_cell: Control = stats_grid.get_child(2)
+	assert_eq((pdmg_cell.get_child(1) as Label).text, str(unit.get_effective_stat(StatEnums.Type.P_DAMAGE)))
+
+	assert_eq(enemy_view.get_skill_card_count(), unit.skills.size())
+	var skill_rts: Array[RichTextLabel] = enemy_view.get_skill_rich_texts()
+	assert_gt(skill_rts.size(), 0)
+	var first_rt_plain: String = skill_rts[0].get_parsed_text()
+	assert_false(first_rt_plain.contains("{"))
+	assert_false(enemy_view.is_effect_info_visible())
+
+	var status_ids: Array[String] = SkillDescriptionFormatter.extract_status_ids(unit.skills[0])
+	if not status_ids.is_empty():
+		skill_rts[0].meta_clicked.emit("status:%s" % status_ids[0])
+		assert_true(enemy_view.is_effect_info_visible())
+		assert_eq(enemy_view.get_selected_status_id(), status_ids[0])
+		skill_rts[0].meta_clicked.emit("status:%s" % status_ids[0])
+		assert_false(enemy_view.is_effect_info_visible())
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(prev_btn.text, "Zurück")
+	assert_eq(action_btn.text, "Kampf")
+	assert_eq((enemy_view.get_node("%StatsHeaderLabel") as Label).text, "Kampfwerte")
+	assert_eq((enemy_view.get_node("%SkillsHeaderLabel") as Label).text, "Fähigkeiten")
+	TranslationServer.set_locale(prev_locale)
+
+	local_dialogs.close_all()
+	await get_tree().process_frame

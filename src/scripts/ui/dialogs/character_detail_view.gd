@@ -7,6 +7,7 @@ const ALL_STATS_SCENE: PackedScene = preload("res://scenes/ui/dialogs/all_stats_
 const ITEM_GRID_SCENE: PackedScene = preload("res://scenes/ui/components/item_grid_view.tscn")
 const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
+const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_detail_view.tscn")
 
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
 @onready var _name_label: Label = %NameLabel
@@ -23,6 +24,7 @@ var _character: Character = null
 var _equipment_controller: CharacterEquipmentController = CharacterEquipmentController.new()
 var _dialogs_override: DialogService = null
 var _toasts_override: ToastService = null
+var _skill_slot_callbacks: Array[Callable] = []
 
 
 func init(character: Character) -> void:
@@ -97,6 +99,14 @@ func _ready() -> void:
 		_all_stats_button.pressed.connect(_on_all_stats_button_pressed)
 	if not _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
 		_equipment_container.equipment_slot_clicked.connect(_on_equipment_slot_clicked)
+	_skill_slot_callbacks.clear()
+	var skill_buttons: Array[SlotButtonView] = get_skill_slot_buttons()
+	for i: int in range(skill_buttons.size()):
+		var slot_btn: SlotButtonView = skill_buttons[i]
+		var cb: Callable = _on_skill_slot_pressed.bind(i)
+		_skill_slot_callbacks.append(cb)
+		if slot_btn != null and not slot_btn.pressed.is_connected(cb):
+			slot_btn.pressed.connect(cb)
 	_apply_data()
 
 
@@ -106,6 +116,13 @@ func _exit_tree() -> void:
 		_all_stats_button.pressed.disconnect(_on_all_stats_button_pressed)
 	if _equipment_container != null and is_instance_valid(_equipment_container) and _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
 		_equipment_container.equipment_slot_clicked.disconnect(_on_equipment_slot_clicked)
+	var skill_buttons: Array[SlotButtonView] = get_skill_slot_buttons()
+	for i: int in range(mini(skill_buttons.size(), _skill_slot_callbacks.size())):
+		var slot_btn: SlotButtonView = skill_buttons[i]
+		var cb: Callable = _skill_slot_callbacks[i]
+		if slot_btn != null and is_instance_valid(slot_btn) and slot_btn.pressed.is_connected(cb):
+			slot_btn.pressed.disconnect(cb)
+	_skill_slot_callbacks.clear()
 
 
 func _notification(what: int) -> void:
@@ -171,7 +188,7 @@ func _populate_skill_slots() -> void:
 				tex_btn.tooltip_text = "%s\n%s\n%s" % [
 					skill.get_localized_name(),
 					meta_line,
-					skill.get_localized_description(),
+					skill.get_localized_description(_character),
 				]
 		else:
 			slot_btn.set_placeholder_icon(null)
@@ -196,6 +213,23 @@ func _on_all_stats_button_pressed() -> void:
 	content.set_dialog_service(dialogs_svc)
 	content.init(_character)
 	dialogs_svc.open(content, true)
+
+
+func _on_skill_slot_pressed(slot_index: int) -> void:
+	if _character == null:
+		return
+	var skills: Array[SkillDefinition] = _character.get_skills()
+	if slot_index < 0 or slot_index >= skills.size():
+		return
+	var skill: SkillDefinition = skills[slot_index]
+	if skill == null:
+		return
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return
+	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
+	skill_view.init(skill, _character)
+	dialogs_svc.open(skill_view, true)
 
 
 func _on_equipment_slot_clicked(slot: ItemEnums.EquipmentSlot, stack: EquipmentStack) -> void:
@@ -290,6 +324,9 @@ func _select_equipment_from_inventory(
 
 
 func _connect_character_signals() -> void:
+	if _character != null:
+		if not _character.changed.is_connected(_on_character_changed):
+			_character.changed.connect(_on_character_changed)
 	if _character != null and _character.progression != null:
 		if not _character.progression.level_up.is_connected(_on_points_changed):
 			_character.progression.level_up.connect(_on_points_changed)
@@ -298,6 +335,9 @@ func _connect_character_signals() -> void:
 
 
 func _disconnect_character_signals() -> void:
+	if _character != null and is_instance_valid(_character):
+		if _character.changed.is_connected(_on_character_changed):
+			_character.changed.disconnect(_on_character_changed)
 	if _character != null and _character.progression != null:
 		if _character.progression.level_up.is_connected(_on_points_changed):
 			_character.progression.level_up.disconnect(_on_points_changed)
@@ -305,7 +345,13 @@ func _disconnect_character_signals() -> void:
 			_character.progression.stat_points_changed.disconnect(_on_points_changed)
 
 
+func _on_character_changed() -> void:
+	_populate_skill_slots()
+	_update_stat_points_badge()
+
+
 func _on_points_changed() -> void:
+	_populate_skill_slots()
 	_update_stat_points_badge()
 
 
@@ -324,12 +370,12 @@ func _show_warning_toast(msg: String) -> void:
 func _get_dialogs() -> DialogService:
 	if _dialogs_override != null:
 		return _dialogs_override
-	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+	var node: DialogService = (get_node_or_null("/root/Dialogs") as DialogService) if is_inside_tree() else null
 	return node if node != null else DialogService.instance
 
 
 func _get_toasts() -> ToastService:
 	if _toasts_override != null:
 		return _toasts_override
-	var node: ToastService = get_node_or_null("/root/Toasts") as ToastService
+	var node: ToastService = (get_node_or_null("/root/Toasts") as ToastService) if is_inside_tree() else null
 	return node if node != null else ToastService.instance

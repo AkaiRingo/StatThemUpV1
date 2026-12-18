@@ -18,6 +18,7 @@ const PRIMARY_STAT_VIEW_SCENE: PackedScene = preload("res://scenes/ui/components
 var _character: Character = null
 var _primary_views: Array[PrimaryStatView] = []
 var _primary_views_by_type: Dictionary = {}
+var _derived_views_by_type: Dictionary = {}
 var _primary_callbacks: Array[Dictionary] = []
 var _spent_stat_points: Dictionary = {} # Stat -> int
 var _dialogs_override: DialogService = null
@@ -79,10 +80,18 @@ func reset_spent_points() -> void:
 	for view: PrimaryStatView in _primary_views:
 		if view != null:
 			view.reset()
+	_update_derived_stat_previews()
 
 
 func get_primary_stat_view(stat_type: StatEnums.Type) -> PrimaryStatView:
 	return _primary_views_by_type.get(stat_type, null) as PrimaryStatView
+
+
+func get_stat_view(stat_type: StatEnums.Type) -> StatView:
+	if _derived_views_by_type.has(stat_type):
+		return _derived_views_by_type[stat_type] as StatView
+	var pview: PrimaryStatView = get_primary_stat_view(stat_type)
+	return pview.get_stat_view() if pview != null else null
 
 
 func _ready() -> void:
@@ -97,6 +106,7 @@ func _exit_tree() -> void:
 func _apply_data() -> void:
 	if not is_node_ready() or _character == null:
 		return
+	_derived_views_by_type.clear()
 	var total: StatGroup = _character.get_total_stats()
 	_populate_category_grid(total.get_by_category(StatEnums.Category.VITALITY), _vitality_stats_container)
 	_populate_category_grid(total.get_by_category(StatEnums.Category.OFFENSIVE), _offensive_stats_container)
@@ -104,6 +114,7 @@ func _apply_data() -> void:
 	_populate_category_grid(total.get_by_category(StatEnums.Category.ELEMENTAL), _elemental_stats_container)
 	_populate_category_grid(total.get_by_category(StatEnums.Category.UTILITY), _utility_stats_container)
 	_populate_primary_container(total.get_by_category(StatEnums.Category.PRIMARY))
+	_update_derived_stat_previews()
 
 
 func _populate_category_grid(stats: Array[Stat], container: GridContainer) -> void:
@@ -115,6 +126,7 @@ func _populate_category_grid(stats: Array[Stat], container: GridContainer) -> vo
 		view.set_dialog_service(_dialogs_override)
 		container.add_child(view)
 		view.init(stat_obj, false, false)
+		_derived_views_by_type[stat_obj.type] = view
 
 
 func _populate_primary_container(stats: Array[Stat]) -> void:
@@ -144,6 +156,7 @@ func _clear_all_containers() -> void:
 	_disconnect_primary_callbacks()
 	_primary_views.clear()
 	_primary_views_by_type.clear()
+	_derived_views_by_type.clear()
 	_spent_stat_points.clear()
 	for container: Container in [
 		_vitality_stats_container,
@@ -173,6 +186,21 @@ func _disconnect_primary_callbacks() -> void:
 	_primary_callbacks.clear()
 
 
+func _update_derived_stat_previews() -> void:
+	for view_var: Variant in _derived_views_by_type.values():
+		var view: StatView = view_var as StatView
+		if view == null or not is_instance_valid(view):
+			continue
+		var stat_obj: Stat = view.get_stat()
+		if stat_obj == null:
+			continue
+		view.set_preview_delta(stat_obj.calculate_bound_delta(_spent_stat_points))
+
+
 func _on_primary_stat_value_changed(stat_obj: Stat, spent_points: int) -> void:
-	_spent_stat_points[stat_obj] = spent_points
+	if spent_points <= 0:
+		_spent_stat_points.erase(stat_obj)
+	else:
+		_spent_stat_points[stat_obj] = spent_points
+	_update_derived_stat_previews()
 	stat_value_changed.emit(stat_obj, spent_points)

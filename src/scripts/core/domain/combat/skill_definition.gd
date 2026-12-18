@@ -41,8 +41,16 @@ func get_localized_name() -> String:
 	return str(TranslationServer.translate(name_key)) if not name_key.is_empty() else id
 
 
-func get_localized_description() -> String:
+func get_raw_description_template() -> String:
 	return str(TranslationServer.translate(description_key)) if not description_key.is_empty() else ""
+
+
+func get_localized_description(owner: Character = null) -> String:
+	return SkillDescriptionFormatter.format_plain(self, owner)
+
+
+func get_localized_bbcode_description(owner: Character = null) -> String:
+	return SkillDescriptionFormatter.format_bbcode(self, owner)
 
 
 func get_icon_texture() -> Texture2D:

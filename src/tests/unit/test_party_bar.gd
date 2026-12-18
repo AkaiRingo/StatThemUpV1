@@ -41,23 +41,35 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	card.init(mona)
 	await get_tree().process_frame
 
-	# Overhanging portrait protrudes above CardFrame top edge
-	assert_false(card.clip_contents)
-	assert_lt(card.get_character_visuals().global_position.y, card.get_card_frame().global_position.y)
-	assert_lt(card.get_character_visuals().position.y, card.get_card_frame().position.y)
+	# Character portrait sits centered inside PortraitBg, LevelLabel is removed, crest & status slots enlarged without overlapping ManaBar
+	var visuals_ctrl: CharacterVisuals = card.get_character_visuals()
+	var portrait_bg: Panel = card.get_node("%PortraitBg") as Panel
+	var visuals_rect: Rect2 = visuals_ctrl.get_global_rect()
+	var bg_rect: Rect2 = portrait_bg.get_global_rect()
+	assert_gte(visuals_rect.position.y, bg_rect.position.y - 0.5)
+	assert_almost_eq(visuals_rect.get_center().y, bg_rect.get_center().y, 2.0)
 
-	# Crest, Name, and Level + auto-populated 3 Knight skills
-	assert_not_null((card.get_node("%ClassCrestIcon") as TextureRect).texture)
+	var crest_icon: TextureRect = card.get_node("%ClassCrestIcon") as TextureRect
+	assert_not_null(crest_icon.texture)
+	assert_gte(crest_icon.custom_minimum_size.x, 36.0)
+	assert_gte(crest_icon.custom_minimum_size.y, 36.0)
 	assert_eq((card.get_node("%NameLabel") as Label).text, "Mona")
-	assert_eq((card.get_node("%LevelLabel") as Label).text, "Lv.%d" % mona.progression.level)
+	assert_null(card.get_node_or_null("%LevelLabel"))
+
+	var status_slot0: PanelContainer = card.get_node("%StatusSlot0") as PanelContainer
+	assert_gte(status_slot0.custom_minimum_size.x, 34.0)
+	assert_gte(status_slot0.custom_minimum_size.y, 34.0)
+	var status_area: PanelContainer = card.get_node("%StatusArea") as PanelContainer
+	var mana_bar: ProgressBar = card.get_mana_bar()
+	var hp_bar: ProgressBar = card.get_hp_bar()
+	assert_lte(status_area.global_position.y + status_area.size.y, mana_bar.global_position.y + 0.5)
+
 	for slot_idx: int in range(PartyUnitCard.SKILL_SLOT_COUNT):
 		var auto_slot: PanelContainer = card.get_skill_slot_node(slot_idx)
 		assert_true((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).visible)
 		assert_not_null((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).texture)
 
 	# Continuous blue ManaBar sits directly above continuous green HpBar
-	var mana_bar: ProgressBar = card.get_mana_bar()
-	var hp_bar: ProgressBar = card.get_hp_bar()
 	assert_lt(mana_bar.global_position.y, hp_bar.global_position.y)
 
 	var mana_fill: StyleBoxFlat = mana_bar.get_theme_stylebox("fill") as StyleBoxFlat
@@ -69,6 +81,13 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	assert_gt(hp_fill.bg_color.g, hp_fill.bg_color.r)
 	assert_gt(hp_fill.bg_color.g, hp_fill.bg_color.b)
 
+	var hp_delta: DeltaProgressBar = card.get_hp_delta_bar()
+	assert_not_null(hp_delta)
+	hp_delta.trail_hold_sec = 0.02
+	hp_delta.trail_decay_sec = 0.04
+	card.set_combat_vitals(120, 120, 80, 80, true)
+	assert_false(hp_delta.is_delta_visible())
+
 	card.set_combat_vitals(72, 120, 35, 80)
 	assert_eq(hp_bar.value, 72.0)
 	assert_eq(hp_bar.max_value, 120.0)
@@ -76,6 +95,15 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	assert_eq(mana_bar.value, 35.0)
 	assert_eq(mana_bar.max_value, 80.0)
 	assert_eq((card.get_node("%ManaLabel") as Label).text, "35/80")
+	assert_true(hp_delta.is_delta_visible())
+	assert_eq(hp_delta.get_delta_mode(), DeltaProgressBar.DeltaMode.DAMAGE_TRAIL)
+	assert_almost_eq(hp_delta.get_delta_from(), 72.0, 0.01)
+	assert_almost_eq(hp_delta.get_delta_to(), 120.0, 0.01)
+	assert_eq(hp_delta.get_delta_panel().get_index(), 0)
+	assert_lt(hp_delta.get_delta_panel().get_index(), (card.get_node("%HpLabel") as Label).get_index())
+
+	await get_tree().create_timer(0.14).timeout
+	assert_false(hp_delta.is_delta_visible())
 
 	# Skill slots: cooldown overlay, Reserved banner (EN/DE), and zero cost badges
 	var prev_locale: String = TranslationServer.get_locale()
@@ -178,6 +206,10 @@ func test_party_unit_card_status_icons_overflow_and_detail_dialog() -> void:
 	assert_not_null(top_filled)
 	var detail_view: StatusEffectsDetailView = top_filled.get_content_container().get_child(0) as StatusEffectsDetailView
 	assert_not_null(detail_view)
+	assert_null(detail_view.find_child("ScrollContainer", true, false))
+	assert_true((detail_view.get_node("%SectionsVBox") as Control).visible)
+	assert_gt(detail_view.get_combined_minimum_size().y, 380.0)
+	assert_lte(detail_view.get_combined_minimum_size().y, 1550.0)
 	assert_eq(detail_view.get_effect_row_count(), 5)
 	assert_false((detail_view.get_node("%EmptyLabel") as Label).visible)
 	assert_true((detail_view.get_node("%BuffsSection") as Control).visible)
@@ -342,3 +374,166 @@ func test_main_scene_party_bar_and_gamestate_reset_rebinding() -> void:
 	assert_not_null(team_after)
 	assert_eq(bound_bar.get_team(), team_after)
 	assert_eq(bound_bar.get_visible_card_count(), team_after.active_member_count)
+
+
+func test_party_unit_card_skill_long_press_opens_skill_detail_without_reserving() -> void:
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var aria: Character = Character.new("h_aria", "Aria", 100, "", 1, "mage")
+	var mona: Character = Character.new("h_mona", "Mona", 100, "", 1, "knight")
+	var lisa: Character = Character.new("h_lisa", "Lisa", 100, "", 1, "cleric")
+	var team: Team = Team.new([
+		Member.new(aria, true, 0),
+		Member.new(mona, true, 1),
+		Member.new(lisa, true, 2),
+	])
+
+	var party_bar: PartyBarView = PARTY_BAR_SCENE.instantiate() as PartyBarView
+	party_bar.set_dialog_service(local_dialogs)
+	party_bar.set_team(team)
+	add_child_autofree(party_bar)
+	await get_tree().process_frame
+
+	var card: PartyUnitCard = party_bar.get_card_for_character(aria)
+	assert_not_null(card)
+	card.long_press_duration_sec = 0.05
+
+	var aria_skills: Array[SkillDefinition] = aria.get_skills()
+	assert_gte(aria_skills.size(), 2)
+	card.set_skill_slot(0, aria_skills[0].to_card_slot_dict(2, true, false))
+
+	var slot_selected_events: Array = []
+	party_bar.skill_slot_selected.connect(func(ch: Character, slot_idx: int) -> void:
+		slot_selected_events.append([ch, slot_idx])
+	)
+	var info_events: Array = []
+	party_bar.skill_info_requested.connect(func(ch: Character, skill: SkillDefinition, slot_idx: int) -> void:
+		info_events.append([ch, skill, slot_idx])
+	)
+
+	var slot0_btn: Button = card.get_skill_button(0)
+	assert_not_null(slot0_btn)
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+
+	# Long-press opens SkillDetailView and suppresses the trailing release pressed signal
+	slot0_btn.button_down.emit()
+	await get_tree().create_timer(0.12).timeout
+	await get_tree().process_frame
+
+	assert_eq(info_events.size(), 1)
+	assert_eq(info_events[0][0], aria)
+	assert_eq((info_events[0][1] as SkillDefinition).id, "mage_fireball")
+	assert_eq(info_events[0][2], 0)
+	assert_true(slot_selected_events.is_empty())
+
+	slot0_btn.button_up.emit()
+	slot0_btn.pressed.emit()
+	assert_true(slot_selected_events.is_empty())
+
+	var top_dialog: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(top_dialog)
+	var skill_view: SkillDetailView = top_dialog.get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(skill_view)
+	assert_eq(skill_view.get_skill().id, "mage_fireball")
+	assert_eq(skill_view.get_owner_character(), aria)
+	assert_null(skill_view.find_child("ReservedBadge", true, false))
+	assert_null(skill_view.find_child("ActiveCooldownLabel", true, false))
+	assert_null(skill_view.find_child("EffectsSection", true, false))
+	assert_eq((skill_view.get_node("%SkillNameLabel") as Label).text, "Fireball")
+	assert_eq((skill_view.get_node("%TargetLabel") as Label).text, "Target: Single Enemy")
+	assert_eq((skill_view.get_node("%ManaLabel") as Label).text, "Mana: 20")
+	assert_eq((skill_view.get_node("%CooldownLabel") as Label).text, "Cooldown: 2 turns")
+	var fireball_rt: RichTextLabel = skill_view.get_description_rich_text()
+	assert_not_null(fireball_rt)
+	assert_true(fireball_rt.text.contains("[url=status:burn]"))
+	assert_false(fireball_rt.get_parsed_text().contains("((") or fireball_rt.get_parsed_text().contains(") ("))
+	assert_null(skill_view.find_child("EffectHintLabel", true, false))
+	assert_false(skill_view.is_effect_info_visible())
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((skill_view.get_node("%SkillNameLabel") as Label).text, "Feuerball")
+	assert_eq((skill_view.get_node("%TargetLabel") as Label).text, "Ziel: Einzelner Gegner")
+	assert_eq((skill_view.get_node("%CooldownLabel") as Label).text, "Abklingzeit: 2 Runden")
+	TranslationServer.set_locale("en")
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# Short tap after dialog close continues to emit skill_slot_selected normally
+	slot0_btn.button_down.emit()
+	slot0_btn.button_up.emit()
+	slot0_btn.pressed.emit()
+	assert_eq(slot_selected_events.size(), 1)
+	assert_eq(slot_selected_events[0][0], aria)
+	assert_eq(slot_selected_events[0][1], 0)
+	assert_eq(info_events.size(), 1)
+
+	# Dragging past LONG_PRESS_DRAG_CANCEL_PX (>24px) cancels pending long-press
+	var slot1_btn: Button = card.get_skill_button(1)
+	assert_not_null(slot1_btn)
+	var press_ev: InputEventMouseButton = InputEventMouseButton.new()
+	press_ev.button_index = MOUSE_BUTTON_LEFT
+	press_ev.pressed = true
+	press_ev.position = Vector2(10.0, 10.0)
+	slot1_btn.button_down.emit()
+	slot1_btn.gui_input.emit(press_ev)
+
+	var drag_ev: InputEventMouseMotion = InputEventMouseMotion.new()
+	drag_ev.position = Vector2(40.0, 10.0)
+	slot1_btn.gui_input.emit(drag_ev)
+	await get_tree().create_timer(0.12).timeout
+	await get_tree().process_frame
+	slot1_btn.button_up.emit()
+
+	assert_eq(info_events.size(), 1)
+	assert_eq(local_dialogs.get_stack_count(), 0)
+
+	# Cleric Radiant Aegis: clicking highlighted status keywords opens/switches/toggles inline panel
+	var lisa_card: PartyUnitCard = party_bar.get_card_for_character(lisa)
+	assert_not_null(lisa_card)
+	assert_true(lisa_card.trigger_skill_long_press(1))
+	await get_tree().process_frame
+
+	var aegis_dialog: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(aegis_dialog)
+	var aegis_view: SkillDetailView = aegis_dialog.get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(aegis_view)
+	assert_eq(aegis_view.get_skill().id, "cleric_radiant_aegis")
+	var aegis_rt: RichTextLabel = aegis_view.get_description_rich_text()
+	assert_true(aegis_rt.text.contains("[url=status:regen]"))
+	assert_true(aegis_rt.text.contains("[url=status:shield]"))
+	assert_false(aegis_rt.get_parsed_text().contains("((") or aegis_rt.get_parsed_text().contains(") ("))
+	assert_false(aegis_view.is_effect_info_visible())
+
+	var lisa_m: int = lisa.get_total_stats().get_by_type(StatEnums.Type.M_DAMAGE).get_value()
+	var lisa_hp: int = lisa.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value()
+	var expected_regen_bonus: int = roundi(float(lisa_m) * 0.25)
+	var expected_shield: int = maxi(1, roundi(float(lisa_hp) * 0.20))
+
+	aegis_rt.meta_clicked.emit("status:regen")
+	assert_true(aegis_view.is_effect_info_visible())
+	assert_eq(aegis_view.get_selected_status_id(), "regen")
+	assert_eq((aegis_view.get_node("%EffectTitleLabel") as Label).text, "Regeneration")
+	assert_eq((aegis_view.get_node("%EffectMetaLabel") as Label).text, "2 turns")
+	var regen_desc: String = (aegis_view.get_node("%EffectDescLabel") as Label).text
+	assert_true(regen_desc.contains("8%") and regen_desc.contains("+ %d (25%% M.Dmg)" % expected_regen_bonus))
+
+	aegis_rt.meta_clicked.emit("status:shield")
+	assert_eq(aegis_view.get_selected_status_id(), "shield")
+	assert_eq((aegis_view.get_node("%EffectTitleLabel") as Label).text, "Shield")
+	assert_eq((aegis_view.get_node("%EffectMetaLabel") as Label).text, "%d (20%% HP Max) - 2 turns" % expected_shield)
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((aegis_view.get_node("%EffectTitleLabel") as Label).text, "Schild")
+	assert_eq((aegis_view.get_node("%EffectMetaLabel") as Label).text, "%d (20%% LP Max) - 2 Runden" % expected_shield)
+	TranslationServer.set_locale(prev_locale)
+
+	aegis_rt.meta_clicked.emit("status:shield")
+	assert_false(aegis_view.is_effect_info_visible())
+
+	local_dialogs.close_all()
+	await get_tree().process_frame

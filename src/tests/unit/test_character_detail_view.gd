@@ -567,3 +567,191 @@ func test_all_stats_view_max_button_allocates_remaining_points() -> void:
 	assert_false(str_max_btn.pressed.is_connected(Callable(str_row, "_on_max_pressed")))
 	view.queue_free()
 	await get_tree().process_frame
+
+
+func test_character_detail_view_skill_slot_click_opens_skill_detail() -> void:
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var aria: Character = Character.new("mage_aria", "Aria", 100, "", 1, "mage")
+	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	detail_view.set_services(local_dialogs)
+	detail_view.init(aria)
+
+	local_dialogs.open(detail_view, false)
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	var aria_m: int = aria.get_total_stats().get_by_type(StatEnums.Type.M_DAMAGE).get_value()
+	var expected_fb: int = maxi(1, roundi(float(aria_m) * 1.50))
+
+	var skill_btns: Array[SlotButtonView] = detail_view.get_skill_slot_buttons()
+	assert_gte(skill_btns.size(), 3)
+	var tooltip_tex_btn: TextureButton = skill_btns[0].get_node_or_null("%TextureButton") as TextureButton
+	assert_not_null(tooltip_tex_btn)
+	assert_false(tooltip_tex_btn.tooltip_text.contains("{") or tooltip_tex_btn.tooltip_text.contains("[url="))
+	assert_true(tooltip_tex_btn.tooltip_text.contains("%d Fire damage (150%% M.Dmg)" % expected_fb))
+
+	skill_btns[0].pressed.emit()
+	await get_tree().process_frame
+
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var top_dialog: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(top_dialog)
+	var skill_view: SkillDetailView = top_dialog.get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(skill_view)
+	assert_eq(skill_view.get_skill().id, "mage_fireball")
+	assert_eq(skill_view.get_owner_character(), aria)
+	assert_eq((skill_view.get_node("%SkillNameLabel") as Label).text, "Fireball")
+	assert_null(skill_view.find_child("EffectsSection", true, false))
+	assert_null(skill_view.find_child("ReservedBadge", true, false))
+
+	var desc_rt: RichTextLabel = skill_view.get_description_rich_text()
+	assert_not_null(desc_rt)
+	assert_true(desc_rt.text.contains("[url=status:burn]"))
+	assert_true(desc_rt.get_parsed_text().contains("%d Fire damage (150%% M.Dmg)" % expected_fb))
+	assert_null(skill_view.find_child("EffectHintLabel", true, false))
+	assert_false(skill_view.is_effect_info_visible())
+
+	desc_rt.meta_clicked.emit("status:burn")
+	assert_true(skill_view.is_effect_info_visible())
+	assert_eq((skill_view.get_node("%EffectTitleLabel") as Label).text, "Burn")
+	assert_true((skill_view.get_node("%EffectDescLabel") as Label).text.contains("30%"))
+	assert_eq((skill_view.get_node("%EffectMetaLabel") as Label).text, "2 turns")
+
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+
+func test_all_stats_view_min_button_and_green_derived_stat_preview() -> void:
+	var hero: Character = Character.new("c_min_preview", "Marcus", 0, "", 5, "knight")
+	var hp_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value()
+	var pdef_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value()
+	var pdmg_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value()
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(960.0, 1200.0)
+	host.size = Vector2(960.0, 1200.0)
+	add_child_autofree(host)
+
+	var view: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
+	view.set_dialog_service(local_dialogs)
+	view.init(hero)
+	host.add_child(view)
+	await get_tree().process_frame
+
+	var unit_stats: UnitStatsContainerView = view.get_unit_stats_container()
+	var str_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.STRENGTH)
+	var end_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.ENDURANCE)
+	var int_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.INTELLIGENCE)
+
+	var str_min_btn: Button = str_row.get_node("%MinButton") as Button
+	var end_min_btn: Button = end_row.get_node("%MinButton") as Button
+	var int_min_btn: Button = int_row.get_node("%MinButton") as Button
+	var str_sub_btn: Button = str_row.get_node("%SubtractButton") as Button
+	var str_add_btn: Button = str_row.get_node("%AddButton") as Button
+	var end_add_btn: Button = end_row.get_node("%AddButton") as Button
+	var int_max_btn: Button = int_row.get_node("%MaxButton") as Button
+
+	var hp_view: StatView = unit_stats.get_stat_view(StatEnums.Type.MAX_HEALTH)
+	var pdmg_view: StatView = unit_stats.get_stat_view(StatEnums.Type.P_DAMAGE)
+	var pdef_view: StatView = unit_stats.get_stat_view(StatEnums.Type.P_DEFENSE)
+	var mdmg_view: StatView = unit_stats.get_stat_view(StatEnums.Type.M_DAMAGE)
+	var str_stat_view: StatView = unit_stats.get_stat_view(StatEnums.Type.STRENGTH)
+
+	var pts_label: Label = view.get_node("%AvailableStatPointsValueLabel") as Label
+	var reset_btn: Button = view.get_node("%ResetButton") as Button
+	var save_btn: Button = view.get_node("%SaveButton") as Button
+
+	# Min sits on the left side of Subtract and starts disabled with zero previews
+	assert_lt(str_min_btn.position.x, str_sub_btn.position.x)
+	assert_true(str_min_btn.disabled)
+	assert_true(end_min_btn.disabled)
+	assert_eq(hp_view.get_preview_delta(), 0)
+	assert_eq(pdmg_view.get_preview_delta(), 0)
+	assert_eq(pdef_view.get_preview_delta(), 0)
+	assert_eq(mdmg_view.get_preview_delta(), 0)
+	assert_false((pdmg_view.get_node("%PreviewDelta") as Control).visible)
+
+	# +1 STR shows green +1 on P_DAMAGE and STRENGTH primary StatView, leaves MAX_HEALTH hidden
+	str_add_btn.pressed.emit()
+	assert_eq(pdmg_view.get_preview_delta(), 1)
+	var pdmg_delta_lbl: Label = pdmg_view.get_node("%PreviewDelta") as Label
+	assert_true(pdmg_delta_lbl.visible)
+	assert_eq(pdmg_delta_lbl.text, "+1")
+	var pdmg_col: Color = pdmg_delta_lbl.get_theme_color("font_color")
+	assert_gt(pdmg_col.g, pdmg_col.r)
+	assert_gt(pdmg_col.g, pdmg_col.b)
+	assert_eq(str_stat_view.get_preview_delta(), 1)
+	assert_true((str_stat_view.get_node("%PreviewDelta") as Control).visible)
+	assert_eq(hp_view.get_preview_delta(), 0)
+	assert_false((hp_view.get_node("%PreviewDelta") as Control).visible)
+	assert_false(str_min_btn.disabled)
+
+	# +2 END previews +10 MAX_HEALTH and +2 P_DEFENSE
+	end_add_btn.pressed.emit()
+	end_add_btn.pressed.emit()
+	assert_eq(hp_view.get_preview_delta(), 10)
+	assert_eq((hp_view.get_node("%PreviewDelta") as Label).text, "+10")
+	assert_eq(pdef_view.get_preview_delta(), 2)
+	assert_eq((pdef_view.get_node("%PreviewDelta") as Label).text, "+2")
+	assert_eq(pts_label.text, "2")
+
+	# STR Min resets only STR to 0 while keeping END allocation intact
+	str_min_btn.pressed.emit()
+	assert_eq(str_row.get_spent_points(), 0)
+	assert_eq(pdmg_view.get_preview_delta(), 0)
+	assert_false((pdmg_view.get_node("%PreviewDelta") as Control).visible)
+	assert_eq(str_stat_view.get_preview_delta(), 0)
+	assert_true(str_min_btn.disabled)
+	assert_true(str_sub_btn.disabled)
+	assert_eq(pts_label.text, "3")
+	assert_eq(end_row.get_spent_points(), 2)
+	assert_eq(hp_view.get_preview_delta(), 10)
+	assert_eq(pdef_view.get_preview_delta(), 2)
+
+	# INT Max allocates remaining 3 points -> M_DAMAGE +6; Reset clears all previews
+	int_max_btn.pressed.emit()
+	assert_eq(int_row.get_spent_points(), 3)
+	assert_eq(mdmg_view.get_preview_delta(), 6)
+	assert_eq((mdmg_view.get_node("%PreviewDelta") as Label).text, "+6")
+	assert_eq(pts_label.text, "0")
+
+	reset_btn.pressed.emit()
+	assert_eq(hp_view.get_preview_delta(), 0)
+	assert_eq(pdmg_view.get_preview_delta(), 0)
+	assert_eq(pdef_view.get_preview_delta(), 0)
+	assert_eq(mdmg_view.get_preview_delta(), 0)
+	assert_eq(str_stat_view.get_preview_delta(), 0)
+	assert_true(str_min_btn.disabled)
+	assert_true(end_min_btn.disabled)
+	assert_true(int_min_btn.disabled)
+
+	# Save commits exact previewed derived totals and clears previews cleanly
+	end_add_btn.pressed.emit()
+	end_add_btn.pressed.emit()
+	str_add_btn.pressed.emit()
+	str_add_btn.pressed.emit()
+	str_add_btn.pressed.emit()
+	save_btn.pressed.emit()
+
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value(), hp_before + 10)
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value(), pdef_before + 2)
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value(), pdmg_before + 3)
+	assert_eq(hp_view.get_preview_delta(), 0)
+	assert_eq(pdmg_view.get_preview_delta(), 0)
+	assert_eq(pdef_view.get_preview_delta(), 0)
+	assert_true(str_min_btn.disabled)
+	assert_true(end_min_btn.disabled)
+
+	host.remove_child(view)
+	assert_false(str_min_btn.pressed.is_connected(Callable(str_row, "_on_min_pressed")))
+	view.queue_free()
+	await get_tree().process_frame

@@ -6,14 +6,17 @@ extends HBoxContainer
 
 signal character_selected(character: Character)
 signal skill_slot_selected(character: Character, slot_index: int)
+signal skill_info_requested(character: Character, skill: SkillDefinition, slot_index: int)
 signal status_effects_selected(character: Character, effects: Array[Dictionary])
 
 const MAX_PARTY_SLOTS: int = Team.MAX_ACTIVE_CHARACTERS
 const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
 const STATUS_EFFECTS_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/status_effects_detail_view.tscn")
+const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_detail_view.tscn")
 
 @export var auto_open_character_detail: bool = true
 @export var auto_open_status_details: bool = true
+@export var auto_open_skill_details: bool = true
 
 @onready var _slot_holders: Array[Control] = [
 	%PartySlot0,
@@ -123,6 +126,8 @@ func _ready() -> void:
 			card.card_pressed.connect(_on_card_pressed)
 		if not card.skill_slot_pressed.is_connected(_on_skill_slot_pressed):
 			card.skill_slot_pressed.connect(_on_skill_slot_pressed)
+		if not card.skill_slot_info_requested.is_connected(_on_skill_slot_info_requested):
+			card.skill_slot_info_requested.connect(_on_skill_slot_info_requested)
 		if not card.status_effects_pressed.is_connected(_on_status_effects_pressed):
 			card.status_effects_pressed.connect(_on_status_effects_pressed)
 
@@ -144,6 +149,8 @@ func _exit_tree() -> void:
 			card.card_pressed.disconnect(_on_card_pressed)
 		if card.skill_slot_pressed.is_connected(_on_skill_slot_pressed):
 			card.skill_slot_pressed.disconnect(_on_skill_slot_pressed)
+		if card.skill_slot_info_requested.is_connected(_on_skill_slot_info_requested):
+			card.skill_slot_info_requested.disconnect(_on_skill_slot_info_requested)
 		if card.status_effects_pressed.is_connected(_on_status_effects_pressed):
 			card.status_effects_pressed.disconnect(_on_status_effects_pressed)
 
@@ -199,6 +206,28 @@ func _on_skill_slot_pressed(character: Character, slot_index: int) -> void:
 	skill_slot_selected.emit(character, slot_index)
 
 
+func _on_skill_slot_info_requested(character: Character, slot_index: int) -> void:
+	if character == null:
+		return
+	var card: PartyUnitCard = get_card_for_character(character)
+	var skill: SkillDefinition = card.resolve_skill_definition(slot_index) if card != null else null
+	if skill == null:
+		var skills: Array[SkillDefinition] = character.get_skills()
+		if slot_index >= 0 and slot_index < skills.size():
+			skill = skills[slot_index]
+	if skill == null:
+		return
+	skill_info_requested.emit(character, skill, slot_index)
+	if not auto_open_skill_details:
+		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return
+	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
+	skill_view.init(skill, character)
+	dialogs_svc.open(skill_view, false)
+
+
 func _on_status_effects_pressed(character: Character) -> void:
 	if character == null:
 		return
@@ -218,17 +247,17 @@ func _on_status_effects_pressed(character: Character) -> void:
 func _resolve_dialogs() -> DialogService:
 	if _dialogs_override != null:
 		return _dialogs_override
-	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+	var node: DialogService = (get_node_or_null("/root/Dialogs") as DialogService) if is_inside_tree() else null
 	return node if node != null else DialogService.instance
 
 
 func _resolve_game_state() -> GameStateService:
 	if _game_state != null:
 		return _game_state
-	var node: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+	var node: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
 	return node if node != null else GameStateService.instance
 
 
 func _resolve_toasts() -> ToastService:
-	var node: ToastService = get_node_or_null("/root/Toasts") as ToastService
+	var node: ToastService = (get_node_or_null("/root/Toasts") as ToastService) if is_inside_tree() else null
 	return node if node != null else ToastService.instance
