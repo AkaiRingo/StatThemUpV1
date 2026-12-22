@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StarterTeamConfig" format=3 uid="uid://comsfosittf54"]
+
+[ext_resource type="Script" uid="uid://bwshjcs1t8hl6" path="res://scripts/core/domain/team/starter_team_config.gd" id="1_starter_team"]
+[ext_resource type="Script" uid="uid://dnrhb2o03he5v" path="res://scripts/core/domain/team/starter_member_entry.gd" id="2_member_entry"]
+
+[sub_resource type="Resource" id="Resource_mona"]
+script = ExtResource("2_member_entry")
+character_id = "starter_mona"
+display_name = "Mona"
+is_active = true
+position = 0
+formation_position = Vector2(0.84, 0.5)
+hair_style = 2
+hair_color = 1
+
+[resource]
+script = ExtResource("1_starter_team")
+members = Array[ExtResource("2_member_entry")]([SubResource("Resource_mona")])

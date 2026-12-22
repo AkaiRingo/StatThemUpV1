@@ -19,7 +19,7 @@ quantity = 100
 [sub_resource type="Resource" id="Resource_starter_helm"]
 script = ExtResource("2_entry")
 definition = ExtResource("5_helm")
-rarity_type = 3
+rarity_type = 6
 
 [resource]
 script = ExtResource("1_starter")

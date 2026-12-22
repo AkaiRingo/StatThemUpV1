@@ -103,11 +103,11 @@ STAT_CRIT_RESISTANCE_DESC,Reduces incoming critical hit chance.,Verringert die C
 STAT_BLOCK_CHANCE_DESC,Chance (%) to block and cut hit damage by 45%.,Chance (%) zu blocken und Trefferschaden um 45 % zu senken.
 STAT_EVASION_DESC,Chance (%) to dodge incoming attacks.,Chance (%) eingehenden Angriffen auszuweichen.
 STAT_INITIATIVE_DESC,"Fills the action gauge faster for earlier, more frequent turns.","Füllt die Aktionsleiste schneller für frühere, häufigere Züge."
-STAT_STRENGTH_DESC,Increases Physical Damage (+1 per point).,Erhöht physischen Schaden (+1 pro Punkt).
-STAT_ENDURANCE_DESC,Increases Max Health (+5) and Physical Defense (+1.2).,"Erhöht Max. Leben (+5) und physische Verteidigung (+1,2)."
-STAT_INTELLIGENCE_DESC,Increases Magical Damage (+2 per point).,Erhöht magischen Schaden (+2 pro Punkt).
-STAT_WISDOM_DESC,Increases Max Mana (+2) and Magical Defense (+1.2).,"Erhöht Max. Mana (+2) und magische Verteidigung (+1,2)."
-STAT_DEXTERITY_DESC,Increases Initiative (+1 per point).,Erhöht Initiative (+1 pro Punkt).
+STAT_STRENGTH_DESC,"Increases Physical Damage, Max Health, and Crit Damage.","Erhöht physischen Schaden, Max. Leben und Krit-Schaden."
+STAT_ENDURANCE_DESC,"Increases Max Health, Physical Defense, and Health Regeneration.","Erhöht Max. Leben, physische Verteidigung und Lebensregeneration."
+STAT_INTELLIGENCE_DESC,"Increases Magical Damage, Max Mana, and Crit Chance.","Erhöht magischen Schaden, Max. Mana und Krit-Chance."
+STAT_WISDOM_DESC,"Increases Max Mana, Magical Defense, and Mana Regeneration.","Erhöht Max. Mana, magische Verteidigung und Manaregeneration."
+STAT_DEXTERITY_DESC,"Increases Initiative, Aim, and Evasion.","Erhöht Initiative, Zielgenauigkeit und Ausweichen."
 STAT_FIRE_DAMAGE_DESC,Increases fire damage dealt.,Erhöht verursachten Feuerschaden.
 STAT_FIRE_RESISTANCE_DESC,Reduces incoming fire damage.,Verringert erlittenen Feuerschaden.
 STAT_POISON_DAMAGE_DESC,Increases poison damage dealt.,Erhöht verursachten Giftschaden.

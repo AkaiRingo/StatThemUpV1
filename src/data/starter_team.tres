@@ -1,19 +1,16 @@
-[gd_resource type="Resource" script_class="StarterTeamConfig" format=3]
+[gd_resource type="Resource" script_class="StarterTeamConfig" format=3 uid="uid://bp55wwk41gwpd"]
 
-[ext_resource type="Script" path="res://scripts/core/domain/team/starter_team_config.gd" id="1_starter_team"]
-[ext_resource type="Script" path="res://scripts/core/domain/team/starter_member_entry.gd" id="2_member_entry"]
+[ext_resource type="Script" uid="uid://bwshjcs1t8hl6" path="res://scripts/core/domain/team/starter_team_config.gd" id="1_starter_team"]
+[ext_resource type="Script" uid="uid://dnrhb2o03he5v" path="res://scripts/core/domain/team/starter_member_entry.gd" id="2_member_entry"]
 
 [sub_resource type="Resource" id="Resource_mona"]
 script = ExtResource("2_member_entry")
 character_id = "starter_mona"
 display_name = "Mona"
 experience = 3333
-sprite_path = "res://assets/sprites/hero_knight.png"
 is_active = true
 position = 0
 formation_position = Vector2(0.84, 0.5)
-base_class_id = "knight"
-skin_tone = 0
 hair_style = 2
 hair_color = 1
 starter_equipment_ids = Array[String](["eq_iron_helm"])
@@ -43,8 +40,6 @@ position = 2
 formation_position = Vector2(0.46, 0.72)
 base_class_id = "ranger"
 skin_tone = 2
-hair_style = 1
-hair_color = 0
 
 [sub_resource type="Resource" id="Resource_kristina"]
 script = ExtResource("2_member_entry")
@@ -52,24 +47,15 @@ character_id = "starter_kristina"
 display_name = "Kristina"
 experience = 2100
 sprite_path = "res://assets/sprites/hero_cleric.png"
-is_active = false
-position = -1
 base_class_id = "cleric"
-skin_tone = 0
 hair_style = 4
-hair_color = 0
 
 [sub_resource type="Resource" id="Resource_karl"]
 script = ExtResource("2_member_entry")
 character_id = "starter_karl"
 display_name = "Karl"
 experience = 1500
-sprite_path = "res://assets/sprites/hero_knight.png"
-is_active = false
-position = -1
-base_class_id = "knight"
 skin_tone = 3
-hair_style = 1
 hair_color = 2
 
 [sub_resource type="Resource" id="Resource_anna"]
@@ -78,8 +64,6 @@ character_id = "starter_anna"
 display_name = "Anna"
 experience = 1000
 sprite_path = "res://assets/sprites/hero_mage.png"
-is_active = false
-position = -1
 base_class_id = "mage"
 skin_tone = 4
 hair_style = 2
@@ -91,8 +75,6 @@ character_id = "starter_felix"
 display_name = "Felix"
 experience = 600
 sprite_path = "res://assets/sprites/hero_ranger.png"
-is_active = false
-position = -1
 base_class_id = "ranger"
 skin_tone = 1
 hair_style = 3
@@ -104,8 +86,6 @@ character_id = "starter_lisa"
 display_name = "Lisa"
 experience = 400
 sprite_path = "res://assets/sprites/hero_cleric.png"
-is_active = false
-position = -1
 base_class_id = "cleric"
 skin_tone = 2
 hair_style = 4
@@ -116,10 +96,6 @@ script = ExtResource("2_member_entry")
 character_id = "starter_markus"
 display_name = "Markus"
 experience = 150
-sprite_path = "res://assets/sprites/hero_knight.png"
-is_active = false
-position = -1
-base_class_id = "knight"
 skin_tone = 3
 hair_style = 3
 hair_color = 2
@@ -128,14 +104,9 @@ hair_color = 2
 script = ExtResource("2_member_entry")
 character_id = "starter_aria"
 display_name = "Aria"
-experience = 0
 sprite_path = "res://assets/sprites/hero_mage.png"
-is_active = false
-position = -1
 base_class_id = "mage"
-skin_tone = 0
 hair_style = 2
-hair_color = 0
 
 [resource]
 script = ExtResource("1_starter_team")

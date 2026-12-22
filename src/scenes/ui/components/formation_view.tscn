@@ -1,20 +1,19 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://glpponxf7eix"]
 
-[ext_resource type="Script" path="res://scripts/ui/components/formation_view.gd" id="1_formation_view"]
+[ext_resource type="Script" uid="uid://ctptod5vnic3c" path="res://scripts/ui/components/formation_view.gd" id="1_formation_view"]
 
-[node name="FormationView" type="Control"]
+[node name="FormationView" type="Control" unique_id=561039205]
 custom_minimum_size = Vector2(0, 420)
+clip_contents = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-clip_contents = true
-mouse_filter = 0
 script = ExtResource("1_formation_view")
 
-[node name="GuidesOverlay" type="Control" parent="."]
+[node name="GuidesOverlay" type="Control" parent="." unique_id=1539754866]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,21 +22,20 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="BacklineLabel" type="Label" parent="GuidesOverlay"]
+[node name="BacklineLabel" type="Label" parent="GuidesOverlay" unique_id=1534674119]
 unique_name_in_owner = true
 layout_mode = 1
 offset_left = 18.0
 offset_top = 8.0
 offset_right = 340.0
 offset_bottom = 48.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.68, 0.76, 0.88, 0.88)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
 theme_override_constants/outline_size = 4
 text = "TEAM_FORMATION_BACKLINE"
 vertical_alignment = 1
 
-[node name="FrontlineLabel" type="Label" parent="GuidesOverlay"]
+[node name="FrontlineLabel" type="Label" parent="GuidesOverlay" unique_id=537241699]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -48,7 +46,6 @@ offset_top = 8.0
 offset_right = -18.0
 offset_bottom = 48.0
 grow_horizontal = 0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.55, 0.48, 0.92)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
 theme_override_constants/outline_size = 4
@@ -56,7 +53,7 @@ text = "TEAM_FORMATION_FRONTLINE"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="HintLabel" type="Label" parent="GuidesOverlay"]
+[node name="HintLabel" type="Label" parent="GuidesOverlay" unique_id=1687257399]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 12
@@ -69,7 +66,6 @@ offset_right = -16.0
 offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.62, 0.68, 0.8, 0.72)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.9)
 theme_override_constants/outline_size = 3
@@ -77,7 +73,7 @@ text = "TEAM_FORMATION_HINT"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TokensLayer" type="Control" parent="."]
+[node name="TokensLayer" type="Control" parent="." unique_id=1333029338]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15

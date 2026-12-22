@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b65iuvhvsm2xt"]
 
-[ext_resource type="Script" path="res://scripts/ui/components/battle_stage_view.gd" id="1_battle_stage"]
+[ext_resource type="Script" uid="uid://dnpqmeihsgdjw" path="res://scripts/ui/components/battle_stage_view.gd" id="1_battle_stage"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/combat_damage_meter_view.tscn" id="2_damage_meter"]
-[ext_resource type="Script" path="res://scripts/ui/components/delta_progress_bar.gd" id="3_delta_bar"]
+[ext_resource type="Script" uid="uid://cv5s3lsmu8p4o" path="res://scripts/ui/components/delta_progress_bar.gd" id="3_delta_bar"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_root"]
-bg_color = Color(0.10, 0.11, 0.16, 0.96)
+bg_color = Color(0.1, 0.11, 0.16, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -13,20 +13,8 @@ border_width_bottom = 2
 border_color = Color(0.24, 0.27, 0.37, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
-corner_radius_bottom_left = 8
 corner_radius_bottom_right = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_arena_bg"]
-bg_color = Color(0.09, 0.12, 0.18, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.22, 0.26, 0.36, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_left = 6
-corner_radius_bottom_right = 6
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_hp_bg"]
 bg_color = Color(0.14, 0.06, 0.08, 1)
@@ -37,94 +25,102 @@ border_width_bottom = 1
 border_color = Color(0.54, 0.22, 0.22, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
-corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_hp_fill"]
 bg_color = Color(0.88, 0.22, 0.24, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
-corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
-[node name="BattleStageView" type="PanelContainer"]
-layout_mode = 2
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_arena_bg"]
+bg_color = Color(0.09, 0.12, 0.18, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22, 0.26, 0.36, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="BattleStageView" type="PanelContainer" unique_id=1603980920]
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_stage_root")
 script = ExtResource("1_battle_stage")
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1348328166]
 layout_mode = 2
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
 
-[node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
+[node name="RootVBox" type="VBoxContainer" parent="MarginContainer" unique_id=1672262534]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox"]
+[node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox" unique_id=239337186]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="BossHpContainer" type="VBoxContainer" parent="MarginContainer/RootVBox"]
+[node name="BossHpContainer" type="VBoxContainer" parent="MarginContainer/RootVBox" unique_id=1709637297]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="BossHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BossHpContainer"]
+[node name="BossHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BossHpContainer" unique_id=1084524910]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BossNameLabel" type="Label" parent="MarginContainer/RootVBox/BossHpContainer/BossHeaderRow"]
+[node name="BossNameLabel" type="Label" parent="MarginContainer/RootVBox/BossHpContainer/BossHeaderRow" unique_id=848216900]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.62, 0.44, 1)
-text = ""
 
-[node name="BossHpLabel" type="Label" parent="MarginContainer/RootVBox/BossHpContainer/BossHeaderRow"]
+[node name="BossHpLabel" type="Label" parent="MarginContainer/RootVBox/BossHpContainer/BossHeaderRow" unique_id=885315289]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.88, 0.88, 1)
 text = "0/0"
 horizontal_alignment = 2
 
-[node name="BossHpBar" type="ProgressBar" parent="MarginContainer/RootVBox/BossHpContainer"]
+[node name="BossHpBar" type="ProgressBar" parent="MarginContainer/RootVBox/BossHpContainer" unique_id=465771831]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_boss_hp_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_boss_hp_fill")
-max_value = 100.0
 value = 100.0
 show_percentage = false
 script = ExtResource("3_delta_bar")
 
-[node name="ArenaPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+[node name="ArenaPanel" type="PanelContainer" parent="MarginContainer/RootVBox" unique_id=554995505]
 unique_name_in_owner = true
-clip_contents = true
 custom_minimum_size = Vector2(0, 260)
+clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 size_flags_stretch_ratio = 1.28
 theme_override_styles/panel = SubResource("StyleBoxFlat_arena_bg")
 
-[node name="ArenaBackdrop" type="Control" parent="MarginContainer/RootVBox/ArenaPanel"]
+[node name="ArenaBackdrop" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=1023700391]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="SkyTint" type="ColorRect" parent="MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop"]
+[node name="SkyTint" type="ColorRect" parent="MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop" unique_id=778480868]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
 anchor_right = 1.0
 anchor_bottom = 0.48
 grow_horizontal = 2
@@ -132,9 +128,9 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.11, 0.14, 0.21, 0.9)
 
-[node name="GroundTint" type="ColorRect" parent="MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop"]
+[node name="GroundTint" type="ColorRect" parent="MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop" unique_id=1160339176]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
 anchor_top = 0.48
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -143,22 +139,22 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.14, 0.22, 0.17, 0.9)
 
-[node name="ArenaCanvas" type="Control" parent="MarginContainer/RootVBox/ArenaPanel"]
+[node name="ArenaCanvas" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=1318273113]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="VfxLayer" type="Node2D" parent="MarginContainer/RootVBox/ArenaPanel"]
+[node name="VfxLayer" type="Node2D" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=362788676]
 unique_name_in_owner = true
 z_index = 15
 
-[node name="FloatingNumbersLayer" type="Control" parent="MarginContainer/RootVBox/ArenaPanel"]
+[node name="FloatingNumbersLayer" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=1909373035]
 unique_name_in_owner = true
 z_index = 20
 layout_mode = 2
 mouse_filter = 2
 
-[node name="CombatLogLabel" type="Label" parent="MarginContainer/RootVBox"]
+[node name="CombatLogLabel" type="Label" parent="MarginContainer/RootVBox" unique_id=735230201]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
@@ -166,18 +162,16 @@ text = "BATTLE_READY_HINT"
 horizontal_alignment = 1
 clip_text = true
 
-[node name="DamageMeter" parent="MarginContainer/RootVBox" instance=ExtResource("2_damage_meter")]
+[node name="DamageMeter" parent="MarginContainer/RootVBox" unique_id=610457073 instance=ExtResource("2_damage_meter")]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
 size_flags_stretch_ratio = 0.72
 
-[node name="HudRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+[node name="HudRow" type="HBoxContainer" parent="MarginContainer/RootVBox" unique_id=1072670272]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="AutoButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+[node name="AutoButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=498420301]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(108, 64)
 layout_mode = 2
@@ -185,45 +179,45 @@ toggle_mode = true
 button_pressed = true
 text = "BATTLE_AUTO"
 
-[node name="SpeedButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+[node name="SpeedButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=365767265]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(84, 64)
 layout_mode = 2
 text = "x1"
 
-[node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+[node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=1448967071]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(114, 64)
 layout_mode = 2
 text = "AFK_BTN_SHORT"
 
-[node name="HudSpacer" type="Control" parent="MarginContainer/RootVBox/HudRow"]
+[node name="HudSpacer" type="Control" parent="MarginContainer/RootVBox/HudRow" unique_id=1509272465]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+[node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=1892439118]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(142, 64)
 layout_mode = 2
 text = "BATTLE_RETRY"
 
-[node name="PrevStageButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+[node name="PrevStageButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=2072010546]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(138, 64)
 layout_mode = 2
 text = "BATTLE_PREV_SHORT"
 
-[node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+[node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=914837471]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(142, 64)
 layout_mode = 2
 theme_type_variation = &"AccentButton"
 text = "BATTLE_START"
 
-[node name="NextStageButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+[node name="NextStageButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=680437893]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(138, 64)

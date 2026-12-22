@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://b4t2in5agg6ju" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/bottom_navigation_view.tscn" id="3_sugp2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/party_bar_view.tscn" id="4_party_bar"]
-[ext_resource type="PackedScene" path="res://scenes/ui/components/battle_stage_view.tscn" id="5_battle_stage"]
+[ext_resource type="PackedScene" uid="uid://b65iuvhvsm2xt" path="res://scenes/ui/components/battle_stage_view.tscn" id="5_battle_stage"]
 
 [node name="Main" type="Control" unique_id=347632036]
 layout_mode = 3
@@ -84,14 +84,12 @@ custom_minimum_size = Vector2(420, 96)
 layout_mode = 2
 text = "BTN_TOGGLE_LOOP_VFX"
 
-[node name="BattleStage" parent="SafeArea/LayoutVBox" instance=ExtResource("5_battle_stage")]
+[node name="BattleStage" parent="SafeArea/LayoutVBox" unique_id=949427781 instance=ExtResource("5_battle_stage")]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
 
-[node name="PartyBar" parent="SafeArea/LayoutVBox" instance=ExtResource("4_party_bar")]
+[node name="PartyBar" parent="SafeArea/LayoutVBox" unique_id=1908323436 instance=ExtResource("4_party_bar")]
 unique_name_in_owner = true
-layout_mode = 2
 
 [node name="BottomNavigation" parent="SafeArea/LayoutVBox" unique_id=202238602 instance=ExtResource("3_sugp2")]
 custom_minimum_size = Vector2(0, 96)

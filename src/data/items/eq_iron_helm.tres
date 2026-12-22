@@ -6,8 +6,8 @@
 [ext_resource type="Script" uid="uid://c4sbcwjl6ubjo" path="res://scripts/core/domain/inventory/scrap_profile.gd" id="4_scrap_profile"]
 [ext_resource type="Script" uid="uid://bwfs7nysbulk8" path="res://scripts/core/domain/inventory/scrap_yield_entry.gd" id="5_scrap_entry"]
 [ext_resource type="Resource" uid="uid://bq3axrcdl4f2p" path="res://data/items/mat_iron_scrap.tres" id="6_iron_scrap"]
-[ext_resource type="Script" path="res://scripts/core/domain/inventory/equipment_visual.gd" id="7_eq_visual"]
-[ext_resource type="Texture2D" path="res://assets/sprites/equipment/equip_head_iron_helm.png" id="8_helm_overlay"]
+[ext_resource type="Script" uid="uid://3xilcncvkxy8" path="res://scripts/core/domain/inventory/equipment_visual.gd" id="7_eq_visual"]
+[ext_resource type="Texture2D" uid="uid://b512eyr84q1sn" path="res://assets/sprites/equipment/equip_head_iron_helm.png" id="8_helm_overlay"]
 
 [sub_resource type="Resource" id="Resource_scrap_iron"]
 script = ExtResource("5_scrap_entry")
@@ -28,6 +28,7 @@ script = ExtResource("1_armor_def")
 base_stats = Dictionary[int, int]({
 0: 10,
 1: 7,
+2: 5,
 16: 7,
 17: 10
 })
