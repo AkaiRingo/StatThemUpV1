@@ -10,7 +10,7 @@ extends Resource
 @export var is_active: bool = false
 @export_range(-1, 5, 1) var position: int = -1
 @export var formation_position: Vector2 = Member.UNSET_FORMATION_POSITION
-@export var base_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
+@export_enum("knight", "mage", "ranger", "cleric") var base_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
 @export var skin_tone: CharacterAppearance.SkinTone = CharacterAppearance.SkinTone.FAIR
 @export var hair_style: CharacterAppearance.HairStyle = CharacterAppearance.HairStyle.SHORT
 @export var hair_color: CharacterAppearance.HairColor = CharacterAppearance.HairColor.BLONDE

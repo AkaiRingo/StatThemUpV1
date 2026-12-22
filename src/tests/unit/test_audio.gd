@@ -81,6 +81,16 @@ func test_bus_volume_mute_signals_and_effective_audibility() -> void:
 	assert_false(am.is_bus_effectively_audible(AudioManager.BUS_SFX))
 	assert_false(am.is_bus_effectively_audible(AudioManager.BUS_UI))
 
+	# UI bus scales user-facing 0..1 volume to a 15% linear ceiling
+	am.set_bus_muted(AudioManager.BUS_MASTER, false)
+	var ui_idx: int = AudioServer.get_bus_index(AudioManager.BUS_UI)
+	am.set_bus_volume(AudioManager.BUS_UI, 1.0)
+	assert_almost_eq(am.get_bus_volume(AudioManager.BUS_UI), 1.0, 0.0001)
+	assert_almost_eq(AudioServer.get_bus_volume_db(ui_idx), linear_to_db(0.15), 0.01)
+	am.set_bus_volume(AudioManager.BUS_UI, 0.5)
+	assert_almost_eq(am.get_bus_volume(AudioManager.BUS_UI), 0.5, 0.0001)
+	assert_almost_eq(AudioServer.get_bus_volume_db(ui_idx), linear_to_db(0.075), 0.01)
+
 
 func test_registered_sounds_routing_throttling_and_mute_guard() -> void:
 	var am: AudioManager = AudioManager.new(4)

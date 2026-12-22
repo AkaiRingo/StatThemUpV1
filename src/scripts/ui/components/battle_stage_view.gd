@@ -17,7 +17,7 @@ const ICON_COMBAT_BLOCK: Texture2D = preload("res://assets/icons/icon_combat_blo
 const ICON_COMBAT_HEAL: Texture2D = preload("res://assets/icons/icon_combat_heal.png")
 const ICON_STATUS_BURN: Texture2D = preload("res://assets/icons/icon_status_burn.png")
 const ICON_STATUS_POISON: Texture2D = preload("res://assets/icons/icon_status_poison.png")
-const SPEED_OPTIONS: Array[float] = [1.0, 1.5, 2.0]
+const SPEED_OPTIONS: Array[float] = [0.5, 1.0, 1.5, 2.0]
 const BASE_TURN_INTERVAL_SEC: float = 0.55
 const FLOATING_NUMBER_POOL_PREWARM: int = 16
 const FLOATING_X_OFFSETS: Array[float] = [-24.0, 24.0, -12.0, 12.0, 0.0]
@@ -57,7 +57,7 @@ var _tokens_by_uid: Dictionary = {}
 var _current_map_id: String = "map_whispering_woods"
 var _current_stage: int = 1
 var _running: bool = false
-var _speed_index: int = 0
+var _speed_index: int = 1
 var _post_action_cooldown: float = 0.0
 var _last_result: CombatResult = null
 var _active_outcome_view: BattleOutcomeDialogView = null
@@ -721,7 +721,7 @@ func _update_speed_button_text() -> void:
 	if _speed_button == null:
 		return
 	var mult: float = get_speed_multiplier()
-	var label_num: String = "1.5" if is_equal_approx(mult, 1.5) else str(int(round(mult)))
+	var label_num: String = str(int(round(mult))) if is_equal_approx(mult, round(mult)) else ("%.1f" % mult)
 	_speed_button.text = tr("BATTLE_SPEED_FMT") % label_num
 
 
@@ -877,7 +877,7 @@ func _spawn_floating_number(
 	_floating_jitter_idx += 1
 	var clamped_x: float = clampf(center_pos.x + jitter_x, 110.0, maxf(110.0, layer_size.x - 110.0))
 	var clamped_y: float = clampf(center_pos.y, 36.0, maxf(36.0, layer_size.y - 36.0))
-	var duration: float = clampf(0.85 / sqrt(get_speed_multiplier()), 0.55, 0.85)
+	var duration: float = clampf(0.85 / sqrt(get_speed_multiplier()), 0.55, 1.25)
 	var fn: FloatingNumber = _acquire_floating_number()
 	fn.launch(Vector2(clamped_x, clamped_y), text_str, color, is_crit, duration, icon, icon_tint)
 	_active_floating_numbers.append(fn)

@@ -768,7 +768,7 @@ func test_all_stats_view_shows_all_stats_without_scroll_and_stat_descriptions() 
 			assert_false(desc.is_empty(), "Expected localized description for %s (%s)" % [d_key, loc])
 			assert_ne(desc, d_key, "Expected translated string instead of raw key for %s (%s)" % [d_key, loc])
 	TranslationServer.set_locale("en")
-	assert_true(StatEnums.get_description(StatEnums.Type.INITIATIVE).contains("earlier, more frequent"))
+	assert_true(StatEnums.get_description(StatEnums.Type.INITIATIVE).contains("10 Init = 100 ticks per turn"))
 	TranslationServer.set_locale("de")
 	assert_true(StatEnums.get_description(StatEnums.Type.ENDURANCE).contains("physische Verteidigung"))
 	TranslationServer.set_locale("en")
@@ -818,7 +818,7 @@ func test_all_stats_view_shows_all_stats_without_scroll_and_stat_descriptions() 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
 	assert_eq((contrib_view.get_node("%StatTitleLabel") as Label).text, "Initiative")
-	assert_eq(desc_lbl.text, "Füllt die Aktionsleiste schneller für frühere, häufigere Züge.")
+	assert_eq(desc_lbl.text, "Füllt die Aktionsleiste (1.000) mit diesem Tempo. 10 Init = 100 Ticks pro Zug; doppelte Init bedeutet doppelt so viele Züge und früheres Handeln.")
 
 	local_dialogs.close_all()
 	await get_tree().process_frame

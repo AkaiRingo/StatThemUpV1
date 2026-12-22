@@ -102,7 +102,7 @@ STAT_M_DEFENSE_DESC,Reduces incoming magical and elemental damage.,Verringert er
 STAT_CRIT_RESISTANCE_DESC,Reduces incoming critical hit chance.,Verringert die Chance auf kritische Gegentreffer.
 STAT_BLOCK_CHANCE_DESC,Chance (%) to block and cut hit damage by 45%.,Chance (%) zu blocken und Trefferschaden um 45 % zu senken.
 STAT_EVASION_DESC,Chance (%) to dodge incoming attacks.,Chance (%) eingehenden Angriffen auszuweichen.
-STAT_INITIATIVE_DESC,"Fills the action gauge faster for earlier, more frequent turns.","Füllt die Aktionsleiste schneller für frühere, häufigere Züge."
+STAT_INITIATIVE_DESC,"Fills the action gauge (1,000) at this speed. 10 Init = 100 ticks per turn; double Init means twice as many turns and earlier first action.","Füllt die Aktionsleiste (1.000) mit diesem Tempo. 10 Init = 100 Ticks pro Zug; doppelte Init bedeutet doppelt so viele Züge und früheres Handeln."
 STAT_STRENGTH_DESC,"Increases Physical Damage, Max Health, and Crit Damage.","Erhöht physischen Schaden, Max. Leben und Krit-Schaden."
 STAT_ENDURANCE_DESC,"Increases Max Health, Physical Defense, and Health Regeneration.","Erhöht Max. Leben, physische Verteidigung und Lebensregeneration."
 STAT_INTELLIGENCE_DESC,"Increases Magical Damage, Max Mana, and Crit Chance.","Erhöht magischen Schaden, Max. Mana und Krit-Chance."

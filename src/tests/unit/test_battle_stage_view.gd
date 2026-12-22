@@ -82,15 +82,22 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	assert_true((skill2_slot.get_node("SlotContent/ReservedHighlight") as Panel).visible)
 	assert_true((skill2_slot.get_node("SlotContent/ReservedBanner") as PanelContainer).visible)
 
-	# Speed button cycles 1.0 -> 1.5 -> 2.0 -> 1.0
+	# Speed button cycles 1.0 -> 1.5 -> 2.0 -> 0.5 -> 1.0
 	var speed_btn: Button = battle_stage.get_node("%SpeedButton") as Button
 	assert_almost_eq(battle_stage.get_speed_multiplier(), 1.0, 0.01)
+	assert_eq(speed_btn.text, "x1")
 	speed_btn.pressed.emit()
 	assert_almost_eq(battle_stage.get_speed_multiplier(), 1.5, 0.01)
+	assert_eq(speed_btn.text, "x1.5")
 	speed_btn.pressed.emit()
 	assert_almost_eq(battle_stage.get_speed_multiplier(), 2.0, 0.01)
+	assert_eq(speed_btn.text, "x2")
+	speed_btn.pressed.emit()
+	assert_almost_eq(battle_stage.get_speed_multiplier(), 0.5, 0.01)
+	assert_eq(speed_btn.text, "x0.5")
 	speed_btn.pressed.emit()
 	assert_almost_eq(battle_stage.get_speed_multiplier(), 1.0, 0.01)
+	assert_eq(speed_btn.text, "x1")
 
 	# Boss stage shows Boss HP bar and boss token
 	battle_stage.load_stage_preview("map_whispering_woods", 10)

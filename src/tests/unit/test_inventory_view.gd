@@ -330,21 +330,10 @@ func test_click_armor_stats_contributions_equip_and_scrap_reward_flow() -> void:
 	dialogs_svc.close_current()
 	assert_eq(dialogs_svc.get_stack_count(), 1)
 
-	# Click Equip button -> emits equip_requested and closes detail dialog.
+	# Equipment details show only Scrap action (no Equip button in inventory).
 	var actions_container: Control = detail.get_node("%ActionsContainer") as Control
-	assert_eq(actions_container.get_child_count(), 2)
-	var equip_btn: Button = actions_container.get_child(0) as Button
-	assert_eq(equip_btn.text, "Equip")
-	equip_btn.pressed.emit()
-
-	assert_signal_emitted_with_parameters(view, "equip_requested", [helm_slot.get_data()])
-	assert_eq(dialogs_svc.get_stack_count(), 0)
-
-	# Re-open Helm detail and execute Scrap -> ScrapConfirmView preview (Cancel / Dismiss / Confirm) flow.
-	(grid.get_slots()[1].get_node("%TextureButton") as TextureButton).pressed.emit()
-	assert_eq(dialogs_svc.get_stack_count(), 1)
-	var detail_2: ItemStackDetailView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
-	var scrap_btn: Button = detail_2.get_node("%ActionsContainer").get_child(1) as Button
+	assert_eq(actions_container.get_child_count(), 1)
+	var scrap_btn: Button = actions_container.get_child(0) as Button
 	assert_eq(scrap_btn.text, "Scrap")
 	scrap_btn.pressed.emit()
 

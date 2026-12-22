@@ -281,7 +281,9 @@ func test_bottom_navigation_uses_game_state_inventory_and_persists_scrap() -> vo
 	assert_eq(dialogs_svc.get_stack_count(), 2)
 
 	var detail_view: ItemStackDetailView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
-	var scrap_btn: Button = detail_view.get_node("%ActionsContainer").get_child(1) as Button
+	var actions_container: Control = detail_view.get_node("%ActionsContainer") as Control
+	assert_eq(actions_container.get_child_count(), 1)
+	var scrap_btn: Button = actions_container.get_child(0) as Button
 	scrap_btn.pressed.emit()
 	assert_eq(dialogs_svc.get_stack_count(), 3)
 

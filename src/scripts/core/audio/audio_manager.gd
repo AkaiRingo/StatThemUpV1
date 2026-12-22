@@ -40,6 +40,9 @@ const DEFAULT_BUS_VOLUMES: Dictionary = {
 	BUS_AMBIENT: 0.7,
 	BUS_VOICE: 0.9,
 }
+const BUS_VOLUME_CEILINGS: Dictionary = {
+	BUS_UI: 0.15,
+}
 
 const DEFAULT_POOL_SIZE: int = 8
 const MIN_LINEAR_VOLUME: float = 0.0001
@@ -119,6 +122,10 @@ func get_bus_names() -> Array[StringName]:
 	return ALL_BUSES.duplicate()
 
 
+func get_bus_volume_ceiling(bus_name: StringName) -> float:
+	return maxf(MIN_LINEAR_VOLUME, float(BUS_VOLUME_CEILINGS.get(bus_name, 1.0)))
+
+
 func set_bus_volume(bus_name: StringName, linear_volume: float) -> void:
 	ensure_buses()
 	var idx: int = AudioServer.get_bus_index(bus_name)
@@ -126,7 +133,8 @@ func set_bus_volume(bus_name: StringName, linear_volume: float) -> void:
 		return
 	var clamped: float = clampf(linear_volume, 0.0, 1.0)
 	_bus_volumes[bus_name] = clamped
-	var db: float = linear_to_db(clamped) if clamped > MIN_LINEAR_VOLUME else SILENT_DB
+	var effective_linear: float = clamped * get_bus_volume_ceiling(bus_name)
+	var db: float = linear_to_db(effective_linear) if effective_linear > MIN_LINEAR_VOLUME else SILENT_DB
 	AudioServer.set_bus_volume_db(idx, db)
 	bus_volume_changed.emit(bus_name, clamped)
 
@@ -140,7 +148,7 @@ func get_bus_volume(bus_name: StringName) -> float:
 	var db: float = AudioServer.get_bus_volume_db(idx)
 	if db <= SILENT_DB:
 		return 0.0
-	return clampf(db_to_linear(db), 0.0, 1.0)
+	return clampf(db_to_linear(db) / get_bus_volume_ceiling(bus_name), 0.0, 1.0)
 
 
 func set_bus_muted(bus_name: StringName, muted: bool) -> void:
@@ -192,10 +200,10 @@ func is_suspended() -> bool:
 func is_bus_effectively_audible(bus_name: StringName) -> bool:
 	if _is_suspended:
 		return false
-	if is_bus_muted(BUS_MASTER) or get_bus_volume(BUS_MASTER) <= MIN_LINEAR_VOLUME:
+	if is_bus_muted(BUS_MASTER) or (get_bus_volume(BUS_MASTER) * get_bus_volume_ceiling(BUS_MASTER)) <= MIN_LINEAR_VOLUME:
 		return false
 	if bus_name != BUS_MASTER:
-		if is_bus_muted(bus_name) or get_bus_volume(bus_name) <= MIN_LINEAR_VOLUME:
+		if is_bus_muted(bus_name) or (get_bus_volume(bus_name) * get_bus_volume_ceiling(bus_name)) <= MIN_LINEAR_VOLUME:
 			return false
 	return true
 

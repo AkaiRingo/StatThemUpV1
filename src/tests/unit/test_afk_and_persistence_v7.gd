@@ -122,15 +122,35 @@ func test_afk_service_uses_current_stage_and_auto_claims_on_stage_change_leave()
 	])
 	var inv: Inventory = Inventory.new(40, Wallet.new(0))
 	var progress: WorldMapProgress = WorldMapProgress.new()
-	progress.mark_stage_cleared("map_whispering_woods", 1)
-	assert_true(progress.select_stage("map_whispering_woods", 2))
-
 	var afk: AfkState = AfkState.new()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 98765
 	var t0: int = 1_700_000_000
 
-	# Leaving uses player's current stage (Stage 1-2) automatically
+	# With 0 cleared stages, offline AFK is locked and cannot start or claim
+	var empty_preview: Dictionary = AfkService.preview_rewards(afk, progress, t0)
+	assert_false(bool(empty_preview["has_cleared_stage"]))
+	var blocked_res: Dictionary = AfkService.begin_offline_at_current_stage(afk, progress, team, inv, registry, t0, rng)
+	assert_false(bool(blocked_res["ok"]))
+	assert_null(blocked_res["auto_claim"])
+	assert_false(afk.is_away)
+	assert_eq(AfkService.claim_rewards(afk, team, inv, registry, t0 + 7200, rng, progress).victories_claimed, 0)
+
+	# Selecting an uncleared Boss stage (1-10) falls back to highest cleared stage (1-9)
+	var boss_prog: WorldMapProgress = WorldMapProgress.new()
+	boss_prog.mark_stage_cleared("map_whispering_woods", 9)
+	assert_true(boss_prog.select_stage("map_whispering_woods", 10))
+	var boss_afk: AfkState = AfkState.new()
+	var boss_res: Dictionary = AfkService.begin_offline_at_current_stage(boss_afk, boss_prog, team, inv, registry, t0, rng)
+	assert_true(bool(boss_res["ok"]))
+	assert_true(boss_afk.is_away)
+	assert_eq(boss_afk.target_map_id, "map_whispering_woods")
+	assert_eq(boss_afk.target_stage, 9)
+
+	progress.mark_stage_cleared("map_whispering_woods", 2)
+	assert_true(progress.select_stage("map_whispering_woods", 2))
+
+	# Leaving uses player's current cleared stage (Stage 1-2) automatically
 	var start_res: Dictionary = AfkService.begin_offline_at_current_stage(
 		afk,
 		progress,
@@ -177,7 +197,7 @@ func test_afk_service_uses_current_stage_and_auto_claims_on_stage_change_leave()
 	assert_eq(afk.end_offline_session(t2), 3600)
 	assert_eq(afk.accumulated_seconds, 5400)
 
-	progress.mark_stage_cleared("map_whispering_woods", 2)
+	progress.mark_stage_cleared("map_whispering_woods", 3)
 	assert_true(progress.select_stage("map_whispering_woods", 3))
 	var leave_new_stage: Dictionary = AfkService.begin_offline_at_current_stage(
 		afk,
@@ -246,7 +266,7 @@ func test_sqlite_v6_to_v7_migration_offline_quit_reopen_and_pause_resume() -> vo
 	add_child_autofree(gs_a)
 
 	var prog_a: WorldMapProgress = gs_a.get_world_map_progress()
-	prog_a.mark_stage_cleared("map_whispering_woods", 4)
+	prog_a.mark_stage_cleared("map_whispering_woods", 5)
 	assert_true(prog_a.select_stage("map_whispering_woods", 5))
 	assert_true(gs_a.handle_app_quit())
 	assert_true(gs_a.get_afk_state().is_away)
@@ -370,8 +390,14 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	assert_null(dlg_view.get_node_or_null("%SetHighestButton"))
 	var claim_btn: Button = dlg_view.get_node("%ClaimButton") as Button
 	assert_true(claim_btn.disabled)
-	assert_eq((dlg_view.get_node("%TimerLabel") as Label).text, tr("AFK_OFFLINE_ONLY_HINT"))
+	assert_eq((dlg_view.get_node("%TargetStageLabel") as Label).text, tr("AFK_LOCKED_STAGE_LABEL"))
+	assert_eq((dlg_view.get_node("%TimerLabel") as Label).text, tr("AFK_LOCKED_HINT"))
 	assert_eq((dlg_view.get_node("%CapBadgeLabel") as Label).text, "Cap: 8h")
+
+	# Clearing Stage 1-1 unlocks offline AFK hint and lets rewards accrue on 1-1
+	progress.mark_stage_cleared("map_whispering_woods", 1)
+	await get_tree().process_frame
+	assert_eq((dlg_view.get_node("%TimerLabel") as Label).text, tr("AFK_OFFLINE_ONLY_HINT"))
 
 	# Bank 2h offline
 	var t0: int = 1_700_000_000
@@ -430,8 +456,25 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	assert_false(afk.changed.is_connected(Callable(dlg_view, "_on_state_changed")))
 	assert_false(progress.changed.is_connected(Callable(dlg_view, "_on_state_changed")))
 
+	# 2b. Claiming inside DialogService closes AfkDialogView so Confirm closes everything
+	assert_true(afk.begin_offline_session("map_whispering_woods", 1, t0 + 7200))
+	assert_eq(afk.end_offline_session(t0 + 10800), 3600)
+	var stacked_afk: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
+	stacked_afk.init(afk, progress, team, inv, registry, local_dialogs)
+	local_dialogs.open(stacked_afk, false)
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	(stacked_afk.get_node("%ClaimButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var stacked_outcome: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_not_null(stacked_outcome)
+	stacked_outcome.get_confirm_button().pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 0)
+
 	# 3. BattleStageView syncs current stage to WorldMapProgress and shows AFK (N) badge when victories are banked
-	progress.mark_stage_cleared("map_whispering_woods", 1)
+	progress.mark_stage_cleared("map_whispering_woods", 2)
 	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
 	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
 	host.add_child(battle_stage)
@@ -446,8 +489,8 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	var afk_hud_btn: Button = battle_stage.get_node("%AfkButton") as Button
 	assert_eq(afk_hud_btn.text, tr("AFK_BTN_SHORT"))
 
-	assert_true(afk.begin_offline_session("map_whispering_woods", 2, t0 + 7200))
-	assert_eq(afk.end_offline_session(t0 + 14400), 7200)
+	assert_true(afk.begin_offline_session("map_whispering_woods", 2, t0 + 10800))
+	assert_eq(afk.end_offline_session(t0 + 18000), 7200)
 	await get_tree().process_frame
 	assert_eq(afk_hud_btn.text, tr("AFK_BTN_READY_FMT") % 2)
 

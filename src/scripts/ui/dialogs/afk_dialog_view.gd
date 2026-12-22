@@ -86,6 +86,20 @@ func refresh() -> void:
 
 	_cap_badge_label.text = tr("AFK_CAP_FMT") % _afk_state.cap_hours
 	var preview: Dictionary = AfkService.preview_rewards(_afk_state, _progress, _clock_override_utc)
+	var has_cleared_stage: bool = bool(preview.get("has_cleared_stage", false))
+	if not has_cleared_stage:
+		_target_stage_label.text = tr("AFK_LOCKED_STAGE_LABEL")
+		_rate_label.visible = false
+		_elapsed_progress_bar.max_value = float(AfkState.SECONDS_PER_VICTORY)
+		_elapsed_progress_bar.value = 0.0
+		_timer_label.text = tr("AFK_LOCKED_HINT")
+		_victories_ready_label.text = tr("AFK_VICTORIES_READY_FMT") % 0
+		_pending_rewards_label.visible = false
+		_pending_rewards_label.text = ""
+		_claim_button.text = tr("AFK_CLAIM")
+		_claim_button.disabled = true
+		return
+	_rate_label.visible = true
 	var eff_map_id: String = str(preview.get("map_id", ""))
 	var eff_stage: int = maxi(1, int(preview.get("stage_number", 1)))
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
@@ -224,6 +238,9 @@ func _on_claim_button_pressed() -> void:
 			toasts_svc.show_success(tr("AFK_CLAIMED_TOAST_FMT") % [res.victories_claimed, res.exp_awarded, res.aurum_awarded])
 		var dialogs_svc: DialogService = _resolve_dialogs()
 		if dialogs_svc != null:
+			var current_dlg: DialogView = dialogs_svc.get_current_dialog()
+			if current_dlg != null and current_dlg.get_content_container().is_ancestor_of(self):
+				dialogs_svc.close_current()
 			var outcome_view: BattleOutcomeDialogView = BATTLE_OUTCOME_DIALOG_SCENE.instantiate() as BattleOutcomeDialogView
 			outcome_view.init_afk_claim(res, participants, dialogs_svc)
 			dialogs_svc.open(outcome_view, true)

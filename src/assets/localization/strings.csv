@@ -227,6 +227,8 @@ AFK_OFFLINE_ONLY_HINT,AFK runs automatically while you are away from the game.,A
 AFK_CAPPED_TAG,Cap Reached!,Limit erreicht!
 AFK_CLAIM,Claim Rewards,Belohnungen abholen
 AFK_CLAIMED_TOAST_FMT,"Claimed %d victories (+%d EXP, +%d Aurum)","%d Siege abgeholt (+%d EP, +%d Aurum)"
+AFK_LOCKED_STAGE_LABEL,No cleared stage yet,Noch keine Stage abgeschlossen
+AFK_LOCKED_HINT,Clear at least Stage 1-1 to unlock offline AFK rewards.,"Schließe mindestens Stage 1-1 ab, um Offline-AFK-Belohnungen freizuschalten."
 BATTLE_METER_TITLE,Combat Meter,Kampfstatistik
 BATTLE_METER_DMG,DMG Done,Schaden
 BATTLE_METER_HEAL,Healing,Heilung

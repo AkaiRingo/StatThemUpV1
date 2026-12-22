@@ -6,19 +6,32 @@ extends RefCounted
 
 
 static func _resolve_current_progress_stage(progress: WorldMapProgress) -> Dictionary:
-	if progress != null and not progress.selected_map_id.is_empty():
+	if progress == null:
+		return {}
+	if not progress.selected_map_id.is_empty():
 		var sel_map: MapDefinition = MapDefinition.get_by_id(progress.selected_map_id)
 		if sel_map != null:
+			var sel_stage: int = clampi(progress.selected_stage, 1, sel_map.stage_count)
+			if progress.is_stage_cleared(sel_map.id, sel_stage):
+				return {
+					"map_id": sel_map.id,
+					"stage_number": sel_stage,
+				}
+			var highest_in_sel: int = progress.get_highest_cleared_stage(sel_map.id)
+			if highest_in_sel > 0:
+				return {
+					"map_id": sel_map.id,
+					"stage_number": mini(highest_in_sel, sel_map.stage_count),
+				}
+	var maps: Array[MapDefinition] = MapDefinition.all_maps()
+	for idx: int in range(maps.size() - 1, -1, -1):
+		var m: MapDefinition = maps[idx]
+		var cleared: int = progress.get_highest_cleared_stage(m.id)
+		if cleared > 0:
 			return {
-				"map_id": sel_map.id,
-				"stage_number": clampi(progress.selected_stage, 1, sel_map.stage_count),
+				"map_id": m.id,
+				"stage_number": mini(cleared, m.stage_count),
 			}
-	var first_map: MapDefinition = MapDefinition.get_first_map()
-	if first_map != null:
-		return {
-			"map_id": first_map.id,
-			"stage_number": 1,
-		}
 	return {}
 
 
@@ -26,10 +39,12 @@ static func resolve_effective_stage(afk_state: AfkState, progress: WorldMapProgr
 	if afk_state != null and (afk_state.is_away or afk_state.accumulated_seconds > 0) and not afk_state.target_map_id.is_empty():
 		var afk_map: MapDefinition = MapDefinition.get_by_id(afk_state.target_map_id)
 		if afk_map != null:
-			return {
-				"map_id": afk_map.id,
-				"stage_number": clampi(afk_state.target_stage, 1, afk_map.stage_count),
-			}
+			var clamped_stage: int = clampi(afk_state.target_stage, 1, afk_map.stage_count)
+			if progress == null or progress.is_stage_cleared(afk_map.id, clamped_stage):
+				return {
+					"map_id": afk_map.id,
+					"stage_number": clamped_stage,
+				}
 	return _resolve_current_progress_stage(progress)
 
 
@@ -39,6 +54,27 @@ static func preview_rewards(
 	now_utc: int = -1
 ) -> Dictionary:
 	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
+	var has_cleared_stage: bool = not stage_info.is_empty()
+	if not has_cleared_stage:
+		return {
+			"has_cleared_stage": false,
+			"is_away": false,
+			"map_id": "",
+			"stage_number": 0,
+			"encounter": null,
+			"elapsed_seconds": 0,
+			"raw_elapsed_seconds": 0,
+			"cap_seconds": afk_state.get_cap_seconds() if afk_state != null else AfkState.DEFAULT_CAP_HOURS * AfkState.SECONDS_PER_VICTORY,
+			"victories_ready": 0,
+			"remainder_seconds": 0,
+			"seconds_to_next_victory": AfkState.SECONDS_PER_VICTORY,
+			"is_capped": false,
+			"exp_per_hour": 0,
+			"aurum_per_hour": 0,
+			"pending_exp": 0,
+			"pending_aurum": 0,
+		}
+
 	var eff_map_id: String = str(stage_info.get("map_id", ""))
 	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
@@ -48,6 +84,7 @@ static func preview_rewards(
 
 	if afk_state == null:
 		return {
+			"has_cleared_stage": true,
 			"is_away": false,
 			"map_id": eff_map_id,
 			"stage_number": eff_stage,
@@ -69,6 +106,7 @@ static func preview_rewards(
 	var victories: int = int(prog_info["victories_ready"])
 
 	var out: Dictionary = prog_info.duplicate()
+	out["has_cleared_stage"] = true
 	out["map_id"] = eff_map_id
 	out["stage_number"] = eff_stage
 	out["encounter"] = enc
@@ -89,10 +127,10 @@ static func claim_rewards(
 	progress: WorldMapProgress = null
 ) -> AfkClaimResult:
 	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
+	if afk_state == null or stage_info.is_empty():
+		return AfkClaimResult.new()
 	var eff_map_id: String = str(stage_info.get("map_id", ""))
 	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
-	if afk_state == null:
-		return AfkClaimResult.new()
 
 	var resolved_now: int = now_utc if now_utc >= 0 else int(Time.get_unix_time_from_system())
 	var pre_info: Dictionary = afk_state.compute_progress(resolved_now)

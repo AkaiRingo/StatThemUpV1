@@ -4,7 +4,6 @@ extends PanelContainer
 ## Inventory dialog view displaying slot capacity, Aurum balance, sortable ItemStackGridView,
 ## and item detail/equip/use/scrap flows via DialogService and AppSettingsService.
 
-signal equip_requested(stack: ItemStack)
 signal use_requested(stack: ItemStack)
 
 const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
@@ -317,11 +316,6 @@ func _on_item_stack_clicked(stack: ItemStack) -> void:
 	var actions: Array[ItemStackActionButtonView] = []
 	if stack.item is Equipment:
 		var eq: Equipment = stack.item as Equipment
-		var equip_action: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView
-		equip_action.text = tr("BTN_EQUIP")
-		equip_action.pressed.connect(_on_equip_action_pressed.bind(stack))
-		actions.append(equip_action)
-
 		var eq_def: EquipmentDefinition = eq.definition as EquipmentDefinition
 		if eq_def != null and eq_def.scrap_profile != null:
 			var scrap_action: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView
@@ -338,13 +332,6 @@ func _on_item_stack_clicked(stack: ItemStack) -> void:
 	detail_view.set_dialog_service(dialogs_svc)
 	detail_view.init(stack, actions)
 	dialogs_svc.open(detail_view, false)
-
-
-func _on_equip_action_pressed(stack: ItemStack) -> void:
-	equip_requested.emit(stack)
-	var dialogs_svc: DialogService = _get_dialogs()
-	if dialogs_svc != null:
-		dialogs_svc.close_current()
 
 
 func _on_use_action_pressed(stack: ItemStack) -> void:

@@ -157,6 +157,16 @@ func test_starter_team_config_resource() -> void:
 	active_positions.sort()
 	assert_eq(active_positions, [0, 1, 2])
 
+	var entry: StarterMemberEntry = StarterMemberEntry.new()
+	var found_class_prop: bool = false
+	for prop: Dictionary in entry.get_property_list():
+		if str(prop.get("name", "")) == "base_class_id":
+			found_class_prop = true
+			assert_eq(int(prop.get("hint", -1)), PROPERTY_HINT_ENUM)
+			assert_eq(str(prop.get("hint_string", "")), "knight,mage,ranger,cleric")
+			break
+	assert_true(found_class_prop)
+
 
 func test_sqlite_v3_team_repository_round_trip() -> void:
 	var db_w: DatabaseService = DatabaseService.new(TEST_DB)
