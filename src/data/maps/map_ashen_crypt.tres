@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="MapDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/world/map_definition.gd" id="1_map_def"]
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="2_enemy_def"]
+[ext_resource type="Script" path="res://scripts/core/domain/world/stage_drop_table.gd" id="3_drop_table"]
+[ext_resource type="Script" path="res://scripts/core/domain/world/stage_drop_entry.gd" id="4_drop_entry"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton_guard.tres" id="5_skeleton"]
+[ext_resource type="Resource" path="res://data/enemies/crypt_assassin.tres" id="6_assassin"]
+[ext_resource type="Resource" path="res://data/enemies/ash_pyromancer.tres" id="7_pyro"]
+[ext_resource type="Resource" path="res://data/enemies/boss_ash_lich.tres" id="8_boss"]
+[ext_resource type="Resource" path="res://data/items/mat_apple.tres" id="9_apple"]
+[ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="10_iron_scrap"]
+[ext_resource type="Resource" path="res://data/items/eq_iron_helm.tres" id="11_iron_helm"]
+
+[sub_resource type="Resource" id="Resource_drop_apple"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("9_apple")
+weight = 4.0
+min_quantity = 1
+max_quantity = 3
+min_stage = 1
+boss_only = false
+min_rarity = 1
+max_rarity = 3
+
+[sub_resource type="Resource" id="Resource_drop_iron_scrap"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("10_iron_scrap")
+weight = 3.0
+min_quantity = 1
+max_quantity = 3
+min_stage = 1
+boss_only = false
+min_rarity = 1
+max_rarity = 4
+
+[sub_resource type="Resource" id="Resource_drop_helm"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("11_iron_helm")
+weight = 1.65
+min_quantity = 1
+max_quantity = 1
+min_stage = 1
+boss_only = false
+min_rarity = 2
+max_rarity = 5
+
+[sub_resource type="Resource" id="Resource_drop_helm_boss"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("11_iron_helm")
+weight = 2.6
+min_quantity = 1
+max_quantity = 1
+min_stage = 10
+boss_only = true
+min_rarity = 4
+max_rarity = 5
+
+[sub_resource type="Resource" id="Resource_drop_table"]
+script = ExtResource("3_drop_table")
+entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_drop_apple"), SubResource("Resource_drop_iron_scrap"), SubResource("Resource_drop_helm"), SubResource("Resource_drop_helm_boss")])
+base_roll_count = 2
+boss_bonus_rolls = 2
+
+[resource]
+script = ExtResource("1_map_def")
+id = "map_ashen_crypt"
+order_index = 1
+tier = 2
+name_key = "MAP_ASHEN_CRYPT_NAME"
+description_key = "MAP_ASHEN_CRYPT_DESC"
+stage_count = 30
+boss_interval = 10
+min_recommended_level = 16
+level_per_stage = 0.6
+regular_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_skeleton"), ExtResource("6_assassin"), ExtResource("7_pyro")])
+boss_enemy = ExtResource("8_boss")
+drop_table = SubResource("Resource_drop_table")
+accent_color = Color(0.76, 0.42, 0.9, 1)

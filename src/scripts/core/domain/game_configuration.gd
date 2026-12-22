@@ -1,0 +1,63 @@
+class_name GameConfiguration
+extends Resource
+
+## Central orchestrator Resource bundling catalogs, starter save configs, and gameplay tuning.
+
+const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
+
+@export_group("Catalogs")
+@export var item_catalog: ItemCatalog = null
+@export var enemy_catalog: EnemyCatalog = null
+@export var map_catalog: MapCatalog = null
+
+@export_group("Starter Save")
+@export var starter_inventory: StarterInventoryConfig = null
+@export var starter_team: StarterTeamConfig = null
+
+@export_group("Gameplay Tuning")
+@export_range(1, 200, 1) var default_inventory_size: int = GameConfig.INVENTORY_DEFAULT_SIZE
+@export_range(1, 20, 1) var stat_points_per_level: int = GameConfig.CHARACTER_STATS_PER_LEVEL
+@export_range(1, 24, 1) var default_afk_cap_hours: int = AfkState.DEFAULT_CAP_HOURS
+@export_range(0.05, 5.0, 0.05) var offline_exp_multiplier: float = 1.0
+@export_range(10.0, 600.0, 5.0) var battle_timer_seconds: float = 60.0
+@export_range(0.0, 1.0, 0.05) var cleared_stage_buff_bonus: float = 0.10
+
+static var _active: GameConfiguration = null
+
+
+static func load_default() -> GameConfiguration:
+	if ResourceLoader.exists(DEFAULT_CONFIG_PATH):
+		return ResourceLoader.load(DEFAULT_CONFIG_PATH) as GameConfiguration
+	return null
+
+
+static func get_active() -> GameConfiguration:
+	if _active == null:
+		_active = load_default()
+	return _active
+
+
+static func has_active() -> bool:
+	return _active != null
+
+
+static func set_active(config: GameConfiguration) -> void:
+	_active = config
+	if _active != null:
+		_active.apply_catalogs()
+	else:
+		EnemyDefinition.clear_catalog_cache()
+		MapDefinition.clear_catalog_cache()
+
+
+static func reset_active() -> void:
+	_active = null
+	EnemyDefinition.clear_catalog_cache()
+	MapDefinition.clear_catalog_cache()
+
+
+func apply_catalogs() -> void:
+	if enemy_catalog != null:
+		EnemyDefinition.set_catalog(enemy_catalog.enemies)
+	if map_catalog != null:
+		MapDefinition.set_catalog(map_catalog.maps)

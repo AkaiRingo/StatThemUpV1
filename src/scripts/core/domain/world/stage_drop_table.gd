@@ -1,11 +1,11 @@
 class_name StageDropTable
-extends RefCounted
+extends Resource
 
 ## Stage- and tier-scaled loot table rolling real ItemQuantityPairs through ItemRegistry.
 
-var entries: Array[StageDropEntry] = []
-var base_roll_count: int = 2
-var boss_bonus_rolls: int = 2
+@export var entries: Array[StageDropEntry] = []
+@export_range(1, 20, 1) var base_roll_count: int = 2
+@export_range(0, 20, 1) var boss_bonus_rolls: int = 2
 
 
 func _init(
@@ -13,7 +13,8 @@ func _init(
 	p_base_roll_count: int = 2,
 	p_boss_bonus_rolls: int = 2
 ) -> void:
-	entries = p_entries.duplicate()
+	if not p_entries.is_empty():
+		entries = p_entries.duplicate()
 	base_roll_count = maxi(1, p_base_roll_count)
 	boss_bonus_rolls = maxi(0, p_boss_bonus_rolls)
 

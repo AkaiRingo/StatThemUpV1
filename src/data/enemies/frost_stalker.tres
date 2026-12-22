@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
+
+[resource]
+script = ExtResource("1_enemy_def")
+id = "frost_stalker"
+name_key = "ENEMY_FROST_STALKER_NAME"
+archetype_class_id = "ranger"
+visual_tint = Color(0.62, 0.88, 1, 1)
+is_boss = false
+target_preference = 4
+formation_role = "mid"
+base_stats = Dictionary[int, int]({
+0: 112,
+4: 20,
+15: 18,
+20: 12
+})
+skill_ids = Array[String](["enemy_poison_spit"])
+base_exp_reward = 46
+base_aurum_reward = 26

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GameConfiguration" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/game_configuration.gd" id="1_game_cfg"]
+[ext_resource type="Resource" path="res://data/item_catalog.tres" id="2_items"]
+[ext_resource type="Resource" path="res://data/enemy_catalog.tres" id="3_enemies"]
+[ext_resource type="Resource" path="res://data/map_catalog.tres" id="4_maps"]
+[ext_resource type="Resource" path="res://data/starter_inventory.tres" id="5_starter_inv"]
+[ext_resource type="Resource" path="res://data/starter_team.tres" id="6_starter_team"]
+
+[resource]
+script = ExtResource("1_game_cfg")
+item_catalog = ExtResource("2_items")
+enemy_catalog = ExtResource("3_enemies")
+map_catalog = ExtResource("4_maps")
+starter_inventory = ExtResource("5_starter_inv")
+starter_team = ExtResource("6_starter_team")
+default_inventory_size = 48
+stat_points_per_level = 5
+default_afk_cap_hours = 8
+offline_exp_multiplier = 1.0
+battle_timer_seconds = 60.0
+cleared_stage_buff_bonus = 0.1

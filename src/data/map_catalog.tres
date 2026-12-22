@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/world/map_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://scripts/core/domain/world/map_definition.gd" id="2_map_def"]
+[ext_resource type="Resource" path="res://data/maps/map_whispering_woods.tres" id="3_woods"]
+[ext_resource type="Resource" path="res://data/maps/map_ashen_crypt.tres" id="4_crypt"]
+[ext_resource type="Resource" path="res://data/maps/map_obsidian_citadel.tres" id="5_citadel"]
+
+[resource]
+script = ExtResource("1_catalog")
+maps = Array[ExtResource("2_map_def")]([ExtResource("3_woods"), ExtResource("4_crypt"), ExtResource("5_citadel")])

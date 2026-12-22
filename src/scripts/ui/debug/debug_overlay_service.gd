@@ -14,6 +14,7 @@ const VERSION_TAP_WINDOW_MS: int = 2000
 const MAX_LOG_ENTRIES: int = 24
 const REFRESH_INTERVAL_SEC: float = 0.25
 const GODOT_LOG_PATH: String = "user://logs/godot.log"
+const SANDBOX_SCENE_PATH: String = "res://scenes/tests/skill_dummy_sandbox.tscn"
 
 
 class _SafeAreaGuideControl extends Control:
@@ -59,6 +60,7 @@ var _metrics_label: Label = null
 var _logs_label: Label = null
 var _guide_btn: Button = null
 var _refresh_logs_btn: Button = null
+var _sandbox_btn: Button = null
 var _reset_settings_btn: Button = null
 var _close_btn: Button = null
 
@@ -436,6 +438,15 @@ func _ensure_ui() -> void:
 	_refresh_logs_btn.pressed.connect(refresh_logs_from_file)
 	btn_row.add_child(_refresh_logs_btn)
 
+	_sandbox_btn = Button.new()
+	_sandbox_btn.name = "SandboxButton"
+	_sandbox_btn.text = "Sandbox"
+	_sandbox_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sandbox_btn.custom_minimum_size = Vector2(0.0, 64.0)
+	_sandbox_btn.add_theme_font_size_override(&"font_size", 40)
+	_sandbox_btn.pressed.connect(_on_sandbox_pressed)
+	btn_row.add_child(_sandbox_btn)
+
 	_reset_settings_btn = Button.new()
 	_reset_settings_btn.text = "Reset DB"
 	_reset_settings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -464,10 +475,21 @@ func _disconnect_ui_signals() -> void:
 		_guide_btn.pressed.disconnect(toggle_safe_area_guide)
 	if _refresh_logs_btn != null and is_instance_valid(_refresh_logs_btn) and _refresh_logs_btn.pressed.is_connected(refresh_logs_from_file):
 		_refresh_logs_btn.pressed.disconnect(refresh_logs_from_file)
+	if _sandbox_btn != null and is_instance_valid(_sandbox_btn) and _sandbox_btn.pressed.is_connected(_on_sandbox_pressed):
+		_sandbox_btn.pressed.disconnect(_on_sandbox_pressed)
 	if _reset_settings_btn != null and is_instance_valid(_reset_settings_btn) and _reset_settings_btn.pressed.is_connected(_on_reset_db_pressed):
 		_reset_settings_btn.pressed.disconnect(_on_reset_db_pressed)
 	if _close_btn != null and is_instance_valid(_close_btn) and _close_btn.pressed.is_connected(hide_overlay):
 		_close_btn.pressed.disconnect(hide_overlay)
+
+
+func _on_sandbox_pressed() -> void:
+	hide_overlay()
+	var router: SceneRouterService = get_node_or_null("/root/SceneRouter") as SceneRouterService
+	if router == null:
+		router = SceneRouterService.instance
+	if router != null:
+		router.change_scene(SANDBOX_SCENE_PATH)
 
 
 func _on_reset_db_pressed() -> void:

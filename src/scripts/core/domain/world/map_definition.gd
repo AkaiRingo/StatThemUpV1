@@ -1,30 +1,56 @@
 class_name MapDefinition
-extends RefCounted
+extends Resource
 
 ## World map chapter definition containing stages, boss cadence (every 10 stages), enemies, and loot pools.
 
+const DEFAULT_CATALOG_PATH: String = "res://data/map_catalog.tres"
 const BOSS_STAGE_INTERVAL: int = 10
 const DEFAULT_STAGES_PER_MAP: int = 30
 
-var id: String = ""
-var order_index: int = 0
-var tier: int = 1
-var name_key: String = ""
-var description_key: String = ""
-var stage_count: int = DEFAULT_STAGES_PER_MAP
-var boss_interval: int = BOSS_STAGE_INTERVAL
-var min_recommended_level: int = 1
-var level_per_stage: float = 0.5
-var regular_enemy_ids: Array[String] = []
-var boss_enemy_id: String = ""
-var drop_table: StageDropTable = null
-var accent_color: Color = Color(0.28, 0.72, 0.40, 1)
+@export var id: String = ""
+@export_range(0, 999, 1) var order_index: int = 0
+@export_range(1, 99, 1) var tier: int = 1
+@export var name_key: String = ""
+@export var description_key: String = ""
+@export_range(1, 999, 1) var stage_count: int = DEFAULT_STAGES_PER_MAP
+@export_range(1, 100, 1) var boss_interval: int = BOSS_STAGE_INTERVAL
+@export_range(1, 999, 1) var min_recommended_level: int = 1
+@export_range(0.1, 20.0, 0.1) var level_per_stage: float = 0.5
+@export var regular_enemies: Array[EnemyDefinition] = []
+@export var boss_enemy: EnemyDefinition = null
+@export var drop_table: StageDropTable = null
+@export var accent_color: Color = Color(0.28, 0.72, 0.40, 1)
+
+var _legacy_regular_enemy_ids: Array[String] = []
+var _legacy_boss_enemy_id: String = ""
+
+var regular_enemy_ids: Array[String]:
+	get:
+		if not regular_enemies.is_empty():
+			var ids: Array[String] = []
+			for e: EnemyDefinition in regular_enemies:
+				if e != null and not e.id.is_empty():
+					ids.append(e.id)
+			return ids
+		return _legacy_regular_enemy_ids.duplicate()
+	set(value):
+		_legacy_regular_enemy_ids = value.duplicate()
+
+var boss_enemy_id: String:
+	get:
+		if boss_enemy != null and not boss_enemy.id.is_empty():
+			return boss_enemy.id
+		return _legacy_boss_enemy_id
+	set(value):
+		_legacy_boss_enemy_id = value
 
 static var _catalog: Array[MapDefinition] = []
 static var _by_id: Dictionary = {}
 
 
 func _init(p_config: Dictionary = {}) -> void:
+	if p_config.is_empty():
+		return
 	id = str(p_config.get("id", ""))
 	order_index = maxi(0, int(p_config.get("order_index", 0)))
 	tier = maxi(1, int(p_config.get("tier", 1)))
@@ -34,16 +60,52 @@ func _init(p_config: Dictionary = {}) -> void:
 	boss_interval = maxi(1, int(p_config.get("boss_interval", BOSS_STAGE_INTERVAL)))
 	min_recommended_level = maxi(1, int(p_config.get("min_recommended_level", 1)))
 	level_per_stage = maxf(0.1, float(p_config.get("level_per_stage", 0.5)))
+	var raw_reg_objs: Variant = p_config.get("regular_enemies", [])
+	if raw_reg_objs is Array:
+		for e_obj: Variant in raw_reg_objs as Array:
+			if e_obj is EnemyDefinition:
+				regular_enemies.append(e_obj as EnemyDefinition)
 	var raw_reg: Variant = p_config.get("regular_enemy_ids", [])
 	if raw_reg is Array:
 		for eid: Variant in raw_reg as Array:
-			regular_enemy_ids.append(str(eid))
-	boss_enemy_id = str(p_config.get("boss_enemy_id", ""))
+			_legacy_regular_enemy_ids.append(str(eid))
+	var raw_boss_obj: Variant = p_config.get("boss_enemy", null)
+	if raw_boss_obj is EnemyDefinition:
+		boss_enemy = raw_boss_obj as EnemyDefinition
+	_legacy_boss_enemy_id = str(p_config.get("boss_enemy_id", ""))
 	var raw_table: Variant = p_config.get("drop_table", null)
 	drop_table = raw_table as StageDropTable if raw_table is StageDropTable else StageDropTable.create_for_tier(tier)
 	var raw_color: Variant = p_config.get("accent_color", accent_color)
 	if raw_color is Color:
 		accent_color = raw_color as Color
+
+
+func get_regular_enemies() -> Array[EnemyDefinition]:
+	var out: Array[EnemyDefinition] = []
+	if not regular_enemies.is_empty():
+		for e_obj: EnemyDefinition in regular_enemies:
+			if e_obj != null:
+				out.append(e_obj)
+		return out
+	for eid: String in _legacy_regular_enemy_ids:
+		var enemy_def: EnemyDefinition = EnemyDefinition.get_by_id(eid)
+		if enemy_def != null:
+			out.append(enemy_def)
+	return out
+
+
+func get_boss_enemy() -> EnemyDefinition:
+	if boss_enemy != null:
+		return boss_enemy
+	if not _legacy_boss_enemy_id.is_empty():
+		return EnemyDefinition.get_by_id(_legacy_boss_enemy_id)
+	return null
+
+
+func get_effective_drop_table() -> StageDropTable:
+	if drop_table != null:
+		return drop_table
+	return StageDropTable.create_for_tier(tier)
 
 
 func is_boss_stage(stage_number: int) -> bool:
@@ -62,23 +124,22 @@ func build_encounter(stage_number: int) -> StageEncounter:
 	var clamped: int = clampi(stage_number, 1, stage_count)
 	var boss_flag: bool = is_boss_stage(clamped)
 	var spawned: Array[EnemyDefinition] = []
+	var reg_pool: Array[EnemyDefinition] = get_regular_enemies()
 
 	if boss_flag:
-		var boss_def: EnemyDefinition = EnemyDefinition.get_by_id(boss_enemy_id)
+		var boss_def: EnemyDefinition = get_boss_enemy()
 		if boss_def != null:
 			spawned.append(boss_def)
-		if not regular_enemy_ids.is_empty():
+		if not reg_pool.is_empty():
 			for escort_idx: int in range(2):
-				var eid: String = regular_enemy_ids[(clamped + escort_idx) % regular_enemy_ids.size()]
-				var escort_def: EnemyDefinition = EnemyDefinition.get_by_id(eid)
+				var escort_def: EnemyDefinition = reg_pool[(clamped + escort_idx) % reg_pool.size()]
 				if escort_def != null:
 					spawned.append(escort_def)
 	else:
 		var wave_size: int = 4 if (tier >= 2 or clamped >= 11) else 3
-		if not regular_enemy_ids.is_empty():
+		if not reg_pool.is_empty():
 			for slot_idx: int in range(wave_size):
-				var eid: String = regular_enemy_ids[(clamped + slot_idx - 1) % regular_enemy_ids.size()]
-				var enemy_def: EnemyDefinition = EnemyDefinition.get_by_id(eid)
+				var enemy_def: EnemyDefinition = reg_pool[(clamped + slot_idx - 1) % reg_pool.size()]
 				if enemy_def != null:
 					spawned.append(enemy_def)
 
@@ -97,7 +158,7 @@ func build_encounter(stage_number: int) -> StageEncounter:
 		"recommended_level": get_recommended_level(clamped),
 		"exp_reward": total_exp,
 		"aurum_reward": total_aurum,
-		"drop_table": drop_table,
+		"drop_table": get_effective_drop_table(),
 	})
 
 
@@ -124,59 +185,39 @@ static func get_first_map() -> MapDefinition:
 	return _catalog[0] if not _catalog.is_empty() else null
 
 
+static func set_catalog(maps: Array[MapDefinition]) -> void:
+	_catalog.clear()
+	_by_id.clear()
+	var sorted_maps: Array[MapDefinition] = []
+	for map_def: MapDefinition in maps:
+		if map_def != null and not map_def.id.is_empty():
+			sorted_maps.append(map_def)
+	sorted_maps.sort_custom(func(a: MapDefinition, b: MapDefinition) -> bool:
+		return a.order_index < b.order_index
+	)
+	for map_def: MapDefinition in sorted_maps:
+		_catalog.append(map_def)
+		_by_id[map_def.id] = map_def
+
+
+static func clear_catalog_cache() -> void:
+	_catalog.clear()
+	_by_id.clear()
+
+
+static func load_default_catalog() -> MapCatalog:
+	if ResourceLoader.exists(DEFAULT_CATALOG_PATH):
+		return ResourceLoader.load(DEFAULT_CATALOG_PATH) as MapCatalog
+	return null
+
+
 static func _ensure_catalog() -> void:
 	if not _catalog.is_empty():
 		return
-
-	var configs: Array[Dictionary] = [
-		{
-			"id": "map_whispering_woods",
-			"order_index": 0,
-			"tier": 1,
-			"name_key": "MAP_WHISPERING_WOODS_NAME",
-			"description_key": "MAP_WHISPERING_WOODS_DESC",
-			"stage_count": DEFAULT_STAGES_PER_MAP,
-			"boss_interval": BOSS_STAGE_INTERVAL,
-			"min_recommended_level": 1,
-			"level_per_stage": 0.5,
-			"regular_enemy_ids": ["goblin_raider", "forest_archer", "swamp_shaman"],
-			"boss_enemy_id": "boss_briar_warlord",
-			"drop_table": StageDropTable.create_for_tier(1),
-			"accent_color": Color(0.28, 0.72, 0.40, 1),
-		},
-		{
-			"id": "map_ashen_crypt",
-			"order_index": 1,
-			"tier": 2,
-			"name_key": "MAP_ASHEN_CRYPT_NAME",
-			"description_key": "MAP_ASHEN_CRYPT_DESC",
-			"stage_count": DEFAULT_STAGES_PER_MAP,
-			"boss_interval": BOSS_STAGE_INTERVAL,
-			"min_recommended_level": 16,
-			"level_per_stage": 0.6,
-			"regular_enemy_ids": ["skeleton_guard", "crypt_assassin", "ash_pyromancer"],
-			"boss_enemy_id": "boss_ash_lich",
-			"drop_table": StageDropTable.create_for_tier(2),
-			"accent_color": Color(0.76, 0.42, 0.90, 1),
-		},
-		{
-			"id": "map_obsidian_citadel",
-			"order_index": 2,
-			"tier": 3,
-			"name_key": "MAP_OBSIDIAN_CITADEL_NAME",
-			"description_key": "MAP_OBSIDIAN_CITADEL_DESC",
-			"stage_count": DEFAULT_STAGES_PER_MAP,
-			"boss_interval": BOSS_STAGE_INTERVAL,
-			"min_recommended_level": 34,
-			"level_per_stage": 0.8,
-			"regular_enemy_ids": ["obsidian_sentinel", "frost_stalker", "ash_pyromancer"],
-			"boss_enemy_id": "boss_obsidian_tyrant",
-			"drop_table": StageDropTable.create_for_tier(3),
-			"accent_color": Color(0.95, 0.52, 0.26, 1),
-		},
-	]
-
-	for cfg: Dictionary in configs:
-		var map_def: MapDefinition = MapDefinition.new(cfg)
-		_catalog.append(map_def)
-		_by_id[map_def.id] = map_def
+	var active_cfg: GameConfiguration = GameConfiguration.get_active()
+	if active_cfg != null and active_cfg.map_catalog != null:
+		set_catalog(active_cfg.map_catalog.maps)
+		return
+	var cat: MapCatalog = load_default_catalog()
+	if cat != null:
+		set_catalog(cat.maps)

@@ -13,6 +13,7 @@ signal afk_state_loaded(afk_state: AfkState)
 signal afk_offline_session_ended(added_seconds: int, victories_ready: int)
 signal state_reset()
 
+const DEFAULT_GAME_CONFIG_PATH: String = GameConfiguration.DEFAULT_CONFIG_PATH
 const DEFAULT_CATALOG_PATH: String = "res://data/item_catalog.tres"
 const DEFAULT_STARTER_CONFIG_PATH: String = "res://data/starter_inventory.tres"
 const DEFAULT_STARTER_TEAM_CONFIG_PATH: String = "res://data/starter_team.tres"
@@ -21,6 +22,8 @@ const TEAM_STARTER_SEEDED_KEY_PREFIX: String = "team.starter_seeded."
 
 static var instance: GameStateService = null
 
+@export var game_configuration: GameConfiguration = null
+
 var auto_save: bool = true
 
 var _settings: AppSettingsService = null
@@ -28,6 +31,7 @@ var _registry: ItemRegistry = null
 var _starter_config: StarterInventoryConfig = null
 var _starter_team_config: StarterTeamConfig = null
 var _use_default_resources: bool = true
+var _explicit_game_configuration: bool = false
 var _inventory_id: String = InventoryRepository.PLAYER_INVENTORY_ID
 var _team_id: String = TeamRepository.PLAYER_TEAM_ID
 var _world_id: String = WorldAfkRepository.PLAYER_WORLD_ID
@@ -57,11 +61,14 @@ func _init(
 	p_starter_team_config: StarterTeamConfig = null,
 	p_world_id: String = WorldAfkRepository.PLAYER_WORLD_ID,
 	p_afk_id: String = WorldAfkRepository.PLAYER_AFK_ID,
-	p_clock_provider: Callable = Callable()
+	p_clock_provider: Callable = Callable(),
+	p_game_configuration: GameConfiguration = null
 ) -> void:
 	_settings = p_settings
+	game_configuration = p_game_configuration
+	_explicit_game_configuration = (p_game_configuration != null)
 	_registry = p_registry
-	_use_default_resources = (p_registry == null)
+	_use_default_resources = (p_registry == null and p_game_configuration == null)
 	_starter_config = p_starter_config
 	_inventory_id = p_inventory_id if not p_inventory_id.is_empty() else InventoryRepository.PLAYER_INVENTORY_ID
 	_team_id = p_team_id if not p_team_id.is_empty() else TeamRepository.PLAYER_TEAM_ID
@@ -77,6 +84,17 @@ func _ready() -> void:
 	if _settings == null:
 		var node: AppSettingsService = get_node_or_null("/root/AppSettings") as AppSettingsService
 		_settings = node if node != null else AppSettingsService.instance
+	if game_configuration == null and _use_default_resources:
+		game_configuration = GameConfiguration.load_default()
+	if game_configuration != null:
+		if self == get_node_or_null("/root/GameState") or _explicit_game_configuration or not GameConfiguration.has_active():
+			GameConfiguration.set_active(game_configuration)
+		if _registry == null and game_configuration.item_catalog != null:
+			_registry = ItemRegistry.from_catalog(game_configuration.item_catalog)
+		if _starter_config == null and (_use_default_resources or _explicit_game_configuration) and game_configuration.starter_inventory != null:
+			_starter_config = game_configuration.starter_inventory
+		if _starter_team_config == null and (_use_default_resources or _explicit_game_configuration) and game_configuration.starter_team != null:
+			_starter_team_config = game_configuration.starter_team
 	if _registry == null:
 		var catalog: ItemCatalog = null
 		if ResourceLoader.exists(DEFAULT_CATALOG_PATH):
@@ -124,6 +142,10 @@ func _notification(what: int) -> void:
 			handle_app_resumed()
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			handle_app_quit()
+
+
+func get_game_configuration() -> GameConfiguration:
+	return game_configuration
 
 
 func get_registry() -> ItemRegistry:

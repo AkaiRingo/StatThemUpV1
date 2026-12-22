@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
+
+[resource]
+script = ExtResource("1_enemy_def")
+id = "ash_pyromancer"
+name_key = "ENEMY_ASH_PYROMANCER_NAME"
+archetype_class_id = "mage"
+visual_tint = Color(0.98, 0.62, 0.5, 1)
+is_boss = false
+target_preference = 3
+formation_role = "back"
+base_stats = Dictionary[int, int]({
+0: 96,
+5: 19,
+11: 8,
+15: 13,
+18: 9
+})
+skill_ids = Array[String](["mage_fireball"])
+base_exp_reward = 40
+base_aurum_reward = 22

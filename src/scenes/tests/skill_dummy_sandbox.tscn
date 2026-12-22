@@ -1,0 +1,298 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/debug/skill_dummy_sandbox.gd" id="1_sandbox"]
+[ext_resource type="Script" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_arena_bg"]
+bg_color = Color(0.09, 0.12, 0.18, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22, 0.26, 0.36, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="SkillDummySandbox" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_sandbox")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.075, 0.082, 0.118, 1)
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_safe_area")
+base_margin_left = 20
+base_margin_top = 18
+base_margin_right = 20
+base_margin_bottom = 20
+
+[node name="RootVBox" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="SafeArea/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BackButton" type="Button" parent="SafeArea/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 68)
+layout_mode = 2
+text = "< Back"
+
+[node name="TitleLabel" type="Label" parent="SafeArea/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 52
+text = "Skill & VFX Sandbox"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="SpeedButton" type="Button" parent="SafeArea/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 68)
+layout_mode = 2
+text = "x1"
+
+[node name="ResetButton" type="Button" parent="SafeArea/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 68)
+layout_mode = 2
+theme_type_variation = &"AccentButton"
+text = "Reset"
+
+[node name="ArenaPanel" type="PanelContainer" parent="SafeArea/RootVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 440)
+clip_contents = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_arena_bg")
+
+[node name="ArenaBackdrop" type="Control" parent="SafeArea/RootVBox/ArenaPanel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SkyTint" type="ColorRect" parent="SafeArea/RootVBox/ArenaPanel/ArenaBackdrop"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 0.48
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.11, 0.14, 0.21, 0.9)
+
+[node name="GroundTint" type="ColorRect" parent="SafeArea/RootVBox/ArenaPanel/ArenaBackdrop"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.48
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.14, 0.22, 0.17, 0.9)
+
+[node name="ArenaCanvas" type="Control" parent="SafeArea/RootVBox/ArenaPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="VfxLayer" type="Node2D" parent="SafeArea/RootVBox/ArenaPanel"]
+unique_name_in_owner = true
+z_index = 15
+
+[node name="FloatingNumbersLayer" type="Control" parent="SafeArea/RootVBox/ArenaPanel"]
+unique_name_in_owner = true
+z_index = 20
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StatusReadoutLabel" type="Label" parent="SafeArea/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 38
+text = "Ready."
+autowrap_mode = 3
+
+[node name="ControlsScroll" type="ScrollContainer" parent="SafeArea/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ControlsVBox" type="VBoxContainer" parent="SafeArea/RootVBox/ControlsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="ClassRow" type="HBoxContainer" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ClassKnightButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/ClassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Knight"
+
+[node name="ClassMageButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/ClassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Mage"
+
+[node name="ClassRangerButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/ClassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ranger"
+
+[node name="ClassClericButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/ClassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cleric"
+
+[node name="OptionsRow" type="HBoxContainer" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DummyCountButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/OptionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Dummies: 1"
+
+[node name="AutoRefillButton" type="CheckButton" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/OptionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+button_pressed = true
+text = "Auto-Refill"
+
+[node name="HurtAllyButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/OptionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Hurt Ally 50%"
+
+[node name="ClassSkillsRow" type="HBoxContainer" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BasicAttackButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/ClassSkillsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text = "Basic Attack"
+
+[node name="ClassSkill0" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/ClassSkillsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text = "Skill 1"
+
+[node name="ClassSkill1" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/ClassSkillsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text = "Skill 2"
+
+[node name="ClassSkill2" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/ClassSkillsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text = "Skill 3"
+
+[node name="AnySkillRow" type="HBoxContainer" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AnySkillOption" type="OptionButton" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/AnySkillRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="CastAnySkillButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/AnySkillRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 72)
+layout_mode = 2
+theme_type_variation = &"AccentButton"
+text = "Cast"
+
+[node name="StatusHeaderRow" type="HBoxContainer" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StatusHeaderLabel" type="Label" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/StatusHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = "Status Effects"
+vertical_alignment = 1
+
+[node name="StatusTargetButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/StatusHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 64)
+layout_mode = 2
+text = "Target: Dummy"
+
+[node name="TickTurnButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/StatusHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 64)
+layout_mode = 2
+text = "Tick Turn"
+
+[node name="ClearStatusesButton" type="Button" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox/StatusHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 64)
+layout_mode = 2
+text = "Clear"
+
+[node name="StatusButtonsGrid" type="GridContainer" parent="SafeArea/RootVBox/ControlsScroll/ControlsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 4

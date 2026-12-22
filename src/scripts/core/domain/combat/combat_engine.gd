@@ -269,6 +269,48 @@ func run_to_completion(max_steps: int = MAX_TURNS) -> CombatResult:
 	return build_result()
 
 
+func execute_debug_basic_attack(actor: CombatUnit) -> CombatActionEvent:
+	if actor == null or not actor.is_alive():
+		return null
+	outcome = CombatResult.Outcome.ONGOING
+	turn_number += 1
+	var evt: CombatActionEvent = _execute_basic_attack(actor)
+	if evt != null:
+		action_resolved.emit(evt)
+	state_changed.emit()
+	return evt
+
+
+func execute_debug_skill(actor: CombatUnit, skill: SkillDefinition, ignore_cost: bool = true) -> CombatActionEvent:
+	if actor == null or not actor.is_alive() or skill == null:
+		return null
+	if not ignore_cost and actor.current_mana < skill.mana_cost:
+		return null
+	outcome = CombatResult.Outcome.ONGOING
+	turn_number += 1
+	var evt: CombatActionEvent = null
+	if ignore_cost:
+		var prev_mana: int = actor.current_mana
+		actor.current_mana = maxi(actor.current_mana, skill.mana_cost)
+		evt = _execute_skill_cast(actor, -1, skill)
+		actor.current_mana = prev_mana
+	else:
+		evt = _execute_skill_cast(actor, -1, skill)
+	if evt != null:
+		action_resolved.emit(evt)
+	state_changed.emit()
+	return evt
+
+
+func tick_debug_statuses(unit: CombatUnit) -> CombatActionEvent:
+	if unit == null or not unit.is_alive():
+		return null
+	var evt: CombatActionEvent = _process_turn_start_statuses(unit)
+	unit.tick_status_durations()
+	state_changed.emit()
+	return evt
+
+
 func build_result() -> CombatResult:
 	return CombatResult.new({
 		"outcome": outcome,
