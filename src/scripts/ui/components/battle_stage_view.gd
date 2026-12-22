@@ -21,13 +21,20 @@ const SPEED_OPTIONS: Array[float] = [0.5, 1.0, 1.5, 2.0]
 const BASE_TURN_INTERVAL_SEC: float = 0.55
 const FLOATING_NUMBER_POOL_PREWARM: int = 16
 const FLOATING_X_OFFSETS: Array[float] = [-24.0, 24.0, -12.0, 12.0, 0.0]
+const ARENA_SKY_RATIO: float = 0.40
+const WALKABLE_TOP_INSET_PX: float = 10.0
+const WALKABLE_BOTTOM_INSET_PX: float = 48.0
+const HERO_WALKABLE_MIN_X_RATIO: float = 0.08
+const HERO_WALKABLE_MAX_X_RATIO: float = 0.44
+const ENEMY_WALKABLE_MIN_X_RATIO: float = 0.56
+const ENEMY_WALKABLE_MAX_X_RATIO: float = 0.92
 
 @onready var _auto_button: Button = %AutoButton
 @onready var _speed_button: Button = %SpeedButton
 @onready var _afk_button: Button = %AfkButton
 @onready var _stage_title_label: Label = %StageTitleLabel
 @onready var _action_button: Button = %ActionButton
-@onready var _boss_hp_container: VBoxContainer = %BossHpContainer
+@onready var _boss_hp_container: Control = %BossHpContainer
 @onready var _boss_name_label: Label = %BossNameLabel
 @onready var _boss_hp_label: Label = %BossHpLabel
 @onready var _boss_hp_bar: DeltaProgressBar = %BossHpBar
@@ -225,6 +232,30 @@ func get_active_oneshot_vfx_count() -> int:
 
 func is_action_in_progress() -> bool:
 	return _action_in_progress
+
+
+func get_arena_sky_height() -> float:
+	return _get_arena_canvas_size().y * ARENA_SKY_RATIO
+
+
+func get_walkable_ground_rect(for_heroes: bool = true) -> Rect2:
+	var canvas_size: Vector2 = _get_arena_canvas_size()
+	var horizon_y: float = canvas_size.y * ARENA_SKY_RATIO
+	var top_y: float = minf(horizon_y + WALKABLE_TOP_INSET_PX, canvas_size.y - 4.0)
+	var bottom_y: float = maxf(top_y + 16.0, canvas_size.y - WALKABLE_BOTTOM_INSET_PX)
+	var min_x_ratio: float = HERO_WALKABLE_MIN_X_RATIO if for_heroes else ENEMY_WALKABLE_MIN_X_RATIO
+	var max_x_ratio: float = HERO_WALKABLE_MAX_X_RATIO if for_heroes else ENEMY_WALKABLE_MAX_X_RATIO
+	var left_x: float = canvas_size.x * min_x_ratio
+	var right_x: float = canvas_size.x * max_x_ratio
+	return Rect2(left_x, top_y, maxf(16.0, right_x - left_x), maxf(16.0, bottom_y - top_y))
+
+
+func _get_arena_canvas_size() -> Vector2:
+	if is_node_ready() and _arena_canvas != null:
+		var s: Vector2 = _arena_canvas.size
+		if s.x > 1.0 and s.y > 1.0:
+			return s
+	return Vector2(980.0, 416.0)
 
 
 func _ready() -> void:
@@ -597,25 +628,51 @@ func _clear_tokens() -> void:
 func _layout_tokens() -> void:
 	if not is_node_ready():
 		return
-	var canvas_size: Vector2 = _arena_canvas.size
-	if canvas_size.x <= 1.0 or canvas_size.y <= 1.0:
-		canvas_size = Vector2(980.0, 420.0)
+	var hero_rect: Rect2 = get_walkable_ground_rect(true)
+	var enemy_rect: Rect2 = get_walkable_ground_rect(false)
+	var all_tokens: Array[BattleUnitToken] = []
 
 	for token: BattleUnitToken in _hero_tokens:
 		var unit: CombatUnit = token.get_unit()
 		if unit == null:
 			continue
-		var px: float = lerpf(0.11, 0.42, clampf(unit.formation_position.x, 0.0, 1.0)) * canvas_size.x
-		var py: float = lerpf(0.14, 0.78, clampf(unit.formation_position.y, 0.0, 1.0)) * canvas_size.y
-		token.position = Vector2(px - token.size.x * 0.5, py - token.size.y * 0.5)
+		var norm: Vector2 = Team.clamp_formation_position(unit.formation_position)
+		var foot_pos: Vector2 = Vector2(
+			hero_rect.position.x + norm.x * hero_rect.size.x,
+			hero_rect.position.y + norm.y * hero_rect.size.y
+		)
+		token.position = Vector2(
+			roundf(foot_pos.x - BattleUnitToken.FOOT_OFFSET.x),
+			roundf(foot_pos.y - BattleUnitToken.FOOT_OFFSET.y)
+		)
+		all_tokens.append(token)
 
 	for token: BattleUnitToken in _enemy_tokens:
 		var unit: CombatUnit = token.get_unit()
 		if unit == null:
 			continue
-		var px: float = lerpf(0.58, 0.89, clampf(unit.formation_position.x, 0.0, 1.0)) * canvas_size.x
-		var py: float = lerpf(0.14, 0.78, clampf(unit.formation_position.y, 0.0, 1.0)) * canvas_size.y
-		token.position = Vector2(px - token.size.x * 0.5, py - token.size.y * 0.5)
+		var norm: Vector2 = Team.clamp_formation_position(unit.formation_position)
+		var foot_pos: Vector2 = Vector2(
+			enemy_rect.position.x + norm.x * enemy_rect.size.x,
+			enemy_rect.position.y + norm.y * enemy_rect.size.y
+		)
+		token.position = Vector2(
+			roundf(foot_pos.x - BattleUnitToken.FOOT_OFFSET.x),
+			roundf(foot_pos.y - BattleUnitToken.FOOT_OFFSET.y)
+		)
+		all_tokens.append(token)
+
+	all_tokens.sort_custom(func(a: BattleUnitToken, b: BattleUnitToken) -> bool:
+		var fa: Vector2 = a.get_feet_anchor()
+		var fb: Vector2 = b.get_feet_anchor()
+		if not is_equal_approx(fa.y, fb.y):
+			return fa.y < fb.y
+		return fa.x < fb.x
+	)
+	for idx: int in range(all_tokens.size()):
+		var tok: BattleUnitToken = all_tokens[idx]
+		if tok != null and is_instance_valid(tok) and tok.get_parent() == _arena_canvas:
+			_arena_canvas.move_child(tok, idx)
 
 
 func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:

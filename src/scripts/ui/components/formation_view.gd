@@ -11,10 +11,11 @@ const TOKEN_SPRITE_SIZE: Vector2 = Vector2(120.0, 120.0)
 const TOKEN_VISUALS_TOP: float = 16.0
 const TOKEN_SIZE: Vector2 = Vector2(120.0, 136.0)
 const TOKEN_FOOT_OFFSET: Vector2 = Vector2(60.0, 130.0)
+const SKY_GROUND_SPLIT_RATIO: float = 0.40
 const PADDING_LEFT: float = 64.0
 const PADDING_RIGHT: float = 68.0
-const PADDING_TOP: float = 160.0
-const PADDING_BOTTOM: float = 38.0
+const PADDING_TOP: float = 176.0
+const PADDING_BOTTOM: float = 48.0
 const DRAG_LIFT_PX: float = 8.0
 const HIT_RECT_HALF_WIDTH: float = 48.0
 const HIT_RECT_ABOVE_FEET: float = 114.0
@@ -148,7 +149,15 @@ func _exit_tree() -> void:
 func _draw() -> void:
 	var bounds: Vector2 = _get_canvas_size()
 	var rect: Rect2 = Rect2(Vector2.ZERO, bounds)
-	draw_rect(rect, Color(0.085, 0.098, 0.145, 0.98), true)
+	var horizon_y: float = bounds.y * SKY_GROUND_SPLIT_RATIO
+	draw_rect(Rect2(0.0, 0.0, bounds.x, horizon_y), Color(0.11, 0.14, 0.21, 0.96), true)
+	draw_rect(Rect2(0.0, horizon_y, bounds.x, maxf(0.0, bounds.y - horizon_y)), Color(0.14, 0.22, 0.17, 0.96), true)
+	draw_line(
+		Vector2(0.0, horizon_y),
+		Vector2(bounds.x, horizon_y),
+		Color(0.24, 0.34, 0.28, 0.85),
+		2.0
+	)
 	draw_rect(rect.grow(-1.0), Color(0.24, 0.29, 0.41, 1.0), false, 2.0)
 
 	var playable: Rect2 = _get_playable_rect()

@@ -10,6 +10,7 @@ const BOSS_HP_COLOR: Color = Color(0.96, 0.42, 0.20, 1)
 const BUFF_PIP_COLOR: Color = Color(0.32, 0.88, 0.48, 1)
 const DEBUFF_PIP_COLOR: Color = Color(0.94, 0.32, 0.34, 1)
 const BASE_VISUAL_PIVOT_POS: Vector2 = Vector2(14.0, 34.0)
+const FOOT_OFFSET: Vector2 = Vector2(64.0, 124.0)
 const MELEE_STOP_OFFSET_X: float = 58.0
 
 enum MotionState {
@@ -268,7 +269,7 @@ func get_impact_center() -> Vector2:
 
 
 func get_feet_anchor() -> Vector2:
-	return position + Vector2(64.0, 124.0)
+	return position + FOOT_OFFSET
 
 
 func get_projectile_origin() -> Vector2:

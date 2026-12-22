@@ -16,6 +16,18 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_overlay_bg"]
+bg_color = Color(0.06, 0.07, 0.11, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.54, 0.22, 0.22, 0.9)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_hp_bg"]
 bg_color = Color(0.14, 0.06, 0.08, 1)
 border_width_left = 1
@@ -72,46 +84,12 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
-[node name="BossHpContainer" type="VBoxContainer" parent="MarginContainer/RootVBox" unique_id=1709637297]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="BossHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BossHpContainer" unique_id=1084524910]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="BossNameLabel" type="Label" parent="MarginContainer/RootVBox/BossHpContainer/BossHeaderRow" unique_id=848216900]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.62, 0.44, 1)
-
-[node name="BossHpLabel" type="Label" parent="MarginContainer/RootVBox/BossHpContainer/BossHeaderRow" unique_id=885315289]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.88, 0.88, 1)
-text = "0/0"
-horizontal_alignment = 2
-
-[node name="BossHpBar" type="ProgressBar" parent="MarginContainer/RootVBox/BossHpContainer" unique_id=465771831]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 18)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_boss_hp_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_boss_hp_fill")
-value = 100.0
-show_percentage = false
-script = ExtResource("3_delta_bar")
-
 [node name="ArenaPanel" type="PanelContainer" parent="MarginContainer/RootVBox" unique_id=554995505]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 260)
+custom_minimum_size = Vector2(0, 420)
 clip_contents = true
 layout_mode = 2
-size_flags_vertical = 3
-size_flags_stretch_ratio = 1.28
+size_flags_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_arena_bg")
 
 [node name="ArenaBackdrop" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=1023700391]
@@ -119,19 +97,21 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="SkyTint" type="ColorRect" parent="MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop" unique_id=778480868]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
-anchor_bottom = 0.48
+anchor_bottom = 0.4
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.11, 0.14, 0.21, 0.9)
 
 [node name="GroundTint" type="ColorRect" parent="MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop" unique_id=1160339176]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
-anchor_top = 0.48
+anchor_top = 0.4
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
@@ -143,6 +123,72 @@ color = Color(0.14, 0.22, 0.17, 0.9)
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+
+[node name="BossOverlay" type="Control" parent="MarginContainer/RootVBox/ArenaPanel"]
+z_index = 12
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BossHpContainer" type="PanelContainer" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay" unique_id=1709637297]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = -10.0
+offset_bottom = 66.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_boss_overlay_bg")
+
+[node name="BossMargin" type="MarginContainer" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 5
+
+[node name="BossVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="BossHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin/BossVBox" unique_id=1084524910]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="BossNameLabel" type="Label" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin/BossVBox/BossHeaderRow" unique_id=848216900]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.62, 0.44, 1)
+theme_override_font_sizes/font_size = 34
+clip_text = true
+
+[node name="BossHpLabel" type="Label" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin/BossVBox/BossHeaderRow" unique_id=885315289]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.88, 1)
+theme_override_font_sizes/font_size = 34
+text = "0/0"
+horizontal_alignment = 2
+
+[node name="BossHpBar" type="ProgressBar" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin/BossVBox" unique_id=465771831]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_boss_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_hp_fill")
+value = 100.0
+show_percentage = false
+script = ExtResource("3_delta_bar")
 
 [node name="VfxLayer" type="Node2D" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=362788676]
 unique_name_in_owner = true
@@ -164,7 +210,6 @@ clip_text = true
 
 [node name="DamageMeter" parent="MarginContainer/RootVBox" unique_id=610457073 instance=ExtResource("2_damage_meter")]
 unique_name_in_owner = true
-size_flags_stretch_ratio = 0.72
 
 [node name="HudRow" type="HBoxContainer" parent="MarginContainer/RootVBox" unique_id=1072670272]
 unique_name_in_owner = true

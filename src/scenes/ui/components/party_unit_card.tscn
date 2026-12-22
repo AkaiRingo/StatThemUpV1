@@ -123,7 +123,7 @@ corner_radius_top_right = 3
 
 [node name="PartyUnitCard" type="Control"]
 clip_contents = false
-custom_minimum_size = Vector2(0, 282)
+custom_minimum_size = Vector2(0, 276)
 layout_mode = 3
 anchors_preset = 0
 size_flags_horizontal = 3
@@ -136,7 +136,6 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 20.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -148,7 +147,6 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 20.0
 grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 0
@@ -164,10 +162,10 @@ unique_name_in_owner = true
 clip_contents = false
 layout_mode = 1
 anchors_preset = 0
-offset_left = 4.0
-offset_top = 20.0
-offset_right = 82.0
-offset_bottom = 124.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 88.0
+offset_bottom = 110.0
 mouse_filter = 1
 
 [node name="PortraitBg" type="Panel" parent="PortraitArea"]
@@ -216,10 +214,10 @@ flat = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 86.0
-offset_top = 22.0
+offset_left = 94.0
+offset_top = 4.0
 offset_right = -6.0
-offset_bottom = 124.0
+offset_bottom = 110.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
@@ -256,7 +254,7 @@ text_overrun_behavior = 3
 
 [node name="StatusArea" type="PanelContainer" parent="RightHeaderVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -275,12 +273,12 @@ theme_override_constants/margin_bottom = 3
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 5
 
 [node name="StatusSlot0" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -301,7 +299,7 @@ color = Color(0.42, 0.9, 0.54, 1)
 [node name="StatusSlot1" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -322,7 +320,7 @@ color = Color(0.42, 0.9, 0.54, 1)
 [node name="StatusSlot2" type="PanelContainer" parent="RightHeaderVBox/StatusArea/MarginContainer/StatusIconsRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -371,7 +369,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 6.0
-offset_top = 128.0
+offset_top = 114.0
 offset_right = -6.0
 offset_bottom = -6.0
 grow_horizontal = 2
@@ -381,7 +379,7 @@ theme_override_constants/separation = 4
 
 [node name="ManaBar" type="ProgressBar" parent="LowerVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_mana_bg")
@@ -408,7 +406,7 @@ vertical_alignment = 1
 
 [node name="HpBar" type="ProgressBar" parent="LowerVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
@@ -440,12 +438,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="Skill0" type="PanelContainer" parent="LowerVBox/SkillsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(68, 72)
+custom_minimum_size = Vector2(86, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -559,7 +557,7 @@ flat = true
 
 [node name="Skill1" type="PanelContainer" parent="LowerVBox/SkillsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(68, 72)
+custom_minimum_size = Vector2(86, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -673,7 +671,7 @@ flat = true
 
 [node name="Skill2" type="PanelContainer" parent="LowerVBox/SkillsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(68, 72)
+custom_minimum_size = Vector2(86, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

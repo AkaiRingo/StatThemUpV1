@@ -20,7 +20,7 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _content_vbox: VBoxContainer = %ContentVBox
 @onready var _heroes_section: VBoxContainer = %HeroesSection
 @onready var _heroes_header_label: Label = %HeroesHeaderLabel
-@onready var _heroes_list: VBoxContainer = %HeroesList
+@onready var _heroes_list: GridContainer = %HeroesList
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
@@ -194,6 +194,7 @@ func _apply_data() -> void:
 			var row: PanelContainer = _build_hero_row(entry)
 			_hero_rows.append(row)
 			_heroes_list.add_child(row)
+		_heroes_list.columns = 1 if _hero_rows.size() <= 1 else 2
 	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
 	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
 
@@ -247,12 +248,12 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	row_panel.add_child(margin)
 
 	var hbox: HBoxContainer = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 12)
+	hbox.add_theme_constant_override("separation", 8)
 	margin.add_child(hbox)
 
 	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
 	visuals.name = "HeroVisuals"
-	visuals.custom_minimum_size = Vector2(64.0, 64.0)
+	visuals.custom_minimum_size = Vector2(56.0, 56.0)
 	visuals.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	visuals.auto_play = false
 	hbox.add_child(visuals)

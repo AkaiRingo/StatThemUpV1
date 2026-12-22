@@ -1,7 +1,7 @@
 class_name PartyBarView
-extends HBoxContainer
+extends GridContainer
 
-## Single horizontal 4-slot party HUD bar bound to active Team members, opening
+## 2x3 6-slot party HUD grid bound to active Team members, opening
 ## CharacterDetailView on hero/card tap and StatusEffectsDetailView on status-area tap.
 
 signal character_selected(character: Character)
@@ -23,6 +23,8 @@ const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_d
 	%PartySlot1,
 	%PartySlot2,
 	%PartySlot3,
+	%PartySlot4,
+	%PartySlot5,
 ]
 
 @onready var _cards: Array[PartyUnitCard] = [
@@ -30,6 +32,8 @@ const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_d
 	%PartySlot1/Card,
 	%PartySlot2/Card,
 	%PartySlot3/Card,
+	%PartySlot4/Card,
+	%PartySlot5/Card,
 ]
 
 var _game_state: GameStateService = null

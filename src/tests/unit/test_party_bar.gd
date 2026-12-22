@@ -1,6 +1,6 @@
 extends GutTest
 
-## Unit & integration tests for redesigned PartyUnitCard, 4-slot horizontal PartyBarView,
+## Unit & integration tests for redesigned PartyUnitCard, 6-slot 2x3 grid PartyBarView,
 ## StatusEffectsDetailView, skill cooldown/Reserved visuals, EN/DE localization, and main.tscn.
 
 const PARTY_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/party_unit_card.tscn")
@@ -28,8 +28,8 @@ func _remove_test_db() -> void:
 
 func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> void:
 	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(252.0, 260.0)
-	host.size = Vector2(252.0, 260.0)
+	host.custom_minimum_size = Vector2(340.0, 276.0)
+	host.size = Vector2(340.0, 276.0)
 	add_child_autofree(host)
 
 	var card: PartyUnitCard = PARTY_CARD_SCENE.instantiate() as PartyUnitCard
@@ -57,8 +57,8 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	assert_null(card.get_node_or_null("%LevelLabel"))
 
 	var status_slot0: PanelContainer = card.get_node("%StatusSlot0") as PanelContainer
-	assert_gte(status_slot0.custom_minimum_size.x, 34.0)
-	assert_gte(status_slot0.custom_minimum_size.y, 34.0)
+	assert_gte(status_slot0.custom_minimum_size.x, 44.0)
+	assert_gte(status_slot0.custom_minimum_size.y, 44.0)
 	var status_area: PanelContainer = card.get_node("%StatusArea") as PanelContainer
 	var mana_bar: ProgressBar = card.get_mana_bar()
 	var hp_bar: ProgressBar = card.get_hp_bar()
@@ -66,6 +66,8 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 
 	for slot_idx: int in range(PartyUnitCard.SKILL_SLOT_COUNT):
 		var auto_slot: PanelContainer = card.get_skill_slot_node(slot_idx)
+		assert_gte(auto_slot.custom_minimum_size.x, 80.0)
+		assert_gte(auto_slot.custom_minimum_size.y, 80.0)
 		assert_true((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).visible)
 		assert_not_null((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).texture)
 
@@ -243,7 +245,7 @@ func test_party_unit_card_status_icons_overflow_and_detail_dialog() -> void:
 	await get_tree().process_frame
 
 
-func test_party_bar_4_slot_horizontal_layout_sync_and_signals() -> void:
+func test_party_bar_6_slot_2x3_grid_layout_sync_and_signals() -> void:
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 
@@ -251,11 +253,13 @@ func test_party_bar_4_slot_horizontal_layout_sync_and_signals() -> void:
 	var m1: Member = Member.new(Character.new("h1", "John", 100, "", 1, "mage"), true, 1)
 	var m2: Member = Member.new(Character.new("h2", "Simon", 100, "", 1, "ranger"), true, 2)
 	var m3: Member = Member.new(Character.new("h3", "Anna", 100, "", 1, "cleric"), false, -1)
-	var team: Team = Team.new([m0, m1, m2, m3])
+	var m4: Member = Member.new(Character.new("h4", "Karl", 100, "", 1, "knight"), false, -1)
+	var m5: Member = Member.new(Character.new("h5", "Aria", 100, "", 1, "mage"), false, -1)
+	var team: Team = Team.new([m0, m1, m2, m3, m4, m5])
 
 	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(1032.0, 300.0)
-	host.size = Vector2(1032.0, 300.0)
+	host.custom_minimum_size = Vector2(1040.0, 600.0)
+	host.size = Vector2(1040.0, 600.0)
 	add_child_autofree(host)
 
 	var party_bar: PartyBarView = PARTY_BAR_SCENE.instantiate() as PartyBarView
@@ -265,31 +269,42 @@ func test_party_bar_4_slot_horizontal_layout_sync_and_signals() -> void:
 	host.add_child(party_bar)
 	await get_tree().process_frame
 
-	assert_true(party_bar is HBoxContainer)
-	assert_eq(party_bar.get_slot_count(), 4)
+	assert_true(party_bar is GridContainer)
+	assert_eq((party_bar as GridContainer).columns, 3)
+	assert_eq(party_bar.get_slot_count(), 6)
 	assert_eq(party_bar.get_visible_card_count(), 3)
 
-	# All 4 slots remain visible and laid out horizontally (~1/4 width each)
+	# All 6 slots remain visible and laid out in a 2x3 grid (~1/3 width each)
 	var holders: Array[Control] = party_bar.get_slot_holders()
-	assert_eq(holders.size(), 4)
-	for i: int in range(4):
+	assert_eq(holders.size(), 6)
+	for i: int in range(6):
 		assert_true(holders[i].visible)
 	assert_lt(holders[0].position.x, holders[1].position.x)
 	assert_lt(holders[1].position.x, holders[2].position.x)
-	assert_lt(holders[2].position.x, holders[3].position.x)
-	assert_almost_eq(holders[0].size.x, holders[3].size.x, 2.0)
+	assert_almost_eq(holders[0].position.y, holders[1].position.y, 2.0)
+	assert_almost_eq(holders[1].position.y, holders[2].position.y, 2.0)
+	assert_lt(holders[3].position.x, holders[4].position.x)
+	assert_lt(holders[4].position.x, holders[5].position.x)
+	assert_gt(holders[3].position.y, holders[0].position.y)
+	assert_almost_eq(holders[3].position.y, holders[4].position.y, 2.0)
+	assert_almost_eq(holders[4].position.y, holders[5].position.y, 2.0)
+	assert_almost_eq(holders[0].size.x, holders[5].size.x, 2.0)
 
-	# Live sync 3 -> 4
+	# Live sync 3 -> 6
 	team.toggle_member(m3)
+	team.toggle_member(m4)
+	team.toggle_member(m5)
 	await get_tree().process_frame
-	assert_eq(party_bar.get_visible_card_count(), 4)
+	assert_eq(party_bar.get_visible_card_count(), 6)
 
-	# Live sync 4 -> 2
+	# Live sync 6 -> 2
 	team.toggle_member(m2)
 	team.toggle_member(m3)
+	team.toggle_member(m4)
+	team.toggle_member(m5)
 	await get_tree().process_frame
 	assert_eq(party_bar.get_visible_card_count(), 2)
-	for i: int in range(4):
+	for i: int in range(6):
 		assert_true(holders[i].visible)
 
 	# Skill slot press emits skill_slot_selected

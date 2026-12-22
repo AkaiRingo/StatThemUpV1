@@ -982,3 +982,133 @@ func test_status_loop_vfx_overlays_spawn_prioritize_and_cleanup() -> void:
 	hero_token.sync_from_unit(false)
 	await get_tree().process_frame
 	assert_true(hero_token.get_active_status_vfx_names().is_empty())
+
+
+func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outcome() -> void:
+	var positions: Array[Vector2] = [
+		Vector2(0.0, 0.0),
+		Vector2(1.0, 0.0),
+		Vector2(0.5, 0.5),
+		Vector2(0.0, 1.0),
+		Vector2(1.0, 1.0),
+		Vector2(0.84, 0.20),
+	]
+	var classes: Array[String] = ["knight", "mage", "ranger", "cleric", "knight", "mage"]
+	var members: Array[Member] = []
+	for i: int in range(6):
+		var ch: Character = Character.new("af_%d" % i, "Hero%d" % i, 400, "", 0, classes[i])
+		var m: Member = Member.new(ch, true, i)
+		m.formation_position = positions[i]
+		members.append(m)
+	var team: Team = Team.new(members)
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	prog.mark_stage_cleared("map_whispering_woods", 9)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1200.0)
+	host.size = Vector2(1040.0, 1200.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
+	var arena_canvas: Control = battle_stage.get_node("%ArenaCanvas") as Control
+	var sky_tint: ColorRect = battle_stage.get_node("%SkyTint") as ColorRect
+	var boss_hp_container: Control = battle_stage.get_node("%BossHpContainer") as Control
+	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	assert_almost_eq(arena_panel.custom_minimum_size.y, 420.0, 0.1)
+	assert_true(arena_panel.is_ancestor_of(boss_hp_container))
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_false(boss_hp_container.visible)
+	var normal_arena_y: float = arena_panel.global_position.y
+	var normal_arena_h: float = arena_panel.size.y
+	var normal_meter_y: float = meter.global_position.y
+
+	var hero_walkable: Rect2 = battle_stage.get_walkable_ground_rect(true)
+	var enemy_walkable: Rect2 = battle_stage.get_walkable_ground_rect(false)
+	var hero_tokens: Array[BattleUnitToken] = battle_stage.get_hero_tokens()
+	var enemy_tokens: Array[BattleUnitToken] = battle_stage.get_enemy_tokens()
+	assert_eq(hero_tokens.size(), 6)
+
+	for h_tok: BattleUnitToken in hero_tokens:
+		var foot: Vector2 = h_tok.get_feet_anchor()
+		assert_gt(foot.y, sky_tint.size.y, "Hero feet must stay below the non-walkable sky area.")
+		assert_gte(foot.x, hero_walkable.position.x - 2.0)
+		assert_lte(foot.x, hero_walkable.end.x + 2.0)
+		assert_gte(foot.y, hero_walkable.position.y - 2.0)
+		assert_lte(foot.y, hero_walkable.end.y + 2.0)
+
+	for e_tok: BattleUnitToken in enemy_tokens:
+		var foot: Vector2 = e_tok.get_feet_anchor()
+		assert_gt(foot.y, sky_tint.size.y, "Enemy feet must stay below the non-walkable sky area.")
+		assert_gte(foot.x, enemy_walkable.position.x - 2.0)
+		assert_lte(foot.x, enemy_walkable.end.x + 2.0)
+		assert_gte(foot.y, enemy_walkable.position.y - 2.0)
+		assert_lte(foot.y, enemy_walkable.end.y + 2.0)
+
+	var top_left_tok: BattleUnitToken = hero_tokens[0]
+	var bottom_right_tok: BattleUnitToken = hero_tokens[4]
+	assert_lt(top_left_tok.get_feet_anchor().x, bottom_right_tok.get_feet_anchor().x)
+	assert_lt(top_left_tok.get_feet_anchor().y, bottom_right_tok.get_feet_anchor().y)
+	assert_true(arena_canvas.is_ancestor_of(top_left_tok))
+	assert_lt(top_left_tok.get_index(), bottom_right_tok.get_index(), "Tokens must be Y-sorted by foot position.")
+
+	# Switching to boss stage keeps BossHpContainer inside ArenaPanel with zero layout shift
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_true(boss_hp_container.visible)
+	assert_true(arena_panel.is_ancestor_of(boss_hp_container))
+	assert_gte(boss_hp_container.global_position.y, arena_panel.global_position.y)
+	assert_almost_eq(arena_panel.global_position.y, normal_arena_y, 0.5)
+	assert_almost_eq(arena_panel.size.y, normal_arena_h, 0.5)
+	assert_almost_eq(meter.global_position.y, normal_meter_y, 0.5)
+
+	# 6-hero BattleOutcomeDialogView with 8 loot stacks fits compactly without ContentScroll
+	var outcome_stacks: Array[ItemStack] = []
+	for s_idx: int in range(8):
+		var item_obj: Item = reg.create_item_from_record("test_helm_%d" % s_idx, "eq_iron_helm", ItemEnums.RarityType.COMMON)
+		if item_obj is Equipment:
+			outcome_stacks.append(EquipmentStack.new(item_obj as Equipment))
+		elif item_obj != null:
+			outcome_stacks.append(ItemStack.new(item_obj, 1))
+	var participants: Array[Dictionary] = []
+	for p_idx: int in range(6):
+		var ch: Character = members[p_idx].character
+		participants.append({
+			"character": ch,
+			"level_before": 1,
+			"level_after": 2,
+			"exp_before": 0,
+			"exp_after": 120,
+			"exp_gained": 120,
+		})
+	var victory_res: CombatResult = CombatResult.new({
+		"outcome": CombatResult.Outcome.VICTORY,
+		"map_id": "map_whispering_woods",
+		"stage_number": 10,
+		"turns_taken": 8,
+		"exp_awarded": 120,
+		"aurum_awarded": 250,
+		"granted_stacks": outcome_stacks,
+	})
+	var outcome_view: BattleOutcomeDialogView = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn").instantiate() as BattleOutcomeDialogView
+	host.add_child(outcome_view)
+	outcome_view.init(victory_res, participants)
+	await get_tree().process_frame
+
+	assert_eq(outcome_view.get_hero_row_count(), 6)
+	assert_null(outcome_view.find_child("ContentScroll", true, false))
+	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
+

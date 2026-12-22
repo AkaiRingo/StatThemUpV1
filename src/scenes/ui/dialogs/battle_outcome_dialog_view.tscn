@@ -70,10 +70,12 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = "BATTLE_OUTCOME_PARTY"
 
-[node name="HeroesList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox/HeroesSection"]
+[node name="HeroesList" type="GridContainer" parent="MarginContainer/VBoxContainer/ContentVBox/HeroesSection"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+columns = 2
 
 [node name="LootSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox"]
 unique_name_in_owner = true
