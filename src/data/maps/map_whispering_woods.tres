@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://data/items/mat_apple.tres" id="9_apple"]
 [ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="10_iron_scrap"]
 [ext_resource type="Resource" path="res://data/items/eq_iron_helm.tres" id="11_iron_helm"]
+[ext_resource type="Script" path="res://scripts/core/domain/world/stage_bundle_definition.gd" id="12_bundle_def"]
 
 [sub_resource type="Resource" id="Resource_drop_apple"]
 script = ExtResource("4_drop_entry")
@@ -62,6 +63,106 @@ entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_drop_apple")
 base_roll_count = 2
 boss_bonus_rolls = 2
 
+[sub_resource type="Resource" id="Resource_b2_scrap"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("10_iron_scrap")
+weight = 4.2
+min_quantity = 1
+max_quantity = 3
+min_stage = 1
+boss_only = false
+min_rarity = 1
+max_rarity = 3
+
+[sub_resource type="Resource" id="Resource_b2_apple"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("9_apple")
+weight = 2.4
+min_quantity = 1
+max_quantity = 2
+min_stage = 1
+boss_only = false
+min_rarity = 1
+max_rarity = 2
+
+[sub_resource type="Resource" id="Resource_b2_helm"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("11_iron_helm")
+weight = 1.8
+min_quantity = 1
+max_quantity = 1
+min_stage = 1
+boss_only = false
+min_rarity = 1
+max_rarity = 4
+
+[sub_resource type="Resource" id="Resource_b2_drop_table"]
+script = ExtResource("3_drop_table")
+entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_b2_scrap"), SubResource("Resource_b2_apple"), SubResource("Resource_b2_helm"), SubResource("Resource_drop_helm_boss")])
+base_roll_count = 2
+boss_bonus_rolls = 2
+
+[sub_resource type="Resource" id="Resource_b3_scrap"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("10_iron_scrap")
+weight = 3.2
+min_quantity = 2
+max_quantity = 3
+min_stage = 1
+boss_only = false
+min_rarity = 1
+max_rarity = 3
+
+[sub_resource type="Resource" id="Resource_b3_helm"]
+script = ExtResource("4_drop_entry")
+item_definition = ExtResource("11_iron_helm")
+weight = 2.5
+min_quantity = 1
+max_quantity = 1
+min_stage = 1
+boss_only = false
+min_rarity = 2
+max_rarity = 4
+
+[sub_resource type="Resource" id="Resource_b3_drop_table"]
+script = ExtResource("3_drop_table")
+entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_b2_apple"), SubResource("Resource_b3_scrap"), SubResource("Resource_b3_helm"), SubResource("Resource_drop_helm_boss")])
+base_roll_count = 3
+boss_bonus_rolls = 2
+
+[sub_resource type="Resource" id="Resource_bundle_1"]
+script = ExtResource("12_bundle_def")
+id = "woods_bundle_1"
+normal_stage_count = 9
+has_boss_stage = true
+stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_goblin"), ExtResource("5_goblin"), ExtResource("6_archer")])
+bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("6_archer")])
+boss_enemy = ExtResource("8_boss")
+drop_table = SubResource("Resource_drop_table")
+max_extra_enemies = 1
+
+[sub_resource type="Resource" id="Resource_bundle_2"]
+script = ExtResource("12_bundle_def")
+id = "woods_bundle_2"
+normal_stage_count = 9
+has_boss_stage = true
+stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("6_archer"), ExtResource("5_goblin"), ExtResource("7_shaman")])
+bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("7_shaman")])
+boss_enemy = ExtResource("8_boss")
+drop_table = SubResource("Resource_b2_drop_table")
+max_extra_enemies = 1
+
+[sub_resource type="Resource" id="Resource_bundle_3"]
+script = ExtResource("12_bundle_def")
+id = "woods_bundle_3"
+normal_stage_count = 9
+has_boss_stage = true
+stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("7_shaman"), ExtResource("6_archer"), ExtResource("5_goblin")])
+bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("5_goblin"), ExtResource("7_shaman")])
+boss_enemy = ExtResource("8_boss")
+drop_table = SubResource("Resource_b3_drop_table")
+max_extra_enemies = 2
+
 [resource]
 script = ExtResource("1_map_def")
 id = "map_whispering_woods"
@@ -76,4 +177,5 @@ level_per_stage = 0.5
 regular_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_goblin"), ExtResource("6_archer"), ExtResource("7_shaman")])
 boss_enemy = ExtResource("8_boss")
 drop_table = SubResource("Resource_drop_table")
+stage_bundles = Array[ExtResource("12_bundle_def")]([SubResource("Resource_bundle_1"), SubResource("Resource_bundle_2"), SubResource("Resource_bundle_3")])
 accent_color = Color(0.28, 0.72, 0.4, 1)

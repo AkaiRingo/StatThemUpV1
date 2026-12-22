@@ -1,7 +1,7 @@
 extends GutTest
 
-## Unit & UI tests for MapDefinition, boss every 10 stages, stage-scaled drops,
-## WorldMapProgress unlocks, BottomNavigationView integration, and WorldMapView.
+## Unit & UI tests for MapDefinition, StageBundleDefinition (9+1 Boss), stage-scaled drops,
+## per-rarity DropChancesDialogView, WorldMapProgress unlocks, 2-stage map navigation, and Go to flow.
 
 const BOTTOM_NAV_SCENE: PackedScene = preload("res://scenes/ui/components/bottom_navigation_view.tscn")
 const WORLD_MAP_SCENE: PackedScene = preload("res://scenes/ui/dialogs/world_map_view.tscn")
@@ -16,6 +16,8 @@ func test_map_definitions_boss_every_10_stages_and_encounters() -> void:
 		assert_eq(map_def.order_index, m_idx)
 		assert_eq(map_def.tier, m_idx + 1)
 		assert_eq(map_def.stage_count, 30)
+		assert_eq(map_def.get_effective_stage_count(), 30)
+		assert_eq(map_def.stage_bundles.size(), 3)
 		assert_false(map_def.is_boss_stage(1))
 		assert_false(map_def.is_boss_stage(9))
 		assert_true(map_def.is_boss_stage(10))
@@ -35,6 +37,58 @@ func test_map_definitions_boss_every_10_stages_and_encounters() -> void:
 		assert_eq(boss_enc.enemies[0].id, map_def.boss_enemy_id)
 		assert_gt(boss_enc.exp_reward, normal_enc.exp_reward)
 		assert_gt(boss_enc.aurum_reward, normal_enc.aurum_reward)
+
+
+func test_stage_bundles_derive_stages_from_stage_one_and_bundle_drops() -> void:
+	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
+	assert_not_null(woods)
+	assert_eq(woods.stage_bundles.size(), 3)
+	for bundle: StageBundleDefinition in woods.stage_bundles:
+		assert_eq(bundle.normal_stage_count, 9)
+		assert_true(bundle.has_boss_stage)
+		assert_eq(bundle.get_total_stage_count(), 10)
+		assert_false(bundle.stage_one_enemies.is_empty())
+
+	# Bundle 1 Stage 1 uses authored wave; Stage 7 derives extra enemies; Bundle 2 & 3 differ
+	var enc_s1: StageEncounter = woods.build_encounter(1)
+	var enc_s7: StageEncounter = woods.build_encounter(7)
+	var enc_s11: StageEncounter = woods.build_encounter(11)
+	var enc_s21: StageEncounter = woods.build_encounter(21)
+	assert_eq(enc_s1.enemies.size(), 3)
+	assert_eq(enc_s1.enemies[0].id, "goblin_raider")
+	assert_gt(enc_s7.enemies.size(), enc_s1.enemies.size())
+	assert_eq(enc_s11.enemies[0].id, "forest_archer")
+	assert_eq(enc_s21.enemies[0].id, "swamp_shaman")
+	assert_ne(enc_s1.drop_table, enc_s11.drop_table)
+	assert_ne(enc_s11.drop_table, enc_s21.drop_table)
+
+	# Custom bundle definition derives stages cleanly
+	var goblin: EnemyDefinition = EnemyDefinition.get_by_id("goblin_raider")
+	var shaman: EnemyDefinition = EnemyDefinition.get_by_id("swamp_shaman")
+	var boss: EnemyDefinition = EnemyDefinition.get_by_id("boss_briar_warlord")
+	var custom_table: StageDropTable = StageDropTable.create_for_tier(2)
+	var custom_bundle: StageBundleDefinition = StageBundleDefinition.new({
+		"id": "custom_b1",
+		"normal_stage_count": 4,
+		"has_boss_stage": true,
+		"stage_one_enemies": [goblin, goblin],
+		"bonus_enemy_pool": [shaman],
+		"boss_enemy": boss,
+		"drop_table": custom_table,
+		"max_extra_enemies": 1,
+	})
+	var custom_map: MapDefinition = MapDefinition.new({
+		"id": "custom_bundle_map",
+		"tier": 2,
+		"stage_bundles": [custom_bundle],
+	})
+	assert_eq(custom_map.get_effective_stage_count(), 5)
+	assert_false(custom_map.is_boss_stage(4))
+	assert_true(custom_map.is_boss_stage(5))
+	assert_eq(custom_map.build_encounter(1).enemies.size(), 2)
+	assert_eq(custom_map.build_encounter(4).enemies[0].id, "swamp_shaman")
+	assert_true(custom_map.build_encounter(5).enemies[0].is_boss)
+	assert_eq(custom_map.build_encounter(2).drop_table, custom_table)
 
 
 func test_stage_drop_table_rarity_progression_and_real_item_rolling() -> void:
@@ -72,6 +126,28 @@ func test_stage_drop_table_rarity_progression_and_real_item_rolling() -> void:
 	var previews: Array[Dictionary] = t1_table.get_preview_entries(registry, 1, 10, true)
 	assert_false(previews.is_empty())
 
+	# Deduplicated unique drop previews & exact per-rarity drop chances
+	var unique_boss: Array[Dictionary] = t1_table.get_unique_drop_previews(registry, 1, 10, true)
+	assert_eq(unique_boss.size(), 3, "Duplicate eq_iron_helm entries must be merged on boss stage.")
+	var helm_chances: Dictionary = t1_table.get_item_drop_chances(registry, "eq_iron_helm", 1, 10, true)
+	assert_gt(float(helm_chances["overall_chance_pct"]), 0.0)
+	assert_lte(float(helm_chances["overall_chance_pct"]), 100.0)
+	assert_false((helm_chances["rarity_chances"] as Array).is_empty())
+
+	var t1_s1_apple: Dictionary = t1_table.get_item_drop_chances(registry, "mat_apple", 1, 1, false)
+	var has_mythic_t1_s1: bool = false
+	for entry: Dictionary in t1_s1_apple["rarity_chances"] as Array:
+		if int(entry["rarity"]) == int(ItemEnums.RarityType.MYTHIC):
+			has_mythic_t1_s1 = true
+	assert_false(has_mythic_t1_s1)
+
+	var t3_boss_helm: Dictionary = t3_table.get_item_drop_chances(registry, "eq_iron_helm", 3, 30, true)
+	var has_mythic_t3_boss: bool = false
+	for entry: Dictionary in t3_boss_helm["rarity_chances"] as Array:
+		if int(entry["rarity"]) == int(ItemEnums.RarityType.MYTHIC) and float(entry["stage_chance_pct"]) > 0.0:
+			has_mythic_t3_boss = true
+	assert_true(has_mythic_t3_boss)
+
 
 func test_world_map_progress_unlocks_and_serialization() -> void:
 	var progress: WorldMapProgress = WorldMapProgress.new()
@@ -104,63 +180,111 @@ func test_world_map_progress_unlocks_and_serialization() -> void:
 func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	var registry: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
 	var progress: WorldMapProgress = WorldMapProgress.new()
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
 
 	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(1000.0, 1200.0)
-	host.size = Vector2(1000.0, 1200.0)
+	host.custom_minimum_size = Vector2(1040.0, 1400.0)
+	host.size = Vector2(1040.0, 1400.0)
 	add_child_autofree(host)
 
+	# 1. Stage 1 Dialog: WorldMapView (scrollable height-limited map list)
 	var view: WorldMapView = WORLD_MAP_SCENE.instantiate() as WorldMapView
-	view.init(progress, registry)
-	host.add_child(view)
+	view.init(progress, registry, local_dialogs)
+	local_dialogs.open(view, false)
 	await get_tree().process_frame
 
 	assert_eq((view.get_node("%TitleLabel") as Label).text, "NAV_MAP")
-	assert_eq(view.get_map_tab_buttons().size(), 3)
-	assert_false(view.get_map_tab_buttons()[0].disabled)
-	assert_true(view.get_map_tab_buttons()[1].disabled)
-	assert_true(view.get_map_tab_buttons()[2].disabled)
-	assert_eq(view.get_stage_buttons().size(), 30)
-	assert_false(view.get_stage_buttons()[0].disabled)
-	assert_true(view.get_stage_buttons()[1].disabled)
-	assert_true(view.get_stage_buttons()[9].text.contains("BOSS"))
+	assert_lte(view.get_combined_minimum_size().y, 1550.0)
+	var map_buttons: Array[Button] = view.get_map_buttons()
+	assert_eq(map_buttons.size(), 3)
+	assert_false(map_buttons[0].disabled)
+	assert_true(map_buttons[1].disabled)
+	assert_true(map_buttons[2].disabled)
 
-	# Clearing up to stage 9 unlocks stage 10 (boss stage)
+	# 2. Tap Map 0 -> opens MapStagesDialogView stacked on DialogService
 	progress.mark_stage_cleared("map_whispering_woods", 9)
 	await get_tree().process_frame
-	assert_false(view.get_stage_buttons()[9].disabled)
-	assert_true(view.select_stage(10))
+	view.get_map_buttons()[0].pressed.emit()
 	await get_tree().process_frame
 
-	assert_true((view.get_node("%StageHeaderLabel") as Label).text.contains("BOSS"))
-	assert_gt((view.get_node("%EnemiesList") as VBoxContainer).get_child_count(), 0)
-	assert_gt((view.get_node("%DropsRow") as HBoxContainer).get_child_count(), 0)
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var stages_view: MapStagesDialogView = view.get_active_stages_view()
+	assert_not_null(stages_view)
+	assert_lte(stages_view.get_combined_minimum_size().y, 1550.0)
 
-	var launched_battles: Array = []
-	view.battle_requested.connect(func(m_id: String, s_num: int) -> void:
-		launched_battles.append([m_id, s_num])
-	)
-	(view.get_node("%BattleButton") as Button).pressed.emit()
-	assert_eq(launched_battles.size(), 1)
-	assert_eq(launched_battles[0][0], "map_whispering_woods")
-	assert_eq(launched_battles[0][1], 10)
+	# Verify layout: detail panel TOP, 2x5 stage scroll BELOW, "Go to" button at BOTTOM
+	var detail_panel: Control = stages_view.get_node("%StageDetailPanel") as Control
+	var grid_scroll: ScrollContainer = stages_view.get_node("%StageGridScroll") as ScrollContainer
+	var stage_grid: GridContainer = stages_view.get_node("%StageGrid") as GridContainer
+	var go_to_btn: Button = stages_view.get_go_to_button()
+	assert_lt(detail_panel.global_position.y, grid_scroll.global_position.y)
+	assert_gt(go_to_btn.global_position.y, grid_scroll.global_position.y)
+	assert_eq(stage_grid.columns, 2)
+	assert_almost_eq(grid_scroll.custom_minimum_size.y, 448.0, 2.0)
+	assert_eq(go_to_btn.text, "Go to")
 
+	var stage_buttons: Array[Button] = stages_view.get_stage_buttons()
+	assert_eq(stage_buttons.size(), 30)
+	assert_false(stage_buttons[0].disabled)
+	assert_false(stage_buttons[9].disabled)
+	assert_true(stage_buttons[9].text.contains("BOSS"))
+	assert_true(stage_buttons[10].disabled)
+
+	assert_true(stages_view.select_stage(10))
+	await get_tree().process_frame
+	assert_true((stages_view.get_node("%StageHeaderLabel") as Label).text.contains("BOSS"))
+	assert_gt((stages_view.get_node("%EnemiesList") as GridContainer).get_child_count(), 0)
+
+	# 3. Neutral icon-only drop slots -> tapping opens DropChancesDialogView
+	var drop_slots: Array[SlotButtonView] = stages_view.get_drop_slots()
+	assert_eq(drop_slots.size(), 3)
+	assert_not_null(drop_slots[0].get_neutral_definition())
+	assert_null(drop_slots[0].get_data())
+
+	drop_slots[0].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	var chances_view: DropChancesDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as DropChancesDialogView
+	assert_not_null(chances_view)
+	assert_gt(chances_view.get_rarity_row_count(), 0)
+	chances_view.get_close_button().pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+
+	# 4. Localization EN/DE check on Go to button & recommended level
 	var prev_locale: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq((view.get_node("%TitleLabel") as Label).text, "NAV_MAP")
-	assert_true((view.get_node("%RecommendedLevelLabel") as Label).text.contains("Empf."))
+	assert_eq(go_to_btn.text, "Gehe zu")
+	assert_true((stages_view.get_node("%RecommendedLevelLabel") as Label).text.contains("Empf."))
 	TranslationServer.set_locale(prev_locale)
-
-	# Removing from tree disconnects progress.changed cleanly
-	host.remove_child(view)
-	view.queue_free()
 	await get_tree().process_frame
-	assert_false(progress.changed.is_connected(Callable(view, "_on_progress_changed")))
 
-	# BottomNavigationView.open_map() wires GameStateService WorldMapProgress cleanly
-	var local_dialogs: DialogService = DialogService.new()
-	add_child_autofree(local_dialogs)
+	# 5. "Go to" emits stage_go_to_requested
+	var go_to_events: Array = []
+	view.stage_go_to_requested.connect(func(m_id: String, s_num: int) -> void:
+		go_to_events.append([m_id, s_num])
+	)
+	go_to_btn.pressed.emit()
+	assert_eq(go_to_events.size(), 1)
+	assert_eq(go_to_events[0][0], "map_whispering_woods")
+	assert_eq(go_to_events[0][1], 10)
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# 6. Removing from tree disconnects progress.changed cleanly
+	var standalone_view: WorldMapView = WORLD_MAP_SCENE.instantiate() as WorldMapView
+	standalone_view.init(progress, registry, local_dialogs)
+	host.add_child(standalone_view)
+	await get_tree().process_frame
+	host.remove_child(standalone_view)
+	standalone_view.queue_free()
+	await get_tree().process_frame
+	assert_false(progress.changed.is_connected(Callable(standalone_view, "_on_progress_changed")))
+
+	# 7. BottomNavigationView.open_map() wires GameStateService WorldMapProgress cleanly
 	var nav: BottomNavigationView = BOTTOM_NAV_SCENE.instantiate() as BottomNavigationView
 	nav.set_dialog_service(local_dialogs)
 	add_child_autofree(nav)

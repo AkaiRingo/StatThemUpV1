@@ -91,6 +91,113 @@ func get_preview_entries(
 	return out
 
 
+func get_item_drop_chances(
+	registry: ItemRegistry,
+	item_definition_id: String,
+	map_tier: int,
+	stage_number: int,
+	is_boss: bool
+) -> Dictionary:
+	if item_definition_id.is_empty():
+		return {}
+	var eligible: Array[StageDropEntry] = get_eligible_entries(stage_number, is_boss)
+	if eligible.is_empty():
+		return {}
+
+	var def: ItemDefinition = registry.get_definition(item_definition_id) if registry != null else null
+	if def == null:
+		return {}
+
+	var total_weight: float = 0.0
+	for entry: StageDropEntry in eligible:
+		total_weight += maxf(0.01, entry.weight)
+	if total_weight <= 0.0:
+		return {}
+
+	var roll_total: int = base_roll_count + (boss_bonus_rolls if is_boss else 0)
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
+	var per_roll_by_rarity: Dictionary = {}
+	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
+		per_roll_by_rarity[rt] = 0.0
+
+	var matched: bool = false
+	var min_q: int = 999999
+	var max_q: int = 1
+	var total_per_roll: float = 0.0
+	var qty_bonus: int = _get_quantity_scale_bonus(def, map_tier, stage_number, is_boss)
+
+	for entry: StageDropEntry in eligible:
+		if entry.item_definition_id != item_definition_id:
+			continue
+		matched = true
+		var entry_prob: float = maxf(0.01, entry.weight) / total_weight
+		total_per_roll += entry_prob
+		if def.is_stackable():
+			min_q = mini(min_q, entry.min_quantity)
+			max_q = maxi(max_q, entry.max_quantity + qty_bonus)
+		else:
+			min_q = 1
+			max_q = 1
+
+		var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, rarity_weights)
+		var sum_rw: float = 0.0
+		for rt: ItemEnums.RarityType in unlocked:
+			sum_rw += maxf(0.0, float(rarity_weights.get(rt, 0.0)))
+		if sum_rw <= 0.0:
+			var fallback_rt: ItemEnums.RarityType = unlocked[0]
+			per_roll_by_rarity[fallback_rt] = float(per_roll_by_rarity[fallback_rt]) + entry_prob
+		else:
+			for rt: ItemEnums.RarityType in unlocked:
+				var r_share: float = maxf(0.0, float(rarity_weights.get(rt, 0.0))) / sum_rw
+				per_roll_by_rarity[rt] = float(per_roll_by_rarity[rt]) + entry_prob * r_share
+
+	if not matched:
+		return {}
+
+	var rarity_chances: Array[Dictionary] = []
+	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
+		var p_roll: float = clampf(float(per_roll_by_rarity.get(rt, 0.0)), 0.0, 1.0)
+		if p_roll <= 0.00001:
+			continue
+		var stage_p: float = 1.0 - pow(1.0 - p_roll, float(roll_total))
+		rarity_chances.append({
+			"rarity": rt,
+			"per_roll_pct": p_roll * 100.0,
+			"stage_chance_pct": stage_p * 100.0,
+		})
+
+	var overall_p: float = 1.0 - pow(1.0 - clampf(total_per_roll, 0.0, 1.0), float(roll_total))
+	return {
+		"item_definition_id": item_definition_id,
+		"definition": def,
+		"min_quantity": 1 if min_q == 999999 else min_q,
+		"max_quantity": maxi(1, max_q),
+		"roll_count": roll_total,
+		"overall_chance_pct": overall_p * 100.0,
+		"rarity_chances": rarity_chances,
+	}
+
+
+func get_unique_drop_previews(
+	registry: ItemRegistry,
+	map_tier: int,
+	stage_number: int,
+	is_boss: bool
+) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	var eligible: Array[StageDropEntry] = get_eligible_entries(stage_number, is_boss)
+	for entry: StageDropEntry in eligible:
+		var item_id: String = entry.item_definition_id
+		if item_id.is_empty() or seen.has(item_id):
+			continue
+		seen[item_id] = true
+		var info: Dictionary = get_item_drop_chances(registry, item_id, map_tier, stage_number, is_boss)
+		if not info.is_empty():
+			out.append(info)
+	return out
+
+
 func roll_drops(
 	registry: ItemRegistry,
 	map_tier: int,

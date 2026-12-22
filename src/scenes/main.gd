@@ -46,6 +46,8 @@ func _ready() -> void:
 
 	if _party_bar != null and not _party_bar.skill_slot_selected.is_connected(_on_party_skill_slot_selected):
 		_party_bar.skill_slot_selected.connect(_on_party_skill_slot_selected)
+	if _bottom_nav != null and not _bottom_nav.stage_go_to_requested.is_connected(_on_stage_go_to_requested):
+		_bottom_nav.stage_go_to_requested.connect(_on_stage_go_to_requested)
 	if _bottom_nav != null and not _bottom_nav.battle_requested.is_connected(_on_battle_requested):
 		_bottom_nav.battle_requested.connect(_on_battle_requested)
 	if _battle_stage != null:
@@ -68,6 +70,8 @@ func _exit_tree() -> void:
 		gs.afk_offline_session_ended.disconnect(_on_afk_offline_session_ended)
 	if _party_bar != null and is_instance_valid(_party_bar) and _party_bar.skill_slot_selected.is_connected(_on_party_skill_slot_selected):
 		_party_bar.skill_slot_selected.disconnect(_on_party_skill_slot_selected)
+	if _bottom_nav != null and is_instance_valid(_bottom_nav) and _bottom_nav.stage_go_to_requested.is_connected(_on_stage_go_to_requested):
+		_bottom_nav.stage_go_to_requested.disconnect(_on_stage_go_to_requested)
 	if _bottom_nav != null and is_instance_valid(_bottom_nav) and _bottom_nav.battle_requested.is_connected(_on_battle_requested):
 		_bottom_nav.battle_requested.disconnect(_on_battle_requested)
 	if _open_dialog_button != null and _open_dialog_button.pressed.is_connected(_on_open_dialog_button_pressed):
@@ -146,6 +150,11 @@ func _on_toggle_loop_vfx_button_pressed() -> void:
 		_get_vfx_spawn_position(),
 		VFX_PREVIEW_SCALE
 	)
+
+
+func _on_stage_go_to_requested(map_id: String, stage_number: int) -> void:
+	if _battle_stage != null:
+		_battle_stage.load_stage_preview(map_id, stage_number)
 
 
 func _on_battle_requested(map_id: String, stage_number: int) -> void:

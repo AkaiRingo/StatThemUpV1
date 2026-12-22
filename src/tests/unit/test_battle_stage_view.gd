@@ -407,16 +407,23 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_gt(hud_row.global_position.y, meter.global_position.y)
 	assert_lt(hud_row.global_position.y, party_bar.global_position.y)
 
-	# Opening WorldMap and pressing Battle starts Combat cleanly and closes dialog
+	# Opening WorldMap -> selecting Map -> clicking "Go to" closes dialogs and loads stage preview WITHOUT auto-starting
 	var map_dlg: DialogView = bottom_nav.open_map()
 	await get_tree().process_frame
 	assert_not_null(map_dlg)
 	var map_view: WorldMapView = map_dlg.get_content_container().get_child(0) as WorldMapView
 	assert_not_null(map_view)
-	(map_view.get_node("%BattleButton") as Button).pressed.emit()
+	map_view.get_map_buttons()[0].pressed.emit()
+	await get_tree().process_frame
+	var stages_view: MapStagesDialogView = map_view.get_active_stages_view()
+	assert_not_null(stages_view)
+	stages_view.get_go_to_button().pressed.emit()
 	await get_tree().process_frame
 
 	assert_eq(Dialogs.get_stack_count(), 0)
+	assert_false(battle_stage.is_running(), "Go to must load preview without auto-starting battle.")
+	(battle_stage.get_node("%ActionButton") as Button).pressed.emit()
+	await get_tree().process_frame
 	assert_true(battle_stage.is_running())
 	battle_stage.pause_battle()
 	assert_false(battle_stage.is_running())

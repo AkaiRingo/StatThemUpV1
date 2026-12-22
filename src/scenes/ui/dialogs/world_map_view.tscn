@@ -43,126 +43,52 @@ text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="MapTabsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="CurrentInfoPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="MapInfoPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_type_variation = &"InsetPanel"
 
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/MapInfoPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 10
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/MapInfoPanel/MarginContainer"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="MapNameLabel" type="Label" parent="MarginContainer/VBoxContainer/MapInfoPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
-text = ""
-
-[node name="MapDescriptionLabel" type="Label" parent="MarginContainer/VBoxContainer/MapInfoPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.8, 0.9, 1)
-text = ""
-autowrap_mode = 3
-
-[node name="StageGridScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer"]
-custom_minimum_size = Vector2(0, 240)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="StageGridMargin" type="MarginContainer" parent="MarginContainer/VBoxContainer/StageGridScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
-
-[node name="StageGrid" type="GridContainer" parent="MarginContainer/VBoxContainer/StageGridScroll/StageGridMargin"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 10
-columns = 3
-
-[node name="StageDetailPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_type_variation = &"InsetPanel"
-
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel"]
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/CurrentInfoPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 14
 theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 12
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/CurrentInfoPanel/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
-[node name="DetailHeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
+[node name="CurrentStageLabel" type="Label" parent="MarginContainer/VBoxContainer/CurrentInfoPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = ""
+autowrap_mode = 3
 
-[node name="StageHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer/DetailHeaderRow"]
+[node name="CurrentMapDescLabel" type="Label" parent="MarginContainer/VBoxContainer/CurrentInfoPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.84, 0.92, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="SelectMapHintLabel" type="Label" parent="MarginContainer/VBoxContainer/CurrentInfoPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.68, 0.80, 1)
+text = "WORLD_MAP_SELECT_MAP_HINT"
+autowrap_mode = 3
+
+[node name="MapsScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 540)
+layout_mode = 2
+size_flags_vertical = 0
+horizontal_scroll_mode = 0
+
+[node name="MapsList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/MapsScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-text = ""
-vertical_alignment = 1
-
-[node name="RecommendedLevelLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer/DetailHeaderRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.92, 0.78, 1)
-text = ""
-horizontal_alignment = 2
-vertical_alignment = 1
-
-[node name="EnemiesHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.86, 0.94, 1)
-text = "WORLD_MAP_ENEMIES"
-
-[node name="EnemiesList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="RewardsLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.86, 0.48, 1)
-text = ""
-
-[node name="DropsHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.86, 0.94, 1)
-text = "WORLD_MAP_DROPS"
-
-[node name="DropsRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="BattleButton" type="Button" parent="MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 78)
-layout_mode = 2
-text = "WORLD_MAP_START_BATTLE"
+theme_override_constants/separation = 12

@@ -19,6 +19,7 @@ const DEFAULT_STAGES_PER_MAP: int = 30
 @export var regular_enemies: Array[EnemyDefinition] = []
 @export var boss_enemy: EnemyDefinition = null
 @export var drop_table: StageDropTable = null
+@export var stage_bundles: Array[StageBundleDefinition] = []
 @export var accent_color: Color = Color(0.28, 0.72, 0.40, 1)
 
 var _legacy_regular_enemy_ids: Array[String] = []
@@ -75,6 +76,13 @@ func _init(p_config: Dictionary = {}) -> void:
 	_legacy_boss_enemy_id = str(p_config.get("boss_enemy_id", ""))
 	var raw_table: Variant = p_config.get("drop_table", null)
 	drop_table = raw_table as StageDropTable if raw_table is StageDropTable else StageDropTable.create_for_tier(tier)
+	var raw_bundles: Variant = p_config.get("stage_bundles", [])
+	if raw_bundles is Array:
+		for b_obj: Variant in raw_bundles as Array:
+			if b_obj is StageBundleDefinition:
+				stage_bundles.append(b_obj as StageBundleDefinition)
+	if not stage_bundles.is_empty() and not p_config.has("stage_count"):
+		stage_count = get_effective_stage_count()
 	var raw_color: Variant = p_config.get("accent_color", accent_color)
 	if raw_color is Color:
 		accent_color = raw_color as Color
@@ -102,18 +110,60 @@ func get_boss_enemy() -> EnemyDefinition:
 	return null
 
 
-func get_effective_drop_table() -> StageDropTable:
+func get_effective_stage_count() -> int:
+	if not stage_bundles.is_empty():
+		var total: int = 0
+		for bundle: StageBundleDefinition in stage_bundles:
+			if bundle != null:
+				total += bundle.get_total_stage_count()
+		if total > 0:
+			return total
+	return stage_count
+
+
+func resolve_bundle_for_stage(stage_number: int) -> Dictionary:
+	if stage_bundles.is_empty() or stage_number < 1:
+		return {}
+	var cursor: int = 1
+	for idx: int in range(stage_bundles.size()):
+		var bundle: StageBundleDefinition = stage_bundles[idx]
+		if bundle == null:
+			continue
+		var count: int = bundle.get_total_stage_count()
+		if stage_number >= cursor and stage_number < cursor + count:
+			return {
+				"bundle": bundle,
+				"bundle_index": idx,
+				"local_stage": stage_number - cursor + 1,
+			}
+		cursor += count
+	return {}
+
+
+func get_effective_drop_table(stage_number: int = 1) -> StageDropTable:
+	var bundle_info: Dictionary = resolve_bundle_for_stage(stage_number)
+	if not bundle_info.is_empty():
+		var bundle: StageBundleDefinition = bundle_info["bundle"] as StageBundleDefinition
+		if bundle != null and bundle.drop_table != null:
+			return bundle.drop_table
 	if drop_table != null:
 		return drop_table
 	return StageDropTable.create_for_tier(tier)
 
 
 func is_boss_stage(stage_number: int) -> bool:
-	return stage_number >= 1 and stage_number <= stage_count and (stage_number % boss_interval == 0)
+	var total_stages: int = get_effective_stage_count()
+	if stage_number < 1 or stage_number > total_stages:
+		return false
+	var bundle_info: Dictionary = resolve_bundle_for_stage(stage_number)
+	if not bundle_info.is_empty():
+		var bundle: StageBundleDefinition = bundle_info["bundle"] as StageBundleDefinition
+		return bundle != null and bundle.is_local_boss_stage(int(bundle_info["local_stage"]))
+	return stage_number % boss_interval == 0
 
 
 func get_recommended_level(stage_number: int) -> int:
-	var clamped: int = clampi(stage_number, 1, stage_count)
+	var clamped: int = clampi(stage_number, 1, get_effective_stage_count())
 	var rec: int = min_recommended_level + int(floor(float(clamped - 1) * level_per_stage))
 	if is_boss_stage(clamped):
 		rec += 1
@@ -121,12 +171,20 @@ func get_recommended_level(stage_number: int) -> int:
 
 
 func build_encounter(stage_number: int) -> StageEncounter:
-	var clamped: int = clampi(stage_number, 1, stage_count)
+	var clamped: int = clampi(stage_number, 1, get_effective_stage_count())
 	var boss_flag: bool = is_boss_stage(clamped)
 	var spawned: Array[EnemyDefinition] = []
 	var reg_pool: Array[EnemyDefinition] = get_regular_enemies()
+	var bundle_info: Dictionary = resolve_bundle_for_stage(clamped)
 
-	if boss_flag:
+	if not bundle_info.is_empty():
+		var bundle: StageBundleDefinition = bundle_info["bundle"] as StageBundleDefinition
+		spawned = bundle.build_enemies_for_local_stage(
+			int(bundle_info["local_stage"]),
+			reg_pool,
+			get_boss_enemy()
+		)
+	elif boss_flag:
 		var boss_def: EnemyDefinition = get_boss_enemy()
 		if boss_def != null:
 			spawned.append(boss_def)
@@ -158,7 +216,7 @@ func build_encounter(stage_number: int) -> StageEncounter:
 		"recommended_level": get_recommended_level(clamped),
 		"exp_reward": total_exp,
 		"aurum_reward": total_aurum,
-		"drop_table": get_effective_drop_table(),
+		"drop_table": get_effective_drop_table(clamped),
 	})
 
 

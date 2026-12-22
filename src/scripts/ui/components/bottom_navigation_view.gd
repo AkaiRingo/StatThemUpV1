@@ -9,6 +9,7 @@ signal inventory_requested()
 signal map_requested()
 signal menu_requested()
 signal battle_requested(map_id: String, stage_number: int)
+signal stage_go_to_requested(map_id: String, stage_number: int)
 
 const DEFAULT_TEAM_SCENE: PackedScene = preload("res://scenes/ui/dialogs/team_view.tscn")
 const DEFAULT_INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/dialogs/inventory_view.tscn")
@@ -90,8 +91,9 @@ func open_map(progress: WorldMapProgress = null) -> DialogView:
 		var map_view: WorldMapView = dialog.get_content_container().get_child(0) as WorldMapView
 		if map_view != null:
 			_active_map_view = map_view
-			if not map_view.battle_requested.is_connected(_on_world_map_battle_requested):
-				map_view.battle_requested.connect(_on_world_map_battle_requested)
+			map_view.set_dialog_service(_get_dialogs())
+			if not map_view.stage_go_to_requested.is_connected(_on_world_map_stage_go_to_requested):
+				map_view.stage_go_to_requested.connect(_on_world_map_stage_go_to_requested)
 			if game_state != null and game_state.get_registry() != null:
 				map_view.set_item_registry(game_state.get_registry())
 	return dialog
@@ -224,13 +226,13 @@ func _on_menu_button_pressed() -> void:
 
 func _disconnect_active_map_view() -> void:
 	if _active_map_view != null and is_instance_valid(_active_map_view):
-		if _active_map_view.battle_requested.is_connected(_on_world_map_battle_requested):
-			_active_map_view.battle_requested.disconnect(_on_world_map_battle_requested)
+		if _active_map_view.stage_go_to_requested.is_connected(_on_world_map_stage_go_to_requested):
+			_active_map_view.stage_go_to_requested.disconnect(_on_world_map_stage_go_to_requested)
 	_active_map_view = null
 
 
-func _on_world_map_battle_requested(map_id: String, stage_number: int) -> void:
+func _on_world_map_stage_go_to_requested(map_id: String, stage_number: int) -> void:
 	var dialogs_svc: DialogService = _get_dialogs()
 	if dialogs_svc != null:
 		dialogs_svc.close_all()
-	battle_requested.emit(map_id, stage_number)
+	stage_go_to_requested.emit(map_id, stage_number)

@@ -294,3 +294,10 @@ HERO_BREAKDOWN_DAMAGE,Damage by Skill,Schaden nach Fähigkeit
 HERO_BREAKDOWN_HEALING,Healing by Skill,Heilung nach Fähigkeit
 HERO_BREAKDOWN_NONE,None yet.,Noch keine Daten.
 HERO_BREAKDOWN_SUMMARY_FMT,"DMG %s  |  Heal %s  |  Taken %s","Schaden %s  |  Heilung %s  |  Erlitten %s"
+WORLD_MAP_GO_TO,Go to,Gehe zu
+WORLD_MAP_SELECT_MAP_HINT,Select a map to view stages,Karte auswählen um Stages anzuzeigen
+WORLD_MAP_CURRENT_STAGE_FMT,"Current: %s · %s","Aktuell: %s · %s"
+WORLD_MAP_DROP_CHANCES_TITLE,Drop Chances,Drop-Chancen
+WORLD_MAP_DROP_OVERALL_FMT,"Drop chance / victory: %s (%d rolls)","Drop-Chance / Sieg: %s (%d Würfe)"
+WORLD_MAP_DROP_QTY_FMT,"Quantity: %s","Menge: %s"
+WORLD_MAP_DROP_TAP_HINT,Tap an item to inspect drop rates,Item antippen für Drop-Chancen

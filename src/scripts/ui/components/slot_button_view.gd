@@ -17,6 +17,7 @@ const CHECKBOX_UNCHECKED_TEX: Texture2D = preload("res://assets/sprites/ui_check
 @onready var _selection_badge: TextureRect = %SelectionBadge
 
 var _data: ItemStack = null
+var _neutral_definition: ItemDefinition = null
 var _placeholder_texture: Texture2D = null
 var _selection_mode: bool = false
 var _is_selected: bool = false
@@ -25,7 +26,18 @@ var _is_selection_eligible: bool = true
 
 func init(data: ItemStack) -> void:
 	_data = data
+	_neutral_definition = null
 	_apply_data()
+
+
+func init_neutral_definition(def: ItemDefinition) -> void:
+	_data = null
+	_neutral_definition = def
+	_apply_data()
+
+
+func get_neutral_definition() -> ItemDefinition:
+	return _neutral_definition
 
 
 func init_data(data: Variant) -> void:
@@ -80,9 +92,37 @@ func _apply_data() -> void:
 	if not is_node_ready():
 		return
 	if _data == null or _data.item == null or _data.item.definition == null:
-		_reset_visuals()
+		if _neutral_definition != null:
+			_init_neutral_visuals()
+		else:
+			_reset_visuals()
 		return
 	_init_visuals()
+
+
+func _init_neutral_visuals() -> void:
+	var tex: Texture2D = _neutral_definition.get_thumbnail()
+	_texture_button.texture_normal = tex
+	_texture_button.texture_hover = tex
+	_texture_button.texture_focused = tex
+	_texture_button.texture_disabled = tex
+	_quantity_control.visible = false
+	if _placeholder_icon != null:
+		_placeholder_icon.visible = false
+
+	var neutral_style: StyleBoxFlat = StyleBoxFlat.new()
+	neutral_style.bg_color = Color(0.14, 0.15, 0.20, 0.94)
+	neutral_style.border_color = Color(0.36, 0.40, 0.50, 0.92)
+	neutral_style.border_width_left = 2
+	neutral_style.border_width_top = 2
+	neutral_style.border_width_right = 2
+	neutral_style.border_width_bottom = 2
+	neutral_style.corner_radius_top_left = 8
+	neutral_style.corner_radius_top_right = 8
+	neutral_style.corner_radius_bottom_left = 8
+	neutral_style.corner_radius_bottom_right = 8
+	_background.add_theme_stylebox_override(&"panel", neutral_style)
+	_apply_selection_visuals()
 
 
 func _init_visuals() -> void:
