@@ -8,6 +8,7 @@ var remaining_turns: int = 0
 var stacks: int = 1
 var potency: int = 0
 var source_id: String = ""
+var source_skill_id: String = ""
 
 
 func _init(
@@ -15,7 +16,8 @@ func _init(
 	p_remaining_turns: int = -1,
 	p_potency: int = 0,
 	p_stacks: int = 1,
-	p_source_id: String = ""
+	p_source_id: String = "",
+	p_source_skill_id: String = ""
 ) -> void:
 	definition = p_definition
 	var default_dur: int = definition.default_duration if definition != null else 1
@@ -24,6 +26,7 @@ func _init(
 	stacks = clampi(p_stacks, 1, max_s)
 	potency = maxi(0, p_potency)
 	source_id = p_source_id
+	source_skill_id = p_source_skill_id
 
 
 func is_debuff() -> bool:

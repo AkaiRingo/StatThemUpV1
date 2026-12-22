@@ -81,6 +81,7 @@ func sync_from_unit(immediate: bool = false) -> void:
 		_hp_bar.set_value_immediate(cur_hp_f, max_hp_f)
 	else:
 		_hp_bar.set_combat_value(cur_hp_f, max_hp_f)
+	_hp_bar.set_shield_value(float(_unit.get_total_shield()))
 	_gauge_bar.max_value = CombatEngine.ACTION_GAUGE_THRESHOLD
 	_gauge_bar.value = clampf(_unit.action_gauge, 0.0, CombatEngine.ACTION_GAUGE_THRESHOLD)
 

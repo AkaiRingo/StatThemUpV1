@@ -284,3 +284,13 @@ BATTLE_AUTO_CLOSE_CONFIRM_FMT,"%s (%ds)","%s (%ds)"
 BATTLE_TIME_UP,Time expired!,Zeit abgelaufen!
 BATTLE_FARM_BUFF_FMT,+%d%% Farm,+%d%% Farm
 AFK_RATE_SCALED_FMT,"Rate: 1 Victory / Hour   |   +%d EXP (%d%%), +%d Aurum /h","Rate: 1 Sieg / Stunde   |   +%d EP (%d%%), +%d Aurum /h"
+BATTLE_TAB_LOGS,Logs,Protokoll
+BATTLE_METER_PER_SEC,/s,/s
+BATTLE_METER_HEROES_RATE_FMT,Party · %s,Team · %s
+BATTLE_METER_ENEMIES_RATE_FMT,Enemies · %s,Gegner · %s
+BATTLE_BASIC_ATTACK,Basic Attack,Standardangriff
+HERO_BREAKDOWN_TITLE,Combat Breakdown,Kampf-Aufschlüsselung
+HERO_BREAKDOWN_DAMAGE,Damage by Skill,Schaden nach Fähigkeit
+HERO_BREAKDOWN_HEALING,Healing by Skill,Heilung nach Fähigkeit
+HERO_BREAKDOWN_NONE,None yet.,Noch keine Daten.
+HERO_BREAKDOWN_SUMMARY_FMT,"DMG %s  |  Heal %s  |  Taken %s","Schaden %s  |  Heilung %s  |  Erlitten %s"

@@ -417,6 +417,7 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 			continue
 		if inst.definition.kind == CombatEnums.StatusKind.BURN or inst.definition.kind == CombatEnums.StatusKind.POISON:
 			dot_dmg_type = CombatEnums.DamageType.FIRE if inst.definition.kind == CombatEnums.StatusKind.BURN else CombatEnums.DamageType.POISON
+			var dot_src_key: String = inst.source_skill_id if not inst.source_skill_id.is_empty() else ("status:%s" % inst.definition.id)
 			var dmg: int = maxi(1, inst.potency * inst.stacks)
 			var dmg_res: Dictionary = actor.apply_damage(dmg)
 			var dot_hp: int = int(dmg_res.get("hp_damage", 0))
@@ -427,20 +428,21 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 				actor.record_damage_taken(dot_total)
 				var dot_src: CombatUnit = get_unit_by_uid(inst.source_id)
 				if dot_src != null:
-					dot_src.record_damage_done(dot_total)
+					dot_src.record_damage_done(dot_total, dot_src_key)
 			if bool(dmg_res.get("killed", false)):
 				killed = true
 				break
 		elif inst.definition.kind == CombatEnums.StatusKind.REGEN and actor.is_alive():
+			var hot_src_key: String = inst.source_skill_id if not inst.source_skill_id.is_empty() else ("status:%s" % inst.definition.id)
 			var heal_amt: int = inst.potency if inst.potency > 0 else maxi(1, int(round(float(actor.max_hp) * 0.08)))
 			var hot_healed: int = actor.apply_heal(heal_amt)
 			total_hot += hot_healed
 			if hot_healed > 0:
 				var hot_src: CombatUnit = get_unit_by_uid(inst.source_id)
 				if hot_src != null:
-					hot_src.record_healing_done(hot_healed)
+					hot_src.record_healing_done(hot_healed, hot_src_key)
 				else:
-					actor.record_healing_done(hot_healed)
+					actor.record_healing_done(hot_healed, hot_src_key)
 
 	if total_dot > 0:
 		var dot_evt: CombatActionEvent = CombatActionEvent.new({
@@ -556,11 +558,12 @@ func _execute_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 	var killed: bool = false
 	var landed_hits: int = 0
 
+	actor.record_ability_cast(CombatUnit.BASIC_ATTACK_SOURCE_ID)
 	for hit_idx: int in range(hits):
 		if not target.is_alive():
 			break
 		var mult: float = 1.0 if hit_idx == 0 else FOLLOWUP_HIT_MULTIPLIER
-		var strike: Dictionary = _resolve_damage_hit(actor, target, dmg_type, scaling_stat, mult, 0, 0)
+		var strike: Dictionary = _resolve_damage_hit(actor, target, dmg_type, scaling_stat, mult, 0, 0, CombatUnit.BASIC_ATTACK_SOURCE_ID)
 		if not bool(strike["is_dodged"]):
 			all_dodged = false
 			landed_hits += 1
@@ -618,6 +621,7 @@ func _execute_skill_cast(
 ) -> CombatActionEvent:
 	actor.spend_mana(skill.mana_cost)
 	actor.set_skill_cooldown(slot_idx, skill.cooldown_turns)
+	actor.record_ability_cast(skill.id)
 
 	var resolved_targets: Array[CombatUnit] = _resolve_skill_targets(actor, skill.target_type)
 	var target_records: Array[Dictionary] = []
@@ -650,7 +654,8 @@ func _execute_skill_cast(
 						fx.scaling_stat,
 						fx.multiplier,
 						fx.flat_value,
-						fx.bonus_crit_chance
+						fx.bonus_crit_chance,
+						skill.id
 					)
 					if bool(strike["is_dodged"]):
 						t_dodged = true
@@ -677,7 +682,7 @@ func _execute_skill_cast(
 					var healed_amt: int = tgt.apply_heal(heal_amt)
 					t_heal += healed_amt
 					if actor != null and healed_amt > 0:
-						actor.record_healing_done(healed_amt)
+						actor.record_healing_done(healed_amt, skill.id)
 				CombatEnums.SkillEffectKind.APPLY_STATUS:
 					if not tgt.is_alive():
 						continue
@@ -686,7 +691,7 @@ func _execute_skill_cast(
 					var st_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id(fx.status_id)
 					if st_def != null:
 						var potency: int = _compute_status_potency(actor, tgt, st_def, last_hit_damage)
-						tgt.apply_status(st_def, fx.status_duration, potency, actor.uid)
+						tgt.apply_status(st_def, fx.status_duration, potency, actor.uid, skill.id)
 						t_statuses.append(st_def.id)
 				CombatEnums.SkillEffectKind.SHIELD:
 					if not tgt.is_alive():
@@ -695,7 +700,7 @@ func _execute_skill_cast(
 					if sh_def != null:
 						var base_val: int = actor.max_hp if fx.scaling_stat == StatEnums.Type.MAX_HEALTH else actor.get_effective_stat(fx.scaling_stat)
 						var sh_pot: int = maxi(1, int(round(float(base_val) * fx.multiplier)) + fx.flat_value)
-						tgt.apply_status(sh_def, fx.status_duration, sh_pot, actor.uid)
+						tgt.apply_status(sh_def, fx.status_duration, sh_pot, actor.uid, skill.id)
 						t_statuses.append(sh_def.id)
 				CombatEnums.SkillEffectKind.CLEANSE:
 					if tgt.is_alive():
@@ -768,7 +773,8 @@ func _resolve_damage_hit(
 	scaling_stat: StatEnums.Type,
 	multiplier: float,
 	flat_value: int,
-	bonus_crit_chance: int
+	bonus_crit_chance: int,
+	source_id: String = ""
 ) -> Dictionary:
 	var evasion: int = target.get_effective_stat(StatEnums.Type.EVASION)
 	var aim: int = actor.get_effective_stat(StatEnums.Type.AIM)
@@ -815,7 +821,7 @@ func _resolve_damage_hit(
 	var total_dealt: int = hp_dealt + shield_dealt
 	if total_dealt > 0:
 		if actor != null:
-			actor.record_damage_done(total_dealt)
+			actor.record_damage_done(total_dealt, source_id)
 		target.record_damage_taken(total_dealt)
 	return {
 		"is_dodged": false,

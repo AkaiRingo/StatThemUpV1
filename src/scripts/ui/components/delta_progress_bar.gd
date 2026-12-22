@@ -1,31 +1,44 @@
 class_name DeltaProgressBar
 extends ProgressBar
 
-## ProgressBar extension rendering white delta segments for combat damage trails and gain highlights.
+## ProgressBar extension rendering white damage trails, green heal previews,
+## gain highlights, and blue shield segments for combat HP bars.
 
 enum DeltaMode {
 	NONE,
 	DAMAGE_TRAIL,
 	GAIN_HIGHLIGHT,
+	HEAL_PREVIEW,
 }
 
 @export var delta_color: Color = Color(0.97, 0.98, 1.0, 0.94)
+@export var heal_preview_color: Color = Color(0.46, 1.0, 0.62, 0.94)
 @export var trail_hold_sec: float = 0.22
 @export var trail_decay_sec: float = 0.30
+@export var heal_hold_sec: float = 0.22
+@export var heal_fill_sec: float = 0.26
+@export var shield_color: Color = Color(0.42, 0.80, 1.0, 0.92)
+@export var shield_border_color: Color = Color(0.84, 0.96, 1.0, 0.96)
 
 var _delta_panel: Panel = null
 var _delta_style: StyleBoxFlat = null
+var _shield_panel: Panel = null
+var _shield_style: StyleBoxFlat = null
 var _trail_tween: Tween = null
 var _mode: DeltaMode = DeltaMode.NONE
 var _has_initialized_value: bool = false
 var _trail_value: float = 0.0
+var _target_value: float = 0.0
 var _delta_from: float = 0.0
 var _delta_to: float = 0.0
+var _shield_value: float = 0.0
 
 
 func _ready() -> void:
 	_ensure_delta_panel()
+	_ensure_shield_panel()
 	_update_delta_visual()
+	_update_shield_visual()
 
 
 func _exit_tree() -> void:
@@ -42,9 +55,11 @@ func set_value_immediate(new_value: float, new_max: float = -1.0, new_min: float
 	_has_initialized_value = true
 	_mode = DeltaMode.NONE
 	_trail_value = value
+	_target_value = value
 	_delta_from = value
 	_delta_to = value
 	_update_delta_visual()
+	_update_shield_visual()
 
 
 func set_combat_value(new_value: float, new_max: float = -1.0) -> void:
@@ -52,29 +67,32 @@ func set_combat_value(new_value: float, new_max: float = -1.0) -> void:
 		set_value_immediate(new_value, new_max)
 		return
 
-	var prev_value: float = value
 	if new_max >= 0.0:
 		max_value = maxf(min_value + 0.001, new_max)
-	value = clampf(new_value, min_value, max_value)
+	var prev_target: float = _target_value
+	var clamped_new: float = clampf(new_value, min_value, max_value)
+	_target_value = clamped_new
 
-	if value < prev_value - 0.001:
-		var base_trail: float = _trail_value if _mode == DeltaMode.DAMAGE_TRAIL else prev_value
-		_trail_value = clampf(maxf(base_trail, prev_value), value, max_value)
+	if clamped_new < prev_target - 0.001:
+		var base_high: float = _trail_value if _mode == DeltaMode.DAMAGE_TRAIL else maxf(value, prev_target)
+		value = clamped_new
+		_trail_value = clampf(base_high, value, max_value)
 		_mode = DeltaMode.DAMAGE_TRAIL
 		_delta_from = value
 		_delta_to = _trail_value
 		_update_delta_visual()
+		_update_shield_visual()
 		_start_trail_decay_tween()
-	elif value > prev_value + 0.001:
-		if _mode == DeltaMode.DAMAGE_TRAIL:
-			if value >= _trail_value - 0.001:
-				clear_delta()
-			else:
-				_delta_from = value
-				_update_delta_visual()
-				_start_trail_decay_tween()
-		elif _mode == DeltaMode.GAIN_HIGHLIGHT:
-			clear_delta()
+	elif clamped_new > prev_target + 0.001:
+		_mode = DeltaMode.HEAL_PREVIEW
+		_trail_value = clamped_new
+		_delta_from = value
+		_delta_to = clamped_new
+		_update_delta_visual()
+		_update_shield_visual()
+		_start_heal_fill_tween()
+	else:
+		_update_shield_visual()
 
 
 func set_gain_highlight(prev_value: float, current_value: float, new_min: float = NAN, new_max: float = -1.0) -> void:
@@ -86,6 +104,7 @@ func set_gain_highlight(prev_value: float, current_value: float, new_min: float 
 	value = clampf(current_value, min_value, max_value)
 	_has_initialized_value = true
 	_trail_value = value
+	_target_value = value
 
 	var clamped_prev: float = clampf(prev_value, min_value, value)
 	if value - clamped_prev > 0.001:
@@ -97,15 +116,39 @@ func set_gain_highlight(prev_value: float, current_value: float, new_min: float 
 		_delta_from = value
 		_delta_to = value
 	_update_delta_visual()
+	_update_shield_visual()
+
+
+func set_shield_value(shield_amount: float) -> void:
+	_shield_value = maxf(0.0, shield_amount)
+	_update_shield_visual()
+
+
+func get_shield_value() -> float:
+	return _shield_value
+
+
+func is_shield_visible() -> bool:
+	return _shield_panel != null and _shield_panel.visible
+
+
+func get_shield_panel() -> Panel:
+	return _shield_panel
+
+
+func get_target_value() -> float:
+	return _target_value
 
 
 func clear_delta() -> void:
 	_kill_trail_tween()
 	_mode = DeltaMode.NONE
 	_trail_value = value
+	_target_value = value
 	_delta_from = value
 	_delta_to = value
 	_update_delta_visual()
+	_update_shield_visual()
 
 
 func is_delta_visible() -> bool:
@@ -157,6 +200,38 @@ func _ensure_delta_panel() -> void:
 	move_child(_delta_panel, 0)
 
 
+func _ensure_shield_panel() -> void:
+	if _shield_panel != null and is_instance_valid(_shield_panel):
+		var target_idx: int = mini(1, get_child_count() - 1)
+		if _shield_panel.get_parent() == self and _shield_panel.get_index() != target_idx:
+			move_child(_shield_panel, target_idx)
+		return
+
+	_shield_panel = Panel.new()
+	_shield_panel.name = "ShieldSegment"
+	_shield_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shield_panel.visible = false
+	_shield_panel.anchor_top = 0.0
+	_shield_panel.anchor_bottom = 1.0
+	_shield_panel.offset_left = 0.0
+	_shield_panel.offset_top = 0.0
+	_shield_panel.offset_right = 0.0
+	_shield_panel.offset_bottom = 0.0
+
+	_shield_style = StyleBoxFlat.new()
+	_shield_style.bg_color = shield_color
+	_shield_style.border_width_left = 1
+	_shield_style.border_width_top = 1
+	_shield_style.border_width_right = 1
+	_shield_style.border_width_bottom = 1
+	_shield_style.border_color = shield_border_color
+	_shield_panel.add_theme_stylebox_override("panel", _shield_style)
+
+	add_child(_shield_panel)
+	var insert_idx: int = mini(1, get_child_count() - 1)
+	move_child(_shield_panel, insert_idx)
+
+
 func _start_trail_decay_tween() -> void:
 	_kill_trail_tween()
 	if not is_inside_tree():
@@ -173,6 +248,29 @@ func _start_trail_decay_tween() -> void:
 	_trail_tween.tween_callback(_on_trail_tween_finished)
 
 
+func _start_heal_fill_tween() -> void:
+	_kill_trail_tween()
+	if not is_inside_tree():
+		value = _target_value
+		_mode = DeltaMode.NONE
+		_trail_value = value
+		_delta_from = value
+		_delta_to = value
+		_update_delta_visual()
+		_update_shield_visual()
+		return
+	_trail_tween = create_tween()
+	if heal_hold_sec > 0.0:
+		_trail_tween.tween_interval(heal_hold_sec)
+	_trail_tween.tween_method(
+		_on_heal_tween_step,
+		value,
+		_target_value,
+		maxf(0.01, heal_fill_sec)
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_trail_tween.tween_callback(_on_heal_tween_finished)
+
+
 func _on_trail_tween_step(v: float) -> void:
 	_trail_value = maxf(value, v)
 	_delta_from = value
@@ -187,6 +285,27 @@ func _on_trail_tween_finished() -> void:
 		_delta_from = value
 		_delta_to = value
 		_update_delta_visual()
+		_update_shield_visual()
+
+
+func _on_heal_tween_step(v: float) -> void:
+	value = clampf(v, min_value, _target_value)
+	_delta_from = value
+	_delta_to = _target_value
+	_update_delta_visual()
+	_update_shield_visual()
+
+
+func _on_heal_tween_finished() -> void:
+	_trail_tween = null
+	value = _target_value
+	if _mode == DeltaMode.HEAL_PREVIEW:
+		_mode = DeltaMode.NONE
+		_trail_value = value
+		_delta_from = value
+		_delta_to = value
+		_update_delta_visual()
+		_update_shield_visual()
 
 
 func _kill_trail_tween() -> void:
@@ -230,6 +349,56 @@ func _update_delta_visual() -> void:
 	_delta_style.corner_radius_bottom_left = radius_bl if from_ratio <= 0.001 else 0
 	_delta_style.corner_radius_top_right = radius_tr
 	_delta_style.corner_radius_bottom_right = radius_br
-	_delta_style.bg_color = delta_color
+	_delta_style.bg_color = heal_preview_color if _mode == DeltaMode.HEAL_PREVIEW else delta_color
 
 	_delta_panel.visible = true
+
+
+func _update_shield_visual() -> void:
+	if not is_node_ready():
+		return
+	_ensure_delta_panel()
+	_ensure_shield_panel()
+
+	var span: float = max_value - min_value
+	if _shield_value <= 0.001 or span <= 0.0001:
+		_shield_panel.visible = false
+		return
+
+	var hp_anchor_val: float = clampf(_target_value if _mode == DeltaMode.HEAL_PREVIEW else value, min_value, max_value)
+	var from_ratio: float = 0.0
+	var to_ratio: float = 0.0
+	if hp_anchor_val + _shield_value <= max_value:
+		from_ratio = clampf((hp_anchor_val - min_value) / span, 0.0, 1.0)
+		to_ratio = clampf((hp_anchor_val + _shield_value - min_value) / span, 0.0, 1.0)
+	else:
+		to_ratio = 1.0
+		from_ratio = clampf(1.0 - (_shield_value / span), 0.0, 1.0)
+
+	if to_ratio <= from_ratio + 0.0001:
+		_shield_panel.visible = false
+		return
+
+	_shield_panel.anchor_left = from_ratio
+	_shield_panel.anchor_right = to_ratio
+	_shield_panel.anchor_top = 0.0
+	_shield_panel.anchor_bottom = 1.0
+	_shield_panel.offset_left = 0.0
+	_shield_panel.offset_top = 0.0
+	_shield_panel.offset_right = 0.0
+	_shield_panel.offset_bottom = 0.0
+
+	var fill_sb: StyleBoxFlat = get_theme_stylebox("fill") as StyleBoxFlat
+	var radius_tl: int = fill_sb.corner_radius_top_left if fill_sb != null else 2
+	var radius_tr: int = fill_sb.corner_radius_top_right if fill_sb != null else 2
+	var radius_bl: int = fill_sb.corner_radius_bottom_left if fill_sb != null else 2
+	var radius_br: int = fill_sb.corner_radius_bottom_right if fill_sb != null else 2
+
+	_shield_style.corner_radius_top_left = radius_tl if from_ratio <= 0.001 else 0
+	_shield_style.corner_radius_bottom_left = radius_bl if from_ratio <= 0.001 else 0
+	_shield_style.corner_radius_top_right = radius_tr
+	_shield_style.corner_radius_bottom_right = radius_br
+	_shield_style.bg_color = shield_color
+	_shield_style.border_color = shield_border_color
+
+	_shield_panel.visible = true

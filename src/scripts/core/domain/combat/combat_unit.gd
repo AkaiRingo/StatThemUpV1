@@ -3,6 +3,8 @@ extends RefCounted
 
 ## Live battle participant wrapping either an active Team Member or a scaled EnemyDefinition.
 
+const BASIC_ATTACK_SOURCE_ID: String = "basic_attack"
+
 var uid: String = ""
 var display_name: String = ""
 var is_hero: bool = true
@@ -26,6 +28,7 @@ var damage_done: int = 0
 var healing_done: int = 0
 var damage_taken: int = 0
 var cleared_stage_buff_bonus: float = 0.0
+var ability_breakdown: Dictionary = {}
 
 
 static func from_member(member: Member, p_slot_idx: int) -> CombatUnit:
@@ -209,22 +212,101 @@ func gain_mana(amount: int) -> int:
 	return gained
 
 
-func record_damage_done(amount: int) -> void:
-	damage_done += maxi(0, amount)
+func _ensure_ability_bucket(source_id: String) -> Dictionary:
+	var key: String = source_id if not source_id.is_empty() else BASIC_ATTACK_SOURCE_ID
+	if not ability_breakdown.has(key):
+		ability_breakdown[key] = {
+			"id": key,
+			"damage": 0,
+			"healing": 0,
+			"uses": 0,
+			"hits": 0,
+		}
+	return ability_breakdown[key] as Dictionary
 
 
-func record_healing_done(amount: int) -> void:
-	healing_done += maxi(0, amount)
+func record_ability_cast(source_id: String) -> void:
+	var bucket: Dictionary = _ensure_ability_bucket(source_id)
+	bucket["uses"] = int(bucket["uses"]) + 1
+
+
+func record_damage_done(amount: int, source_id: String = "") -> void:
+	var safe_amt: int = maxi(0, amount)
+	damage_done += safe_amt
+	if safe_amt > 0:
+		var bucket: Dictionary = _ensure_ability_bucket(source_id)
+		bucket["damage"] = int(bucket["damage"]) + safe_amt
+		bucket["hits"] = int(bucket["hits"]) + 1
+
+
+func record_healing_done(amount: int, source_id: String = "") -> void:
+	var safe_amt: int = maxi(0, amount)
+	healing_done += safe_amt
+	if safe_amt > 0:
+		var bucket: Dictionary = _ensure_ability_bucket(source_id)
+		bucket["healing"] = int(bucket["healing"]) + safe_amt
+		bucket["hits"] = int(bucket["hits"]) + 1
 
 
 func record_damage_taken(amount: int) -> void:
 	damage_taken += maxi(0, amount)
 
 
+func get_damage_breakdown_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw_bucket: Variant in ability_breakdown.values():
+		var bucket: Dictionary = raw_bucket as Dictionary
+		var dmg: int = int(bucket.get("damage", 0))
+		if dmg <= 0:
+			continue
+		var pct: int = int(round(float(dmg) * 100.0 / float(damage_done))) if damage_done > 0 else 0
+		out.append({
+			"id": str(bucket.get("id", "")),
+			"damage": dmg,
+			"percent": pct,
+			"uses": int(bucket.get("uses", 0)),
+			"hits": int(bucket.get("hits", 0)),
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var da: int = int(a["damage"])
+		var db: int = int(b["damage"])
+		if da != db:
+			return da > db
+		return str(a["id"]) < str(b["id"])
+	)
+	return out
+
+
+func get_healing_breakdown_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw_bucket: Variant in ability_breakdown.values():
+		var bucket: Dictionary = raw_bucket as Dictionary
+		var heal: int = int(bucket.get("healing", 0))
+		if heal <= 0:
+			continue
+		var pct: int = int(round(float(heal) * 100.0 / float(healing_done))) if healing_done > 0 else 0
+		out.append({
+			"id": str(bucket.get("id", "")),
+			"healing": heal,
+			"percent": pct,
+			"uses": int(bucket.get("uses", 0)),
+			"hits": int(bucket.get("hits", 0)),
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ha: int = int(a["healing"])
+		var hb: int = int(b["healing"])
+		if ha != hb:
+			return ha > hb
+		return str(a["id"]) < str(b["id"])
+	)
+	return out
+
+
 func reset_combat_metrics() -> void:
 	damage_done = 0
 	healing_done = 0
 	damage_taken = 0
+	ability_breakdown.clear()
 
 
 func spend_mana(amount: int) -> bool:
@@ -293,7 +375,8 @@ func apply_status(
 	def: StatusEffectDefinition,
 	duration: int = -1,
 	potency: int = 0,
-	source_uid: String = ""
+	source_uid: String = "",
+	source_skill_id: String = ""
 ) -> StatusEffectInstance:
 	if def == null or not is_alive():
 		return null
@@ -301,9 +384,11 @@ func apply_status(
 	for existing: StatusEffectInstance in status_effects:
 		if existing != null and not existing.is_expired() and existing.definition != null and existing.definition.id == def.id:
 			existing.refresh_or_stack(eff_duration, potency)
+			if not source_skill_id.is_empty():
+				existing.source_skill_id = source_skill_id
 			return existing
 
-	var inst: StatusEffectInstance = StatusEffectInstance.new(def, eff_duration, potency, 1, source_uid)
+	var inst: StatusEffectInstance = StatusEffectInstance.new(def, eff_duration, potency, 1, source_uid, source_skill_id)
 	status_effects.append(inst)
 	return inst
 

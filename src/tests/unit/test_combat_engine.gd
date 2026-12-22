@@ -337,3 +337,62 @@ func test_battle_timer_timeout_defeat_and_cleared_stage_farm_buff() -> void:
 	assert_true(finished_results[0].timed_out)
 	assert_almost_eq(finished_results[0].elapsed_seconds, 60.0, 0.001)
 
+
+func test_hero_skill_damage_and_healing_breakdown_conservation() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 2026
+	var team_heroes: Array[Member] = [
+		Member.new(Character.new("bd0", "Mona", 1200, "", -1, "knight"), true, 0),
+		Member.new(Character.new("bd1", "Aria", 1200, "", -1, "mage"), true, 1),
+		Member.new(Character.new("bd2", "Felix", 1200, "", -1, "ranger"), true, 2),
+		Member.new(Character.new("bd3", "Clara", 1200, "", -1, "cleric"), true, 3),
+	]
+	var boss_enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(10)
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup(team_heroes, boss_enc, rng)
+
+	for _t: int in range(30):
+		if engine.outcome != CombatResult.Outcome.ONGOING:
+			break
+		engine.step_turn()
+
+	for h: CombatUnit in engine.heroes:
+		var dmg_sum: int = 0
+		var dmg_entries: Array[Dictionary] = h.get_damage_breakdown_entries()
+		for entry: Dictionary in dmg_entries:
+			dmg_sum += int(entry["damage"])
+		assert_eq(dmg_sum, h.damage_done, "Damage breakdown sum must match total damage_done for %s" % h.display_name)
+
+		var heal_sum: int = 0
+		var heal_entries: Array[Dictionary] = h.get_healing_breakdown_entries()
+		for entry: Dictionary in heal_entries:
+			heal_sum += int(entry["healing"])
+		assert_eq(heal_sum, h.healing_done, "Healing breakdown sum must match total healing_done for %s" % h.display_name)
+
+	# Verify DoT & HoT attribute back to their source skill IDs
+	var dot_engine: CombatEngine = CombatEngine.new()
+	var mage_m: Member = Member.new(Character.new("dot_m", "Aria", 1200, "", -1, "mage"), true, 0)
+	var cleric_m: Member = Member.new(Character.new("dot_c", "Clara", 1200, "", -1, "cleric"), true, 1)
+	dot_engine.setup([mage_m, cleric_m], MapDefinition.get_by_id("map_whispering_woods").build_encounter(10), rng)
+	var mage_u: CombatUnit = dot_engine.heroes[0]
+	var cleric_u: CombatUnit = dot_engine.heroes[1]
+	var target_e: CombatUnit = dot_engine.enemies[0]
+	mage_u.apply_damage(40)
+	target_e.apply_status(StatusEffectDefinition.get_by_id("burn"), 2, 25, mage_u.uid, "mage_fireball")
+	mage_u.apply_status(StatusEffectDefinition.get_by_id("regen"), 2, 30, cleric_u.uid, "cleric_radiant_aegis")
+	dot_engine.tick_debug_statuses(target_e)
+	dot_engine.tick_debug_statuses(mage_u)
+
+	var found_fireball_dot: bool = false
+	for d_entry: Dictionary in mage_u.get_damage_breakdown_entries():
+		if str(d_entry["id"]) == "mage_fireball":
+			found_fireball_dot = (int(d_entry["damage"]) == 25)
+	assert_true(found_fireball_dot, "Burn DoT must attribute damage to mage_fireball.")
+
+	var found_aegis_hot: bool = false
+	for h_entry: Dictionary in cleric_u.get_healing_breakdown_entries():
+		if str(h_entry["id"]) == "cleric_radiant_aegis":
+			found_aegis_hot = (int(h_entry["healing"]) == 30)
+	assert_true(found_aegis_hot, "Regen HoT must attribute healing to cleric_radiant_aegis.")
+
+

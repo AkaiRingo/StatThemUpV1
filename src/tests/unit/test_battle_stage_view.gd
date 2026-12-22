@@ -113,7 +113,8 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	for _i: int in range(6):
 		battle_stage.step_battle_turn()
 	await get_tree().process_frame
-	assert_false((battle_stage.get_node("%CombatLogLabel") as Label).text.is_empty())
+	assert_gt(battle_stage.get_damage_meter().get_log_entry_count(), 0)
+	assert_false(battle_stage.get_damage_meter().get_latest_log_text().is_empty())
 	assert_gt(battle_stage.get_engine().turn_number, 0)
 
 
@@ -446,14 +447,15 @@ func test_main_hud_damage_meter_and_party_card_font_sizes_match_button_scale() -
 
 	var auto_btn: Button = battle_stage.get_node("%AutoButton") as Button
 	var stage_title: Label = battle_stage.get_node("%StageTitleLabel") as Label
-	var combat_log: Label = battle_stage.get_node("%CombatLogLabel") as Label
 	var btn_font_sz: int = auto_btn.get_theme_font_size(&"font_size")
 	assert_gte(btn_font_sz, 48)
 	assert_gte(stage_title.get_theme_font_size(&"font_size"), btn_font_sz)
-	assert_gte(combat_log.get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_null(battle_stage.get_node_or_null("%CombatLogLabel"))
 
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
-	assert_gte((meter.get_node("%TitleLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((meter.get_node("%MeterViewTabButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((meter.get_node("%LogsViewTabButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((meter.get_node("%PerSecondToggleButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_gte((meter.get_node("%HeroesHeaderLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_gte((meter.get_node("%EnemiesHeaderLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_gte((meter.get_node("%DmgTabButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
@@ -1147,7 +1149,6 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	var flee_btn: Button = battle_stage.get_node("%FleeButton") as Button
 	var loop_btn: Button = battle_stage.get_node("%LoopButton") as Button
 	var speed_btn: Button = battle_stage.get_node("%SpeedButton") as Button
-	var combat_log: Label = battle_stage.get_node("%CombatLogLabel") as Label
 
 	# Uncleared stage: no farm buff badge, Flee hidden, timer shows 01:00
 	assert_false(farm_buff_lbl.visible)
@@ -1184,7 +1185,7 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	assert_false(battle_stage.is_running())
 	assert_false(battle_stage.is_auto_loop_enabled())
 	assert_eq(fled_events.size(), 1)
-	assert_eq(combat_log.text, tr("BATTLE_FLED_HINT"))
+	assert_true(battle_stage.get_damage_meter().get_latest_log_text().contains(tr("BATTLE_FLED_HINT")))
 	assert_eq(local_dialogs.get_stack_count(), 0)
 	assert_false(flee_btn.visible)
 
@@ -1290,5 +1291,170 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	TranslationServer.set_locale("en")
 	local_dialogs.close_all()
 	await get_tree().process_frame
+
+
+func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> void:
+	var team: Team = Team.new([
+		Member.new(Character.new("ap5_0", "Mona", 1200, "", -1, "knight"), true, 0),
+		Member.new(Character.new("ap5_1", "Aria", 1200, "", -1, "mage"), true, 1),
+		Member.new(Character.new("ap5_2", "Felix", 1200, "", -1, "ranger"), true, 2),
+		Member.new(Character.new("ap5_3", "Clara", 1200, "", -1, "cleric"), true, 3),
+	])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	prog.mark_stage_cleared("map_whispering_woods", 9)
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: VBoxContainer = VBoxContainer.new()
+	host.custom_minimum_size = Vector2(1040.0, 1400.0)
+	host.size = Vector2(1040.0, 1400.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var party_bar: PartyBarView = PARTY_BAR_SCENE.instantiate() as PartyBarView
+	party_bar.set_dialog_service(local_dialogs)
+	party_bar.set_team(team)
+	host.add_child(battle_stage)
+	host.add_child(party_bar)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(party_bar, null, local_dialogs, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+
+	# 1. Shield display on PartyUnitCard, hero & enemy tokens, and BossHpBar
+	var hero_token: BattleUnitToken = battle_stage.get_hero_tokens()[0]
+	var hero_unit: CombatUnit = hero_token.get_unit()
+	var card0: PartyUnitCard = party_bar.get_card_at(0)
+	var card_bar: DeltaProgressBar = card0.get_hp_delta_bar()
+	var boss_token: BattleUnitToken = battle_stage.get_enemy_tokens()[0]
+	for t: BattleUnitToken in battle_stage.get_enemy_tokens():
+		if t.get_unit() != null and t.get_unit().is_boss:
+			boss_token = t
+			break
+	var boss_unit: CombatUnit = boss_token.get_unit()
+	var boss_bar: DeltaProgressBar = battle_stage.get_node("%BossHpBar") as DeltaProgressBar
+	var enemy_bar: DeltaProgressBar = boss_token.get_hp_bar()
+	var hero_bar: DeltaProgressBar = hero_token.get_hp_bar()
+
+	card_bar.heal_hold_sec = 0.02
+	card_bar.heal_fill_sec = 0.05
+	enemy_bar.heal_hold_sec = 0.02
+	enemy_bar.heal_fill_sec = 0.05
+	boss_bar.heal_hold_sec = 0.02
+	boss_bar.heal_fill_sec = 0.05
+	hero_bar.heal_hold_sec = 0.02
+	hero_bar.heal_fill_sec = 0.05
+
+	var shield_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("shield")
+	hero_unit.apply_status(shield_def, 2, 75, hero_unit.uid, "knight_iron_bastion")
+	boss_unit.apply_status(shield_def, 2, 120, boss_unit.uid)
+	battle_stage.get_engine().state_changed.emit()
+	await get_tree().process_frame
+
+	assert_true(card_bar.is_shield_visible())
+	assert_almost_eq(card_bar.get_shield_value(), 75.0, 0.1)
+	assert_eq(card_bar.get_delta_panel().get_index(), 0)
+	assert_true((card0.get_node("%HpLabel") as Label).text.contains("(+75)"))
+	assert_true(hero_bar.is_shield_visible())
+	assert_true(enemy_bar.is_shield_visible())
+	assert_true(boss_bar.is_shield_visible())
+	assert_true((battle_stage.get_node("%BossHpLabel") as Label).text.contains("(+120)"))
+
+	# 2. Heal preview (green segment before HP fills up) on both hero and enemy/boss bars
+	hero_unit.current_hp = maxi(1, int(hero_unit.max_hp * 0.4))
+	boss_unit.current_hp = maxi(1, int(boss_unit.max_hp * 0.4))
+	battle_stage.get_engine().state_changed.emit()
+	await get_tree().process_frame
+
+	var damaged_hero_hp: float = hero_bar.value
+	var damaged_boss_hp: float = boss_bar.value
+	hero_unit.current_hp = mini(hero_unit.max_hp, hero_unit.current_hp + 80)
+	boss_unit.current_hp = mini(boss_unit.max_hp, boss_unit.current_hp + 90)
+	battle_stage.get_engine().state_changed.emit()
+	await get_tree().process_frame
+
+	assert_eq(hero_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.HEAL_PREVIEW)
+	assert_true(hero_bar.is_delta_visible())
+	assert_almost_eq(hero_bar.value, damaged_hero_hp, 0.5)
+	assert_gt(hero_bar.get_delta_to(), hero_bar.get_delta_from())
+	assert_eq(enemy_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.HEAL_PREVIEW)
+	assert_true(enemy_bar.is_delta_visible())
+	assert_eq(boss_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.HEAL_PREVIEW)
+	assert_true(boss_bar.is_delta_visible())
+	assert_almost_eq(boss_bar.value, damaged_boss_hp, 0.5)
+
+	await get_tree().create_timer(0.14).timeout
+	assert_false(hero_bar.is_delta_visible())
+	assert_false(enemy_bar.is_delta_visible())
+	assert_false(boss_bar.is_delta_visible())
+	assert_almost_eq(hero_bar.value, float(hero_unit.current_hp), 0.5)
+	assert_almost_eq(boss_bar.value, float(boss_unit.current_hp), 0.5)
+
+	# 3. Combat Meter | Logs tabs + step turns
+	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.METER)
+	assert_true((meter.get_node("%MeterContent") as Control).visible)
+	assert_false((meter.get_node("%LogsContent") as Control).visible)
+
+	for _t: int in range(12):
+		if battle_stage.get_engine().outcome != CombatResult.Outcome.ONGOING:
+			break
+		battle_stage.step_battle_turn()
+	await get_tree().process_frame
+
+	assert_gt(meter.get_log_entry_count(), 0)
+	(meter.get_node("%LogsViewTabButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.LOGS)
+	assert_false((meter.get_node("%MeterContent") as Control).visible)
+	assert_true((meter.get_node("%LogsContent") as Control).visible)
+	assert_gt((meter.get_node("%LogsRows") as Control).get_child_count(), 0)
+	(meter.get_node("%MeterViewTabButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.METER)
+
+	# 4. Per-second (DPS/HPS) toggle
+	meter.set_elapsed_seconds(10.0)
+	var per_sec_btn: Button = meter.get_node("%PerSecondToggleButton") as Button
+	per_sec_btn.button_pressed = true
+	await get_tree().process_frame
+	assert_true(meter.is_per_second_enabled())
+	assert_true((meter.get_node("%HeroesHeaderLabel") as Label).text.contains("/s"))
+	assert_true((meter.get_node("%EnemiesHeaderLabel") as Label).text.contains("/s"))
+	var hero_entries_rate: Array[Dictionary] = meter.get_hero_entry_dicts()
+	assert_gt(hero_entries_rate.size(), 0)
+	assert_almost_eq(float(hero_entries_rate[0]["rate"]), float(int(hero_entries_rate[0]["value"])) / 10.0, 0.05)
+
+	per_sec_btn.button_pressed = false
+	await get_tree().process_frame
+	assert_false(meter.is_per_second_enabled())
+	assert_false((meter.get_node("%HeroesHeaderLabel") as Label).text.contains("/s"))
+
+	# 5. Hero drilldown dialog
+	var hero_row0_btn: Button = meter.get_hero_row_button(0)
+	assert_not_null(hero_row0_btn)
+	hero_row0_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var bd_view: HeroCombatBreakdownDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as HeroCombatBreakdownDialogView
+	assert_not_null(bd_view)
+	assert_not_null(bd_view.get_unit())
+	assert_gt(bd_view.get_damage_row_count(), 0)
+	assert_lte(bd_view.get_combined_minimum_size().y, 1550.0)
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((bd_view.get_node("%DamageHeaderLabel") as Label).text, "Schaden nach Fähigkeit")
+	assert_eq((bd_view.get_node("%HealingHeaderLabel") as Label).text, "Heilung nach Fähigkeit")
+	assert_eq((meter.get_node("%LogsViewTabButton") as Button).text, "Protokoll")
+	TranslationServer.set_locale("en")
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
 
 

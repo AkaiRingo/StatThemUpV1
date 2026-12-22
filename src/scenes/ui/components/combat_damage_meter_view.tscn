@@ -33,90 +33,156 @@ theme_override_constants/margin_bottom = 8
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+[node name="ViewTabsRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MeterViewTabButton" type="Button" parent="MarginContainer/RootVBox/ViewTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BATTLE_METER_TITLE"
+
+[node name="LogsViewTabButton" type="Button" parent="MarginContainer/RootVBox/ViewTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BATTLE_TAB_LOGS"
+
+[node name="MeterContent" type="VBoxContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/MeterContent"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="TitleLabel" type="Label" parent="MarginContainer/RootVBox/HeaderRow"]
+[node name="DmgTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.96, 0.84, 0.42, 1)
-text = "BATTLE_METER_TITLE"
-vertical_alignment = 1
-clip_text = true
-
-[node name="DmgTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(148, 52)
-layout_mode = 2
 text = "BATTLE_METER_DMG"
 
-[node name="HealTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
+[node name="HealTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(132, 52)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+size_flags_horizontal = 3
 text = "BATTLE_METER_HEAL"
 
-[node name="TakenTabButton" type="Button" parent="MarginContainer/RootVBox/HeaderRow"]
+[node name="TakenTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(148, 52)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
+size_flags_horizontal = 3
 text = "BATTLE_METER_TAKEN"
 
-[node name="ColumnsRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+[node name="PerSecondToggleButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 50)
+layout_mode = 2
+toggle_mode = true
+text = "BATTLE_METER_PER_SEC"
+
+[node name="ColumnsRow" type="HBoxContainer" parent="MarginContainer/RootVBox/MeterContent"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="HeroesColumn" type="VBoxContainer" parent="MarginContainer/RootVBox/ColumnsRow"]
+[node name="HeroesColumn" type="VBoxContainer" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 4
 
-[node name="HeroesHeaderLabel" type="Label" parent="MarginContainer/RootVBox/ColumnsRow/HeroesColumn"]
+[node name="HeroesHeaderLabel" type="Label" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow/HeroesColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.86, 0.98, 1)
 text = "Party · 0"
 clip_text = true
 
-[node name="HeroesScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/ColumnsRow/HeroesColumn"]
+[node name="HeroesScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow/HeroesColumn"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="HeroesRows" type="VBoxContainer" parent="MarginContainer/RootVBox/ColumnsRow/HeroesColumn/HeroesScroll"]
+[node name="HeroesRows" type="VBoxContainer" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow/HeroesColumn/HeroesScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="Divider" type="ColorRect" parent="MarginContainer/RootVBox/ColumnsRow"]
+[node name="Divider" type="ColorRect" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow"]
 custom_minimum_size = Vector2(2, 0)
 layout_mode = 2
 color = Color(0.24, 0.28, 0.38, 0.9)
 
-[node name="EnemiesColumn" type="VBoxContainer" parent="MarginContainer/RootVBox/ColumnsRow"]
+[node name="EnemiesColumn" type="VBoxContainer" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 4
 
-[node name="EnemiesHeaderLabel" type="Label" parent="MarginContainer/RootVBox/ColumnsRow/EnemiesColumn"]
+[node name="EnemiesHeaderLabel" type="Label" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow/EnemiesColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.64, 0.56, 1)
 text = "Enemies · 0"
 clip_text = true
 
-[node name="EnemiesScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/ColumnsRow/EnemiesColumn"]
+[node name="EnemiesScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow/EnemiesColumn"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="EnemiesRows" type="VBoxContainer" parent="MarginContainer/RootVBox/ColumnsRow/EnemiesColumn/EnemiesScroll"]
+[node name="EnemiesRows" type="VBoxContainer" parent="MarginContainer/RootVBox/MeterContent/ColumnsRow/EnemiesColumn/EnemiesScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="LogsContent" type="PanelContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"InsetPanel"
+
+[node name="LogsMargin" type="MarginContainer" parent="MarginContainer/RootVBox/LogsContent"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="LogsInnerVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/LogsContent/LogsMargin"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LogsEmptyLabel" type="Label" parent="MarginContainer/RootVBox/LogsContent/LogsMargin/LogsInnerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.66, 0.70, 0.80, 1)
+text = "BATTLE_READY_HINT"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="LogsScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/LogsContent/LogsMargin/LogsInnerVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="LogsRows" type="VBoxContainer" parent="MarginContainer/RootVBox/LogsContent/LogsMargin/LogsInnerVBox/LogsScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

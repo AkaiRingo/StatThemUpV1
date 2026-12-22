@@ -13,6 +13,7 @@ const TOKEN_SCENE: PackedScene = preload("res://scenes/ui/components/battle_unit
 const AFK_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/afk_dialog_view.tscn")
 const BATTLE_OUTCOME_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn")
 const ENEMY_DETAIL_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn")
+const HERO_BREAKDOWN_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/hero_combat_breakdown_dialog_view.tscn")
 const ICON_COMBAT_DAMAGE: Texture2D = preload("res://assets/icons/icon_combat_damage.png")
 const ICON_COMBAT_CRIT: Texture2D = preload("res://assets/icons/icon_combat_crit.png")
 const ICON_COMBAT_BLOCK: Texture2D = preload("res://assets/icons/icon_combat_block.png")
@@ -53,7 +54,6 @@ const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 @onready var _retry_button: Button = %RetryButton
 @onready var _prev_stage_button: Button = %PrevStageButton
 @onready var _next_stage_button: Button = %NextStageButton
-@onready var _combat_log_label: Label = %CombatLogLabel
 @onready var _damage_meter: CombatDamageMeterView = %DamageMeter
 
 var _engine: CombatEngine = null
@@ -89,6 +89,7 @@ var _defer_state_sync_for_impact: bool = false
 var _pending_finish_active: bool = false
 var _pending_finish_participants: Array[Dictionary] = []
 var _auto_loop_enabled: bool = false
+var _meter_rate_refresh_accum: float = 0.0
 
 
 func bind_services(
@@ -120,6 +121,7 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 	_last_result = null
 	_boss_bar_uid = ""
 	_floating_jitter_idx = 0
+	_meter_rate_refresh_accum = 0.0
 	_clear_combat_visuals()
 	_release_all_floating_numbers()
 	_close_active_outcome_dialog_if_open()
@@ -149,9 +151,9 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 	_connect_engine_signals()
 
 	_rebuild_tokens()
+	if is_node_ready() and _damage_meter != null:
+		_damage_meter.clear_logs(tr("BATTLE_READY_HINT"))
 	_sync_all_ui(true, true)
-	if is_node_ready():
-		_combat_log_label.text = tr("BATTLE_READY_HINT")
 
 
 func start_battle(map_id: String = "", stage_number: int = -1) -> void:
@@ -212,8 +214,8 @@ func flee_battle() -> void:
 		return
 	set_auto_loop(false)
 	load_stage_preview(_current_map_id, _current_stage)
-	if is_node_ready():
-		_combat_log_label.text = tr("BATTLE_FLED_HINT")
+	if is_node_ready() and _damage_meter != null:
+		_damage_meter.append_log_entry(tr("BATTLE_FLED_HINT"), Color(0.95, 0.78, 0.42, 1.0))
 	battle_fled.emit(_current_map_id, _current_stage)
 
 
@@ -340,6 +342,8 @@ func _ready() -> void:
 		_prev_stage_button.pressed.connect(_on_prev_stage_button_pressed)
 	if not _next_stage_button.pressed.is_connected(_on_next_stage_button_pressed):
 		_next_stage_button.pressed.connect(_on_next_stage_button_pressed)
+	if _damage_meter != null and not _damage_meter.hero_row_pressed.is_connected(_on_damage_meter_hero_pressed):
+		_damage_meter.hero_row_pressed.connect(_on_damage_meter_hero_pressed)
 	if _damage_meter != null and not _damage_meter.enemy_row_pressed.is_connected(_on_damage_meter_enemy_pressed):
 		_damage_meter.enemy_row_pressed.connect(_on_damage_meter_enemy_pressed)
 	if not _arena_canvas.resized.is_connected(_layout_tokens):
@@ -379,6 +383,8 @@ func _exit_tree() -> void:
 		_prev_stage_button.pressed.disconnect(_on_prev_stage_button_pressed)
 	if _next_stage_button != null and is_instance_valid(_next_stage_button) and _next_stage_button.pressed.is_connected(_on_next_stage_button_pressed):
 		_next_stage_button.pressed.disconnect(_on_next_stage_button_pressed)
+	if _damage_meter != null and is_instance_valid(_damage_meter) and _damage_meter.hero_row_pressed.is_connected(_on_damage_meter_hero_pressed):
+		_damage_meter.hero_row_pressed.disconnect(_on_damage_meter_hero_pressed)
 	if _damage_meter != null and is_instance_valid(_damage_meter) and _damage_meter.enemy_row_pressed.is_connected(_on_damage_meter_enemy_pressed):
 		_damage_meter.enemy_row_pressed.disconnect(_on_damage_meter_enemy_pressed)
 	if _arena_canvas != null and is_instance_valid(_arena_canvas) and _arena_canvas.resized.is_connected(_layout_tokens):
@@ -397,6 +403,11 @@ func _process(delta: float) -> void:
 		_update_battle_timer_ui()
 		if did_timeout:
 			return
+		_meter_rate_refresh_accum += delta
+		if _meter_rate_refresh_accum >= 0.25:
+			_meter_rate_refresh_accum = 0.0
+			if _damage_meter != null and _damage_meter.is_per_second_enabled():
+				_damage_meter.set_elapsed_seconds(_engine.elapsed_battle_seconds)
 
 	_tick_floating_numbers(delta)
 	_tick_token_motions(delta)
@@ -557,6 +568,18 @@ func _on_next_stage_button_pressed() -> void:
 	load_stage_preview(str(next_loc["map_id"]), int(next_loc["stage_number"]))
 
 
+func _on_damage_meter_hero_pressed(unit: CombatUnit) -> void:
+	if unit == null or not is_node_ready():
+		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return
+	var per_sec: bool = _damage_meter.is_per_second_enabled() if _damage_meter != null else false
+	var breakdown_view: HeroCombatBreakdownDialogView = HERO_BREAKDOWN_DIALOG_SCENE.instantiate() as HeroCombatBreakdownDialogView
+	breakdown_view.init(unit, get_elapsed_battle_time(), per_sec)
+	dialogs_svc.open(breakdown_view, false)
+
+
 func _on_damage_meter_enemy_pressed(unit: CombatUnit) -> void:
 	if unit == null or not is_node_ready():
 		return
@@ -582,7 +605,7 @@ func _on_engine_action_resolved(event: CombatActionEvent) -> void:
 		return
 
 	if not event.summary.is_empty():
-		_combat_log_label.text = event.summary
+		_append_action_log_entry(event)
 
 	var is_attack_or_skill: bool = (
 		event.kind == CombatActionEvent.Kind.BASIC_ATTACK
@@ -656,6 +679,13 @@ func _on_engine_battle_finished(result: CombatResult) -> void:
 		_last_result.elapsed_seconds = _engine.elapsed_battle_seconds
 	else:
 		_last_result = result
+	if is_node_ready() and _damage_meter != null and _last_result != null:
+		if _last_result.outcome == CombatResult.Outcome.VICTORY:
+			_damage_meter.append_log_entry(tr("BATTLE_VICTORY"), Color(0.98, 0.84, 0.38, 1.0))
+		elif _last_result.timed_out:
+			_damage_meter.append_log_entry(tr("BATTLE_TIME_UP"), Color(0.95, 0.38, 0.38, 1.0))
+		else:
+			_damage_meter.append_log_entry(tr("BATTLE_DEFEAT"), Color(0.95, 0.38, 0.38, 1.0))
 
 	var participants: Array[Dictionary] = []
 	var is_victory: bool = (_last_result != null and _last_result.outcome == CombatResult.Outcome.VICTORY)
@@ -805,7 +835,23 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 		if _engine != null:
 			h_list = _engine.heroes
 			e_list = _engine.enemies
-		_damage_meter.sync_from_units(h_list, e_list)
+		_damage_meter.sync_from_units(h_list, e_list, get_elapsed_battle_time())
+
+
+func _append_action_log_entry(event: CombatActionEvent) -> void:
+	if _damage_meter == null or event == null or event.summary.is_empty():
+		return
+	var log_color: Color = Color(0.88, 0.91, 0.97, 1.0)
+	match event.kind:
+		CombatActionEvent.Kind.HOT_TICK:
+			log_color = Color(0.46, 0.94, 0.60, 1.0)
+		CombatActionEvent.Kind.DOT_TICK:
+			log_color = Color(1.0, 0.56, 0.30, 1.0)
+		CombatActionEvent.Kind.STUN_SKIP:
+			log_color = Color(0.68, 0.82, 0.98, 1.0)
+		CombatActionEvent.Kind.SKILL_CAST:
+			log_color = Color(0.98, 0.86, 0.44, 1.0)
+	_damage_meter.append_log_entry(event.summary, log_color, event.turn_number)
 
 
 func _sync_boss_bar(immediate: bool = false) -> void:
@@ -831,7 +877,10 @@ func _sync_boss_bar(immediate: bool = false) -> void:
 		_boss_hp_bar.set_value_immediate(cur_hp_f, max_hp_f)
 	else:
 		_boss_hp_bar.set_combat_value(cur_hp_f, max_hp_f)
-	_boss_hp_label.text = "%d/%d" % [maxi(0, boss_unit.current_hp), boss_unit.max_hp]
+	var boss_shield: int = boss_unit.get_total_shield()
+	_boss_hp_bar.set_shield_value(float(boss_shield))
+	var cur_hp_int: int = maxi(0, boss_unit.current_hp)
+	_boss_hp_label.text = ("%d/%d (+%d)" % [cur_hp_int, boss_unit.max_hp, boss_shield]) if boss_shield > 0 else ("%d/%d" % [cur_hp_int, boss_unit.max_hp])
 
 
 func _sync_party_bar(immediate: bool = false) -> void:
@@ -843,7 +892,7 @@ func _sync_party_bar(immediate: bool = false) -> void:
 		var card: PartyUnitCard = _party_bar.get_card_for_character(h_unit.character)
 		if card == null:
 			continue
-		card.set_combat_vitals(h_unit.current_hp, h_unit.max_hp, h_unit.current_mana, h_unit.max_mana, immediate)
+		card.set_combat_vitals(h_unit.current_hp, h_unit.max_hp, h_unit.current_mana, h_unit.max_mana, immediate, h_unit.get_total_shield())
 		card.set_status_effects(h_unit.get_status_ui_dicts())
 		card.set_skill_slots(h_unit.get_skill_slot_dicts())
 
