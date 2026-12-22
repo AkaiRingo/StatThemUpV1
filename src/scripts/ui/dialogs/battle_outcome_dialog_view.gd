@@ -4,12 +4,16 @@ extends PanelContainer
 ## Standard dialog showing battle outcome summary, participating heroes with EXP progress, and earned loot.
 
 signal confirmed()
+signal auto_close_completed()
+signal stop_loop_requested()
 
 const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
 const EXP_PROGRESS_SCENE: PackedScene = preload("res://scenes/ui/components/exp_progress_view.tscn")
 
+const DEFAULT_AUTO_LOOP_DELAY_SEC: float = 5.0
 const VICTORY_TITLE_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
 const DEFEAT_TITLE_COLOR: Color = Color(0.95, 0.38, 0.38, 1.0)
+const DETAILS_NORMAL_COLOR: Color = Color(0.92, 0.95, 1.0, 1.0)
 const EXP_GAINED_COLOR: Color = Color(0.42, 0.90, 0.54, 1.0)
 const LEVEL_UP_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
 const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
@@ -24,6 +28,7 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
+@onready var _stop_loop_button: Button = %StopLoopButton
 @onready var _confirm_button: Button = %ConfirmButton
 
 var _result: CombatResult = null
@@ -31,6 +36,8 @@ var _afk_result: AfkClaimResult = null
 var _participants: Array[Dictionary] = []
 var _hero_rows: Array[PanelContainer] = []
 var _dialogs_override: DialogService = null
+var _auto_close_enabled: bool = false
+var _auto_close_remaining: float = 0.0
 
 
 func init(
@@ -117,8 +124,35 @@ func get_confirm_button() -> Button:
 	return _confirm_button
 
 
+func get_stop_loop_button() -> Button:
+	return _stop_loop_button
+
+
+func enable_auto_close(delay_seconds: float = DEFAULT_AUTO_LOOP_DELAY_SEC) -> void:
+	_auto_close_enabled = true
+	_auto_close_remaining = maxf(0.1, delay_seconds)
+	_update_auto_close_ui()
+
+
+func cancel_auto_close() -> void:
+	_auto_close_enabled = false
+	_auto_close_remaining = 0.0
+	_update_auto_close_ui()
+
+
+func is_auto_close_active() -> bool:
+	return _auto_close_enabled
+
+
+func get_auto_close_remaining() -> float:
+	return _auto_close_remaining
+
+
 func _ready() -> void:
+	ButtonFeedback.attach(_stop_loop_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_confirm_button, "ui_click", HapticsService.Preset.CONFIRM)
+	if not _stop_loop_button.pressed.is_connected(_on_stop_loop_pressed):
+		_stop_loop_button.pressed.connect(_on_stop_loop_pressed)
 	if not _confirm_button.pressed.is_connected(_on_confirm_pressed):
 		_confirm_button.pressed.connect(_on_confirm_pressed)
 	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
@@ -126,8 +160,27 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_auto_close_enabled = false
+	if _stop_loop_button != null and is_instance_valid(_stop_loop_button) and _stop_loop_button.pressed.is_connected(_on_stop_loop_pressed):
+		_stop_loop_button.pressed.disconnect(_on_stop_loop_pressed)
 	if _confirm_button != null and is_instance_valid(_confirm_button) and _confirm_button.pressed.is_connected(_on_confirm_pressed):
 		_confirm_button.pressed.disconnect(_on_confirm_pressed)
+
+
+func _process(delta: float) -> void:
+	if not _auto_close_enabled or not visible or not is_inside_tree():
+		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc != null:
+		var top_dlg: DialogView = dialogs_svc.get_current_dialog()
+		if top_dlg != null and not top_dlg.get_content_container().is_ancestor_of(self):
+			return
+	_auto_close_remaining = maxf(0.0, _auto_close_remaining - delta)
+	_update_auto_close_ui()
+	if _auto_close_remaining <= 0.0:
+		_auto_close_enabled = false
+		_close_self_if_top()
+		auto_close_completed.emit()
 
 
 func _notification(what: int) -> void:
@@ -163,6 +216,7 @@ func _apply_data() -> void:
 		_outcome_subtitle_set(stage_sub, vic_txt)
 		var afk_exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _afk_result.exp_awarded
 		var afk_aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _afk_result.aurum_awarded
+		_outcome_details_label.add_theme_color_override("font_color", DETAILS_NORMAL_COLOR)
 		_outcome_details_label.text = "%s   |   %s" % [afk_exp_txt, afk_aurum_txt]
 		_outcome_details_label.visible = true
 		_apply_loot_stacks(_afk_result.granted_stacks)
@@ -175,14 +229,20 @@ func _apply_data() -> void:
 			_outcome_title_label.add_theme_color_override("font_color", VICTORY_TITLE_COLOR)
 			var exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _result.exp_awarded
 			var aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _result.aurum_awarded
+			_outcome_details_label.add_theme_color_override("font_color", DETAILS_NORMAL_COLOR)
 			_outcome_details_label.text = "%s   |   %s" % [exp_txt, aurum_txt]
 			_outcome_details_label.visible = true
 			_apply_loot_stacks(_result.granted_stacks)
 		else:
 			_outcome_title_label.text = tr("BATTLE_DEFEAT")
 			_outcome_title_label.add_theme_color_override("font_color", DEFEAT_TITLE_COLOR)
-			_outcome_details_label.text = ""
-			_outcome_details_label.visible = false
+			if _result.timed_out:
+				_outcome_details_label.text = tr("BATTLE_TIME_UP")
+				_outcome_details_label.add_theme_color_override("font_color", DEFEAT_TITLE_COLOR)
+				_outcome_details_label.visible = true
+			else:
+				_outcome_details_label.text = ""
+				_outcome_details_label.visible = false
 			_clear_loot_section()
 
 	var show_exp_section: bool = (_afk_result != null) or (_result != null and _result.outcome == CombatResult.Outcome.VICTORY)
@@ -197,6 +257,7 @@ func _apply_data() -> void:
 		_heroes_list.columns = 1 if _hero_rows.size() <= 1 else 2
 	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
 	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
+	_update_auto_close_ui()
 
 
 func _outcome_subtitle_set(stage_sub: String, extra_sub: String) -> void:
@@ -332,11 +393,39 @@ func _clear_loot_section() -> void:
 	_outcome_loot_grid.init(empty_stacks, 0)
 
 
-func _on_confirm_pressed() -> void:
-	confirmed.emit()
+func _update_auto_close_ui() -> void:
+	if not is_node_ready():
+		return
+	_stop_loop_button.text = tr("BATTLE_STOP_LOOP")
+	_stop_loop_button.visible = _auto_close_enabled
+	if _auto_close_enabled:
+		var secs_left: int = maxi(1, int(ceili(_auto_close_remaining)))
+		_confirm_button.text = tr("BATTLE_AUTO_CLOSE_CONFIRM_FMT") % [tr("BTN_CONFIRM"), secs_left]
+	else:
+		_confirm_button.text = tr("BTN_CONFIRM")
+
+
+func _close_self_if_top() -> void:
 	var dialogs_svc: DialogService = _resolve_dialogs()
 	if dialogs_svc != null:
-		dialogs_svc.close_current()
+		var top_dlg: DialogView = dialogs_svc.get_current_dialog()
+		if top_dlg != null and top_dlg.get_content_container().is_ancestor_of(self):
+			dialogs_svc.close_current()
+
+
+func _on_stop_loop_pressed() -> void:
+	cancel_auto_close()
+	stop_loop_requested.emit()
+
+
+func _on_confirm_pressed() -> void:
+	var was_auto_close: bool = _auto_close_enabled
+	_auto_close_enabled = false
+	_auto_close_remaining = 0.0
+	_close_self_if_top()
+	confirmed.emit()
+	if was_auto_close:
+		auto_close_completed.emit()
 
 
 func _resolve_dialogs() -> DialogService:

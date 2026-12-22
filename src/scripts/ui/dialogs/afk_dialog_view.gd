@@ -112,8 +112,9 @@ func refresh() -> void:
 	_target_stage_label.text = stage_fmt % [map_name, stage_label]
 
 	var exp_hr: int = int(preview.get("exp_per_hour", 0))
+	var exp_pct: int = int(round(float(preview.get("exp_multiplier", 0.25)) * 100.0))
 	var aurum_hr: int = int(preview.get("aurum_per_hour", 0))
-	_rate_label.text = tr("AFK_RATE_FMT") % [exp_hr, aurum_hr]
+	_rate_label.text = tr("AFK_RATE_SCALED_FMT") % [exp_hr, exp_pct, aurum_hr]
 
 	var is_capped: bool = bool(preview.get("is_capped", false))
 	var remainder_sec: int = int(preview.get("remainder_seconds", 0))

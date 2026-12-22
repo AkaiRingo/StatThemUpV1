@@ -18,7 +18,7 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(1, 200, 1) var default_inventory_size: int = GameConfig.INVENTORY_DEFAULT_SIZE
 @export_range(1, 20, 1) var stat_points_per_level: int = GameConfig.CHARACTER_STATS_PER_LEVEL
 @export_range(1, 24, 1) var default_afk_cap_hours: int = AfkState.DEFAULT_CAP_HOURS
-@export_range(0.05, 5.0, 0.05) var offline_exp_multiplier: float = 1.0
+@export_range(0.05, 5.0, 0.05) var offline_exp_multiplier: float = 0.25
 @export_range(10.0, 600.0, 5.0) var battle_timer_seconds: float = 60.0
 @export_range(0.0, 1.0, 0.05) var cleared_stage_buff_bonus: float = 0.10
 
@@ -48,6 +48,24 @@ static func set_active(config: GameConfiguration) -> void:
 	else:
 		EnemyDefinition.clear_catalog_cache()
 		MapDefinition.clear_catalog_cache()
+
+
+static func get_offline_exp_multiplier(extra_bonus: float = 0.0) -> float:
+	var cfg: GameConfiguration = get_active()
+	var base_mult: float = cfg.offline_exp_multiplier if cfg != null else 0.25
+	return maxf(0.0, base_mult + extra_bonus)
+
+
+static func get_battle_timer_seconds() -> float:
+	var cfg: GameConfiguration = get_active()
+	var seconds: float = cfg.battle_timer_seconds if cfg != null else 60.0
+	return maxf(1.0, seconds)
+
+
+static func get_cleared_stage_buff_bonus() -> float:
+	var cfg: GameConfiguration = get_active()
+	var bonus: float = cfg.cleared_stage_buff_bonus if cfg != null else 0.10
+	return maxf(0.0, bonus)
 
 
 static func reset_active() -> void:

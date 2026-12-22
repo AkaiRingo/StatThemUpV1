@@ -94,10 +94,22 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InsetPanel"
 
-[node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer"]
+[node name="ActionRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StopLoopButton" type="Button" parent="MarginContainer/VBoxContainer/ActionRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(220, 76)
+layout_mode = 2
+text = "BATTLE_STOP_LOOP"
+
+[node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer/ActionRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 theme_type_variation = &"AccentButton"
 text = "BTN_CONFIRM"

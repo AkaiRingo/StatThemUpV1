@@ -11,6 +11,7 @@ const TEST_DB: String = "user://test_battle_stage.db"
 
 func before_each() -> void:
 	_remove_test_db()
+	GameConfiguration.reset_active()
 	Dialogs.close_all()
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
@@ -19,6 +20,7 @@ func before_each() -> void:
 func after_each() -> void:
 	Dialogs.close_all()
 	TranslationServer.set_locale("en")
+	GameConfiguration.reset_active()
 	await get_tree().process_frame
 	_remove_test_db()
 
@@ -1111,4 +1113,182 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 	assert_eq(outcome_view.get_hero_row_count(), 6)
 	assert_null(outcome_view.find_child("ContentScroll", true, false))
 	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
+
+
+func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
+	var team: Team = Team.new([
+		Member.new(Character.new("ap4_0", "Mona", 2500, "", -1, "knight"), true, 0),
+		Member.new(Character.new("ap4_1", "Aria", 2500, "", -1, "mage"), true, 1),
+		Member.new(Character.new("ap4_2", "Felix", 2500, "", -1, "ranger"), true, 2),
+		Member.new(Character.new("ap4_3", "Clara", 2500, "", -1, "cleric"), true, 3),
+	])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1200.0)
+	host.size = Vector2(1040.0, 1200.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, local_dialogs, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	var farm_buff_lbl: Label = battle_stage.get_node("%FarmBuffLabel") as Label
+	var timer_lbl: Label = battle_stage.get_node("%BattleTimerLabel") as Label
+	var flee_btn: Button = battle_stage.get_node("%FleeButton") as Button
+	var loop_btn: Button = battle_stage.get_node("%LoopButton") as Button
+	var speed_btn: Button = battle_stage.get_node("%SpeedButton") as Button
+	var combat_log: Label = battle_stage.get_node("%CombatLogLabel") as Label
+
+	# Uncleared stage: no farm buff badge, Flee hidden, timer shows 01:00
+	assert_false(farm_buff_lbl.visible)
+	assert_false(battle_stage.get_engine().has_cleared_stage_buff())
+	assert_false(flee_btn.visible)
+	assert_eq(timer_lbl.text, "01:00")
+	assert_false(battle_stage.is_auto_loop_enabled())
+
+	# Cleared stage: +10% Farm buff active & visible
+	prog.mark_stage_cleared("map_whispering_woods", 1)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	assert_true(farm_buff_lbl.visible)
+	assert_true(battle_stage.get_engine().has_cleared_stage_buff())
+	assert_eq(farm_buff_lbl.text, "+10% Farm")
+
+	# Flee button visible while running & paused; clicking resets to preview, disables Auto-Loop, no Defeat dialog
+	var fled_events: Array = []
+	battle_stage.battle_fled.connect(func(mid: String, st: int) -> void:
+		fled_events.append([mid, st])
+	)
+	loop_btn.button_pressed = true
+	await get_tree().process_frame
+	assert_true(battle_stage.is_auto_loop_enabled())
+
+	battle_stage.start_battle()
+	await get_tree().process_frame
+	assert_true(flee_btn.visible)
+	battle_stage.pause_battle()
+	await get_tree().process_frame
+	assert_true(flee_btn.visible)
+	flee_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_false(battle_stage.is_running())
+	assert_false(battle_stage.is_auto_loop_enabled())
+	assert_eq(fled_events.size(), 1)
+	assert_eq(combat_log.text, tr("BATTLE_FLED_HINT"))
+	assert_eq(local_dialogs.get_stack_count(), 0)
+	assert_false(flee_btn.visible)
+
+	# Speed-scaled Battle Timer -> pauses cleanly -> timeout causes Defeat with BATTLE_TIME_UP & stops Auto-Loop
+	speed_btn.pressed.emit() # 1.5x
+	speed_btn.pressed.emit() # 2.0x
+	assert_almost_eq(battle_stage.get_speed_multiplier(), 2.0, 0.01)
+	loop_btn.button_pressed = true
+	battle_stage.start_battle()
+	battle_stage._process(1.0)
+	assert_almost_eq(battle_stage.get_remaining_battle_time(), 58.0, 0.05)
+
+	battle_stage.pause_battle()
+	battle_stage._process(5.0)
+	assert_almost_eq(battle_stage.get_remaining_battle_time(), 58.0, 0.05)
+
+	battle_stage.resume_battle()
+	battle_stage._process(30.0) # 30.0 * 2.0 = 60.0s -> timeout defeat!
+	await get_tree().process_frame
+	assert_false(battle_stage.is_running())
+	assert_false(battle_stage.is_auto_loop_enabled())
+	assert_eq(timer_lbl.text, "00:00")
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var timeout_view: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_not_null(timeout_view)
+	assert_true(timeout_view.get_result().timed_out)
+	assert_false(timeout_view.is_auto_close_active())
+	assert_eq((timeout_view.get_node("%OutcomeDetailsLabel") as Label).text, tr("BATTLE_TIME_UP"))
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# Auto-Loop on Victory: 5s auto-close countdown pauses while inspecting loot, then closes BEFORE starting next run
+	var starts: Array[int] = [0]
+	battle_stage.battle_started.connect(func(_mid: String, _st: int) -> void:
+		starts[0] += 1
+	)
+	loop_btn.button_pressed = true
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	var safety: int = 0
+	while battle_stage.get_engine().outcome == CombatResult.Outcome.ONGOING and safety < 180:
+		battle_stage.step_battle_turn()
+		safety += 1
+	await get_tree().process_frame
+
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var loop_outcome: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_not_null(loop_outcome)
+	assert_true(loop_outcome.is_auto_close_active())
+	assert_true(loop_outcome.get_stop_loop_button().visible)
+	assert_true(loop_outcome.get_confirm_button().text.contains("(5s)"))
+
+	# Inspecting loot pauses auto-close countdown
+	var loot_slots: Array[SlotButtonView] = loop_outcome.get_loot_grid().get_slots()
+	if not loot_slots.is_empty():
+		loot_slots[0].pressed.emit()
+		await get_tree().process_frame
+		assert_eq(local_dialogs.get_stack_count(), 2)
+		loop_outcome._process(10.0)
+		assert_true(loop_outcome.is_auto_close_active())
+		local_dialogs.close_current()
+		await get_tree().process_frame
+		assert_eq(local_dialogs.get_stack_count(), 1)
+
+	# Partial tick keeps dialog open and battle stopped
+	loop_outcome._process(2.0)
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_false(battle_stage.is_running())
+	assert_eq(starts[0], 0)
+
+	# Completing 5s closes dialog and starts next run
+	loop_outcome._process(3.1)
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 0)
+	assert_true(battle_stage.is_running())
+	assert_eq(starts[0], 1)
+
+	# StopLoopButton cancels countdown and turns off Auto-Loop while keeping dialog open
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	safety = 0
+	while battle_stage.get_engine().outcome == CombatResult.Outcome.ONGOING and safety < 180:
+		battle_stage.step_battle_turn()
+		safety += 1
+	await get_tree().process_frame
+	var loop_outcome_2: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_true(loop_outcome_2.is_auto_close_active())
+	loop_outcome_2.get_stop_loop_button().pressed.emit()
+	await get_tree().process_frame
+	assert_false(battle_stage.is_auto_loop_enabled())
+	assert_false(loop_outcome_2.is_auto_close_active())
+	assert_false(loop_outcome_2.get_stop_loop_button().visible)
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	# EN/DE localization sanity checks
+	assert_eq(TranslationServer.translate("BATTLE_FLEE"), "Flee")
+	assert_eq(TranslationServer.translate("BATTLE_STOP_LOOP"), "Stop Loop")
+	assert_eq(TranslationServer.translate("BATTLE_TIME_UP"), "Time expired!")
+	assert_eq(TranslationServer.translate("BATTLE_FLED_HINT"), "Fled from battle.")
+	TranslationServer.set_locale("de")
+	assert_eq(TranslationServer.translate("BATTLE_FLEE"), "Fliehen")
+	assert_eq(TranslationServer.translate("BATTLE_STOP_LOOP"), "Loop stoppen")
+	assert_eq(TranslationServer.translate("BATTLE_TIME_UP"), "Zeit abgelaufen!")
+	assert_eq(TranslationServer.translate("BATTLE_FLED_HINT"), "Aus dem Kampf geflohen.")
+	TranslationServer.set_locale("en")
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
 

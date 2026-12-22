@@ -76,13 +76,34 @@ theme_override_constants/margin_bottom = 10
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox" unique_id=239337186]
+[node name="StageHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="FarmBuffLabel" type="Label" parent="MarginContainer/RootVBox/StageHeaderRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.92, 0.54, 1)
+text = "+10% Farm"
+vertical_alignment = 1
+
+[node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox/StageHeaderRow" unique_id=239337186]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
+
+[node name="BattleTimerLabel" type="Label" parent="MarginContainer/RootVBox/StageHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+text = "01:00"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="ArenaPanel" type="PanelContainer" parent="MarginContainer/RootVBox" unique_id=554995505]
 unique_name_in_owner = true
@@ -218,7 +239,7 @@ theme_override_constants/separation = 6
 
 [node name="AutoButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=498420301]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 64)
+custom_minimum_size = Vector2(100, 64)
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
@@ -226,13 +247,13 @@ text = "BATTLE_AUTO"
 
 [node name="SpeedButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=365767265]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 64)
+custom_minimum_size = Vector2(80, 64)
 layout_mode = 2
 text = "x1"
 
 [node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=1448967071]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(114, 64)
+custom_minimum_size = Vector2(108, 64)
 layout_mode = 2
 text = "AFK_BTN_SHORT"
 
@@ -241,30 +262,44 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=1892439118]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(142, 64)
-layout_mode = 2
-text = "BATTLE_RETRY"
-
 [node name="PrevStageButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=2072010546]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(138, 64)
+custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 text = "BATTLE_PREV_SHORT"
 
+[node name="FleeButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(118, 64)
+layout_mode = 2
+text = "BATTLE_FLEE"
+
+[node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=1892439118]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(132, 64)
+layout_mode = 2
+text = "BATTLE_RETRY"
+
 [node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=914837471]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(142, 64)
+custom_minimum_size = Vector2(134, 64)
 layout_mode = 2
 theme_type_variation = &"AccentButton"
 text = "BATTLE_START"
 
+[node name="LoopButton" type="Button" parent="MarginContainer/RootVBox/HudRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(106, 64)
+layout_mode = 2
+toggle_mode = true
+text = "BATTLE_LOOP"
+
 [node name="NextStageButton" type="Button" parent="MarginContainer/RootVBox/HudRow" unique_id=680437893]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(138, 64)
+custom_minimum_size = Vector2(130, 64)
 layout_mode = 2
 text = "BATTLE_NEXT_SHORT"

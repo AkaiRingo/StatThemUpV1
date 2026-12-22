@@ -279,3 +279,61 @@ func test_combat_unit_damage_healing_and_taken_metrics_and_conservation() -> voi
 	assert_eq(engine.heroes[0].damage_done, 0)
 	assert_eq(engine.heroes[0].healing_done, 0)
 	assert_eq(engine.heroes[0].damage_taken, 0)
+
+
+func test_battle_timer_timeout_defeat_and_cleared_stage_farm_buff() -> void:
+	var m0: Member = Member.new(Character.new("fb0", "Mona", 400, "", 0, "knight"), true, 0)
+	var m1: Member = Member.new(Character.new("fb1", "Aria", 400, "", 0, "mage"), true, 1)
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1)
+
+	var base_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	base_rng.seed = 777
+	var base_engine: CombatEngine = CombatEngine.new()
+	base_engine.setup([m0, m1], enc, base_rng, 0.0, 60.0)
+	assert_false(base_engine.has_cleared_stage_buff())
+	var h0_base: CombatUnit = base_engine.heroes[0]
+	var h1_base: CombatUnit = base_engine.heroes[1]
+	var e0_base: CombatUnit = base_engine.enemies[0]
+
+	var base_p_dmg: int = h0_base.get_effective_stat(StatEnums.Type.P_DAMAGE)
+	var base_m_dmg: int = h1_base.get_effective_stat(StatEnums.Type.M_DAMAGE)
+	var base_p_def: int = h0_base.get_effective_stat(StatEnums.Type.P_DEFENSE)
+	var base_m_def: int = h1_base.get_effective_stat(StatEnums.Type.M_DEFENSE)
+	var base_init: int = h0_base.get_effective_stat(StatEnums.Type.INITIATIVE)
+	var base_hp: int = h0_base.get_effective_stat(StatEnums.Type.MAX_HEALTH)
+	var enemy_base_p_dmg: int = e0_base.get_effective_stat(StatEnums.Type.P_DAMAGE)
+
+	var buff_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	buff_rng.seed = 777
+	var buff_engine: CombatEngine = CombatEngine.new()
+	buff_engine.setup([m0, m1], enc, buff_rng, 0.10, 60.0)
+	assert_true(buff_engine.has_cleared_stage_buff())
+	var h0_buff: CombatUnit = buff_engine.heroes[0]
+	var h1_buff: CombatUnit = buff_engine.heroes[1]
+	var e0_buff: CombatUnit = buff_engine.enemies[0]
+
+	assert_eq(h0_buff.get_effective_stat(StatEnums.Type.P_DAMAGE), int(round(float(base_p_dmg) * 1.10)))
+	assert_eq(h1_buff.get_effective_stat(StatEnums.Type.M_DAMAGE), int(round(float(base_m_dmg) * 1.10)))
+	assert_eq(h0_buff.get_effective_stat(StatEnums.Type.P_DEFENSE), int(round(float(base_p_def) * 1.10)))
+	assert_eq(h1_buff.get_effective_stat(StatEnums.Type.M_DEFENSE), int(round(float(base_m_def) * 1.10)))
+	assert_eq(h0_buff.get_effective_stat(StatEnums.Type.INITIATIVE), base_init)
+	assert_eq(h0_buff.get_effective_stat(StatEnums.Type.MAX_HEALTH), base_hp)
+	assert_eq(e0_buff.get_effective_stat(StatEnums.Type.P_DAMAGE), enemy_base_p_dmg)
+
+	var finished_results: Array[CombatResult] = []
+	buff_engine.battle_finished.connect(func(res: CombatResult) -> void:
+		finished_results.append(res)
+	)
+	assert_almost_eq(buff_engine.get_remaining_battle_seconds(), 60.0, 0.001)
+	assert_false(buff_engine.advance_battle_time(25.0))
+	assert_almost_eq(buff_engine.get_remaining_battle_seconds(), 35.0, 0.001)
+	assert_true(buff_engine.advance_battle_time(40.0))
+	assert_eq(buff_engine.outcome, CombatResult.Outcome.DEFEAT)
+	assert_true(buff_engine.timed_out)
+	assert_almost_eq(buff_engine.elapsed_battle_seconds, 60.0, 0.001)
+	assert_almost_eq(buff_engine.get_remaining_battle_seconds(), 0.0, 0.001)
+	assert_eq(finished_results.size(), 1)
+	assert_eq(finished_results[0].outcome, CombatResult.Outcome.DEFEAT)
+	assert_true(finished_results[0].timed_out)
+	assert_almost_eq(finished_results[0].elapsed_seconds, 60.0, 0.001)
+

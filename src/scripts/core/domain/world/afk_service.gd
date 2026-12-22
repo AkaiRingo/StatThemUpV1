@@ -48,11 +48,36 @@ static func resolve_effective_stage(afk_state: AfkState, progress: WorldMapProgr
 	return _resolve_current_progress_stage(progress)
 
 
+static func get_effective_offline_exp_multiplier(
+	exp_multiplier_override: float = -1.0,
+	extra_buff_bonus: float = 0.0
+) -> float:
+	if exp_multiplier_override >= 0.0:
+		return maxf(0.0, exp_multiplier_override + extra_buff_bonus)
+	return GameConfiguration.get_offline_exp_multiplier(extra_buff_bonus)
+
+
+static func compute_offline_exp_per_victory(
+	base_exp: int,
+	exp_multiplier_override: float = -1.0,
+	extra_buff_bonus: float = 0.0
+) -> int:
+	if base_exp <= 0:
+		return 0
+	var mult: float = get_effective_offline_exp_multiplier(exp_multiplier_override, extra_buff_bonus)
+	if mult <= 0.0:
+		return 0
+	return maxi(1, int(round(float(base_exp) * mult)))
+
+
 static func preview_rewards(
 	afk_state: AfkState,
 	progress: WorldMapProgress = null,
-	now_utc: int = -1
+	now_utc: int = -1,
+	exp_multiplier_override: float = -1.0,
+	extra_buff_bonus: float = 0.0
 ) -> Dictionary:
+	var eff_exp_mult: float = get_effective_offline_exp_multiplier(exp_multiplier_override, extra_buff_bonus)
 	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
 	var has_cleared_stage: bool = not stage_info.is_empty()
 	if not has_cleared_stage:
@@ -69,6 +94,8 @@ static func preview_rewards(
 			"remainder_seconds": 0,
 			"seconds_to_next_victory": AfkState.SECONDS_PER_VICTORY,
 			"is_capped": false,
+			"exp_multiplier": eff_exp_mult,
+			"base_exp_per_hour": 0,
 			"exp_per_hour": 0,
 			"aurum_per_hour": 0,
 			"pending_exp": 0,
@@ -79,7 +106,8 @@ static func preview_rewards(
 	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
 	var enc: StageEncounter = map_def.build_encounter(eff_stage) if map_def != null else null
-	var exp_hr: int = enc.exp_reward if enc != null else 0
+	var base_exp_hr: int = enc.exp_reward if enc != null else 0
+	var exp_hr: int = compute_offline_exp_per_victory(base_exp_hr, exp_multiplier_override, extra_buff_bonus)
 	var aurum_hr: int = enc.aurum_reward if enc != null else 0
 
 	if afk_state == null:
@@ -96,6 +124,8 @@ static func preview_rewards(
 			"remainder_seconds": 0,
 			"seconds_to_next_victory": AfkState.SECONDS_PER_VICTORY,
 			"is_capped": false,
+			"exp_multiplier": eff_exp_mult,
+			"base_exp_per_hour": base_exp_hr,
 			"exp_per_hour": exp_hr,
 			"aurum_per_hour": aurum_hr,
 			"pending_exp": 0,
@@ -110,6 +140,8 @@ static func preview_rewards(
 	out["map_id"] = eff_map_id
 	out["stage_number"] = eff_stage
 	out["encounter"] = enc
+	out["exp_multiplier"] = eff_exp_mult
+	out["base_exp_per_hour"] = base_exp_hr
 	out["exp_per_hour"] = exp_hr
 	out["aurum_per_hour"] = aurum_hr
 	out["pending_exp"] = victories * exp_hr
@@ -124,7 +156,9 @@ static func claim_rewards(
 	registry: ItemRegistry,
 	now_utc: int = -1,
 	rng: RandomNumberGenerator = null,
-	progress: WorldMapProgress = null
+	progress: WorldMapProgress = null,
+	exp_multiplier_override: float = -1.0,
+	extra_buff_bonus: float = 0.0
 ) -> AfkClaimResult:
 	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
 	if afk_state == null or stage_info.is_empty():
@@ -153,7 +187,12 @@ static func claim_rewards(
 			"remainder_seconds_preserved": afk_state.accumulated_seconds,
 		})
 
-	var total_exp: int = victories * encounter.exp_reward
+	var exp_per_victory: int = compute_offline_exp_per_victory(
+		encounter.exp_reward,
+		exp_multiplier_override,
+		extra_buff_bonus
+	)
+	var total_exp: int = victories * exp_per_victory
 	var total_aurum: int = victories * encounter.aurum_reward
 
 	if team != null and total_exp > 0:

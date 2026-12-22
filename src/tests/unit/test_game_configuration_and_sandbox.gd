@@ -55,6 +55,9 @@ func test_enemy_and_map_resources_load_with_complete_catalogs() -> void:
 	assert_not_null(game_cfg.starter_team)
 	assert_eq(EnemyDefinition.all_definitions().size(), 11)
 	assert_eq(MapDefinition.all_maps().size(), 3)
+	assert_almost_eq(game_cfg.offline_exp_multiplier, 0.25, 0.001)
+	assert_almost_eq(game_cfg.battle_timer_seconds, 60.0, 0.001)
+	assert_almost_eq(game_cfg.cleared_stage_buff_bonus, 0.10, 0.001)
 
 
 func test_game_configuration_strategy_swap_controls_catalogs_and_game_state_service() -> void:

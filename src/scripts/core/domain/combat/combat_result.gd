@@ -18,6 +18,8 @@ var aurum_awarded: int = 0
 var dropped_pairs: Array[ItemQuantityPair] = []
 var granted_stacks: Array[ItemStack] = []
 var inventory_overflow_count: int = 0
+var timed_out: bool = false
+var elapsed_seconds: float = 0.0
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -38,3 +40,5 @@ func _init(p_config: Dictionary = {}) -> void:
 			if s is ItemStack:
 				granted_stacks.append(s as ItemStack)
 	inventory_overflow_count = maxi(0, int(p_config.get("inventory_overflow_count", 0)))
+	timed_out = bool(p_config.get("timed_out", false))
+	elapsed_seconds = maxf(0.0, float(p_config.get("elapsed_seconds", 0.0)))

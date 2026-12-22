@@ -6,6 +6,8 @@ extends PanelContainer
 
 signal battle_started(map_id: String, stage_number: int)
 signal battle_completed(result: CombatResult)
+signal battle_fled(map_id: String, stage_number: int)
+signal auto_loop_changed(enabled: bool)
 
 const TOKEN_SCENE: PackedScene = preload("res://scenes/ui/components/battle_unit_token.tscn")
 const AFK_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/afk_dialog_view.tscn")
@@ -28,11 +30,18 @@ const HERO_WALKABLE_MIN_X_RATIO: float = 0.08
 const HERO_WALKABLE_MAX_X_RATIO: float = 0.44
 const ENEMY_WALKABLE_MIN_X_RATIO: float = 0.56
 const ENEMY_WALKABLE_MAX_X_RATIO: float = 0.92
+const AUTO_LOOP_CLOSE_DELAY_SEC: float = BattleOutcomeDialogView.DEFAULT_AUTO_LOOP_DELAY_SEC
+const TIMER_NORMAL_COLOR: Color = Color(0.92, 0.95, 1.0, 1.0)
+const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 
 @onready var _auto_button: Button = %AutoButton
 @onready var _speed_button: Button = %SpeedButton
 @onready var _afk_button: Button = %AfkButton
+@onready var _farm_buff_label: Label = %FarmBuffLabel
 @onready var _stage_title_label: Label = %StageTitleLabel
+@onready var _battle_timer_label: Label = %BattleTimerLabel
+@onready var _flee_button: Button = %FleeButton
+@onready var _loop_button: Button = %LoopButton
 @onready var _action_button: Button = %ActionButton
 @onready var _boss_hp_container: Control = %BossHpContainer
 @onready var _boss_name_label: Label = %BossNameLabel
@@ -79,6 +88,7 @@ var _action_in_progress: bool = false
 var _defer_state_sync_for_impact: bool = false
 var _pending_finish_active: bool = false
 var _pending_finish_participants: Array[Dictionary] = []
+var _auto_loop_enabled: bool = false
 
 
 func bind_services(
@@ -129,11 +139,13 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 	var encounter: StageEncounter = map_def.build_encounter(_current_stage)
 	var team_obj: Team = _resolve_team()
 	var members: Array[Member] = team_obj.active_members if team_obj != null else []
+	var is_cleared: bool = (prog_obj != null and prog_obj.is_stage_cleared(_current_map_id, _current_stage))
+	var stage_buff: float = GameConfiguration.get_cleared_stage_buff_bonus() if is_cleared else 0.0
 
 	_disconnect_engine_signals()
 	_engine = CombatEngine.new()
 	_engine.auto_battle = _auto_button.button_pressed if is_node_ready() else true
-	_engine.setup(members, encounter)
+	_engine.setup(members, encounter, null, stage_buff, GameConfiguration.get_battle_timer_seconds())
 	_connect_engine_signals()
 
 	_rebuild_tokens()
@@ -172,6 +184,47 @@ func resume_battle() -> void:
 
 func is_running() -> bool:
 	return _running
+
+
+func set_auto_loop(enabled: bool) -> void:
+	var changed: bool = (_auto_loop_enabled != enabled)
+	_auto_loop_enabled = enabled
+	if is_node_ready() and _loop_button != null:
+		_loop_button.set_pressed_no_signal(_auto_loop_enabled)
+		_sync_loop_button_ui()
+	if not _auto_loop_enabled and _active_outcome_view != null and is_instance_valid(_active_outcome_view):
+		_active_outcome_view.cancel_auto_close()
+	if changed:
+		auto_loop_changed.emit(_auto_loop_enabled)
+
+
+func is_auto_loop_enabled() -> bool:
+	return _auto_loop_enabled
+
+
+func flee_battle() -> void:
+	var can_flee: bool = _running or (
+		_engine != null
+		and _engine.outcome == CombatResult.Outcome.ONGOING
+		and (_engine.turn_number > 0 or _engine.elapsed_battle_seconds > 0.0)
+	)
+	if not can_flee:
+		return
+	set_auto_loop(false)
+	load_stage_preview(_current_map_id, _current_stage)
+	if is_node_ready():
+		_combat_log_label.text = tr("BATTLE_FLED_HINT")
+	battle_fled.emit(_current_map_id, _current_stage)
+
+
+func get_remaining_battle_time() -> float:
+	if _engine != null:
+		return _engine.get_remaining_battle_seconds()
+	return GameConfiguration.get_battle_timer_seconds()
+
+
+func get_elapsed_battle_time() -> float:
+	return _engine.elapsed_battle_seconds if _engine != null else 0.0
 
 
 func step_battle_turn() -> CombatActionEvent:
@@ -262,6 +315,8 @@ func _ready() -> void:
 	ButtonFeedback.attach(_auto_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_speed_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_afk_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_flee_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_loop_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_action_button, "ui_click", HapticsService.Preset.CONFIRM)
 	ButtonFeedback.attach(_retry_button, "ui_click", HapticsService.Preset.CONFIRM)
 	ButtonFeedback.attach(_prev_stage_button, "ui_click", HapticsService.Preset.TAP)
@@ -273,6 +328,10 @@ func _ready() -> void:
 		_speed_button.pressed.connect(_on_speed_button_pressed)
 	if not _afk_button.pressed.is_connected(_on_afk_button_pressed):
 		_afk_button.pressed.connect(_on_afk_button_pressed)
+	if not _flee_button.pressed.is_connected(_on_flee_button_pressed):
+		_flee_button.pressed.connect(_on_flee_button_pressed)
+	if not _loop_button.toggled.is_connected(_on_loop_button_toggled):
+		_loop_button.toggled.connect(_on_loop_button_toggled)
 	if not _action_button.pressed.is_connected(_on_action_button_pressed):
 		_action_button.pressed.connect(_on_action_button_pressed)
 	if not _retry_button.pressed.is_connected(_on_retry_button_pressed):
@@ -308,6 +367,10 @@ func _exit_tree() -> void:
 		_speed_button.pressed.disconnect(_on_speed_button_pressed)
 	if _afk_button != null and is_instance_valid(_afk_button) and _afk_button.pressed.is_connected(_on_afk_button_pressed):
 		_afk_button.pressed.disconnect(_on_afk_button_pressed)
+	if _flee_button != null and is_instance_valid(_flee_button) and _flee_button.pressed.is_connected(_on_flee_button_pressed):
+		_flee_button.pressed.disconnect(_on_flee_button_pressed)
+	if _loop_button != null and is_instance_valid(_loop_button) and _loop_button.toggled.is_connected(_on_loop_button_toggled):
+		_loop_button.toggled.disconnect(_on_loop_button_toggled)
 	if _action_button != null and is_instance_valid(_action_button) and _action_button.pressed.is_connected(_on_action_button_pressed):
 		_action_button.pressed.disconnect(_on_action_button_pressed)
 	if _retry_button != null and is_instance_valid(_retry_button) and _retry_button.pressed.is_connected(_on_retry_button_pressed):
@@ -329,6 +392,12 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	var speed_mult: float = get_speed_multiplier()
+	if _running and _engine != null and _engine.outcome == CombatResult.Outcome.ONGOING:
+		var did_timeout: bool = _engine.advance_battle_time(delta * speed_mult)
+		_update_battle_timer_ui()
+		if did_timeout:
+			return
+
 	_tick_floating_numbers(delta)
 	_tick_token_motions(delta)
 	_tick_projectiles(delta)
@@ -440,6 +509,24 @@ func _on_afk_button_pressed() -> void:
 	dialogs_svc.open(afk_view, false)
 
 
+func _on_flee_button_pressed() -> void:
+	flee_battle()
+
+
+func _on_loop_button_toggled(pressed_val: bool) -> void:
+	set_auto_loop(pressed_val)
+
+
+func _on_outcome_auto_close_completed() -> void:
+	_active_outcome_view = null
+	if _auto_loop_enabled and is_inside_tree():
+		start_battle(_current_map_id, _current_stage)
+
+
+func _on_outcome_stop_loop_requested() -> void:
+	set_auto_loop(false)
+
+
 func _on_action_button_pressed() -> void:
 	if _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
 		start_battle(_current_map_id, _current_stage)
@@ -539,6 +626,9 @@ func _on_engine_action_resolved(event: CombatActionEvent) -> void:
 
 func _on_engine_battle_finished(result: CombatResult) -> void:
 	_running = false
+	if result == null or result.outcome != CombatResult.Outcome.VICTORY:
+		if _auto_loop_enabled:
+			set_auto_loop(false)
 	var snapshots: Array[Dictionary] = []
 	if _engine != null:
 		for h_unit: CombatUnit in _engine.heroes:
@@ -563,6 +653,7 @@ func _on_engine_battle_finished(result: CombatResult) -> void:
 			_engine.rng,
 			result.turns_taken
 		)
+		_last_result.elapsed_seconds = _engine.elapsed_battle_seconds
 	else:
 		_last_result = result
 
@@ -583,6 +674,12 @@ func _on_engine_battle_finished(result: CombatResult) -> void:
 			"exp_after": exp_after,
 			"exp_gained": exp_gained,
 		})
+
+	if result != null and result.timed_out:
+		_clear_combat_visuals()
+		_pending_finish_participants = participants
+		_finalize_battle_outcome_ui()
+		return
 
 	if _action_in_progress:
 		_pending_finish_active = true
@@ -689,7 +786,9 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 		_auto_button.text = tr("BATTLE_AUTO")
 		_update_speed_button_text()
 		_update_afk_button_text()
+		_update_farm_buff_ui()
 		_sync_stage_action_buttons()
+	_update_battle_timer_ui()
 
 	for token: BattleUnitToken in _hero_tokens:
 		token.set_vfx_speed_scale(get_speed_multiplier())
@@ -758,20 +857,55 @@ func _open_outcome_dialog(participants: Array[Dictionary]) -> void:
 	_close_active_outcome_dialog_if_open()
 	var outcome_view: BattleOutcomeDialogView = BATTLE_OUTCOME_DIALOG_SCENE.instantiate() as BattleOutcomeDialogView
 	outcome_view.init(_last_result, participants, dialogs_svc)
+	outcome_view.auto_close_completed.connect(_on_outcome_auto_close_completed)
+	outcome_view.stop_loop_requested.connect(_on_outcome_stop_loop_requested)
 	_active_outcome_view = outcome_view
 	dialogs_svc.open(outcome_view, false)
+	if _auto_loop_enabled and _last_result.outcome == CombatResult.Outcome.VICTORY:
+		outcome_view.enable_auto_close(AUTO_LOOP_CLOSE_DELAY_SEC)
 
 
 func _close_active_outcome_dialog_if_open() -> void:
 	if _active_outcome_view == null or not is_instance_valid(_active_outcome_view):
 		_active_outcome_view = null
 		return
+	if _active_outcome_view.auto_close_completed.is_connected(_on_outcome_auto_close_completed):
+		_active_outcome_view.auto_close_completed.disconnect(_on_outcome_auto_close_completed)
+	if _active_outcome_view.stop_loop_requested.is_connected(_on_outcome_stop_loop_requested):
+		_active_outcome_view.stop_loop_requested.disconnect(_on_outcome_stop_loop_requested)
+	_active_outcome_view.cancel_auto_close()
 	var dialogs_svc: DialogService = _resolve_dialogs()
 	if dialogs_svc != null:
 		var current_dlg: DialogView = dialogs_svc.get_current_dialog()
 		if current_dlg != null and current_dlg.get_content_container().is_ancestor_of(_active_outcome_view):
 			dialogs_svc.close_current()
 	_active_outcome_view = null
+
+
+func _update_battle_timer_ui() -> void:
+	if _battle_timer_label == null or not is_node_ready():
+		return
+	var remaining: float = get_remaining_battle_time()
+	var secs: int = 0 if remaining <= 0.0 else int(ceili(remaining))
+	_battle_timer_label.text = "%02d:%02d" % [int(secs / 60), secs % 60]
+	_battle_timer_label.add_theme_color_override("font_color", TIMER_WARNING_COLOR if remaining <= 10.0 else TIMER_NORMAL_COLOR)
+
+
+func _update_farm_buff_ui() -> void:
+	if _farm_buff_label == null or not is_node_ready():
+		return
+	var has_buff: bool = (_engine != null and _engine.has_cleared_stage_buff())
+	_farm_buff_label.visible = has_buff
+	if has_buff:
+		var pct: int = int(round(_engine.cleared_stage_buff_bonus * 100.0))
+		_farm_buff_label.text = tr("BATTLE_FARM_BUFF_FMT") % pct
+
+
+func _sync_loop_button_ui() -> void:
+	if _loop_button == null or not is_node_ready():
+		return
+	_loop_button.text = tr("BATTLE_LOOP")
+	_loop_button.theme_type_variation = &"AccentButton" if _auto_loop_enabled else &""
 
 
 func _update_speed_button_text() -> void:
@@ -797,7 +931,12 @@ func _sync_stage_action_buttons() -> void:
 	if not is_node_ready():
 		return
 	var is_finished: bool = (_engine != null and _engine.outcome != CombatResult.Outcome.ONGOING)
-	var is_paused_mid_battle: bool = (_engine != null and not _running and not is_finished and _engine.turn_number > 0)
+	var is_paused_mid_battle: bool = (
+		_engine != null
+		and not _running
+		and not is_finished
+		and (_engine.turn_number > 0 or _engine.elapsed_battle_seconds > 0.0)
+	)
 	var can_navigate: bool = (not _running) and (not is_paused_mid_battle)
 
 	if _prev_stage_button != null:
@@ -819,6 +958,12 @@ func _sync_stage_action_buttons() -> void:
 	if _retry_button != null:
 		_retry_button.visible = is_paused_mid_battle
 		_retry_button.text = tr("BATTLE_RETRY")
+
+	if _flee_button != null:
+		_flee_button.visible = _running or is_paused_mid_battle
+		_flee_button.text = tr("BATTLE_FLEE")
+
+	_sync_loop_button_ui()
 
 	if _next_stage_button != null:
 		_next_stage_button.visible = can_navigate and _can_advance_to_next_stage()

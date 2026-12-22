@@ -16,6 +16,7 @@ const TEST_DB: String = "user://test_afk_v7.db"
 
 func before_each() -> void:
 	DatabaseService.remove_database_files(TEST_DB)
+	GameConfiguration.reset_active()
 	Dialogs.close_all()
 	Toasts.clear()
 	TranslationServer.set_locale("en")
@@ -26,6 +27,7 @@ func after_each() -> void:
 	Dialogs.close_all()
 	Toasts.clear()
 	TranslationServer.set_locale("en")
+	GameConfiguration.reset_active()
 	DatabaseService.remove_database_files(TEST_DB)
 	await get_tree().process_frame
 
@@ -166,21 +168,40 @@ func test_afk_service_uses_current_stage_and_auto_claims_on_stage_change_leave()
 	assert_eq(afk.target_map_id, "map_whispering_woods")
 	assert_eq(afk.target_stage, 2)
 
-	# Return 2.5h later -> bank 9000s -> Claim rewards settles EXP, Aurum, drops, and preserves 1800s
+	# Return 2.5h later -> bank 9000s -> Claim rewards settles 25% offline EXP, 100% Aurum, drops, and preserves 1800s
 	var t1: int = t0 + 9000
 	assert_eq(afk.end_offline_session(t1), 9000)
 	var enc2: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(2)
+	var expected_offline_exp: int = AfkService.compute_offline_exp_per_victory(enc2.exp_reward)
+	assert_eq(expected_offline_exp, maxi(1, int(round(float(enc2.exp_reward) * 0.25))))
 	var preview: Dictionary = AfkService.preview_rewards(afk, progress, t1)
 	assert_eq(int(preview["victories_ready"]), 2)
-	assert_eq(int(preview["pending_exp"]), 2 * enc2.exp_reward)
+	assert_almost_eq(float(preview["exp_multiplier"]), 0.25, 0.001)
+	assert_eq(int(preview["base_exp_per_hour"]), enc2.exp_reward)
+	assert_eq(int(preview["exp_per_hour"]), expected_offline_exp)
+	assert_eq(int(preview["pending_exp"]), 2 * expected_offline_exp)
 	assert_eq(int(preview["pending_aurum"]), 2 * enc2.aurum_reward)
+
+	# Buffable offline EXP multiplier via extra_buff_bonus and GameConfiguration strategy swap
+	var buffed_preview: Dictionary = AfkService.preview_rewards(afk, progress, t1, -1.0, 0.25)
+	assert_almost_eq(float(buffed_preview["exp_multiplier"]), 0.50, 0.001)
+	assert_eq(int(buffed_preview["exp_per_hour"]), maxi(1, int(round(float(enc2.exp_reward) * 0.50))))
+	var boosted_cfg: GameConfiguration = GameConfiguration.new()
+	boosted_cfg.enemy_catalog = ResourceLoader.load(EnemyDefinition.DEFAULT_CATALOG_PATH) as EnemyCatalog
+	boosted_cfg.map_catalog = ResourceLoader.load(MapDefinition.DEFAULT_CATALOG_PATH) as MapCatalog
+	boosted_cfg.offline_exp_multiplier = 0.50
+	GameConfiguration.set_active(boosted_cfg)
+	var cfg_preview: Dictionary = AfkService.preview_rewards(afk, progress, t1)
+	assert_almost_eq(float(cfg_preview["exp_multiplier"]), 0.50, 0.001)
+	assert_eq(int(cfg_preview["pending_exp"]), 2 * maxi(1, int(round(float(enc2.exp_reward) * 0.50))))
+	GameConfiguration.reset_active()
 
 	var claim_res: AfkClaimResult = AfkService.claim_rewards(afk, team, inv, registry, t1, rng, progress)
 	assert_eq(claim_res.victories_claimed, 2)
 	assert_eq(claim_res.map_id, "map_whispering_woods")
 	assert_eq(claim_res.stage_number, 2)
 	assert_eq(claim_res.remainder_seconds_preserved, 1800)
-	assert_eq(claim_res.exp_awarded, 2 * enc2.exp_reward)
+	assert_eq(claim_res.exp_awarded, 2 * expected_offline_exp)
 	assert_eq(claim_res.aurum_awarded, 2 * enc2.aurum_reward)
 	assert_eq(inv.wallet.aurum, 2 * enc2.aurum_reward)
 	assert_false(claim_res.granted_stacks.is_empty())
@@ -398,6 +419,7 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	progress.mark_stage_cleared("map_whispering_woods", 1)
 	await get_tree().process_frame
 	assert_eq((dlg_view.get_node("%TimerLabel") as Label).text, tr("AFK_OFFLINE_ONLY_HINT"))
+	assert_true((dlg_view.get_node("%RateLabel") as Label).text.contains("(25%)"))
 
 	# Bank 2h offline
 	var t0: int = 1_700_000_000

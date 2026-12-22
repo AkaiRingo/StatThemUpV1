@@ -25,6 +25,7 @@ var is_boss: bool = false
 var damage_done: int = 0
 var healing_done: int = 0
 var damage_taken: int = 0
+var cleared_stage_buff_bonus: float = 0.0
 
 
 static func from_member(member: Member, p_slot_idx: int) -> CombatUnit:
@@ -117,6 +118,14 @@ func get_effective_stat(stat_type: StatEnums.Type) -> int:
 		if inst != null and not inst.is_expired():
 			pct_delta += inst.get_effective_stat_percent_delta(stat_type)
 			flat_delta += inst.get_effective_stat_flat_delta(stat_type)
+	if is_hero and cleared_stage_buff_bonus > 0.0:
+		if (
+			stat_type == StatEnums.Type.P_DAMAGE
+			or stat_type == StatEnums.Type.M_DAMAGE
+			or stat_type == StatEnums.Type.P_DEFENSE
+			or stat_type == StatEnums.Type.M_DEFENSE
+		):
+			pct_delta += cleared_stage_buff_bonus
 	var computed: int = int(round(float(base_val) * (1.0 + pct_delta))) + flat_delta
 	if stat_type == StatEnums.Type.INITIATIVE or stat_type == StatEnums.Type.MAX_HEALTH:
 		return maxi(1, computed)

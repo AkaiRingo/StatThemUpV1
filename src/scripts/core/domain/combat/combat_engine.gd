@@ -24,16 +24,26 @@ var auto_battle: bool = true
 var turn_number: int = 0
 var outcome: CombatResult.Outcome = CombatResult.Outcome.ONGOING
 var rng: RandomNumberGenerator = null
+var cleared_stage_buff_bonus: float = 0.0
+var battle_time_limit: float = 60.0
+var elapsed_battle_seconds: float = 0.0
+var timed_out: bool = false
 
 
 func setup(
 	members: Array[Member],
 	p_encounter: StageEncounter,
-	p_rng: RandomNumberGenerator = null
+	p_rng: RandomNumberGenerator = null,
+	p_cleared_stage_buff_bonus: float = 0.0,
+	p_battle_time_limit: float = -1.0
 ) -> void:
 	encounter = p_encounter
 	turn_number = 0
 	outcome = CombatResult.Outcome.ONGOING
+	cleared_stage_buff_bonus = maxf(0.0, p_cleared_stage_buff_bonus)
+	battle_time_limit = p_battle_time_limit if p_battle_time_limit > 0.0 else GameConfiguration.get_battle_timer_seconds()
+	elapsed_battle_seconds = 0.0
+	timed_out = false
 	if p_rng != null:
 		rng = p_rng
 	else:
@@ -45,7 +55,9 @@ func setup(
 	for m: Member in members:
 		if m == null or m.character == null:
 			continue
-		heroes.append(CombatUnit.from_member(m, h_idx))
+		var h_unit: CombatUnit = CombatUnit.from_member(m, h_idx)
+		h_unit.cleared_stage_buff_bonus = cleared_stage_buff_bonus
+		heroes.append(h_unit)
 		h_idx += 1
 
 	enemies.clear()
@@ -311,6 +323,28 @@ func tick_debug_statuses(unit: CombatUnit) -> CombatActionEvent:
 	return evt
 
 
+func has_cleared_stage_buff() -> bool:
+	return cleared_stage_buff_bonus > 0.0
+
+
+func get_remaining_battle_seconds() -> float:
+	return maxf(0.0, battle_time_limit - elapsed_battle_seconds)
+
+
+func advance_battle_time(scaled_delta: float) -> bool:
+	if outcome != CombatResult.Outcome.ONGOING or scaled_delta <= 0.0:
+		return false
+	elapsed_battle_seconds += scaled_delta
+	if battle_time_limit > 0.0 and elapsed_battle_seconds >= battle_time_limit:
+		elapsed_battle_seconds = battle_time_limit
+		timed_out = true
+		outcome = CombatResult.Outcome.DEFEAT
+		state_changed.emit()
+		_emit_battle_finished(CombatResult.Outcome.DEFEAT)
+		return true
+	return false
+
+
 func build_result() -> CombatResult:
 	return CombatResult.new({
 		"outcome": outcome,
@@ -319,6 +353,8 @@ func build_result() -> CombatResult:
 		"turns_taken": turn_number,
 		"exp_awarded": encounter.exp_reward if outcome == CombatResult.Outcome.VICTORY and encounter != null else 0,
 		"aurum_awarded": encounter.aurum_reward if outcome == CombatResult.Outcome.VICTORY and encounter != null else 0,
+		"timed_out": timed_out,
+		"elapsed_seconds": elapsed_battle_seconds,
 	})
 
 

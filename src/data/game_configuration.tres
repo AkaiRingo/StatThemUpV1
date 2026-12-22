@@ -17,6 +17,6 @@ starter_team = ExtResource("6_starter_team")
 default_inventory_size = 48
 stat_points_per_level = 5
 default_afk_cap_hours = 8
-offline_exp_multiplier = 1.0
+offline_exp_multiplier = 0.25
 battle_timer_seconds = 60.0
 cleared_stage_buff_bonus = 0.1

@@ -276,3 +276,11 @@ ENEMY_INFO_STATS,Combat Stats,Kampfwerte
 ENEMY_INFO_SKILLS,Skills,Fähigkeiten
 ENEMY_INFO_NO_SKILLS,Basic attacks only,Nur Standardangriffe
 ENEMY_INFO_REWARDS_FMT,"Reward: +%d EXP  |  +%d Aurum","Belohnung: +%d EP  |  +%d Aurum"
+BATTLE_FLEE,Flee,Fliehen
+BATTLE_FLED_HINT,Fled from battle.,Aus dem Kampf geflohen.
+BATTLE_LOOP,Loop,Loop
+BATTLE_STOP_LOOP,Stop Loop,Loop stoppen
+BATTLE_AUTO_CLOSE_CONFIRM_FMT,"%s (%ds)","%s (%ds)"
+BATTLE_TIME_UP,Time expired!,Zeit abgelaufen!
+BATTLE_FARM_BUFF_FMT,+%d%% Farm,+%d%% Farm
+AFK_RATE_SCALED_FMT,"Rate: 1 Victory / Hour   |   +%d EXP (%d%%), +%d Aurum /h","Rate: 1 Sieg / Stunde   |   +%d EP (%d%%), +%d Aurum /h"
