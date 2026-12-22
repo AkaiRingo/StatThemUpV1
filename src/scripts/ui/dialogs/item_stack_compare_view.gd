@@ -45,4 +45,21 @@ func _apply_data() -> void:
 	if _item_a_payload != null:
 		_item_a.init_data(_item_a_payload)
 	if _item_b_payload != null:
-		_item_b.init_data(_item_b_payload)
+		var stack_a: ItemStack = _extract_stack(_item_a_payload)
+		if stack_a != null and _item_b_payload is Dictionary:
+			var b_dict: Dictionary = (_item_b_payload as Dictionary).duplicate()
+			if not b_dict.has("compare_stack"):
+				b_dict["compare_stack"] = stack_a
+			_item_b.init_data(b_dict)
+		elif stack_a != null and _item_b_payload is ItemStack:
+			_item_b.init(_item_b_payload as ItemStack, [], stack_a)
+		else:
+			_item_b.init_data(_item_b_payload)
+
+
+func _extract_stack(payload: Variant) -> ItemStack:
+	if payload is ItemStack:
+		return payload as ItemStack
+	if payload is Dictionary:
+		return (payload as Dictionary).get("stack", null) as ItemStack
+	return null

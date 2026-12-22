@@ -25,6 +25,8 @@ var _equipment_controller: CharacterEquipmentController = CharacterEquipmentCont
 var _dialogs_override: DialogService = null
 var _toasts_override: ToastService = null
 var _skill_slot_callbacks: Array[Callable] = []
+var _skill_move_left_callbacks: Array[Callable] = []
+var _skill_move_right_callbacks: Array[Callable] = []
 
 
 func init(character: Character) -> void:
@@ -73,7 +75,32 @@ func get_skill_slot_buttons() -> Array[SlotButtonView]:
 	for child: Node in _skills_container.get_children():
 		if child is SlotButtonView:
 			out.append(child as SlotButtonView)
+		else:
+			var slot_wrap: Node = child.get_node_or_null("SlotWrap")
+			if slot_wrap != null:
+				for sub: Node in slot_wrap.get_children():
+					if sub is SlotButtonView:
+						out.append(sub as SlotButtonView)
+						break
 	return out
+
+
+func get_skill_move_left_button(slot_index: int) -> Button:
+	if _skills_container == null or slot_index < 0 or slot_index >= _skills_container.get_child_count():
+		return null
+	return _skills_container.get_child(slot_index).get_node_or_null("OrderControls/MoveLeftButton") as Button
+
+
+func get_skill_move_right_button(slot_index: int) -> Button:
+	if _skills_container == null or slot_index < 0 or slot_index >= _skills_container.get_child_count():
+		return null
+	return _skills_container.get_child(slot_index).get_node_or_null("OrderControls/MoveRightButton") as Button
+
+
+func _get_skill_priority_badge(slot_index: int) -> Control:
+	if _skills_container == null or slot_index < 0 or slot_index >= _skills_container.get_child_count():
+		return null
+	return _skills_container.get_child(slot_index).get_node_or_null("SlotWrap/PriorityBadge") as Control
 
 
 func get_simple_stats() -> Array[Stat]:
@@ -100,6 +127,8 @@ func _ready() -> void:
 	if not _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
 		_equipment_container.equipment_slot_clicked.connect(_on_equipment_slot_clicked)
 	_skill_slot_callbacks.clear()
+	_skill_move_left_callbacks.clear()
+	_skill_move_right_callbacks.clear()
 	var skill_buttons: Array[SlotButtonView] = get_skill_slot_buttons()
 	for i: int in range(skill_buttons.size()):
 		var slot_btn: SlotButtonView = skill_buttons[i]
@@ -107,6 +136,20 @@ func _ready() -> void:
 		_skill_slot_callbacks.append(cb)
 		if slot_btn != null and not slot_btn.pressed.is_connected(cb):
 			slot_btn.pressed.connect(cb)
+		var left_btn: Button = get_skill_move_left_button(i)
+		var left_cb: Callable = _on_skill_move_left_pressed.bind(i)
+		_skill_move_left_callbacks.append(left_cb)
+		if left_btn != null:
+			ButtonFeedback.attach(left_btn, "ui_click", HapticsService.Preset.TAP)
+			if not left_btn.pressed.is_connected(left_cb):
+				left_btn.pressed.connect(left_cb)
+		var right_btn: Button = get_skill_move_right_button(i)
+		var right_cb: Callable = _on_skill_move_right_pressed.bind(i)
+		_skill_move_right_callbacks.append(right_cb)
+		if right_btn != null:
+			ButtonFeedback.attach(right_btn, "ui_click", HapticsService.Preset.TAP)
+			if not right_btn.pressed.is_connected(right_cb):
+				right_btn.pressed.connect(right_cb)
 	_apply_data()
 
 
@@ -117,12 +160,25 @@ func _exit_tree() -> void:
 	if _equipment_container != null and is_instance_valid(_equipment_container) and _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
 		_equipment_container.equipment_slot_clicked.disconnect(_on_equipment_slot_clicked)
 	var skill_buttons: Array[SlotButtonView] = get_skill_slot_buttons()
-	for i: int in range(mini(skill_buttons.size(), _skill_slot_callbacks.size())):
+	for i: int in range(skill_buttons.size()):
 		var slot_btn: SlotButtonView = skill_buttons[i]
-		var cb: Callable = _skill_slot_callbacks[i]
-		if slot_btn != null and is_instance_valid(slot_btn) and slot_btn.pressed.is_connected(cb):
-			slot_btn.pressed.disconnect(cb)
+		if i < _skill_slot_callbacks.size():
+			var cb: Callable = _skill_slot_callbacks[i]
+			if slot_btn != null and is_instance_valid(slot_btn) and slot_btn.pressed.is_connected(cb):
+				slot_btn.pressed.disconnect(cb)
+		if i < _skill_move_left_callbacks.size():
+			var left_btn: Button = get_skill_move_left_button(i)
+			var left_cb: Callable = _skill_move_left_callbacks[i]
+			if left_btn != null and is_instance_valid(left_btn) and left_btn.pressed.is_connected(left_cb):
+				left_btn.pressed.disconnect(left_cb)
+		if i < _skill_move_right_callbacks.size():
+			var right_btn: Button = get_skill_move_right_button(i)
+			var right_cb: Callable = _skill_move_right_callbacks[i]
+			if right_btn != null and is_instance_valid(right_btn) and right_btn.pressed.is_connected(right_cb):
+				right_btn.pressed.disconnect(right_cb)
 	_skill_slot_callbacks.clear()
+	_skill_move_left_callbacks.clear()
+	_skill_move_right_callbacks.clear()
 
 
 func _notification(what: int) -> void:
@@ -165,12 +221,25 @@ func _refresh_localized_texts() -> void:
 
 
 func _clear_skill_slots() -> void:
-	for slot_btn: SlotButtonView in get_skill_slot_buttons():
+	var buttons: Array[SlotButtonView] = get_skill_slot_buttons()
+	for i: int in range(buttons.size()):
+		var slot_btn: SlotButtonView = buttons[i]
 		slot_btn.init(null)
 		slot_btn.set_placeholder_icon(null)
 		var tex_btn: TextureButton = slot_btn.get_node_or_null("%TextureButton") as TextureButton
 		if tex_btn != null:
 			tex_btn.tooltip_text = ""
+		var badge: Control = _get_skill_priority_badge(i)
+		if badge != null:
+			badge.visible = false
+		var left_btn: Button = get_skill_move_left_button(i)
+		if left_btn != null:
+			left_btn.disabled = true
+			left_btn.tooltip_text = tr("SKILL_MOVE_LEFT_TOOLTIP")
+		var right_btn: Button = get_skill_move_right_button(i)
+		if right_btn != null:
+			right_btn.disabled = true
+			right_btn.tooltip_text = tr("SKILL_MOVE_RIGHT_TOOLTIP")
 
 
 func _populate_skill_slots() -> void:
@@ -194,6 +263,17 @@ func _populate_skill_slots() -> void:
 			slot_btn.set_placeholder_icon(null)
 			if tex_btn != null:
 				tex_btn.tooltip_text = ""
+		var badge: Control = _get_skill_priority_badge(i)
+		if badge != null:
+			badge.visible = (skill != null)
+		var left_btn: Button = get_skill_move_left_button(i)
+		if left_btn != null:
+			left_btn.disabled = (_character == null or i <= 0 or i >= skills.size())
+			left_btn.tooltip_text = tr("SKILL_MOVE_LEFT_TOOLTIP")
+		var right_btn: Button = get_skill_move_right_button(i)
+		if right_btn != null:
+			right_btn.disabled = (_character == null or i < 0 or i + 1 >= skills.size())
+			right_btn.tooltip_text = tr("SKILL_MOVE_RIGHT_TOOLTIP")
 
 
 func _update_stat_points_badge() -> void:
@@ -230,6 +310,18 @@ func _on_skill_slot_pressed(slot_index: int) -> void:
 	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
 	skill_view.init(skill, _character)
 	dialogs_svc.open(skill_view, true)
+
+
+func _on_skill_move_left_pressed(slot_index: int) -> void:
+	if _character == null or slot_index <= 0:
+		return
+	_character.swap_skills(slot_index, slot_index - 1)
+
+
+func _on_skill_move_right_pressed(slot_index: int) -> void:
+	if _character == null:
+		return
+	_character.swap_skills(slot_index, slot_index + 1)
 
 
 func _on_equipment_slot_clicked(slot: ItemEnums.EquipmentSlot, stack: EquipmentStack) -> void:

@@ -311,6 +311,8 @@ func _disconnect_character_signals() -> void:
 
 
 func _on_character_changed() -> void:
+	if _character != null and not _has_hp_override and not _has_mana_override:
+		_skill_slots_data = _build_default_skill_slots(_character)
 	_apply_data()
 
 

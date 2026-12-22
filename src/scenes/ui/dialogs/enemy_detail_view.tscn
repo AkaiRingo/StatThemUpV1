@@ -3,6 +3,22 @@
 [ext_resource type="Script" path="res://scripts/ui/dialogs/enemy_detail_view.gd" id="1_enemy_detail"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_target_pref_badge"]
+bg_color = Color(0.14, 0.19, 0.28, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.68, 0.96, 0.92)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+
 [node name="EnemyDetailView" type="PanelContainer"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -75,12 +91,19 @@ text = "[BOSS]"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="TargetPrefLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox"]
+[node name="TargetPrefBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.84, 0.96, 1)
+size_flags_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_target_pref_badge")
+
+[node name="TargetPrefLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/TargetPrefBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.9, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
+theme_override_constants/outline_size = 2
 text = ""
-autowrap_mode = 3
 
 [node name="RewardsLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox"]
 unique_name_in_owner = true
@@ -119,6 +142,36 @@ layout_mode = 2
 theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 6
 columns = 2
+
+[node name="ActiveEffectsSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ActiveEffectsHeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/ActiveEffectsSection"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ActiveEffectsHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/ActiveEffectsSection/ActiveEffectsHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = "ENEMY_INFO_ACTIVE_EFFECTS"
+
+[node name="NoActiveEffectsLabel" type="Label" parent="MarginContainer/VBoxContainer/ActiveEffectsSection/ActiveEffectsHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.72, 0.82, 1)
+text = "ENEMY_INFO_NO_ACTIVE_EFFECTS"
+horizontal_alignment = 2
+
+[node name="ActiveEffectsRow" type="HFlowContainer" parent="MarginContainer/VBoxContainer/ActiveEffectsSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 
 [node name="SkillsSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2

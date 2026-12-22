@@ -396,3 +396,35 @@ func test_hero_skill_damage_and_healing_breakdown_conservation() -> void:
 	assert_true(found_aegis_hot, "Regen HoT must attribute healing to cleric_radiant_aegis.")
 
 
+func test_auto_battle_follows_configured_skill_priority_order() -> void:
+	var mage: Character = Character.new("prio_mage", "Aria", 1200, "", 0, "mage")
+	assert_true(mage.set_skill_order(["mage_arcane_meteor", "mage_frost_nova", "mage_fireball"]))
+	var member: Member = Member.new(mage, true, 0)
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(5)
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 777
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup([member], enc, rng)
+	var hero_unit: CombatUnit = engine.heroes[0]
+	assert_eq(hero_unit.skills[0].id, "mage_arcane_meteor")
+	assert_eq(hero_unit.skills[1].id, "mage_frost_nova")
+	assert_eq(hero_unit.skills[2].id, "mage_fireball")
+	assert_eq(hero_unit.reserved_skill_slot, 0)
+
+	# Full mana -> casts priority slot 0 first, then moves to priority slot 1 while slot 0 is on cooldown
+	hero_unit.current_mana = hero_unit.max_mana
+	hero_unit.action_gauge = 999.0
+	var evt1: CombatActionEvent = engine.step_turn()
+	assert_eq(evt1.kind, CombatActionEvent.Kind.SKILL_CAST)
+	assert_eq(evt1.skill_id, "mage_arcane_meteor")
+	assert_eq(hero_unit.reserved_skill_slot, 1)
+
+	hero_unit.current_mana = hero_unit.max_mana
+	hero_unit.action_gauge = 999.0
+	var evt2: CombatActionEvent = engine.step_turn()
+	assert_eq(evt2.kind, CombatActionEvent.Kind.SKILL_CAST)
+	assert_eq(evt2.skill_id, "mage_frost_nova")
+	assert_eq(hero_unit.reserved_skill_slot, 2)
+
+

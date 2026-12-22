@@ -30,8 +30,8 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 
 	var insert_member_sql: String = (
 		"INSERT INTO team_members "
-		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json) "
-		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
 	)
 	var insert_equip_sql: String = (
 		"INSERT INTO character_equipment "
@@ -53,6 +53,7 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 		var class_id: String = ClassVisualProfile.normalize_class_id(character.base_class_id)
 		var appearance_json: String = _serialize_appearance(character.appearance)
 		var spent_stats_json: String = _serialize_spent_stats(character.get_spent_stats())
+		var skill_order_json: String = _serialize_skill_order(character.get_skill_order())
 
 		var ok: bool = db.execute(
 			insert_member_sql,
@@ -71,6 +72,7 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 				class_id,
 				appearance_json,
 				spent_stats_json,
+				skill_order_json,
 			]
 		)
 		if not ok:
@@ -123,7 +125,7 @@ static func load_team(
 		return null
 
 	var member_rows: Array[Dictionary] = db.fetch_all(
-		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json "
+		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json "
 		+ "FROM team_members WHERE team_id = ? ORDER BY sort_order ASC;",
 		[team_id]
 	)
@@ -145,6 +147,7 @@ static func load_team(
 		var base_class: String = ClassVisualProfile.normalize_class_id(raw_class) if not raw_class.is_empty() else ClassVisualProfile.infer_class_from_legacy_sprite(sprite_p)
 		var appearance: CharacterAppearance = _parse_appearance_json(str(row.get("appearance_json", "{}")))
 		var spent_stats: Dictionary = _parse_spent_stats(str(row.get("spent_stats_json", "{}")))
+		var skill_order: Array[String] = _parse_skill_order(str(row.get("skill_order_json", "[]")))
 
 		var eq_list: Array[Equipment] = []
 		if registry != null:
@@ -172,7 +175,8 @@ static func load_team(
 			base_class,
 			appearance,
 			eq_group,
-			spent_stats
+			spent_stats,
+			skill_order
 		)
 		loaded_members.append(Member.new(character, active_flag, pos_val, form_pos))
 
@@ -250,6 +254,23 @@ static func _parse_spent_stats(raw_json: String) -> Dictionary:
 		var amt: int = maxi(0, int(parsed[raw_key]))
 		if amt > 0:
 			out[stat_type] = amt
+	return out
+
+
+static func _serialize_skill_order(order: Array[String]) -> String:
+	return JSON.stringify(order)
+
+
+static func _parse_skill_order(raw_json: String) -> Array[String]:
+	var out: Array[String] = []
+	if raw_json.strip_edges().is_empty():
+		return out
+	var parsed: Variant = JSON.parse_string(raw_json)
+	if parsed is Array:
+		for entry: Variant in parsed as Array:
+			var sid: String = str(entry).strip_edges()
+			if not sid.is_empty():
+				out.append(sid)
 	return out
 
 

@@ -20,6 +20,7 @@ var progression: ProgressionComponent = null
 
 var _total_stats: StatGroup = null
 var _spent_stats: Dictionary = {}
+var _skill_order: Array[String] = []
 
 
 func _init(
@@ -31,7 +32,8 @@ func _init(
 	p_base_class_id: String = "",
 	p_appearance: CharacterAppearance = null,
 	p_equipment_group: EquipmentGroup = null,
-	p_spent_stats: Dictionary = {}
+	p_spent_stats: Dictionary = {},
+	p_skill_order: Array[String] = []
 ) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
 	display_name = p_display_name
@@ -55,6 +57,7 @@ func _init(
 			if stat_obj != null:
 				stat_obj.add(amt, StatEnums.ModifierCategory.STAT_SPENDING)
 
+	_set_skill_order_internal(p_skill_order)
 	_connect_visual_signals()
 	_connect_progression_signals()
 
@@ -85,10 +88,118 @@ func get_total_stats() -> StatGroup:
 	return _total_stats
 
 
-func get_skills() -> Array[SkillDefinition]:
+func get_default_skills() -> Array[SkillDefinition]:
 	if job != null:
 		return job.get_skills()
 	return SkillDefinition.get_skills_for_class(base_class_id)
+
+
+func get_skills() -> Array[SkillDefinition]:
+	var defaults: Array[SkillDefinition] = get_default_skills()
+	if _skill_order.is_empty():
+		return defaults
+	var by_id: Dictionary = {}
+	for sk: SkillDefinition in defaults:
+		if sk != null and not sk.id.is_empty():
+			by_id[sk.id] = sk
+	var ordered: Array[SkillDefinition] = []
+	var seen: Dictionary = {}
+	for skill_id: String in _skill_order:
+		if by_id.has(skill_id) and not seen.has(skill_id):
+			ordered.append(by_id[skill_id] as SkillDefinition)
+			seen[skill_id] = true
+	for sk: SkillDefinition in defaults:
+		if sk != null and not sk.id.is_empty() and not seen.has(sk.id):
+			ordered.append(sk)
+			seen[sk.id] = true
+	return ordered
+
+
+func get_skill_order() -> Array[String]:
+	return _skill_order.duplicate()
+
+
+func has_custom_skill_order() -> bool:
+	return not _skill_order.is_empty()
+
+
+func set_skill_order(order: Array[String]) -> bool:
+	if order.is_empty():
+		if _skill_order.is_empty():
+			return false
+		_skill_order.clear()
+		changed.emit()
+		return true
+	var normalized: Array[String] = _normalize_skill_order(order)
+	var default_ids: Array[String] = _get_skill_ids(get_default_skills())
+	var current_ids: Array[String] = _get_skill_ids(get_skills())
+	var matches_default: bool = (normalized == default_ids)
+	if normalized == current_ids and (_skill_order.is_empty() == matches_default):
+		return false
+	if matches_default:
+		_skill_order.clear()
+	else:
+		_skill_order = normalized
+	changed.emit()
+	return true
+
+
+func swap_skills(index_a: int, index_b: int) -> bool:
+	var ids: Array[String] = _get_skill_ids(get_skills())
+	if index_a < 0 or index_a >= ids.size() or index_b < 0 or index_b >= ids.size() or index_a == index_b:
+		return false
+	var tmp: String = ids[index_a]
+	ids[index_a] = ids[index_b]
+	ids[index_b] = tmp
+	return set_skill_order(ids)
+
+
+func move_skill(from_index: int, to_index: int) -> bool:
+	var ids: Array[String] = _get_skill_ids(get_skills())
+	if from_index < 0 or from_index >= ids.size() or to_index < 0 or to_index >= ids.size() or from_index == to_index:
+		return false
+	var moved_id: String = ids[from_index]
+	ids.remove_at(from_index)
+	ids.insert(to_index, moved_id)
+	return set_skill_order(ids)
+
+
+func _set_skill_order_internal(order: Array[String]) -> void:
+	if order.is_empty():
+		_skill_order.clear()
+		return
+	var normalized: Array[String] = _normalize_skill_order(order)
+	var default_ids: Array[String] = _get_skill_ids(get_default_skills())
+	if normalized == default_ids:
+		_skill_order.clear()
+	else:
+		_skill_order = normalized
+
+
+func _normalize_skill_order(order: Array[String]) -> Array[String]:
+	var default_ids: Array[String] = _get_skill_ids(get_default_skills())
+	var valid: Dictionary = {}
+	for sid: String in default_ids:
+		valid[sid] = true
+	var out: Array[String] = []
+	var seen: Dictionary = {}
+	for sid: String in order:
+		if valid.has(sid) and not seen.has(sid):
+			out.append(sid)
+			seen[sid] = true
+	for sid: String in default_ids:
+		if not seen.has(sid):
+			out.append(sid)
+			seen[sid] = true
+	return out
+
+
+func _get_skill_ids(skills: Array[SkillDefinition]) -> Array[String]:
+	var ids: Array[String] = []
+	for sk: SkillDefinition in skills:
+		if sk != null and not sk.id.is_empty():
+			ids.append(sk.id)
+	return ids
 
 
 func spend_stat_point(stat_type: StatEnums.Type, amount: int = 1) -> bool:

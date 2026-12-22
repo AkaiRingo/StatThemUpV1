@@ -4,6 +4,7 @@ extends PanelContainer
 ## Full categorized stat overview and primary stat-point allocation dialog for a Character.
 
 @onready var _character_name_label: Label = %CharacterNameLabel
+@onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _unit_stats_container: UnitStatsContainerView = %UnitStatsContainer
 @onready var _available_stat_points_value_label: Label = %AvailableStatPointsValueLabel
 @onready var _reset_button: Button = %ResetButton
@@ -38,6 +39,10 @@ func get_unit_stats_container() -> UnitStatsContainerView:
 	return _unit_stats_container
 
 
+func get_class_crest_icon() -> TextureRect:
+	return _class_crest_icon
+
+
 func _ready() -> void:
 	ButtonFeedback.attach(_reset_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_save_button, "ui_click", HapticsService.Preset.CONFIRM)
@@ -61,10 +66,31 @@ func _exit_tree() -> void:
 		_save_button.pressed.disconnect(_on_save_button_pressed)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _character != null:
+		_class_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""
+
+
 func _apply_data() -> void:
-	if not is_node_ready() or _character == null:
+	if not is_node_ready():
+		return
+	if _character == null:
+		_character_name_label.text = ""
+		_class_crest_icon.texture = null
+		_class_crest_icon.visible = false
+		_class_crest_icon.tooltip_text = ""
 		return
 	_character_name_label.text = _character.display_name
+	var crest_tex: Texture2D = null
+	if _character.job != null:
+		crest_tex = _character.job.get_crest_icon_texture()
+	if crest_tex == null:
+		var crest_path: String = JobDefinition.get_crest_icon_path(_character.base_class_id)
+		if not crest_path.is_empty() and ResourceLoader.exists(crest_path):
+			crest_tex = ResourceLoader.load(crest_path) as Texture2D
+	_class_crest_icon.texture = crest_tex
+	_class_crest_icon.visible = (crest_tex != null)
+	_class_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""
 	_unit_stats_container.set_dialog_service(_dialogs_override)
 	_unit_stats_container.init(_character)
 	_update_available_points()

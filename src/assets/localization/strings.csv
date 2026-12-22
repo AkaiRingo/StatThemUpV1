@@ -301,3 +301,8 @@ WORLD_MAP_DROP_CHANCES_TITLE,Drop Chances,Drop-Chancen
 WORLD_MAP_DROP_OVERALL_FMT,"Drop chance / victory: %s (%d rolls)","Drop-Chance / Sieg: %s (%d Würfe)"
 WORLD_MAP_DROP_QTY_FMT,"Quantity: %s","Menge: %s"
 WORLD_MAP_DROP_TAP_HINT,Tap an item to inspect drop rates,Item antippen für Drop-Chancen
+ENEMY_INFO_ACTIVE_EFFECTS,Active Effects,Aktive Effekte
+ENEMY_INFO_NO_ACTIVE_EFFECTS,None,Keine
+CHARACTER_SKILLS_PRIORITY_HINT,(Order 1-3),(Reihenfolge 1-3)
+SKILL_MOVE_LEFT_TOOLTIP,Move skill earlier in cast order,Fähigkeit weiter nach vorne verschieben
+SKILL_MOVE_RIGHT_TOOLTIP,Move skill later in cast order,Fähigkeit weiter nach hinten verschieben

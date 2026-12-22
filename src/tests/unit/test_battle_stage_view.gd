@@ -1464,4 +1464,55 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	await get_tree().process_frame
 
 
+func test_enemy_detail_view_neutral_stats_target_badge_and_active_effects() -> void:
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(10)
+	var boss_def: EnemyDefinition = enc.enemies[enc.enemies.size() - 1]
+	var unit: CombatUnit = CombatUnit.from_enemy(boss_def, 1, 10, 0)
+	unit.apply_status(StatusEffectDefinition.get_by_id("atk_up"), 3, 0, "src", "")
+	unit.apply_status(StatusEffectDefinition.get_by_id("burn"), 2, 20, "src", "")
+	unit.apply_status(StatusEffectDefinition.get_by_id("shield"), 2, 75, "src", "")
+
+	var view: EnemyDetailView = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn").instantiate() as EnemyDetailView
+	view.init(unit, 1, 10)
+	add_child_autofree(view)
+	await get_tree().process_frame
+
+	assert_null(view.find_child("ScrollContainer", true, false))
+	assert_lte(view.get_combined_minimum_size().y, 1550.0)
+
+	# All 8 stat values share the uniform neutral color
+	var stats_grid: GridContainer = view.get_node("%StatsGrid") as GridContainer
+	assert_eq(stats_grid.get_child_count(), 8)
+	for i: int in range(stats_grid.get_child_count()):
+		var val_lbl: Label = stats_grid.get_child(i).get_child(1) as Label
+		assert_eq(val_lbl.get_theme_color(&"font_color"), EnemyDetailView.STAT_VALUE_COLOR)
+
+	# Target preference badge is visible & localized
+	var target_badge: PanelContainer = view.get_node("%TargetPrefBadge") as PanelContainer
+	var target_lbl: Label = view.get_node("%TargetPrefLabel") as Label
+	assert_true(target_badge.visible)
+	assert_eq(target_lbl.text, CombatEnums.get_target_preference_name(boss_def.target_preference))
+
+	# Active effects chips render for buff, debuff, and shield & toggle EffectInfoPanel on click
+	assert_eq(view.get_active_effect_chip_count(), 3)
+	assert_false((view.get_node("%NoActiveEffectsLabel") as Label).visible)
+	var chips: Array[PanelContainer] = view.get_active_effect_chips()
+	var shield_chip_text: String = (chips[2].find_child("EffectChipLabel", true, false) as Label).text
+	assert_true(shield_chip_text.contains("75"))
+	var shield_btn: Button = chips[2].find_child("EffectChipButton", true, false) as Button
+	shield_btn.pressed.emit()
+	assert_true(view.is_effect_info_visible())
+	assert_true((view.get_node("%EffectMetaLabel") as Label).text.contains("75"))
+	shield_btn.pressed.emit()
+	assert_false(view.is_effect_info_visible())
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((view.get_node("%ActiveEffectsHeaderLabel") as Label).text, "Aktive Effekte")
+	assert_eq(target_lbl.text, CombatEnums.get_target_preference_name(boss_def.target_preference))
+	TranslationServer.set_locale(prev_locale)
+
+
 

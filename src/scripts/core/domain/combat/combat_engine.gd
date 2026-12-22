@@ -491,43 +491,12 @@ func _choose_auto_hero_skill_slot(unit: CombatUnit) -> int:
 	if unit == null or not unit.is_alive() or unit.skills.is_empty():
 		return -1
 
-	var lowest_ally_ratio: float = 1.0
-	for ally: CombatUnit in heroes:
-		if ally != null and ally.is_alive():
-			lowest_ally_ratio = minf(lowest_ally_ratio, ally.get_hp_ratio())
-
-	var class_id: String = unit.character.base_class_id if unit.character != null else ""
-	if class_id == "cleric" and lowest_ally_ratio < 0.72:
-		if unit.can_use_skill(0):
-			return 0
-		if unit.can_use_skill(2):
-			return 2
-		if unit.get_skill_cooldown(0) == 0:
-			return 0
-
-	if class_id == "knight" and not unit.has_taunt():
-		if unit.can_use_skill(1):
-			return 1
-		if unit.get_skill_cooldown(1) == 0 and unit.skills.size() > 1:
-			return 1
-
-	for idx: int in range(unit.skills.size() - 1, -1, -1):
-		if unit.can_use_skill(idx):
-			return idx
-
-	# Reserve an off-cooldown skill while charging mana so Reserved highlight appears organically
-	var best_wait_idx: int = -1
-	var smallest_mana_deficit: int = 999999
-	for idx: int in range(unit.skills.size() - 1, -1, -1):
+	for idx: int in range(unit.skills.size()):
 		if unit.get_skill_cooldown(idx) == 0:
 			var sk: SkillDefinition = unit.skills[idx]
-			if sk == null:
-				continue
-			var deficit: int = maxi(0, sk.mana_cost - unit.current_mana)
-			if deficit < smallest_mana_deficit:
-				smallest_mana_deficit = deficit
-				best_wait_idx = idx
-	return best_wait_idx
+			if sk != null and sk.mana_cost <= unit.max_mana:
+				return idx
+	return -1
 
 
 func _choose_enemy_skill_slot(unit: CombatUnit) -> int:

@@ -836,3 +836,172 @@ func test_all_stats_view_shows_all_stats_without_scroll_and_stat_descriptions() 
 	local_dialogs.close_all()
 	TranslationServer.set_locale(prev_locale)
 	await get_tree().process_frame
+
+
+func test_all_stats_view_shows_class_crest_and_localized_tooltip() -> void:
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var mage: Character = Character.new("c_crest_m", "Lyra", 100, "", 2, "mage")
+	var view: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
+	view.init(mage)
+	add_child_autofree(view)
+	await get_tree().process_frame
+
+	var crest: TextureRect = view.get_class_crest_icon()
+	assert_not_null(crest)
+	assert_true(crest.visible)
+	assert_eq(crest.texture, mage.job.get_crest_icon_texture())
+	assert_eq(crest.tooltip_text, mage.job.get_display_name())
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(crest.tooltip_text, mage.job.get_display_name())
+	TranslationServer.set_locale(prev_locale)
+
+
+func test_item_stack_compare_view_shows_item_to_item_stat_diffs() -> void:
+	const COMPARE_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_compare_view.tscn")
+	var blank_def: ArmorDefinition = ArmorDefinition.new()
+	blank_def.id = "test_cmp_helm"
+	blank_def.display_name = "Test Helm"
+	blank_def.description = "Compare test helm"
+	blank_def.slot = ItemEnums.EquipmentSlot.HEAD
+	var common: Rarity = ResourceLoader.load("res://data/rarities/common.tres") as Rarity
+	assert_not_null(common)
+
+	var stats_a: StatGroup = StatGroup.new(StatEnums.ModifierCategory.BASE, {
+		StatEnums.Type.STRENGTH: 15,
+		StatEnums.Type.ENDURANCE: 10,
+		StatEnums.Type.P_DEFENSE: 8,
+		StatEnums.Type.INITIATIVE: 4,
+	})
+	var stats_b: StatGroup = StatGroup.new(StatEnums.ModifierCategory.BASE, {
+		StatEnums.Type.STRENGTH: 12,
+		StatEnums.Type.ENDURANCE: 14,
+		StatEnums.Type.P_DEFENSE: 8,
+		StatEnums.Type.MAX_MANA: 20,
+	})
+	var stack_a: EquipmentStack = EquipmentStack.new(Armor.new(blank_def, common, stats_a, "cmp_a"))
+	var stack_b: EquipmentStack = EquipmentStack.new(Armor.new(blank_def, common, stats_b, "cmp_b"))
+
+	var compare_view: ItemStackCompareView = COMPARE_SCENE.instantiate() as ItemStackCompareView
+	compare_view.init({"stack": stack_a}, {"stack": stack_b})
+	add_child_autofree(compare_view)
+	await get_tree().process_frame
+
+	var item_b_view: ItemStackDetailView = compare_view.get_node("%ItemB") as ItemStackDetailView
+	var sgv: StatGroupView = item_b_view.get_stat_group_view()
+
+	# Decreased shared stat: 12 (-3) in red
+	var str_row: StatView = sgv.get_stat_view(StatEnums.Type.STRENGTH)
+	assert_not_null(str_row)
+	assert_true(str_row.visible)
+	assert_eq((str_row.get_node("%Value") as Label).text, "12")
+	var str_delta: Label = str_row.get_node("%PreviewDelta") as Label
+	assert_true(str_delta.visible)
+	assert_eq(str_delta.text, "(-3)")
+	assert_eq(str_delta.get_theme_color(&"font_color"), StatView.PREVIEW_NEGATIVE_COLOR)
+
+	# Increased shared stat: 14 (+4) in green
+	var end_row: StatView = sgv.get_stat_view(StatEnums.Type.ENDURANCE)
+	assert_not_null(end_row)
+	assert_true(end_row.visible)
+	var end_delta: Label = end_row.get_node("%PreviewDelta") as Label
+	assert_true(end_delta.visible)
+	assert_eq(end_delta.text, "(+4)")
+	assert_eq(end_delta.get_theme_color(&"font_color"), StatView.PREVIEW_POSITIVE_COLOR)
+
+	# Unchanged shared stat: delta hidden
+	var pdef_row: StatView = sgv.get_stat_view(StatEnums.Type.P_DEFENSE)
+	assert_not_null(pdef_row)
+	assert_true(pdef_row.visible)
+	assert_false((pdef_row.get_node("%PreviewDelta") as Label).visible)
+
+	# Brand-new stat on candidate item: full green line, delta hidden
+	var mana_row: StatView = sgv.get_stat_view(StatEnums.Type.MAX_MANA)
+	assert_not_null(mana_row)
+	assert_true(mana_row.visible)
+	assert_true(mana_row.is_compare_new_stat())
+	assert_eq((mana_row.get_node("%Value") as Label).text, "20")
+	assert_eq((mana_row.get_node("%DisplayName") as Label).get_theme_color(&"font_color"), StatView.PREVIEW_POSITIVE_COLOR)
+	assert_eq((mana_row.get_node("%Value") as Label).get_theme_color(&"font_color"), StatView.PREVIEW_POSITIVE_COLOR)
+	assert_false((mana_row.get_node("%PreviewDelta") as Label).visible)
+
+	# Lost stat present on equipped item only: 0 (-4) in red
+	var init_row: StatView = sgv.get_stat_view(StatEnums.Type.INITIATIVE)
+	assert_not_null(init_row)
+	assert_true(init_row.visible)
+	assert_true(init_row.is_compare_lost_stat())
+	assert_eq((init_row.get_node("%Value") as Label).text, "0")
+	assert_eq((init_row.get_node("%DisplayName") as Label).get_theme_color(&"font_color"), StatView.PREVIEW_NEGATIVE_COLOR)
+	var init_delta: Label = init_row.get_node("%PreviewDelta") as Label
+	assert_true(init_delta.visible)
+	assert_eq(init_delta.text, "(-4)")
+	assert_eq(init_delta.get_theme_color(&"font_color"), StatView.PREVIEW_NEGATIVE_COLOR)
+
+
+func test_skill_order_controls_party_card_sync_and_sqlite_v8_persistence() -> void:
+	const PARTY_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/party_unit_card.tscn")
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var aria: Character = Character.new("c_ord_aria", "Aria", 100, "", 0, "mage")
+	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	detail_view.set_services(local_dialogs)
+	detail_view.init(aria)
+	local_dialogs.open(detail_view, false)
+	await get_tree().process_frame
+
+	var party_card: PartyUnitCard = PARTY_CARD_SCENE.instantiate() as PartyUnitCard
+	party_card.init(aria)
+	add_child_autofree(party_card)
+	await get_tree().process_frame
+
+	# Default boundary states
+	assert_true(detail_view.get_skill_move_left_button(0).disabled)
+	assert_false(detail_view.get_skill_move_right_button(0).disabled)
+	assert_false(detail_view.get_skill_move_left_button(2).disabled)
+	assert_true(detail_view.get_skill_move_right_button(2).disabled)
+
+	# Move slot 2 left twice -> [arcane_meteor, fireball, frost_nova]
+	detail_view.get_skill_move_left_button(2).pressed.emit()
+	detail_view.get_skill_move_left_button(1).pressed.emit()
+	await get_tree().process_frame
+
+	var ordered: Array[SkillDefinition] = aria.get_skills()
+	assert_eq(ordered[0].id, "mage_arcane_meteor")
+	assert_eq(ordered[1].id, "mage_fireball")
+	assert_eq(ordered[2].id, "mage_frost_nova")
+	assert_eq(party_card.resolve_skill_definition(0).id, "mage_arcane_meteor")
+
+	# Clicking slot 0 now opens Arcane Meteor in SkillDetailView
+	detail_view.get_skill_slot_buttons()[0].pressed.emit()
+	await get_tree().process_frame
+	var skill_view: SkillDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(skill_view)
+	assert_eq(skill_view.get_skill().id, "mage_arcane_meteor")
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# SQLite v7 -> v8 migration & TeamRepository round-trip persistence
+	var db_path: String = "user://test_ap7_skill_order_v8.db"
+	DatabaseService.remove_database_files(db_path)
+	var db: DatabaseService = DatabaseService.new(db_path)
+	assert_true(db.open(7), "Opening DB at v7 failed: %s" % db.last_error)
+	assert_eq(db.get_schema_version(), 7)
+	db.close()
+
+	assert_true(db.open(), "Upgrading DB to v8 failed: %s" % db.last_error)
+	assert_eq(db.get_schema_version(), 8)
+	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 8)
+	var team: Team = Team.new([Member.new(aria, true, 0)], "ap7_team")
+	assert_true(TeamRepository.save_team(db, team))
+	var reloaded_team: Team = TeamRepository.load_team(db, "ap7_team", null)
+	assert_not_null(reloaded_team)
+	var reloaded_aria: Character = reloaded_team.members[0].character
+	var reloaded_skills: Array[SkillDefinition] = reloaded_aria.get_skills()
+	assert_eq(reloaded_skills[0].id, "mage_arcane_meteor")
+	assert_eq(reloaded_skills[1].id, "mage_fireball")
+	assert_eq(reloaded_skills[2].id, "mage_frost_nova")
+	db.close()
+	DatabaseService.remove_database_files(db_path)

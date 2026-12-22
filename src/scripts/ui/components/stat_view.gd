@@ -16,6 +16,8 @@ var _stat: Stat = null
 var _use_long_name: bool = false
 var _is_hidden_on_zero_value: bool = false
 var _preview_delta: int = 0
+var _has_compare_baseline: bool = false
+var _compare_baseline_value: int = 0
 var _dialogs_override: DialogService = null
 
 
@@ -30,6 +32,8 @@ func init(
 	_use_long_name = use_long_name
 	_is_hidden_on_zero_value = is_hidden_on_zero_value
 	_preview_delta = 0
+	_has_compare_baseline = false
+	_compare_baseline_value = 0
 	_apply_data()
 
 
@@ -63,6 +67,36 @@ func get_preview_delta() -> int:
 	return _preview_delta
 
 
+func set_compare_baseline(baseline_value: int) -> void:
+	_has_compare_baseline = true
+	_compare_baseline_value = maxi(0, baseline_value)
+	_update_visibility_and_value()
+
+
+func clear_compare_baseline() -> void:
+	_has_compare_baseline = false
+	_compare_baseline_value = 0
+	_update_visibility_and_value()
+
+
+func has_compare_baseline() -> bool:
+	return _has_compare_baseline
+
+
+func get_compare_delta() -> int:
+	if not _has_compare_baseline or _stat == null:
+		return 0
+	return _stat.get_value() - _compare_baseline_value
+
+
+func is_compare_new_stat() -> bool:
+	return _has_compare_baseline and _stat != null and _compare_baseline_value <= 0 and _stat.get_value() > 0
+
+
+func is_compare_lost_stat() -> bool:
+	return _has_compare_baseline and _stat != null and _compare_baseline_value > 0 and _stat.get_value() <= 0
+
+
 func _ready() -> void:
 	if not _button.pressed.is_connected(_on_button_pressed):
 		_button.pressed.connect(_on_button_pressed)
@@ -92,9 +126,57 @@ func _apply_data() -> void:
 	_update_visibility_and_value()
 
 
+func _reset_compare_row_colors() -> void:
+	if _display_name != null and _display_name.has_theme_color_override(&"font_color"):
+		_display_name.remove_theme_color_override(&"font_color")
+	if _value != null and _value.has_theme_color_override(&"font_color"):
+		_value.remove_theme_color_override(&"font_color")
+
+
 func _update_visibility_and_value() -> void:
 	if _stat == null:
 		return
+	if _has_compare_baseline:
+		var cur_val: int = _stat.get_value()
+		var base_val: int = _compare_baseline_value
+		var diff: int = cur_val - base_val
+		visible = not (_is_hidden_on_zero_value and cur_val <= 0 and base_val <= 0)
+		_value.text = _stat.format_value()
+		if base_val <= 0 and cur_val > 0:
+			_display_name.add_theme_color_override(&"font_color", PREVIEW_POSITIVE_COLOR)
+			_value.add_theme_color_override(&"font_color", PREVIEW_POSITIVE_COLOR)
+			if _preview_delta_label != null:
+				_preview_delta_label.text = ""
+				_preview_delta_label.visible = false
+		elif base_val > 0 and cur_val <= 0:
+			_display_name.add_theme_color_override(&"font_color", PREVIEW_NEGATIVE_COLOR)
+			_value.add_theme_color_override(&"font_color", PREVIEW_NEGATIVE_COLOR)
+			if _preview_delta_label != null:
+				_preview_delta_label.text = "(-%s)" % GameConfig.format_number(base_val)
+				_preview_delta_label.add_theme_color_override(&"font_color", PREVIEW_NEGATIVE_COLOR)
+				_preview_delta_label.visible = true
+		elif base_val > 0 and cur_val > 0:
+			_reset_compare_row_colors()
+			if _preview_delta_label != null:
+				if diff > 0:
+					_preview_delta_label.text = "(+%s)" % GameConfig.format_number(diff)
+					_preview_delta_label.add_theme_color_override(&"font_color", PREVIEW_POSITIVE_COLOR)
+					_preview_delta_label.visible = true
+				elif diff < 0:
+					_preview_delta_label.text = "(-%s)" % GameConfig.format_number(absi(diff))
+					_preview_delta_label.add_theme_color_override(&"font_color", PREVIEW_NEGATIVE_COLOR)
+					_preview_delta_label.visible = true
+				else:
+					_preview_delta_label.text = ""
+					_preview_delta_label.visible = false
+		else:
+			_reset_compare_row_colors()
+			if _preview_delta_label != null:
+				_preview_delta_label.text = ""
+				_preview_delta_label.visible = false
+		return
+
+	_reset_compare_row_colors()
 	visible = not (_is_hidden_on_zero_value and _stat.get_value() <= 0 and _preview_delta == 0)
 	_value.text = _stat.format_value()
 	if _preview_delta_label != null:

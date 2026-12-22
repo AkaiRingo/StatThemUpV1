@@ -16,12 +16,18 @@ extends PanelContainer
 @onready var _actions_container: Control = %ActionsContainer
 
 var _stack: ItemStack = null
+var _compare_stack: ItemStack = null
 var _action_buttons: Array[ItemStackActionButtonView] = []
 var _dialogs_override: DialogService = null
 
 
-func init(stack: ItemStack, action_buttons: Array[ItemStackActionButtonView] = []) -> void:
+func init(
+	stack: ItemStack,
+	action_buttons: Array[ItemStackActionButtonView] = [],
+	compare_stack: ItemStack = null
+) -> void:
 	_stack = stack
+	_compare_stack = compare_stack
 	_action_buttons = action_buttons.duplicate()
 	_apply_data()
 
@@ -32,13 +38,18 @@ func init_data(data: Variant) -> void:
 	elif data is Dictionary:
 		var dict: Dictionary = data as Dictionary
 		var stack_obj: ItemStack = dict.get("stack", null) as ItemStack
+		var compare_obj: ItemStack = dict.get("compare_stack", null) as ItemStack
 		var raw_buttons: Variant = dict.get("action_buttons", [])
 		var buttons: Array[ItemStackActionButtonView] = []
 		if raw_buttons is Array:
 			for entry: Variant in raw_buttons as Array:
 				if entry is ItemStackActionButtonView:
 					buttons.append(entry as ItemStackActionButtonView)
-		init(stack_obj, buttons)
+		init(stack_obj, buttons, compare_obj)
+
+
+func get_stat_group_view() -> StatGroupView:
+	return _stat_group_view
 
 
 func set_dialog_service(service: DialogService) -> void:
@@ -98,5 +109,10 @@ func _apply_data() -> void:
 	_equipment_details.visible = false
 	if item_obj is Equipment:
 		_equipment_details.visible = true
+		var compare_stats: StatGroup = (
+			(_compare_stack.item as Equipment).get_total_stats()
+			if _compare_stack != null and _compare_stack.item is Equipment
+			else null
+		)
 		_stat_group_view.set_dialog_service(_dialogs_override)
-		_stat_group_view.init((item_obj as Equipment).get_total_stats(), true)
+		_stat_group_view.init((item_obj as Equipment).get_total_stats(), true, false, compare_stats)

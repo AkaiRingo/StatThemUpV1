@@ -19,6 +19,22 @@ corner_radius_top_right = 8
 corner_radius_bottom_left = 8
 corner_radius_bottom_right = 8
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_priority_badge"]
+bg_color = Color(0.08, 0.09, 0.14, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.82, 0.42, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+
 [node name="CharacterDetailView" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 720)
 anchors_preset = 15
@@ -155,27 +171,188 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn"]
+[node name="SkillsHeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsHeaderRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
 text = "CHARACTER_SKILLS"
 
+[node name="SkillsPriorityHintLabel" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.7, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 32
+text = "CHARACTER_SKILLS_PRIORITY_HINT"
+vertical_alignment = 1
+clip_text = true
+
 [node name="SkillsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="SlotButton" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer" instance=ExtResource("5_slot_btn")]
+[node name="SkillEntry0" type="VBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SlotWrap" type="Control" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0"]
 custom_minimum_size = Vector2(116, 116)
 layout_mode = 2
 
-[node name="SlotButton2" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer" instance=ExtResource("5_slot_btn")]
+[node name="SlotButton" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/SlotWrap" instance=ExtResource("5_slot_btn")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PriorityBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/SlotWrap"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_priority_badge")
+
+[node name="PriorityLabel" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/SlotWrap/PriorityBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.5, 1)
+theme_override_font_sizes/font_size = 28
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OrderControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="MoveLeftButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/OrderControls"]
+custom_minimum_size = Vector2(54, 48)
+layout_mode = 2
+offset_transform_enabled = true
+theme_override_font_sizes/font_size = 32
+text = "<"
+
+[node name="MoveRightButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/OrderControls"]
+custom_minimum_size = Vector2(54, 48)
+layout_mode = 2
+offset_transform_enabled = true
+theme_override_font_sizes/font_size = 32
+text = ">"
+
+[node name="SkillEntry1" type="VBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SlotWrap" type="Control" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1"]
 custom_minimum_size = Vector2(116, 116)
 layout_mode = 2
 
-[node name="SlotButton3" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer" instance=ExtResource("5_slot_btn")]
+[node name="SlotButton2" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/SlotWrap" instance=ExtResource("5_slot_btn")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PriorityBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/SlotWrap"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_priority_badge")
+
+[node name="PriorityLabel" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/SlotWrap/PriorityBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.5, 1)
+theme_override_font_sizes/font_size = 28
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OrderControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="MoveLeftButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/OrderControls"]
+custom_minimum_size = Vector2(54, 48)
+layout_mode = 2
+offset_transform_enabled = true
+theme_override_font_sizes/font_size = 32
+text = "<"
+
+[node name="MoveRightButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/OrderControls"]
+custom_minimum_size = Vector2(54, 48)
+layout_mode = 2
+offset_transform_enabled = true
+theme_override_font_sizes/font_size = 32
+text = ">"
+
+[node name="SkillEntry2" type="VBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SlotWrap" type="Control" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2"]
 custom_minimum_size = Vector2(116, 116)
 layout_mode = 2
+
+[node name="SlotButton3" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/SlotWrap" instance=ExtResource("5_slot_btn")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PriorityBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/SlotWrap"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 34.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_priority_badge")
+
+[node name="PriorityLabel" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/SlotWrap/PriorityBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.5, 1)
+theme_override_font_sizes/font_size = 28
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OrderControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="MoveLeftButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/OrderControls"]
+custom_minimum_size = Vector2(54, 48)
+layout_mode = 2
+offset_transform_enabled = true
+theme_override_font_sizes/font_size = 32
+text = "<"
+
+[node name="MoveRightButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/OrderControls"]
+custom_minimum_size = Vector2(54, 48)
+layout_mode = 2
+offset_transform_enabled = true
+theme_override_font_sizes/font_size = 32
+text = ">"
 
 [node name="PassivesColumn" type="VBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow"]
 layout_mode = 2

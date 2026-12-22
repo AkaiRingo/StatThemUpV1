@@ -252,9 +252,9 @@ func test_sqlite_v6_to_v7_migration_offline_quit_reopen_and_pause_resume() -> vo
 	assert_eq(pre_tables.size(), 0)
 	db.close()
 
-	assert_true(db.open(), "Upgrading DB to v7 failed: %s" % db.last_error)
+	assert_true(db.open(7), "Upgrading DB to v7 failed: %s" % db.last_error)
 	assert_eq(db.get_schema_version(), 7)
-	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 7)
+	assert_gte(DatabaseMigrations.LATEST_SCHEMA_VERSION, 7)
 	var v7_tables: Array[Dictionary] = db.fetch_all(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('world_map_progress', 'afk_sessions') ORDER BY name ASC;"
 	)
