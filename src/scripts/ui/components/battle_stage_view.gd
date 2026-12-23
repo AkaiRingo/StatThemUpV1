@@ -110,7 +110,11 @@ func bind_services(
 	afk_override: AfkState = null
 ) -> void:
 	_disconnect_service_signals()
+	if _party_bar != null and is_instance_valid(_party_bar):
+		_party_bar.set_has_combat_status_provider(false)
 	_party_bar = party_bar
+	if _party_bar != null and is_instance_valid(_party_bar):
+		_party_bar.set_has_combat_status_provider(true)
 	_game_state = game_state
 	_dialogs_override = dialogs_svc
 	_team_override = team_override
@@ -154,7 +158,7 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 	_disconnect_engine_signals()
 	_engine = CombatEngine.new()
 	_engine.auto_battle = _auto_button.button_pressed if is_node_ready() else true
-	_engine.setup(members, encounter, null, stage_buff, GameConfiguration.get_battle_timer_seconds())
+	_engine.setup(members, encounter, null, stage_buff, GameConfiguration.get_battle_timer_seconds(), team_obj)
 	_connect_engine_signals()
 
 	_rebuild_tokens()
@@ -377,6 +381,8 @@ func _exit_tree() -> void:
 	_floating_pool.clear()
 	_disconnect_engine_signals()
 	_disconnect_service_signals()
+	if _party_bar != null and is_instance_valid(_party_bar):
+		_party_bar.set_has_combat_status_provider(false)
 	_hero_tokens.clear()
 	_enemy_tokens.clear()
 	_tokens_by_uid.clear()
@@ -478,8 +484,11 @@ func _connect_service_signals() -> void:
 	if gs != null and not gs.team_loaded.is_connected(_on_team_reloaded):
 		gs.team_loaded.connect(_on_team_reloaded)
 	var team_obj: Team = _resolve_team()
-	if team_obj != null and not team_obj.changed.is_connected(_on_team_changed):
-		team_obj.changed.connect(_on_team_changed)
+	if team_obj != null:
+		if not team_obj.changed.is_connected(_on_team_changed):
+			team_obj.changed.connect(_on_team_changed)
+		if not team_obj.buffs_changed.is_connected(_on_team_buffs_changed):
+			team_obj.buffs_changed.connect(_on_team_buffs_changed)
 	var afk_obj: AfkState = _resolve_afk_state()
 	if afk_obj != null and not afk_obj.changed.is_connected(_update_afk_button_text):
 		afk_obj.changed.connect(_update_afk_button_text)
@@ -490,8 +499,11 @@ func _disconnect_service_signals() -> void:
 	if gs != null and is_instance_valid(gs) and gs.team_loaded.is_connected(_on_team_reloaded):
 		gs.team_loaded.disconnect(_on_team_reloaded)
 	var team_obj: Team = _resolve_team()
-	if team_obj != null and team_obj.changed.is_connected(_on_team_changed):
-		team_obj.changed.disconnect(_on_team_changed)
+	if team_obj != null:
+		if team_obj.changed.is_connected(_on_team_changed):
+			team_obj.changed.disconnect(_on_team_changed)
+		if team_obj.buffs_changed.is_connected(_on_team_buffs_changed):
+			team_obj.buffs_changed.disconnect(_on_team_buffs_changed)
 	var afk_obj: AfkState = _resolve_afk_state()
 	if afk_obj != null and afk_obj.changed.is_connected(_update_afk_button_text):
 		afk_obj.changed.disconnect(_update_afk_button_text)
@@ -506,6 +518,20 @@ func _on_team_reloaded(_new_team: Team) -> void:
 func _on_team_changed() -> void:
 	if not _running and (_engine == null or _engine.turn_number == 0):
 		load_stage_preview(_current_map_id, _current_stage)
+
+
+func _on_team_buffs_changed() -> void:
+	if _engine == null:
+		return
+	if not _running and _engine.turn_number == 0 and _engine.outcome == CombatResult.Outcome.ONGOING:
+		_engine.sync_hero_stats_from_team(true)
+		_sync_all_ui(false, true)
+	elif _engine.outcome == CombatResult.Outcome.ONGOING:
+		_engine.sync_hero_stats_from_team(false)
+		if not _defer_state_sync_for_impact:
+			_sync_all_ui(false, false)
+	else:
+		_sync_party_bar(false)
 
 
 func _on_auto_button_toggled(pressed_val: bool) -> void:

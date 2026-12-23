@@ -18,8 +18,9 @@
 [ext_resource type="Resource" path="res://data/items/eq_viking_feet.tres" id="16_viking_feet"]
 [ext_resource type="Resource" path="res://data/items/eq_viking_sword.tres" id="17_viking_sword"]
 [ext_resource type="Resource" path="res://data/items/eq_viking_shield.tres" id="18_viking_shield"]
+[ext_resource type="Resource" path="res://data/items/con_cake.tres" id="19_cake"]
 
 [resource]
 script = ExtResource("1_catalog")
 rarities = Array[ExtResource("2_rarity")]([ExtResource("4_common"), ExtResource("5_uncommon"), ExtResource("6_rare"), ExtResource("7_epic"), ExtResource("8_legendary"), ExtResource("9_mythic")])
-definitions = Array[ExtResource("3_def")]([ExtResource("10_apple"), ExtResource("11_iron_scrap"), ExtResource("12_iron_helm"), ExtResource("13_viking_helm"), ExtResource("14_viking_chest"), ExtResource("15_viking_hands"), ExtResource("16_viking_feet"), ExtResource("17_viking_sword"), ExtResource("18_viking_shield")])
+definitions = Array[ExtResource("3_def")]([ExtResource("10_apple"), ExtResource("11_iron_scrap"), ExtResource("12_iron_helm"), ExtResource("13_viking_helm"), ExtResource("14_viking_chest"), ExtResource("15_viking_hands"), ExtResource("16_viking_feet"), ExtResource("17_viking_sword"), ExtResource("18_viking_shield"), ExtResource("19_cake")])

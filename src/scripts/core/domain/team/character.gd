@@ -19,6 +19,7 @@ var equipment_group: EquipmentGroup = null
 var progression: ProgressionComponent = null
 
 var _total_stats: StatGroup = null
+var _buff_stats: StatGroup = null
 var _spent_stats: Dictionary = {}
 var _skill_order: Array[String] = []
 var _stat_rolls: Dictionary = {}
@@ -94,6 +95,19 @@ func set_equipment_group(new_group: EquipmentGroup) -> void:
 		_initialize_total_stats()
 	visuals_changed.emit()
 	changed.emit()
+
+
+func set_buff_stats(new_buff_stats: StatGroup) -> void:
+	if _buff_stats == new_buff_stats:
+		return
+	if _total_stats != null:
+		if _buff_stats != null:
+			_total_stats.remove_stat_group(_buff_stats, StatEnums.ModifierCategory.BUFF)
+		_buff_stats = new_buff_stats
+		if _buff_stats != null:
+			_total_stats.add_stat_group(_buff_stats, StatEnums.ModifierCategory.BUFF)
+	else:
+		_buff_stats = new_buff_stats
 
 
 func get_total_stats() -> StatGroup:
@@ -314,6 +328,8 @@ func _initialize_total_stats() -> void:
 		_total_stats.add_stat_group(job.get_total_stats(), StatEnums.ModifierCategory.JOB)
 	if equipment_group != null:
 		_total_stats.add_stat_group(equipment_group.get_total_stats(), StatEnums.ModifierCategory.EQUIPMENT)
+	if _buff_stats != null:
+		_total_stats.add_stat_group(_buff_stats, StatEnums.ModifierCategory.BUFF)
 
 
 func _connect_visual_signals() -> void:

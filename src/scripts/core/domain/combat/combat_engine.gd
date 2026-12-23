@@ -28,6 +28,7 @@ var cleared_stage_buff_bonus: float = 0.0
 var battle_time_limit: float = 60.0
 var elapsed_battle_seconds: float = 0.0
 var timed_out: bool = false
+var _team: Team = null
 
 
 func setup(
@@ -35,9 +36,11 @@ func setup(
 	p_encounter: StageEncounter,
 	p_rng: RandomNumberGenerator = null,
 	p_cleared_stage_buff_bonus: float = 0.0,
-	p_battle_time_limit: float = -1.0
+	p_battle_time_limit: float = -1.0,
+	p_team: Team = null
 ) -> void:
 	encounter = p_encounter
+	_team = p_team
 	turn_number = 0
 	outcome = CombatResult.Outcome.ONGOING
 	cleared_stage_buff_bonus = maxf(0.0, p_cleared_stage_buff_bonus)
@@ -56,6 +59,7 @@ func setup(
 		if m == null or m.character == null:
 			continue
 		var h_unit: CombatUnit = CombatUnit.from_member(m, h_idx)
+		h_unit.team = _team
 		h_unit.cleared_stage_buff_bonus = cleared_stage_buff_bonus
 		if cleared_stage_buff_bonus > 0.0:
 			var stage_buff_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("stage_buff")
@@ -226,6 +230,7 @@ func step_turn() -> CombatActionEvent:
 	var periodic_event: CombatActionEvent = _process_turn_start_statuses(actor)
 	if not actor.is_alive():
 		actor.tick_status_durations()
+		_tick_team_buffs()
 		var res_after_dot: CombatResult.Outcome = _check_battle_end()
 		update_auto_reservations()
 		if periodic_event != null:
@@ -237,6 +242,7 @@ func step_turn() -> CombatActionEvent:
 
 	if actor.is_stunned():
 		actor.tick_status_durations()
+		_tick_team_buffs()
 		var stun_evt: CombatActionEvent = CombatActionEvent.new({
 			"kind": CombatActionEvent.Kind.STUN_SKIP,
 			"turn_number": turn_number,
@@ -272,6 +278,7 @@ func step_turn() -> CombatActionEvent:
 			action_evt = _execute_basic_attack(actor)
 
 	actor.tick_status_durations()
+	_tick_team_buffs()
 	var end_outcome: CombatResult.Outcome = _check_battle_end()
 	update_auto_reservations()
 	if action_evt != null:
@@ -280,6 +287,20 @@ func step_turn() -> CombatActionEvent:
 	if end_outcome != CombatResult.Outcome.ONGOING:
 		_emit_battle_finished(end_outcome)
 	return action_evt
+
+
+func sync_hero_stats_from_team(reset_to_initial: bool = false) -> void:
+	for h_unit: CombatUnit in heroes:
+		if h_unit != null:
+			h_unit.sync_vitals_from_stats(reset_to_initial)
+
+
+func _tick_team_buffs() -> void:
+	if _team == null or not _team.has_active_buffs():
+		return
+	var expired: Array[TeamBuff] = _team.tick_buffs(1)
+	if not expired.is_empty():
+		sync_hero_stats_from_team(false)
 
 
 func run_to_completion(max_steps: int = MAX_TURNS) -> CombatResult:

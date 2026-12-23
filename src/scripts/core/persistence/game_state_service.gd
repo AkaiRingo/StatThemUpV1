@@ -334,6 +334,18 @@ func save_team() -> bool:
 	return ok
 
 
+func save_team_buffs() -> bool:
+	if _team == null:
+		return false
+	var db: DatabaseService = _get_db()
+	if db == null:
+		return false
+	var ok: bool = TeamRepository.save_team_buffs(db, _team)
+	if ok:
+		_team_dirty = false
+	return ok
+
+
 func load_or_create_world_progress() -> WorldMapProgress:
 	_disconnect_world_signals()
 	_is_world_loading = true
@@ -523,6 +535,8 @@ func _connect_team_signals() -> void:
 		return
 	if not _team.changed.is_connected(_on_team_changed):
 		_team.changed.connect(_on_team_changed)
+	if not _team.buffs_changed.is_connected(_on_team_buffs_changed):
+		_team.buffs_changed.connect(_on_team_buffs_changed)
 
 
 func _disconnect_team_signals() -> void:
@@ -530,6 +544,8 @@ func _disconnect_team_signals() -> void:
 		return
 	if _team.changed.is_connected(_on_team_changed):
 		_team.changed.disconnect(_on_team_changed)
+	if _team.buffs_changed.is_connected(_on_team_buffs_changed):
+		_team.buffs_changed.disconnect(_on_team_buffs_changed)
 
 
 func _on_inventory_changed() -> void:
@@ -554,6 +570,14 @@ func _on_team_changed() -> void:
 	_team_dirty = true
 	if auto_save:
 		save_team()
+
+
+func _on_team_buffs_changed() -> void:
+	if _is_team_loading:
+		return
+	_team_dirty = true
+	if auto_save:
+		save_team_buffs()
 
 
 func _connect_world_signals() -> void:

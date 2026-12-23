@@ -459,14 +459,12 @@ func _rebuild_status_pips() -> void:
 	if _unit == null:
 		return
 	var shown: int = 0
-	for inst: StatusEffectInstance in _unit.status_effects:
-		if inst == null or inst.is_expired():
-			continue
+	for entry: Dictionary in _unit.get_status_ui_dicts():
 		if shown >= 5:
 			break
 		var pip: ColorRect = ColorRect.new()
 		pip.custom_minimum_size = Vector2(8, 8)
-		pip.color = DEBUFF_PIP_COLOR if inst.is_debuff() else BUFF_PIP_COLOR
+		pip.color = DEBUFF_PIP_COLOR if bool(entry.get("is_debuff", false)) else BUFF_PIP_COLOR
 		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_status_dots_row.add_child(pip)
 		shown += 1

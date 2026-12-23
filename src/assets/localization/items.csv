@@ -17,6 +17,8 @@ ITEM_EQ_VIKING_SWORD_NAME,Viking Sword,Wikingerschwert
 ITEM_EQ_VIKING_SWORD_DESC,"Broad iron blade balanced for fierce strikes.","Breite Eisenklinge für wuchtige Hiebe."
 ITEM_EQ_VIKING_SHIELD_NAME,Viking Shield,Wikingerschild
 ITEM_EQ_VIKING_SHIELD_DESC,"Round timber shield bound with painted iron.","Runder Holzschild mit bemaltem Eisenbeschlag."
+ITEM_CON_CAKE_NAME,Cake,Kuchen
+ITEM_CON_CAKE_DESC,"A hearty baked cake that boosts the team's Intelligence and Endurance.","Ein kräftiger Kuchen, der Intelligenz und Ausdauer des Teams stärkt."
 RARITY_COMMON,Common,Gewöhnlich
 RARITY_UNCOMMON,Uncommon,Ungewöhnlich
 RARITY_RARE,Rare,Selten

@@ -55,6 +55,24 @@
         }
       }
     },
+    "icon_cake": {
+      "outputs": {
+        "still src/assets/icons/icon_cake.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:16d499f0293426aa28ecb1de4dff8f225d8efe114448f9c073477f5562b52ae1",
+          "files": {
+            "src/assets/icons/icon_cake.png": "sha256:66c46577924639589b77239e59ab8877165a7d1098f3fbff92f91815d3966360"
+          }
+        },
+        "aseprite raw/work/icons/icon_cake.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:57b8ee045a1c7fdb9bb5a50cb927e03cd09dfc4c8ea20e45c4137884a7d21793",
+          "files": {
+            "raw/work/icons/icon_cake.aseprite": "sha256:5ae011d517dcb9b75ba4149345ca487caead4d49db2bb8266dcf4f3866f1a3a8"
+          }
+        }
+      }
+    },
     "icon_category_all": {
       "outputs": {
         "still src/assets/icons/icon_category_all.png": {

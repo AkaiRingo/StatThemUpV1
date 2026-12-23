@@ -233,6 +233,10 @@ func _is_effect_debuff(effect: Dictionary) -> bool:
 
 
 func _resolve_description_text(effect: Dictionary) -> String:
+	if effect.has("stat_bonuses") and effect["stat_bonuses"] is Dictionary:
+		var bonuses: Dictionary = effect["stat_bonuses"] as Dictionary
+		if not bonuses.is_empty():
+			return TeamBuff.format_stat_bonuses_text(bonuses)
 	if str(effect.get("id", "")) == "stage_buff" and int(effect.get("potency", 0)) > 0:
 		return tr("STATUS_STAGE_BUFF_DESC_FMT") % int(effect.get("potency", 10))
 	return _resolve_localized_text(effect, "description_key", "description")

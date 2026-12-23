@@ -38,6 +38,18 @@
       ]
     },
     {
+      "name": "icon_cake",
+      "file": "raw/icons/icon_cake.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/icons/icon_cake.png"
+        },
+        {
+          "aseprite": "raw/work/icons/icon_cake.aseprite"
+        }
+      ]
+    },
+    {
       "name": "icon_category_all",
       "file": "raw/icons/icon_category_all.pixel.json",
       "outputs": [

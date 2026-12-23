@@ -4,6 +4,7 @@ extends RefCounted
 ## Player roster managing recruited characters and up to 6 active formation heroes with free 2D coordinates.
 
 signal changed()
+signal buffs_changed()
 
 const MIN_ACTIVE_CHARACTERS: int = 1
 const MAX_ACTIVE_CHARACTERS: int = 6
@@ -19,6 +20,12 @@ const DEFAULT_FORMATION_POSITIONS: Array[Vector2] = [
 
 var id: String = ""
 var _members: Array[Member] = []
+var _active_buffs: Array[TeamBuff] = []
+var _buff_stats: StatGroup = StatGroup.new(StatEnums.ModifierCategory.BUFF)
+
+var active_buffs: Array[TeamBuff]:
+	get:
+		return _active_buffs.duplicate()
 
 var members: Array[Member]:
 	get:
@@ -49,11 +56,26 @@ static func get_default_formation_position(slot_index: int) -> Vector2:
 	return DEFAULT_FORMATION_POSITIONS[clampi(slot_index, 0, DEFAULT_FORMATION_POSITIONS.size() - 1)]
 
 
-func _init(p_members: Array[Member] = [], p_id: String = "") -> void:
+func _init(
+	p_members: Array[Member] = [],
+	p_id: String = "",
+	p_active_buffs: Array[TeamBuff] = []
+) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
+	_buff_stats = StatGroup.new(StatEnums.ModifierCategory.BUFF)
+	for buff: TeamBuff in p_active_buffs:
+		if buff == null or buff.is_expired() or buff.id.is_empty():
+			continue
+		var existing: TeamBuff = get_buff(buff.id)
+		if existing != null:
+			existing.refresh_from(buff)
+		else:
+			_active_buffs.append(buff)
+	_sync_buff_stats()
 	for member: Member in p_members:
 		if member != null and member.character != null:
 			_members.append(member)
+			member.character.set_buff_stats(_buff_stats)
 			_connect_character_signals(member.character)
 	_normalize_initial_active_members()
 
@@ -66,6 +88,7 @@ func add_character(character: Character) -> Member:
 			return null
 	var member: Member = Member.new(character, false, -1)
 	_members.append(member)
+	character.set_buff_stats(_buff_stats)
 	_connect_character_signals(character)
 	changed.emit()
 	return member
@@ -78,12 +101,115 @@ func remove_character(character: Character) -> bool:
 	for idx: int in range(_members.size() - 1, -1, -1):
 		var member: Member = _members[idx]
 		if member != null and member.character != null and member.character.id == character.id:
+			member.character.set_buff_stats(null)
 			_disconnect_character_signals(member.character)
 			_members.remove_at(idx)
 			removed = true
 	if removed:
 		changed.emit()
 	return removed
+
+
+func apply_buff(buff: TeamBuff) -> TeamBuff:
+	if buff == null or buff.is_expired() or buff.id.is_empty():
+		return null
+	var existing: TeamBuff = get_buff(buff.id)
+	var result: TeamBuff = buff
+	if existing != null:
+		existing.refresh_from(buff)
+		result = existing
+	else:
+		_active_buffs.append(buff)
+	_sync_buff_stats()
+	buffs_changed.emit()
+	return result
+
+
+func tick_buffs(turns: int = 1) -> Array[TeamBuff]:
+	var expired: Array[TeamBuff] = []
+	if turns <= 0 or _active_buffs.is_empty():
+		return expired
+	var ticked_any: bool = false
+	var kept: Array[TeamBuff] = []
+	for buff: TeamBuff in _active_buffs:
+		if buff == null:
+			continue
+		if buff.tick(turns):
+			ticked_any = true
+		if buff.is_expired():
+			expired.append(buff)
+		else:
+			kept.append(buff)
+	_active_buffs = kept
+	if not expired.is_empty():
+		_sync_buff_stats()
+	if ticked_any:
+		buffs_changed.emit()
+	return expired
+
+
+func clear_buffs() -> void:
+	if _active_buffs.is_empty():
+		return
+	_active_buffs.clear()
+	_sync_buff_stats()
+	buffs_changed.emit()
+
+
+func has_active_buffs() -> bool:
+	for buff: TeamBuff in _active_buffs:
+		if buff != null and not buff.is_expired():
+			return true
+	return false
+
+
+func has_buff(buff_id: String) -> bool:
+	return get_buff(buff_id) != null
+
+
+func get_buff(buff_id: String) -> TeamBuff:
+	if buff_id.is_empty():
+		return null
+	for buff: TeamBuff in _active_buffs:
+		if buff != null and not buff.is_expired() and buff.id == buff_id:
+			return buff
+	return null
+
+
+func get_buff_stats() -> StatGroup:
+	return _buff_stats
+
+
+func get_active_buff_ui_dicts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for buff: TeamBuff in _active_buffs:
+		if buff != null and not buff.is_expired():
+			out.append(buff.to_ui_dict())
+	return out
+
+
+func _sync_buff_stats() -> void:
+	if _buff_stats == null:
+		_buff_stats = StatGroup.new(StatEnums.ModifierCategory.BUFF)
+	var desired: Dictionary = {}
+	for buff: TeamBuff in _active_buffs:
+		if buff == null or buff.is_expired():
+			continue
+		for raw_key: Variant in buff.stat_bonuses.keys():
+			var stat_type: StatEnums.Type = int(raw_key) as StatEnums.Type
+			var amount: int = int(buff.stat_bonuses[raw_key])
+			if amount > 0:
+				desired[stat_type] = int(desired.get(stat_type, 0)) + amount
+	for stat_type: StatEnums.Type in StatEnums.all_types():
+		var target_stat: Stat = _buff_stats.get_by_type(stat_type)
+		if target_stat == null:
+			continue
+		var target_val: int = int(desired.get(stat_type, 0))
+		var cur_val: int = target_stat.get_value()
+		if target_val > cur_val:
+			target_stat.add(target_val - cur_val, StatEnums.ModifierCategory.BUFF)
+		elif target_val < cur_val:
+			target_stat.subtract(cur_val - target_val, StatEnums.ModifierCategory.BUFF)
 
 
 func toggle_member(member: Member) -> MemberToggleResult:

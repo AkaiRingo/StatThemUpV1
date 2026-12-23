@@ -5,6 +5,8 @@ extends ItemContainer
 
 const ERROR_BUY_INVALID_QUANTITY: String = "Inventory.InvalidQuantity"
 const ERROR_NOT_SCRAPPABLE: String = "Inventory.NotScrappable"
+const ERROR_NOT_USABLE: String = "Inventory.NotUsable"
+const ERROR_INVALID_TARGET: String = "Inventory.InvalidTarget"
 
 var wallet: Wallet = null
 
@@ -85,6 +87,31 @@ static func is_stack_sellable(stack: ItemStack) -> bool:
 	if stack == null or stack.item == null or stack.quantity <= 0:
 		return false
 	return stack.item.get_sell_price() > 0
+
+
+static func is_stack_usable(stack: ItemStack) -> bool:
+	if stack == null or stack.quantity <= 0 or not (stack.item is Consumable):
+		return false
+	return (stack.item as Consumable).has_effect()
+
+
+func try_use_consumable(stack: ItemStack, target_team: Team) -> DomainResult:
+	if not is_stack_usable(stack):
+		return DomainResult.fail(ERROR_NOT_USABLE, "Selected item cannot be used.")
+	if target_team == null:
+		return DomainResult.fail(ERROR_INVALID_TARGET, "Target team must not be null.")
+	var pair: ItemQuantityPair = ItemQuantityPair.new(stack.item, 1)
+	if not has_sufficient_quantity(pair):
+		return DomainResult.fail(ERROR_INSUFFICIENT_QUANTITY, "Not enough items available.")
+	var con_def: ConsumableDefinition = (stack.item as Consumable).get_consumable_definition()
+	var buff: TeamBuff = TeamBuff.from_consumable(con_def)
+	if buff == null:
+		return DomainResult.fail(ERROR_NOT_USABLE, "Selected item cannot be used.")
+	var remove_res: DomainResult = try_remove_item(pair)
+	if remove_res.is_failure():
+		return remove_res
+	var applied: TeamBuff = target_team.apply_buff(buff)
+	return DomainResult.ok(applied)
 
 
 static func compute_merged_scrap_yield(target_stacks: Array[ItemStack]) -> Array[ItemStack]:

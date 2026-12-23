@@ -130,6 +130,10 @@ func clear_combat_vitals() -> void:
 	_update_vitals_ui(true)
 
 
+func refresh_vitals(immediate: bool = true) -> void:
+	_update_vitals_ui(immediate)
+
+
 func set_status_effects(effects: Array[Dictionary]) -> void:
 	_status_effects.clear()
 	for entry: Dictionary in effects:

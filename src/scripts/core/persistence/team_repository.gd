@@ -104,10 +104,85 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 					db.rollback()
 					return false
 
+	if db.get_schema_version() >= 10 and not _save_team_buff_rows(db, team_id, team):
+		db.rollback()
+		return false
+
 	if not db.commit():
 		db.rollback()
 		return false
 
+	return true
+
+
+static func save_team_buffs(db: DatabaseService, team: Team) -> bool:
+	if db == null or not db.is_open() or team == null:
+		return false
+	if db.get_schema_version() < 10:
+		return true
+
+	var team_id: String = team.id if not team.id.is_empty() else PLAYER_TEAM_ID
+	var now_utc: int = int(Time.get_unix_time_from_system())
+
+	if not db.begin_transaction():
+		return false
+
+	var upsert_team_sql: String = (
+		"INSERT INTO teams (id, updated_at_utc) VALUES (?, ?) "
+		+ "ON CONFLICT(id) DO UPDATE SET updated_at_utc = excluded.updated_at_utc;"
+	)
+	if not db.execute(upsert_team_sql, [team_id, now_utc]):
+		db.rollback()
+		return false
+
+	if not _save_team_buff_rows(db, team_id, team):
+		db.rollback()
+		return false
+
+	if not db.commit():
+		db.rollback()
+		return false
+
+	return true
+
+
+static func _save_team_buff_rows(db: DatabaseService, team_id: String, team: Team) -> bool:
+	if not db.execute("DELETE FROM team_buffs WHERE team_id = ?;", [team_id]):
+		return false
+
+	var insert_buff_sql: String = (
+		"INSERT INTO team_buffs "
+		+ "(team_id, buff_id, source_item_id, name_key, description_key, icon_path, stat_bonuses_json, remaining_turns, max_duration_turns, sort_order) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+	)
+	var buffs: Array[TeamBuff] = team.active_buffs
+	var sort_idx: int = 0
+	for buff: TeamBuff in buffs:
+		if buff == null or buff.is_expired() or buff.id.is_empty():
+			continue
+		var bonuses_out: Dictionary = {}
+		for raw_k: Variant in buff.stat_bonuses.keys():
+			var val: int = int(buff.stat_bonuses[raw_k])
+			if val > 0:
+				bonuses_out[str(int(raw_k))] = val
+		var ok: bool = db.execute(
+			insert_buff_sql,
+			[
+				team_id,
+				buff.id,
+				buff.source_item_id,
+				buff.name_key,
+				buff.description_key,
+				buff.icon_path,
+				JSON.stringify(bonuses_out),
+				buff.remaining_turns,
+				buff.max_duration_turns,
+				sort_idx,
+			]
+		)
+		if not ok:
+			return false
+		sort_idx += 1
 	return true
 
 
@@ -184,7 +259,32 @@ static func load_team(
 		)
 		loaded_members.append(Member.new(character, active_flag, pos_val, form_pos))
 
-	return Team.new(loaded_members, team_id)
+	var loaded_buffs: Array[TeamBuff] = []
+	if db.get_schema_version() >= 10:
+		var buff_rows: Array[Dictionary] = db.fetch_all(
+			"SELECT buff_id, source_item_id, name_key, description_key, icon_path, stat_bonuses_json, remaining_turns, max_duration_turns "
+			+ "FROM team_buffs WHERE team_id = ? ORDER BY sort_order ASC;",
+			[team_id]
+		)
+		for b_row: Dictionary in buff_rows:
+			var rem: int = int(b_row.get("remaining_turns", 0))
+			if rem <= 0:
+				continue
+			var parsed_bonuses: Dictionary = _parse_json_dict(str(b_row.get("stat_bonuses_json", "{}")))
+			var buff: TeamBuff = TeamBuff.new({
+				"id": str(b_row.get("buff_id", "")),
+				"source_item_id": str(b_row.get("source_item_id", "")),
+				"name_key": str(b_row.get("name_key", "")),
+				"description_key": str(b_row.get("description_key", "")),
+				"icon_path": str(b_row.get("icon_path", "")),
+				"stat_bonuses": parsed_bonuses,
+				"remaining_turns": rem,
+				"max_duration_turns": int(b_row.get("max_duration_turns", rem)),
+			})
+			if not buff.id.is_empty() and not buff.is_expired():
+				loaded_buffs.append(buff)
+
+	return Team.new(loaded_members, team_id, loaded_buffs)
 
 
 static func has_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -> bool:
@@ -215,6 +315,9 @@ static func delete_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -
 
 
 static func _delete_team_children(db: DatabaseService, team_id: String) -> bool:
+	if db.get_schema_version() >= 10:
+		if not db.execute("DELETE FROM team_buffs WHERE team_id = ?;", [team_id]):
+			return false
 	if not db.execute(
 		"DELETE FROM character_equipment WHERE character_id IN (SELECT character_id FROM team_members WHERE team_id = ?);",
 		[team_id]

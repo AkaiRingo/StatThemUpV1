@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ConsumableDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/consumable_definition.gd" id="1_con_def"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_cake.png" id="2_icon"]
+[ext_resource type="Resource" uid="uid://bxjdwt1e5qbjn" path="res://data/rarities/all_rarities_profile.tres" id="3_profile"]
+
+[resource]
+script = ExtResource("1_con_def")
+target_scope = 0
+stat_bonuses = Dictionary[int, int]({
+17: 5,
+18: 5
+})
+duration_turns = 25
+id = "con_cake"
+display_name = "ITEM_CON_CAKE_NAME"
+description = "ITEM_CON_CAKE_DESC"
+max_stack_size = 999
+category = 0
+sell_price_raw = 75
+buy_price_raw = 150
+thumbnail = ExtResource("2_icon")
+rarity_profile = ExtResource("3_profile")

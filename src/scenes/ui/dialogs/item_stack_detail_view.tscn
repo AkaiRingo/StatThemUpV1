@@ -127,6 +127,23 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="ConsumableDetails" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ConsumableEffectSummary" type="Label" parent="MarginContainer/VBoxContainer/ConsumableDetails"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.96, 0.8, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="ConsumableStatGroupView" parent="MarginContainer/VBoxContainer/ConsumableDetails" instance=ExtResource("2_stat_group")]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="ActionsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 visible = false

@@ -13,6 +13,9 @@ extends PanelContainer
 @onready var _description: Label = %Description
 @onready var _equipment_details: Control = %EquipmentDetails
 @onready var _stat_group_view: StatGroupView = %StatGroupView
+@onready var _consumable_details: Control = %ConsumableDetails
+@onready var _consumable_effect_summary: Label = %ConsumableEffectSummary
+@onready var _consumable_stat_group_view: StatGroupView = %ConsumableStatGroupView
 @onready var _actions_container: Control = %ActionsContainer
 
 var _stack: ItemStack = null
@@ -56,6 +59,8 @@ func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
 	if is_node_ready() and _stat_group_view != null:
 		_stat_group_view.set_dialog_service(service)
+	if is_node_ready() and _consumable_stat_group_view != null:
+		_consumable_stat_group_view.set_dialog_service(service)
 
 
 func _ready() -> void:
@@ -75,6 +80,14 @@ func _refresh_localized_texts() -> void:
 	_display_name.text = def.get_localized_name()
 	_description.text = def.get_localized_description()
 	_rarity.text = item_obj.rarity.get_display_name() if item_obj.rarity != null else ""
+	if item_obj is Consumable:
+		var con_def: ConsumableDefinition = (item_obj as Consumable).get_consumable_definition()
+		if con_def != null and con_def.has_effect():
+			_consumable_effect_summary.text = (
+				tr("ITEM_CONSUMABLE_TEAM_TURN")
+				if con_def.duration_turns == 1
+				else (tr("ITEM_CONSUMABLE_TEAM_TURNS_FMT") % con_def.duration_turns)
+			)
 
 
 func _apply_data() -> void:
@@ -107,6 +120,7 @@ func _apply_data() -> void:
 			_actions_container.add_child(btn)
 
 	_equipment_details.visible = false
+	_consumable_details.visible = false
 	if item_obj is Equipment:
 		_equipment_details.visible = true
 		var compare_stats: StatGroup = (
@@ -116,3 +130,9 @@ func _apply_data() -> void:
 		)
 		_stat_group_view.set_dialog_service(_dialogs_override)
 		_stat_group_view.init((item_obj as Equipment).get_total_stats(), true, false, compare_stats)
+	elif item_obj is Consumable:
+		var con_def: ConsumableDefinition = (item_obj as Consumable).get_consumable_definition()
+		if con_def != null and con_def.has_effect():
+			_consumable_details.visible = true
+			_consumable_stat_group_view.set_dialog_service(_dialogs_override)
+			_consumable_stat_group_view.init(con_def.get_buff_stat_group(), true, false, null)

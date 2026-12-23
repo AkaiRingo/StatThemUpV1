@@ -25,6 +25,7 @@ var _batch_scrap_mode: bool = false
 var _dialogs_override: DialogService = null
 var _settings_override: AppSettingsService = null
 var _toasts_override: ToastService = null
+var _team_override: Team = null
 
 
 func init(data: Inventory) -> void:
@@ -37,19 +38,34 @@ func init_data(data: Variant) -> void:
 	if data is Inventory:
 		init(data as Inventory)
 	elif data is Dictionary:
-		var raw_inv: Variant = (data as Dictionary).get("inventory", null)
+		var dict: Dictionary = data as Dictionary
+		var raw_team: Variant = dict.get("team", null)
+		if raw_team is Team:
+			_team_override = raw_team as Team
+		var raw_inv: Variant = dict.get("inventory", null)
 		if raw_inv is Inventory:
 			init(raw_inv as Inventory)
+
+
+func set_dialog_service(service: DialogService) -> void:
+	_dialogs_override = service
+
+
+func set_team(team: Team) -> void:
+	_team_override = team
 
 
 func set_services(
 	dialogs_svc: DialogService,
 	settings_svc: AppSettingsService = null,
-	toasts_svc: ToastService = null
+	toasts_svc: ToastService = null,
+	team_svc: Team = null
 ) -> void:
 	_dialogs_override = dialogs_svc
 	_settings_override = settings_svc
 	_toasts_override = toasts_svc
+	if team_svc != null:
+		_team_override = team_svc
 	if is_node_ready():
 		_apply_data()
 
@@ -336,6 +352,32 @@ func _on_item_stack_clicked(stack: ItemStack) -> void:
 
 func _on_use_action_pressed(stack: ItemStack) -> void:
 	use_requested.emit(stack)
+	if stack == null or not (stack.item is Consumable) or _data == null:
+		return
+	var con_def: ConsumableDefinition = (stack.item as Consumable).get_consumable_definition()
+	if con_def == null or not con_def.has_effect():
+		return
+	var target_team: Team = _get_team()
+	if target_team == null:
+		return
+	var use_res: DomainResult = _data.try_use_consumable(stack, target_team)
+	var toasts_svc: ToastService = _get_toasts()
+	if use_res.is_failure():
+		if toasts_svc != null:
+			toasts_svc.show_warning(use_res.error_message)
+		return
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+	if toasts_svc != null:
+		var applied_buff: TeamBuff = use_res.value as TeamBuff
+		var turns: int = applied_buff.remaining_turns if applied_buff != null else con_def.duration_turns
+		var msg: String = (
+			tr("TOAST_CONSUMABLE_USED_TEAM_ONE_FMT") % con_def.get_localized_name()
+			if turns == 1
+			else tr("TOAST_CONSUMABLE_USED_TEAM_FMT") % [con_def.get_localized_name(), turns]
+		)
+		toasts_svc.show_success(msg)
 
 
 func _on_scrap_action_pressed(stack: ItemStack) -> void:
@@ -568,3 +610,13 @@ func _get_toasts() -> ToastService:
 		if node != null:
 			return node
 	return ToastService.instance
+
+
+func _get_team() -> Team:
+	if _team_override != null:
+		return _team_override
+	if is_inside_tree():
+		var gs: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+		if gs != null:
+			return gs.get_team()
+	return GameStateService.instance.get_team() if GameStateService.instance != null else null

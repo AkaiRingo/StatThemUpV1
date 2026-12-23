@@ -39,6 +39,7 @@ const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_d
 var _game_state: GameStateService = null
 var _team: Team = null
 var _dialogs_override: DialogService = null
+var _has_combat_status_provider: bool = false
 
 
 func set_game_state(game_state: GameStateService) -> void:
@@ -65,6 +66,10 @@ func get_team() -> Team:
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+
+
+func set_has_combat_status_provider(enabled: bool) -> void:
+	_has_combat_status_provider = enabled
 
 
 func get_slot_holders() -> Array[Control]:
@@ -115,6 +120,8 @@ func refresh() -> void:
 		var card: PartyUnitCard = _cards[i]
 		if i < active.size() and active[i] != null and active[i].character != null:
 			card.init(active[i].character)
+			if not _has_combat_status_provider and _team != null and _team.has_active_buffs():
+				card.set_status_effects(_team.get_active_buff_ui_dicts())
 			card.visible = true
 		else:
 			card.init(null)
@@ -170,13 +177,21 @@ func _disconnect_game_state_signals() -> void:
 
 
 func _connect_team_signals() -> void:
-	if _team != null and not _team.changed.is_connected(_on_team_changed):
+	if _team == null:
+		return
+	if not _team.changed.is_connected(_on_team_changed):
 		_team.changed.connect(_on_team_changed)
+	if not _team.buffs_changed.is_connected(_on_team_buffs_changed):
+		_team.buffs_changed.connect(_on_team_buffs_changed)
 
 
 func _disconnect_team_signals() -> void:
-	if _team != null and is_instance_valid(_team) and _team.changed.is_connected(_on_team_changed):
+	if _team == null or not is_instance_valid(_team):
+		return
+	if _team.changed.is_connected(_on_team_changed):
 		_team.changed.disconnect(_on_team_changed)
+	if _team.buffs_changed.is_connected(_on_team_buffs_changed):
+		_team.buffs_changed.disconnect(_on_team_buffs_changed)
 
 
 func _on_team_loaded(team: Team) -> void:
@@ -185,6 +200,16 @@ func _on_team_loaded(team: Team) -> void:
 
 func _on_team_changed() -> void:
 	refresh()
+
+
+func _on_team_buffs_changed() -> void:
+	if _has_combat_status_provider or _team == null or not is_node_ready():
+		return
+	var buffs_ui: Array[Dictionary] = _team.get_active_buff_ui_dicts()
+	for card: PartyUnitCard in _cards:
+		if card != null and card.get_character() != null:
+			card.set_status_effects(buffs_ui)
+			card.refresh_vitals(true)
 
 
 func _on_card_pressed(character: Character) -> void:

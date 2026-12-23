@@ -317,7 +317,7 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 	assert_not_null(catalog)
 	assert_not_null(starter)
 	assert_eq(catalog.rarities.size(), 6)
-	assert_eq(catalog.definitions.size(), 9)
+	assert_eq(catalog.definitions.size(), 10)
 
 	var registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
 	var legendary: Rarity = registry.get_rarity(ItemEnums.RarityType.LEGENDARY)
@@ -329,6 +329,24 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 	assert_true(registry.has_definition("mat_apple"))
 	assert_true(registry.has_definition("mat_iron_scrap"))
 	assert_true(registry.has_definition("eq_iron_helm"))
+	assert_true(registry.has_definition("con_cake"))
+
+	var cake_def: ConsumableDefinition = registry.get_definition("con_cake") as ConsumableDefinition
+	assert_not_null(cake_def)
+	assert_eq(cake_def.category, ItemEnums.ItemCategory.CONSUMABLE)
+	assert_eq(cake_def.target_scope, ConsumableDefinition.TargetScope.TEAM)
+	assert_eq(cake_def.duration_turns, 25)
+	assert_eq(int(cake_def.stat_bonuses[StatEnums.Type.INTELLIGENCE]), 5)
+	assert_eq(int(cake_def.stat_bonuses[StatEnums.Type.ENDURANCE]), 5)
+	var cake_thumb: Texture2D = cake_def.get_thumbnail()
+	assert_not_null(cake_thumb)
+	assert_eq(cake_thumb.resource_path, "res://assets/icons/icon_cake.png")
+	assert_eq(cake_thumb.get_size(), Vector2(24, 24))
+	TranslationServer.set_locale("en")
+	assert_eq(cake_def.get_localized_name(), "Cake")
+	TranslationServer.set_locale("de")
+	assert_eq(cake_def.get_localized_name(), "Kuchen")
+	TranslationServer.set_locale("en")
 
 	var apple_def: MaterialDefinition = registry.get_definition("mat_apple") as MaterialDefinition
 	var iron_scrap_def: MaterialDefinition = registry.get_definition("mat_iron_scrap") as MaterialDefinition
@@ -407,6 +425,7 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 
 	var gs_autoload: GameStateService = get_node("/root/GameState") as GameStateService
 	assert_true(gs_autoload.get_registry().has_definition("eq_iron_helm"))
+	assert_true(gs_autoload.get_registry().has_definition("con_cake"))
 
 	var viking_expected: Array[Dictionary] = [
 		{"id": "eq_viking_helm", "en": "Viking Helm", "de": "Wikingerhelm", "icon": "res://assets/icons/icon_viking_helm.png", "overlay": "res://assets/sprites/equipment/chibi/viking_helm.png"},
@@ -462,7 +481,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	var inv_a: Inventory = gs_a.get_inventory()
 	assert_eq(inv_a.size, expected_size)
 	assert_eq(inv_a.wallet.aurum, expected_aurum)
-	assert_eq(inv_a.stacks.size(), 9)
+	assert_eq(inv_a.stacks.size(), 10)
 	assert_eq(inv_a.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_a.stacks[0].quantity, expected_apple_qty)
 	assert_eq(inv_a.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -475,6 +494,9 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	assert_eq(inv_a.stacks[6].item.definition.id, "eq_viking_feet")
 	assert_eq(inv_a.stacks[7].item.definition.id, "eq_viking_sword")
 	assert_eq(inv_a.stacks[8].item.definition.id, "eq_viking_shield")
+	assert_eq(inv_a.stacks[9].item.definition.id, "con_cake")
+	assert_true(inv_a.stacks[9].item is Consumable)
+	assert_eq(inv_a.stacks[9].quantity, 5)
 
 	# Mutate inventory and verify reload does NOT duplicate starter items.
 	inv_a.wallet.try_add_aurum(250)
@@ -500,7 +522,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 
 	var inv_b: Inventory = gs_b.get_inventory()
 	assert_eq(inv_b.wallet.aurum, expected_aurum + 250)
-	assert_eq(inv_b.stacks.size(), 9)
+	assert_eq(inv_b.stacks.size(), 10)
 	assert_eq(inv_b.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_b.stacks[0].quantity, expected_apple_qty - 2)
 	assert_eq(inv_b.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -511,7 +533,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	assert_true(settings_b.reset_all_settings())
 	var inv_reset: Inventory = gs_b.get_inventory()
 	assert_eq(inv_reset.wallet.aurum, expected_aurum)
-	assert_eq(inv_reset.stacks.size(), 9)
+	assert_eq(inv_reset.stacks.size(), 10)
 	assert_eq(inv_reset.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_reset.stacks[0].quantity, expected_apple_qty)
 	assert_eq(inv_reset.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -549,7 +571,7 @@ func test_starter_inventory_upgrades_legacy_empty_db_and_respects_emptied_invent
 
 	var inv_a: Inventory = gs_a.get_inventory()
 	assert_eq(inv_a.wallet.aurum, starter.starting_aurum)
-	assert_eq(inv_a.stacks.size(), 9)
+	assert_eq(inv_a.stacks.size(), 10)
 	assert_eq(inv_a.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_a.stacks[1].item.definition.id, "mat_iron_scrap")
 	assert_eq(inv_a.stacks[2].item.definition.id, "eq_iron_helm")

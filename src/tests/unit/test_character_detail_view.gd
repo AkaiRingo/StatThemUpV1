@@ -1130,9 +1130,9 @@ func test_character_stat_rolls_and_sqlite_v9_persistence() -> void:
 	assert_eq(db.get_schema_version(), 8)
 	db.close()
 
-	assert_true(db.open(), "Upgrading DB to v9 failed: %s" % db.last_error)
+	assert_true(db.open(9), "Upgrading DB to v9 failed: %s" % db.last_error)
 	assert_eq(db.get_schema_version(), 9)
-	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 9)
+	assert_gte(DatabaseMigrations.LATEST_SCHEMA_VERSION, 9)
 
 	var team: Team = Team.new([Member.new(custom_hero, true, 0)], "ap8_team")
 	assert_true(TeamRepository.save_team(db, team))

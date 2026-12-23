@@ -12,6 +12,7 @@ var slot_index: int = 0
 var level: int = 1
 var formation_position: Vector2 = Vector2(0.5, 0.5)
 var character: Character = null
+var team: Team = null
 var enemy_def: EnemyDefinition = null
 var base_stats: StatGroup = null
 var max_hp: int = 1
@@ -114,6 +115,28 @@ func get_hp_ratio() -> float:
 	if max_hp <= 0:
 		return 0.0
 	return clampf(float(current_hp) / float(max_hp), 0.0, 1.0)
+
+
+func sync_vitals_from_stats(reset_to_initial: bool = false) -> void:
+	var hp_stat: Stat = base_stats.get_by_type(StatEnums.Type.MAX_HEALTH) if base_stats != null else null
+	var mana_stat: Stat = base_stats.get_by_type(StatEnums.Type.MAX_MANA) if base_stats != null else null
+	var new_max_hp: int = maxi(1, hp_stat.get_value() if hp_stat != null else max_hp)
+	var new_max_mana: int = maxi(1, mana_stat.get_value() if mana_stat != null else max_mana)
+	if reset_to_initial:
+		max_hp = new_max_hp
+		current_hp = max_hp
+		max_mana = new_max_mana
+		current_mana = clampi(int(floor(float(max_mana) * 0.5)), 0, max_mana)
+		return
+	var hp_delta: int = new_max_hp - max_hp
+	max_hp = new_max_hp
+	if is_alive():
+		if hp_delta > 0:
+			current_hp = mini(max_hp, current_hp + hp_delta)
+		else:
+			current_hp = mini(current_hp, max_hp)
+	max_mana = new_max_mana
+	current_mana = clampi(current_mana, 0, max_mana)
 
 
 func get_effective_stat(stat_type: StatEnums.Type) -> int:
@@ -428,6 +451,9 @@ func _prune_expired_statuses() -> void:
 
 func get_status_ui_dicts() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if is_hero and team != null:
+		for buff_dict: Dictionary in team.get_active_buff_ui_dicts():
+			out.append(buff_dict)
 	for inst: StatusEffectInstance in status_effects:
 		if inst != null and not inst.is_expired():
 			out.append(inst.to_ui_dict())
