@@ -12,6 +12,7 @@ extends PanelContainer
 
 var _character: Character = null
 var _dialogs_override: DialogService = null
+var _world_progress_override: WorldMapProgress = null
 
 
 func init(character: Character) -> void:
@@ -29,6 +30,12 @@ func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
 	if is_node_ready() and _unit_stats_container != null:
 		_unit_stats_container.set_dialog_service(service)
+
+
+func set_world_progress(progress: WorldMapProgress) -> void:
+	_world_progress_override = progress
+	if is_node_ready() and _unit_stats_container != null:
+		_unit_stats_container.set_world_progress(progress)
 
 
 func get_character() -> Character:
@@ -92,6 +99,7 @@ func _apply_data() -> void:
 	_class_crest_icon.visible = (crest_tex != null)
 	_class_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""
 	_unit_stats_container.set_dialog_service(_dialogs_override)
+	_unit_stats_container.set_world_progress(_world_progress_override)
 	_unit_stats_container.init(_character)
 	_update_available_points()
 

@@ -67,12 +67,7 @@ func setup(
 				var pct_int: int = int(round(cleared_stage_buff_bonus * 100.0))
 				var buff_inst: StatusEffectInstance = h_unit.apply_status(stage_buff_def, -1, pct_int, "stage_buff", "")
 				if buff_inst != null:
-					buff_inst.stat_percent_overrides = {
-						StatEnums.Type.P_DAMAGE: cleared_stage_buff_bonus,
-						StatEnums.Type.M_DAMAGE: cleared_stage_buff_bonus,
-						StatEnums.Type.P_DEFENSE: cleared_stage_buff_bonus,
-						StatEnums.Type.M_DEFENSE: cleared_stage_buff_bonus,
-					}
+					buff_inst.stat_percent_overrides = StatusEffectDefinition.build_stage_buff_percent_overrides(cleared_stage_buff_bonus)
 		heroes.append(h_unit)
 		h_idx += 1
 

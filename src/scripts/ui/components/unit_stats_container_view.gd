@@ -21,6 +21,7 @@ var _primary_views_by_type: Dictionary = {}
 var _derived_views_by_type: Dictionary = {}
 var _primary_callbacks: Array[Dictionary] = []
 var _spent_stat_points: Dictionary = {} # Stat -> int
+var _world_progress_override: WorldMapProgress = null
 var _dialogs_override: DialogService = null
 
 
@@ -50,6 +51,22 @@ func set_dialog_service(service: DialogService) -> void:
 	for pview: PrimaryStatView in _primary_views:
 		if pview != null:
 			pview.set_dialog_service(service)
+
+
+func set_world_progress(progress: WorldMapProgress) -> void:
+	_world_progress_override = progress
+	for container: GridContainer in [
+		_vitality_stats_container,
+		_offensive_stats_container,
+		_defensive_stats_container,
+		_elemental_stats_container,
+		_utility_stats_container,
+	]:
+		if container == null:
+			continue
+		for child: Node in container.get_children():
+			if child is StatView:
+				(child as StatView).set_world_progress(progress)
 
 
 func get_spent_stat_points() -> Dictionary:
@@ -125,6 +142,7 @@ func _populate_category_grid(stats: Array[Stat], container: GridContainer) -> vo
 		var view: StatView = STAT_VIEW_SCENE.instantiate() as StatView
 		view.set_dialog_service(_dialogs_override)
 		view.set_owner_character(_character)
+		view.set_world_progress(_world_progress_override)
 		container.add_child(view)
 		view.init(stat_obj, false, false)
 		_derived_views_by_type[stat_obj.type] = view

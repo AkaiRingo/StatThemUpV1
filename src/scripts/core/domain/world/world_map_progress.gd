@@ -62,6 +62,18 @@ func is_stage_cleared(map_id: String, stage_number: int) -> bool:
 	return stage_number <= get_highest_cleared_stage(map_id)
 
 
+func is_selected_stage_cleared() -> bool:
+	if selected_map_id.is_empty():
+		return false
+	return is_stage_cleared(selected_map_id, selected_stage)
+
+
+func get_active_stage_buff_bonus() -> float:
+	if not is_selected_stage_cleared():
+		return 0.0
+	return GameConfiguration.get_cleared_stage_buff_bonus()
+
+
 func mark_stage_cleared(map_id: String, stage_number: int) -> void:
 	var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
 	if map_def == null:

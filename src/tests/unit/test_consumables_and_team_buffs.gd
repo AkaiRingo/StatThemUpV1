@@ -418,3 +418,146 @@ func test_end_to_end_inventory_use_cake_updates_battle_party_and_status_dialog()
 	var desc_de: String = (row0_de.find_child("EffectDescLabel", true, false) as Label).text
 	assert_true("+5 Ausdauer" in desc_de and "+5 Intelligenz" in desc_de)
 	local_dialogs.close_all()
+
+
+func test_stage_cleared_buff_shows_in_stat_view_and_stat_contributions_view() -> void:
+	const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
+	var fx: Dictionary = _make_team_and_inventory(1)
+	var inv: Inventory = fx["inventory"] as Inventory
+	var team: Team = fx["team"] as Team
+	var mona: Character = team.members[0].character
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	assert_false(prog.is_selected_stage_cleared())
+	assert_almost_eq(prog.get_active_stage_buff_bonus(), 0.0, 0.0001)
+	assert_eq(StatusEffectDefinition.compute_stage_buff_delta(StatEnums.Type.P_DAMAGE, 20, 0.10), 2)
+	assert_eq(StatusEffectDefinition.compute_stage_buff_delta(StatEnums.Type.STRENGTH, 20, 0.10), 0)
+
+	var detail: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	detail.set_services(local_dialogs, inv)
+	detail.set_world_progress(prog)
+	detail.init(mona)
+	add_child_autofree(detail)
+	await get_tree().process_frame
+
+	var simple_stats: SimpleStatContainerView = detail.get_node("%SimpleStatContainer") as SimpleStatContainerView
+	var find_stat_view: Callable = func(stat_type: StatEnums.Type) -> StatView:
+		for child: Node in simple_stats.get_children():
+			if child is StatView and (child as StatView).get_stat() != null and (child as StatView).get_stat().type == stat_type:
+				return child as StatView
+		return null
+
+	var pdmg_view: StatView = find_stat_view.call(StatEnums.Type.P_DAMAGE) as StatView
+	var mdmg_view: StatView = find_stat_view.call(StatEnums.Type.M_DAMAGE) as StatView
+	var pdef_view: StatView = find_stat_view.call(StatEnums.Type.P_DEFENSE) as StatView
+	var mdef_view: StatView = find_stat_view.call(StatEnums.Type.M_DEFENSE) as StatView
+	var str_view: StatView = find_stat_view.call(StatEnums.Type.STRENGTH) as StatView
+	assert_not_null(pdmg_view)
+	assert_not_null(mdmg_view)
+	assert_not_null(pdef_view)
+	assert_not_null(mdef_view)
+	assert_not_null(str_view)
+
+	var base_pdmg: int = mona.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value()
+	var base_str: int = mona.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value()
+
+	# Uncleared stage: base value, no StageBuffContributionRow
+	assert_eq((pdmg_view.get_node("%Value") as Label).text, GameConfig.format_number(base_pdmg))
+	(pdmg_view.get_node("%Button") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var contrib_uncleared: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
+	assert_not_null(contrib_uncleared)
+	assert_null(contrib_uncleared.get_node("%Contributions").get_node_or_null("StageBuffContributionRow"))
+	assert_eq(((contrib_uncleared.get_node("%Total") as KeyValuePairView).get_node("%ValueLabel") as Label).text, GameConfig.format_number(base_pdmg))
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# Cleared stage selected: StatView & StatContributionsView include +10% matching CombatUnit
+	prog.mark_stage_cleared("map_whispering_woods", 1)
+	await get_tree().process_frame
+	assert_true(prog.is_selected_stage_cleared())
+	assert_almost_eq(prog.get_active_stage_buff_bonus(), 0.10, 0.0001)
+
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1)
+	var eng_cleared: CombatEngine = CombatEngine.new()
+	eng_cleared.setup(team.active_members, enc, null, prog.get_active_stage_buff_bonus(), 60.0, team)
+	var h0_cleared: CombatUnit = eng_cleared.heroes[0]
+
+	var expected_pdmg: int = h0_cleared.get_effective_stat(StatEnums.Type.P_DAMAGE)
+	var expected_pdmg_delta: int = expected_pdmg - base_pdmg
+	assert_eq((pdmg_view.get_node("%Value") as Label).text, GameConfig.format_number(expected_pdmg))
+	assert_eq((mdmg_view.get_node("%Value") as Label).text, GameConfig.format_number(h0_cleared.get_effective_stat(StatEnums.Type.M_DAMAGE)))
+	assert_eq((pdef_view.get_node("%Value") as Label).text, GameConfig.format_number(h0_cleared.get_effective_stat(StatEnums.Type.P_DEFENSE)))
+	assert_eq((mdef_view.get_node("%Value") as Label).text, GameConfig.format_number(h0_cleared.get_effective_stat(StatEnums.Type.M_DEFENSE)))
+	assert_eq((str_view.get_node("%Value") as Label).text, GameConfig.format_number(base_str))
+
+	# Click P.Dmg -> EN & DE StageBonus row + matching total
+	TranslationServer.set_locale("en")
+	(pdmg_view.get_node("%Button") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var contrib_cleared: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
+	var stage_row: KeyValuePairView = contrib_cleared.get_node("%Contributions").get_node_or_null("StageBuffContributionRow") as KeyValuePairView
+	assert_not_null(stage_row)
+	assert_eq((stage_row.get_node("%KeyLabel") as Label).text, "+ Stage Bonus (+10%)")
+	assert_eq((stage_row.get_node("%ValueLabel") as Label).text, GameConfig.format_number(expected_pdmg_delta))
+	assert_eq(((contrib_cleared.get_node("%Total") as KeyValuePairView).get_node("%ValueLabel") as Label).text, GameConfig.format_number(expected_pdmg))
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	var stage_row_de: KeyValuePairView = contrib_cleared.get_node("%Contributions").get_node_or_null("StageBuffContributionRow") as KeyValuePairView
+	assert_not_null(stage_row_de)
+	assert_eq((stage_row_de.get_node("%KeyLabel") as Label).text, "+ Stage-Bonus (+10%)")
+	TranslationServer.set_locale("en")
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# Non-stage-buff stat (STR) and equipment stat (no owner character) omit StageBuffContributionRow
+	(str_view.get_node("%Button") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var contrib_str: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
+	assert_null(contrib_str.get_node("%Contributions").get_node_or_null("StageBuffContributionRow"))
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	const CONTRIB_SCENE: PackedScene = preload("res://scenes/ui/dialogs/stat_contributions_view.tscn")
+	var item_contrib: StatContributionsView = CONTRIB_SCENE.instantiate() as StatContributionsView
+	item_contrib.init(mona.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE), null, null, prog)
+	add_child_autofree(item_contrib)
+	await get_tree().process_frame
+	assert_null(item_contrib.get_node("%Contributions").get_node_or_null("StageBuffContributionRow"))
+
+	# Combined with Cake team buff (+5 INT, +5 END): M.Dmg and P.Def show BOTH Buff and Stage Bonus
+	assert_true(inv.try_use_consumable(inv.stacks[0], team).is_success)
+	await get_tree().process_frame
+	var eng_combo: CombatEngine = CombatEngine.new()
+	eng_combo.setup(team.active_members, enc, null, prog.get_active_stage_buff_bonus(), 60.0, team)
+	var h0_combo: CombatUnit = eng_combo.heroes[0]
+	var expected_mdmg_combo: int = h0_combo.get_effective_stat(StatEnums.Type.M_DAMAGE)
+	var expected_pdef_combo: int = h0_combo.get_effective_stat(StatEnums.Type.P_DEFENSE)
+	assert_eq((mdmg_view.get_node("%Value") as Label).text, GameConfig.format_number(expected_mdmg_combo))
+	assert_eq((pdef_view.get_node("%Value") as Label).text, GameConfig.format_number(expected_pdef_combo))
+
+	(mdmg_view.get_node("%Button") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var contrib_mdmg: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
+	var mdmg_keys: Array[String] = []
+	for child: Node in contrib_mdmg.get_node("%Contributions").get_children():
+		if child is KeyValuePairView:
+			mdmg_keys.append(((child as KeyValuePairView).get_node("%KeyLabel") as Label).text)
+	assert_true(mdmg_keys.has("+ Buff"))
+	assert_true(mdmg_keys.has("+ Stage Bonus (+10%)"))
+	assert_eq(((contrib_mdmg.get_node("%Total") as KeyValuePairView).get_node("%ValueLabel") as Label).text, GameConfig.format_number(expected_mdmg_combo))
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# Selecting uncleared stage 1-2 live-updates StatView and removes StageBuffContributionRow
+	assert_true(prog.select_stage("map_whispering_woods", 2))
+	await get_tree().process_frame
+	assert_eq((pdmg_view.get_node("%Value") as Label).text, GameConfig.format_number(base_pdmg))
+	(pdmg_view.get_node("%Button") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var contrib_s2: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
+	assert_null(contrib_s2.get_node("%Contributions").get_node_or_null("StageBuffContributionRow"))
+	local_dialogs.close_all()

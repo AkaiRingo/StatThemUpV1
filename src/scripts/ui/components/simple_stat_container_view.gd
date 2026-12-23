@@ -7,6 +7,7 @@ const STAT_VIEW_SCENE: PackedScene = preload("res://scenes/ui/components/stat_vi
 
 var _stats: Array[Stat] = []
 var _owner_character: Character = null
+var _world_progress_override: WorldMapProgress = null
 var _dialogs_override: DialogService = null
 
 
@@ -38,6 +39,13 @@ func set_owner_character(character: Character) -> void:
 			(child as StatView).set_owner_character(character)
 
 
+func set_world_progress(progress: WorldMapProgress) -> void:
+	_world_progress_override = progress
+	for child: Node in get_children():
+		if child is StatView:
+			(child as StatView).set_world_progress(progress)
+
+
 func _ready() -> void:
 	_apply_data()
 
@@ -55,5 +63,6 @@ func _apply_data() -> void:
 		var view: StatView = STAT_VIEW_SCENE.instantiate() as StatView
 		view.set_dialog_service(_dialogs_override)
 		view.set_owner_character(_owner_character)
+		view.set_world_progress(_world_progress_override)
 		add_child(view)
 		view.init(stat_obj, false, false)

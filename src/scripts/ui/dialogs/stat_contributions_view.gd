@@ -16,16 +16,21 @@ const KEY_VALUE_PAIR_SCENE: PackedScene = preload("res://scenes/ui/components/ke
 var _stat: Stat = null
 var _character: Character = null
 var _encounter_override: StageEncounter = null
+var _world_progress_override: WorldMapProgress = null
+var _connected_progress: WorldMapProgress = null
 
 
 func init(
 	stat: Stat,
 	character: Character = null,
-	encounter_override: StageEncounter = null
+	encounter_override: StageEncounter = null,
+	world_progress_override: WorldMapProgress = null
 ) -> void:
 	_stat = stat
 	_character = character
 	_encounter_override = encounter_override
+	_world_progress_override = world_progress_override
+	_sync_progress_signal()
 	_apply_data()
 
 
@@ -37,12 +42,21 @@ func init_data(data: Variant) -> void:
 		var raw_stat: Variant = dict.get("stat", null)
 		var raw_char: Variant = dict.get("character", null)
 		var raw_enc: Variant = dict.get("encounter", null)
+		var raw_prog: Variant = dict.get("world_progress", null)
 		if raw_stat is Stat:
 			init(
 				raw_stat as Stat,
 				raw_char as Character if raw_char is Character else null,
-				raw_enc as StageEncounter if raw_enc is StageEncounter else null
+				raw_enc as StageEncounter if raw_enc is StageEncounter else null,
+				raw_prog as WorldMapProgress if raw_prog is WorldMapProgress else null
 			)
+
+
+func set_world_progress(progress: WorldMapProgress) -> void:
+	_world_progress_override = progress
+	_sync_progress_signal()
+	if is_node_ready():
+		_apply_data()
 
 
 func get_description_label() -> Label:
@@ -61,6 +75,10 @@ func _ready() -> void:
 	_apply_data()
 
 
+func _exit_tree() -> void:
+	_disconnect_progress_signal()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_apply_data()
@@ -70,6 +88,7 @@ func _apply_data() -> void:
 	if not is_node_ready():
 		return
 
+	_sync_progress_signal()
 	for child: Node in _contributions.get_children():
 		_contributions.remove_child(child)
 		child.queue_free()
@@ -89,7 +108,6 @@ func _apply_data() -> void:
 	_description_label.visible = not desc.is_empty()
 
 	var contribs: Dictionary = _stat.get_contributions()
-	_description_separator.visible = not contribs.is_empty()
 	var keys: Array = contribs.keys()
 	keys.sort()
 	for raw_cat: Variant in keys:
@@ -98,7 +116,20 @@ func _apply_data() -> void:
 		_contributions.add_child(row)
 		row.init("+ %s" % StatEnums.get_modifier_name(mod_cat), GameConfig.format_number(int(contribs[raw_cat])))
 
-	_total.init("= %s" % _stat.get_display_name_long(), _stat.format_value())
+	var stage_bonus_ratio: float = _get_active_stage_buff_ratio()
+	var base_total: int = _stat.get_value()
+	var stage_bonus_delta: int = StatusEffectDefinition.compute_stage_buff_delta(_stat.type, base_total, stage_bonus_ratio)
+	if stage_bonus_ratio > 0.0:
+		var stage_row: KeyValuePairView = KEY_VALUE_PAIR_SCENE.instantiate() as KeyValuePairView
+		stage_row.name = "StageBuffContributionRow"
+		_contributions.add_child(stage_row)
+		stage_row.init(
+			"+ %s (+%d%%)" % [tr("STATUS_STAGE_BUFF_NAME"), int(round(stage_bonus_ratio * 100.0))],
+			GameConfig.format_number(stage_bonus_delta)
+		)
+
+	_description_separator.visible = (not contribs.is_empty()) or (stage_bonus_ratio > 0.0)
+	_total.init("= %s" % _stat.get_display_name_long(), GameConfig.format_number(base_total + stage_bonus_delta))
 	_update_stage_estimate()
 
 
@@ -125,13 +156,57 @@ func _update_stage_estimate() -> void:
 	_stage_estimate_panel.visible = true
 
 
-func _resolve_stage_encounter() -> StageEncounter:
-	if _encounter_override != null:
-		return _encounter_override
+func _resolve_world_progress() -> WorldMapProgress:
+	if _world_progress_override != null:
+		return _world_progress_override
 	var gs: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
 	if gs == null:
 		gs = GameStateService.instance
-	var prog: WorldMapProgress = gs.get_world_map_progress() if gs != null else null
+	return gs.get_world_map_progress() if gs != null else null
+
+
+func _get_active_stage_buff_ratio() -> float:
+	if _character == null or _stat == null or not StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+		return 0.0
+	var prog: WorldMapProgress = _resolve_world_progress()
+	if prog == null:
+		return 0.0
+	if _encounter_override != null:
+		return (
+			GameConfiguration.get_cleared_stage_buff_bonus()
+			if prog.is_stage_cleared(_encounter_override.map_id, _encounter_override.stage_number)
+			else 0.0
+		)
+	return prog.get_active_stage_buff_bonus()
+
+
+func _sync_progress_signal() -> void:
+	var target: WorldMapProgress = null
+	if _character != null and _stat != null and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+		target = _resolve_world_progress()
+	if target == _connected_progress:
+		return
+	_disconnect_progress_signal()
+	_connected_progress = target
+	if _connected_progress != null and not _connected_progress.changed.is_connected(_on_world_progress_changed):
+		_connected_progress.changed.connect(_on_world_progress_changed)
+
+
+func _disconnect_progress_signal() -> void:
+	if _connected_progress != null and _connected_progress.changed.is_connected(_on_world_progress_changed):
+		_connected_progress.changed.disconnect(_on_world_progress_changed)
+	_connected_progress = null
+
+
+func _on_world_progress_changed() -> void:
+	if is_node_ready():
+		_apply_data()
+
+
+func _resolve_stage_encounter() -> StageEncounter:
+	if _encounter_override != null:
+		return _encounter_override
+	var prog: WorldMapProgress = _resolve_world_progress()
 	if prog != null and not prog.selected_map_id.is_empty():
 		var sel_map: MapDefinition = MapDefinition.get_by_id(prog.selected_map_id)
 		if sel_map != null:

@@ -19,9 +19,35 @@ var prevents_action: bool = false
 var forces_taunt: bool = false
 var dot_damage_type: CombatEnums.DamageType = CombatEnums.DamageType.PHYSICAL
 
+const STAGE_BUFF_STAT_TYPES: Array[StatEnums.Type] = [
+	StatEnums.Type.P_DAMAGE,
+	StatEnums.Type.M_DAMAGE,
+	StatEnums.Type.P_DEFENSE,
+	StatEnums.Type.M_DEFENSE,
+]
+
 static var _catalog: Array[StatusEffectDefinition] = []
 static var _by_id: Dictionary = {}
 static var _by_kind: Dictionary = {}
+
+
+static func is_stage_buff_stat(stat_type: StatEnums.Type) -> bool:
+	return STAGE_BUFF_STAT_TYPES.has(stat_type)
+
+
+static func compute_stage_buff_delta(stat_type: StatEnums.Type, base_value: int, bonus_ratio: float) -> int:
+	if bonus_ratio <= 0.0 or base_value <= 0 or not is_stage_buff_stat(stat_type):
+		return 0
+	return maxi(0, int(round(float(base_value) * (1.0 + bonus_ratio))) - base_value)
+
+
+static func build_stage_buff_percent_overrides(bonus_ratio: float) -> Dictionary:
+	var out: Dictionary = {}
+	if bonus_ratio <= 0.0:
+		return out
+	for stat_type: StatEnums.Type in STAGE_BUFF_STAT_TYPES:
+		out[stat_type] = bonus_ratio
+	return out
 
 
 func _init(p_config: Dictionary = {}) -> void:

@@ -24,6 +24,7 @@ var _character: Character = null
 var _equipment_controller: CharacterEquipmentController = CharacterEquipmentController.new()
 var _dialogs_override: DialogService = null
 var _toasts_override: ToastService = null
+var _world_progress_override: WorldMapProgress = null
 var _skill_slot_callbacks: Array[Callable] = []
 var _skill_move_left_callbacks: Array[Callable] = []
 var _skill_move_right_callbacks: Array[Callable] = []
@@ -50,6 +51,12 @@ func set_services(
 	_equipment_controller.set_inventory(inventory)
 	if is_node_ready() and _simple_stat_container != null:
 		_simple_stat_container.set_dialog_service(dialogs_svc)
+
+
+func set_world_progress(progress: WorldMapProgress) -> void:
+	_world_progress_override = progress
+	if is_node_ready() and _simple_stat_container != null:
+		_simple_stat_container.set_world_progress(progress)
 
 
 func get_character() -> Character:
@@ -206,6 +213,7 @@ func _apply_data() -> void:
 	_exp_progress.init(_character)
 	_simple_stat_container.set_dialog_service(_dialogs_override)
 	_simple_stat_container.set_owner_character(_character)
+	_simple_stat_container.set_world_progress(_world_progress_override)
 	_simple_stat_container.init(get_simple_stats())
 	_equipment_container.init(_character.equipment_group)
 	_populate_skill_slots()
@@ -292,6 +300,7 @@ func _on_all_stats_button_pressed() -> void:
 		return
 	var content: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
 	content.set_dialog_service(dialogs_svc)
+	content.set_world_progress(_world_progress_override)
 	content.init(_character)
 	dialogs_svc.open(content, true)
 

@@ -19,6 +19,8 @@ var _preview_delta: int = 0
 var _has_compare_baseline: bool = false
 var _compare_baseline_value: int = 0
 var _owner_character: Character = null
+var _world_progress_override: WorldMapProgress = null
+var _connected_progress: WorldMapProgress = null
 var _dialogs_override: DialogService = null
 
 
@@ -57,6 +59,23 @@ func set_dialog_service(service: DialogService) -> void:
 
 func set_owner_character(character: Character) -> void:
 	_owner_character = character
+	_sync_progress_signal()
+	if is_node_ready() and _stat != null:
+		_update_visibility_and_value()
+
+
+func set_world_progress(progress: WorldMapProgress) -> void:
+	_world_progress_override = progress
+	_sync_progress_signal()
+	if is_node_ready() and _stat != null:
+		_update_visibility_and_value()
+
+
+func get_display_value() -> int:
+	if _stat == null:
+		return 0
+	var base_val: int = _stat.get_value()
+	return base_val + StatusEffectDefinition.compute_stage_buff_delta(_stat.type, base_val, _get_active_stage_buff_ratio())
 
 
 func get_owner_character() -> Character:
@@ -119,6 +138,7 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	_disconnect_progress_signal()
 	if _button != null and is_instance_valid(_button) and _button.pressed.is_connected(_on_button_pressed):
 		_button.pressed.disconnect(_on_button_pressed)
 	if _stat != null and _stat.value_changed.is_connected(_on_stat_value_changed):
@@ -130,6 +150,7 @@ func _apply_data() -> void:
 		return
 	if not _stat.value_changed.is_connected(_on_stat_value_changed):
 		_stat.value_changed.connect(_on_stat_value_changed)
+	_sync_progress_signal()
 	_display_name.text = _stat.get_display_name_long() if _use_long_name else _stat.get_display_name_short()
 	_button.tooltip_text = _stat.get_description()
 	_update_visibility_and_value()
@@ -186,8 +207,9 @@ func _update_visibility_and_value() -> void:
 		return
 
 	_reset_compare_row_colors()
-	visible = not (_is_hidden_on_zero_value and _stat.get_value() <= 0 and _preview_delta == 0)
-	_value.text = _stat.format_value()
+	var display_val: int = get_display_value()
+	visible = not (_is_hidden_on_zero_value and display_val <= 0 and _preview_delta == 0)
+	_value.text = GameConfig.format_number(display_val)
 	if _preview_delta_label != null:
 		if _preview_delta > 0:
 			_preview_delta_label.text = "+%s" % GameConfig.format_number(_preview_delta)
@@ -212,9 +234,52 @@ func _on_button_pressed() -> void:
 	var dialogs_svc: DialogService = _get_dialogs()
 	if dialogs_svc != null:
 		if _owner_character != null:
-			dialogs_svc.open_scene(CONTRIBUTIONS_SCENE, {"stat": _stat, "character": _owner_character}, false)
+			dialogs_svc.open_scene(
+				CONTRIBUTIONS_SCENE,
+				{"stat": _stat, "character": _owner_character, "world_progress": _world_progress_override},
+				false
+			)
 		else:
 			dialogs_svc.open_scene(CONTRIBUTIONS_SCENE, _stat, false)
+
+
+func _resolve_world_progress() -> WorldMapProgress:
+	if _world_progress_override != null:
+		return _world_progress_override
+	var gs: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
+	if gs == null:
+		gs = GameStateService.instance
+	return gs.get_world_map_progress() if gs != null else null
+
+
+func _get_active_stage_buff_ratio() -> float:
+	if _owner_character == null or _stat == null or _has_compare_baseline or not StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+		return 0.0
+	var prog: WorldMapProgress = _resolve_world_progress()
+	return prog.get_active_stage_buff_bonus() if prog != null else 0.0
+
+
+func _sync_progress_signal() -> void:
+	var target: WorldMapProgress = null
+	if _owner_character != null and _stat != null and not _has_compare_baseline and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+		target = _resolve_world_progress()
+	if target == _connected_progress:
+		return
+	_disconnect_progress_signal()
+	_connected_progress = target
+	if _connected_progress != null and not _connected_progress.changed.is_connected(_on_world_progress_changed):
+		_connected_progress.changed.connect(_on_world_progress_changed)
+
+
+func _disconnect_progress_signal() -> void:
+	if _connected_progress != null and _connected_progress.changed.is_connected(_on_world_progress_changed):
+		_connected_progress.changed.disconnect(_on_world_progress_changed)
+	_connected_progress = null
+
+
+func _on_world_progress_changed() -> void:
+	if is_node_ready() and _stat != null:
+		_update_visibility_and_value()
 
 
 func _get_dialogs() -> DialogService:
