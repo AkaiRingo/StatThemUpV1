@@ -220,6 +220,7 @@ func get_skill_slot_node(slot_index: int) -> PanelContainer:
 
 func _ready() -> void:
 	clip_contents = false
+	_character_visuals.auto_play = false
 	ButtonFeedback.attach(_portrait_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_status_click_button, "ui_click", HapticsService.Preset.TAP)
 
@@ -433,13 +434,16 @@ func _apply_data() -> void:
 		return
 
 	var has_char: bool = _character != null
+	modulate = Color.WHITE if has_char else Color(0.85, 0.88, 0.95, 0.50)
 	_portrait_button.disabled = not has_char
 	_card_click_button.disabled = not has_char
 	_status_click_button.disabled = not has_char
+	_character_visuals.auto_play = false
 
 	if has_char:
 		_character_visuals.visible = true
 		_character_visuals.init(_character)
+		_character_visuals.set_animation_frame(0)
 		_name_label.text = _character.display_name
 		_class_crest_icon.texture = _resolve_crest_texture(_character)
 		_class_crest_icon.visible = (_class_crest_icon.texture != null)
@@ -490,7 +494,7 @@ func _update_vitals_ui(immediate_hp: bool = false) -> void:
 
 	_mana_bar.max_value = float(max_mana)
 	_mana_bar.value = float(cur_mana)
-	_mana_label.text = "%d/%d" % [cur_mana, max_mana] if _character != null else "0/0"
+	_mana_label.text = "%d/%d" % [cur_mana, max_mana] if _character != null else ""
 
 	if immediate_hp:
 		_hp_bar.set_value_immediate(float(cur_hp), float(max_hp))
@@ -500,7 +504,7 @@ func _update_vitals_ui(immediate_hp: bool = false) -> void:
 	if _character != null:
 		_hp_label.text = ("%d/%d (+%d)" % [cur_hp, max_hp, _shield_current]) if _shield_current > 0 else ("%d/%d" % [cur_hp, max_hp])
 	else:
-		_hp_label.text = "0/0"
+		_hp_label.text = ""
 
 
 func _update_status_ui() -> void:

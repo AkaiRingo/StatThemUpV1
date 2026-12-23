@@ -56,6 +56,7 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	assert_gte(visuals_ctrl.size.y, 150.0)
 	assert_lt(visuals_ctrl.position.x, 0.0)
 	assert_lt(visuals_ctrl.position.y, 0.0)
+	assert_false(visuals_ctrl.auto_play, "PartyUnitCard portrait animation must be disabled.")
 
 	var crest_icon: TextureRect = card.get_node("%ClassCrestIcon") as TextureRect
 	assert_not_null(crest_icon.texture)
@@ -282,11 +283,22 @@ func test_party_bar_6_slot_2x3_grid_layout_sync_and_signals() -> void:
 	assert_eq(party_bar.get_slot_count(), 6)
 	assert_eq(party_bar.get_visible_card_count(), 3)
 
-	# All 6 slots remain visible and laid out in a 2x3 grid (~1/3 width each)
+	# All 6 slots and their cards remain visible and laid out in a 2x3 grid (~1/3 width each)
 	var holders: Array[Control] = party_bar.get_slot_holders()
 	assert_eq(holders.size(), 6)
 	for i: int in range(6):
 		assert_true(holders[i].visible)
+		assert_true(party_bar.get_card_at(i).visible)
+	for i: int in range(3, 6):
+		var empty_card: PartyUnitCard = party_bar.get_card_at(i)
+		assert_null(empty_card.get_character())
+		assert_lt(empty_card.modulate.a, 1.0)
+		assert_true(empty_card.get_portrait_button().disabled)
+		assert_true(empty_card.get_status_button().disabled)
+		for sk_i: int in range(PartyUnitCard.SKILL_SLOT_COUNT):
+			assert_true(empty_card.get_skill_button(sk_i).disabled)
+		assert_eq((empty_card.get_node("%HpLabel") as Label).text, "")
+		assert_eq((empty_card.get_node("%ManaLabel") as Label).text, "")
 	assert_lt(holders[0].position.x, holders[1].position.x)
 	assert_lt(holders[1].position.x, holders[2].position.x)
 	assert_almost_eq(holders[0].position.y, holders[1].position.y, 2.0)
@@ -314,6 +326,15 @@ func test_party_bar_6_slot_2x3_grid_layout_sync_and_signals() -> void:
 	assert_eq(party_bar.get_visible_card_count(), 2)
 	for i: int in range(6):
 		assert_true(holders[i].visible)
+		assert_true(party_bar.get_card_at(i).visible)
+	for i: int in range(2, 6):
+		var empty_after: PartyUnitCard = party_bar.get_card_at(i)
+		assert_null(empty_after.get_character())
+		assert_lt(empty_after.modulate.a, 1.0)
+		assert_true(empty_after.get_portrait_button().disabled)
+		assert_true(empty_after.get_status_button().disabled)
+		assert_eq((empty_after.get_node("%HpLabel") as Label).text, "")
+		assert_eq((empty_after.get_node("%ManaLabel") as Label).text, "")
 
 	# Skill slot press emits skill_slot_selected
 	var skill_clicks: Array = []

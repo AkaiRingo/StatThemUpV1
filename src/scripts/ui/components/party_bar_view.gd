@@ -118,7 +118,7 @@ func refresh() -> void:
 			card.visible = true
 		else:
 			card.init(null)
-			card.visible = false
+			card.visible = true
 
 
 func _ready() -> void:
