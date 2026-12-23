@@ -99,7 +99,7 @@ vertical_alignment = 1
 
 [node name="ArenaPanel" type="PanelContainer" parent="MarginContainer/RootVBox" unique_id=554995505]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 525)
+custom_minimum_size = Vector2(0, 630)
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 0

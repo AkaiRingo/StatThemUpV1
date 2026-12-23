@@ -1032,7 +1032,7 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 	var sky_tint: ColorRect = battle_stage.get_node("%SkyTint") as ColorRect
 	var boss_hp_container: Control = battle_stage.get_node("%BossHpContainer") as Control
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
-	assert_almost_eq(arena_panel.custom_minimum_size.y, 525.0, 0.1)
+	assert_almost_eq(arena_panel.custom_minimum_size.y, 630.0, 0.1)
 	assert_true(arena_panel.is_ancestor_of(boss_hp_container))
 
 	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
