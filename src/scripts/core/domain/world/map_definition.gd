@@ -21,6 +21,7 @@ const DEFAULT_STAGES_PER_MAP: int = 30
 @export var drop_table: StageDropTable = null
 @export var stage_bundles: Array[StageBundleDefinition] = []
 @export var accent_color: Color = Color(0.28, 0.72, 0.40, 1)
+@export var battle_background: Texture2D = null
 
 var _legacy_regular_enemy_ids: Array[String] = []
 var _legacy_boss_enemy_id: String = ""
@@ -86,6 +87,9 @@ func _init(p_config: Dictionary = {}) -> void:
 	var raw_color: Variant = p_config.get("accent_color", accent_color)
 	if raw_color is Color:
 		accent_color = raw_color as Color
+	var raw_bg: Variant = p_config.get("battle_background", null)
+	if raw_bg is Texture2D:
+		battle_background = raw_bg as Texture2D
 
 
 func get_regular_enemies() -> Array[EnemyDefinition]:

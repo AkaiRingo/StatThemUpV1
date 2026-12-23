@@ -1634,4 +1634,42 @@ func test_enemy_detail_view_neutral_stats_target_badge_and_active_effects() -> v
 	TranslationServer.set_locale(prev_locale)
 
 
+func test_arena_backdrop_uses_map_battle_background_with_fallback() -> void:
+	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
+	var crypt: MapDefinition = MapDefinition.get_by_id("map_ashen_crypt")
+	assert_not_null(woods)
+	assert_not_null(crypt)
+	assert_not_null(woods.battle_background)
+	assert_eq(woods.battle_background.get_size(), Vector2(498.0, 202.0))
+	assert_null(crypt.battle_background)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 900.0)
+	host.size = Vector2(1040.0, 900.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	var arena_backdrop: Control = battle_stage.get_node("MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop") as Control
+	var backdrop_tex: TextureRect = battle_stage.get_node("%BackdropTexture") as TextureRect
+	assert_not_null(arena_backdrop)
+	assert_not_null(backdrop_tex)
+	assert_true(arena_backdrop.clip_contents)
+	assert_eq(backdrop_tex.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_eq(backdrop_tex.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	assert_true(backdrop_tex.visible)
+	assert_eq(backdrop_tex.texture, woods.battle_background)
+
+	battle_stage.load_stage_preview("map_ashen_crypt", 1)
+	await get_tree().process_frame
+	assert_false(backdrop_tex.visible)
+	assert_null(backdrop_tex.texture)
+
+
 

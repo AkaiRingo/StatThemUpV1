@@ -106,6 +106,7 @@ size_flags_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_arena_bg")
 
 [node name="ArenaBackdrop" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=1023700391]
+clip_contents = true
 layout_mode = 2
 mouse_filter = 2
 
@@ -131,6 +132,20 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.14, 0.22, 0.17, 0.9)
+
+[node name="BackdropTexture" type="TextureRect" parent="MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
 
 [node name="ArenaCanvas" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=1318273113]
 unique_name_in_owner = true

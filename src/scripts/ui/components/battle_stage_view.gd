@@ -47,6 +47,7 @@ const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 @onready var _boss_name_label: Label = %BossNameLabel
 @onready var _boss_hp_label: Label = %BossHpLabel
 @onready var _boss_hp_bar: DeltaProgressBar = %BossHpBar
+@onready var _backdrop_texture: TextureRect = %BackdropTexture
 @onready var _arena_canvas: Control = %ArenaCanvas
 @onready var _vfx_layer: Node2D = %VfxLayer
 @onready var _floating_numbers_layer: Control = %FloatingNumbersLayer
@@ -807,6 +808,7 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 
 	if update_labels:
 		var map_def: MapDefinition = MapDefinition.get_by_id(_current_map_id)
+		_sync_arena_backdrop(map_def)
 		if map_def != null:
 			var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), _current_stage]
 			if map_def.is_boss_stage(_current_stage):
@@ -834,6 +836,14 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 			h_list = _engine.heroes
 			e_list = _engine.enemies
 		_damage_meter.sync_from_units(h_list, e_list, get_elapsed_battle_time())
+
+
+func _sync_arena_backdrop(map_def: MapDefinition) -> void:
+	if _backdrop_texture == null:
+		return
+	var bg_tex: Texture2D = map_def.battle_background if map_def != null else null
+	_backdrop_texture.texture = bg_tex
+	_backdrop_texture.visible = (bg_tex != null)
 
 
 func _append_action_log_entry(event: CombatActionEvent) -> void:
