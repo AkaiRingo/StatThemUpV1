@@ -204,31 +204,44 @@ static func claim_rewards(
 		inventory.wallet.try_add_aurum(total_aurum)
 
 	var combined_pairs: Array[ItemQuantityPair] = []
+	var recruited_chars: Array[Character] = []
 	var merged_stackables: Dictionary = {}
-	if encounter.drop_table != null and registry != null:
+	if encounter.drop_table != null:
 		for _v: int in range(victories):
-			var single_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_drops(
-				registry,
-				encounter.map_tier,
+			if registry != null:
+				var single_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_drops(
+					registry,
+					encounter.map_tier,
+					encounter.stage_number,
+					encounter.is_boss_stage,
+					rng
+				)
+				for pair: ItemQuantityPair in single_drops:
+					if pair == null or pair.item == null or pair.quantity <= 0:
+						continue
+					if pair.item.definition.is_stackable():
+						var rarity_num: int = int(pair.item.rarity.rarity_type) if pair.item.rarity != null else int(ItemEnums.RarityType.COMMON)
+						var merge_key: String = "%s:%d" % [pair.item.definition.id, rarity_num]
+						if merged_stackables.has(merge_key):
+							var existing: ItemQuantityPair = merged_stackables[merge_key] as ItemQuantityPair
+							existing.quantity += pair.quantity
+						else:
+							var cloned_pair: ItemQuantityPair = ItemQuantityPair.new(pair.item, pair.quantity)
+							merged_stackables[merge_key] = cloned_pair
+							combined_pairs.append(cloned_pair)
+					else:
+						combined_pairs.append(pair)
+			var dropped_chars: Array[Character] = encounter.drop_table.roll_character_drops(
 				encounter.stage_number,
 				encounter.is_boss_stage,
 				rng
 			)
-			for pair: ItemQuantityPair in single_drops:
-				if pair == null or pair.item == null or pair.item.definition == null or pair.quantity <= 0:
+			for dropped_ch: Character in dropped_chars:
+				if dropped_ch == null:
 					continue
-				if pair.item.definition.is_stackable():
-					var rarity_num: int = int(pair.item.rarity.rarity_type) if pair.item.rarity != null else int(ItemEnums.RarityType.COMMON)
-					var merge_key: String = "%s:%d" % [pair.item.definition.id, rarity_num]
-					if merged_stackables.has(merge_key):
-						var existing: ItemQuantityPair = merged_stackables[merge_key] as ItemQuantityPair
-						existing.quantity += pair.quantity
-					else:
-						var cloned_pair: ItemQuantityPair = ItemQuantityPair.new(pair.item, pair.quantity)
-						merged_stackables[merge_key] = cloned_pair
-						combined_pairs.append(cloned_pair)
-				else:
-					combined_pairs.append(pair)
+				if team != null:
+					team.add_character(dropped_ch)
+				recruited_chars.append(dropped_ch)
 
 	var granted_stacks: Array[ItemStack] = []
 	var overflow_count: int = 0
@@ -251,6 +264,7 @@ static func claim_rewards(
 		"aurum_awarded": total_aurum,
 		"dropped_pairs": combined_pairs,
 		"granted_stacks": granted_stacks,
+		"recruited_characters": recruited_chars,
 		"inventory_overflow_count": overflow_count,
 	})
 

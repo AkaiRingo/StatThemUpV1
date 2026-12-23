@@ -18,6 +18,7 @@ var _is_hidden_on_zero_value: bool = false
 var _preview_delta: int = 0
 var _has_compare_baseline: bool = false
 var _compare_baseline_value: int = 0
+var _owner_character: Character = null
 var _dialogs_override: DialogService = null
 
 
@@ -52,6 +53,14 @@ func init_data(data: Variant) -> void:
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+
+
+func set_owner_character(character: Character) -> void:
+	_owner_character = character
+
+
+func get_owner_character() -> Character:
+	return _owner_character
 
 
 func get_stat() -> Stat:
@@ -202,7 +211,10 @@ func _on_button_pressed() -> void:
 		return
 	var dialogs_svc: DialogService = _get_dialogs()
 	if dialogs_svc != null:
-		dialogs_svc.open_scene(CONTRIBUTIONS_SCENE, _stat, false)
+		if _owner_character != null:
+			dialogs_svc.open_scene(CONTRIBUTIONS_SCENE, {"stat": _stat, "character": _owner_character}, false)
+		else:
+			dialogs_svc.open_scene(CONTRIBUTIONS_SCENE, _stat, false)
 
 
 func _get_dialogs() -> DialogService:

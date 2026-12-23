@@ -28,6 +28,9 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
+@onready var _recruits_section: VBoxContainer = %RecruitsSection
+@onready var _recruits_header_label: Label = %RecruitsHeaderLabel
+@onready var _recruits_list: HFlowContainer = %RecruitsList
 @onready var _stop_loop_button: Button = %StopLoopButton
 @onready var _confirm_button: Button = %ConfirmButton
 
@@ -35,6 +38,7 @@ var _result: CombatResult = null
 var _afk_result: AfkClaimResult = null
 var _participants: Array[Dictionary] = []
 var _hero_rows: Array[PanelContainer] = []
+var _recruit_rows: Array[PanelContainer] = []
 var _dialogs_override: DialogService = null
 var _auto_close_enabled: bool = false
 var _auto_close_remaining: float = 0.0
@@ -116,6 +120,14 @@ func get_hero_rows() -> Array[PanelContainer]:
 	return _hero_rows.duplicate()
 
 
+func get_recruit_row_count() -> int:
+	return _recruit_rows.size()
+
+
+func get_recruit_rows() -> Array[PanelContainer]:
+	return _recruit_rows.duplicate()
+
+
 func get_loot_grid() -> ItemGridView:
 	return _outcome_loot_grid
 
@@ -195,7 +207,9 @@ func _apply_data() -> void:
 	_confirm_button.text = tr("BTN_CONFIRM")
 	_heroes_header_label.text = tr("BATTLE_OUTCOME_PARTY")
 	_loot_header_label.text = tr("BATTLE_VIEW_LOOT")
+	_recruits_header_label.text = tr("BATTLE_OUTCOME_NEW_HEROES")
 	_clear_hero_rows()
+	_clear_recruit_rows()
 
 	if _result == null and _afk_result == null:
 		_outcome_title_label.text = ""
@@ -256,8 +270,90 @@ func _apply_data() -> void:
 			_heroes_list.add_child(row)
 		_heroes_list.columns = 1 if _hero_rows.size() <= 1 else 2
 	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
-	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
+	var recruits: Array[Character] = []
+	if _afk_result != null:
+		recruits = _afk_result.recruited_characters
+	elif _result != null and _result.outcome == CombatResult.Outcome.VICTORY:
+		recruits = _result.recruited_characters
+	for r_ch: Character in recruits:
+		if r_ch == null:
+			continue
+		var r_row: PanelContainer = _build_recruit_row(r_ch)
+		_recruit_rows.append(r_row)
+		_recruits_list.add_child(r_row)
+	_recruits_section.visible = not _recruit_rows.is_empty()
+	_content_vbox.visible = _heroes_section.visible or _loot_section.visible or _recruits_section.visible
 	_update_auto_close_ui()
+
+
+func _build_recruit_row(ch: Character) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.theme_type_variation = &"InsetPanel"
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(0.16, 0.14, 0.10, 0.95)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = Color(0.95, 0.78, 0.34, 0.96)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 10.0
+	style.content_margin_top = 6.0
+	style.content_margin_right = 10.0
+	style.content_margin_bottom = 6.0
+	panel.add_theme_stylebox_override("panel", style)
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 8)
+	panel.add_child(hbox)
+
+	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
+	visuals.custom_minimum_size = Vector2(52.0, 52.0)
+	visuals.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	visuals.auto_play = false
+	hbox.add_child(visuals)
+	visuals.init(ch)
+
+	var text_col: VBoxContainer = VBoxContainer.new()
+	text_col.add_theme_constant_override("separation", 0)
+	hbox.add_child(text_col)
+
+	var name_lbl: Label = Label.new()
+	name_lbl.name = "RecruitNameLabel"
+	name_lbl.text = ch.display_name
+	name_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.52, 1.0))
+	text_col.add_child(name_lbl)
+
+	var class_lbl: Label = Label.new()
+	class_lbl.name = "RecruitClassLabel"
+	class_lbl.text = ch.job.get_display_name() if ch.job != null else ch.base_class_id.capitalize()
+	class_lbl.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 1.0))
+	class_lbl.add_theme_font_size_override("font_size", 32)
+	text_col.add_child(class_lbl)
+
+	if ch.job != null:
+		var crest_tex: Texture2D = ch.job.get_crest_icon_texture()
+		if crest_tex != null:
+			var crest_rect: TextureRect = TextureRect.new()
+			crest_rect.custom_minimum_size = Vector2(36.0, 36.0)
+			crest_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			crest_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			crest_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			crest_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			crest_rect.texture = crest_tex
+			hbox.add_child(crest_rect)
+
+	return panel
+
+
+func _clear_recruit_rows() -> void:
+	_recruit_rows.clear()
+	if _recruits_list != null:
+		for child: Node in _recruits_list.get_children():
+			_recruits_list.remove_child(child)
+			child.queue_free()
+	if _recruits_section != null:
+		_recruits_section.visible = false
 
 
 func _outcome_subtitle_set(stage_sub: String, extra_sub: String) -> void:

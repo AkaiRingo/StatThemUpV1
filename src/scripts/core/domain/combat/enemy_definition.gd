@@ -79,6 +79,9 @@ func build_scaled_stats(map_tier: int, stage_number: int) -> StatGroup:
 		StatEnums.Type.WISDOM: 4,
 		StatEnums.Type.ENDURANCE: 4,
 		StatEnums.Type.CRIT_CHANCE: 5,
+		StatEnums.Type.CRIT_RESISTANCE: 6 if is_boss else 2,
+		StatEnums.Type.AIM: 4,
+		StatEnums.Type.EVASION: 3,
 		StatEnums.Type.CRIT_DAMAGE: 150,
 		StatEnums.Type.ATTACK_SPEED: 10,
 	}
@@ -86,11 +89,9 @@ func build_scaled_stats(map_tier: int, stage_number: int) -> StatGroup:
 		scaled_map[raw_k] = int(base_stats[raw_k])
 
 	var rate_stats: Array[StatEnums.Type] = [
-		StatEnums.Type.CRIT_CHANCE,
 		StatEnums.Type.CRIT_DAMAGE,
 		StatEnums.Type.ATTACK_SPEED,
 		StatEnums.Type.BLOCK_CHANCE,
-		StatEnums.Type.EVASION,
 	]
 	var final_dict: Dictionary = {}
 	for raw_k: Variant in scaled_map.keys():

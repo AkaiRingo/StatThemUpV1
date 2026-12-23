@@ -428,3 +428,45 @@ func test_auto_battle_follows_configured_skill_priority_order() -> void:
 	assert_eq(hero_unit.reserved_skill_slot, 2)
 
 
+func test_combat_rating_formula_and_stage_estimation() -> void:
+	# Equal or higher resistance clamps effective rating to 0 (0% crit without skill bonus)
+	assert_almost_eq(CombatRatingFormula.calculate_crit_chance(20, 20, 1, 0), 0.0, 0.0001)
+	assert_almost_eq(CombatRatingFormula.calculate_crit_chance(10, 50, 1, 0), 0.0, 0.0001)
+	# Skill bonus crit adds directly even when rating is matched by resistance
+	assert_almost_eq(CombatRatingFormula.calculate_crit_chance(10, 50, 1, 20), 0.20, 0.0001)
+
+	# Diminishing returns: at effective_rating == K, chance is exactly 50%
+	var k_lv1: float = CombatRatingFormula.get_crit_k_for_level(1)
+	assert_almost_eq(CombatRatingFormula.calculate_crit_chance(int(round(k_lv1)), 0, 1, 0), 0.50, 0.001)
+	# Higher defender level lowers percentage for identical rating
+	var k_lv10: float = CombatRatingFormula.get_crit_k_for_level(10)
+	assert_gt(k_lv10, k_lv1)
+	assert_lt(
+		CombatRatingFormula.calculate_crit_chance(80, 0, 10, 0),
+		CombatRatingFormula.calculate_crit_chance(80, 0, 1, 0)
+	)
+	# Caps at MAX_CRIT_PROB
+	assert_almost_eq(CombatRatingFormula.calculate_crit_chance(10000, 0, 1, 50), CombatRatingFormula.MAX_CRIT_PROB, 0.0001)
+
+	# AIM offsets Evasion directly before diminishing returns dodge curve
+	assert_almost_eq(CombatRatingFormula.calculate_dodge_chance(40, 40, 1), 0.0, 0.0001)
+	assert_almost_eq(CombatRatingFormula.calculate_hit_chance(40, 40, 1), 1.0, 0.0001)
+	var dodge_k_lv1: float = CombatRatingFormula.get_dodge_k_for_level(1)
+	assert_almost_eq(CombatRatingFormula.calculate_dodge_chance(int(round(dodge_k_lv1)), 0, 1), 0.45, 0.001)
+	assert_almost_eq(CombatRatingFormula.calculate_hit_chance(0, 1000, 1), 1.0 - CombatRatingFormula.MAX_DODGE_PROB, 0.0001)
+
+	# Stage estimation averages enemies in the encounter
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(10)
+	var summary: Dictionary = CombatRatingFormula.estimate_stage_rating_summary(
+		StatEnums.Type.CRIT_CHANCE,
+		100,
+		1,
+		enc
+	)
+	assert_false(summary.is_empty())
+	assert_eq(str(summary["stage_label"]), "1-10")
+	assert_gt(float(summary["chance_pct"]), 0.0)
+	assert_lt(float(summary["chance_pct"]), 95.0)
+	assert_true(CombatRatingFormula.estimate_stage_rating_summary(StatEnums.Type.STRENGTH, 10, 1, enc).is_empty())
+
+

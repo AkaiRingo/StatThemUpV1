@@ -991,9 +991,19 @@ func test_skill_order_controls_party_card_sync_and_sqlite_v8_persistence() -> vo
 	assert_eq(db.get_schema_version(), 7)
 	db.close()
 
-	assert_true(db.open(), "Upgrading DB to v8 failed: %s" % db.last_error)
+	assert_true(db.open(8), "Upgrading DB to v8 failed: %s" % db.last_error)
 	assert_eq(db.get_schema_version(), 8)
-	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 8)
+	assert_gte(DatabaseMigrations.LATEST_SCHEMA_VERSION, 8)
+	var v8_cols: Array[Dictionary] = db.fetch_all("PRAGMA table_info(team_members);")
+	var has_skill_order_col: bool = false
+	for col: Dictionary in v8_cols:
+		if str(col.get("name", "")) == "skill_order_json":
+			has_skill_order_col = true
+			break
+	assert_true(has_skill_order_col, "Migration v8 must add skill_order_json column to team_members.")
+	db.close()
+
+	assert_true(db.open(), "Upgrading DB to latest schema failed: %s" % db.last_error)
 	var team: Team = Team.new([Member.new(aria, true, 0)], "ap7_team")
 	assert_true(TeamRepository.save_team(db, team))
 	var reloaded_team: Team = TeamRepository.load_team(db, "ap7_team", null)
@@ -1003,5 +1013,116 @@ func test_skill_order_controls_party_card_sync_and_sqlite_v8_persistence() -> vo
 	assert_eq(reloaded_skills[0].id, "mage_arcane_meteor")
 	assert_eq(reloaded_skills[1].id, "mage_fireball")
 	assert_eq(reloaded_skills[2].id, "mage_frost_nova")
+	db.close()
+	DatabaseService.remove_database_files(db_path)
+
+
+func test_stat_contributions_view_shows_stage_rating_estimates_and_hides_non_rating() -> void:
+	const CONTRIB_SCENE: PackedScene = preload("res://scenes/ui/dialogs/stat_contributions_view.tscn")
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+
+	var ranger: Character = Character.new("c_rat_r", "Vex", 400, "", 0, "ranger")
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(10)
+	var total: StatGroup = ranger.get_total_stats()
+
+	var crit_stat: Stat = total.get_by_type(StatEnums.Type.CRIT_CHANCE)
+	var view: StatContributionsView = CONTRIB_SCENE.instantiate() as StatContributionsView
+	view.init(crit_stat, ranger, enc)
+	add_child_autofree(view)
+	await get_tree().process_frame
+
+	assert_true(view.is_stage_estimate_visible())
+	var expected_crit: Dictionary = CombatRatingFormula.estimate_stage_rating_summary(
+		StatEnums.Type.CRIT_CHANCE,
+		crit_stat.get_value(),
+		ranger.progression.level,
+		enc
+	)
+	assert_eq(view.get_stage_estimate_label().text, str(expected_crit["text"]))
+	assert_true(view.get_stage_estimate_label().text.contains("1-10"))
+
+	# Live DE translation refresh
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_true(view.get_stage_estimate_label().text.contains("Auf Stage 1-10"))
+	TranslationServer.set_locale("en")
+
+	# AIM rating shows Hit Chance estimate
+	var aim_stat: Stat = total.get_by_type(StatEnums.Type.AIM)
+	view.init(aim_stat, ranger, enc)
+	await get_tree().process_frame
+	assert_true(view.is_stage_estimate_visible())
+	assert_true(view.get_stage_estimate_label().text.contains("Hit Chance"))
+
+	# Non-rating stat hides estimate panel
+	var str_stat: Stat = total.get_by_type(StatEnums.Type.STRENGTH)
+	view.init(str_stat, ranger, enc)
+	await get_tree().process_frame
+	assert_false(view.is_stage_estimate_visible())
+
+	# Item stat without owner character hides estimate panel
+	view.init(crit_stat, null, enc)
+	await get_tree().process_frame
+	assert_false(view.is_stage_estimate_visible())
+
+	TranslationServer.set_locale(prev_locale)
+
+
+func test_character_stat_rolls_and_sqlite_v9_persistence() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 202608
+	var rolled_hero: Character = Character.create_rolled("knight", "Rowan", rng)
+	var base_knight: Character = Character.new("k_base", "Base", 0, "", 0, "knight")
+	var rolls: Dictionary = rolled_hero.get_stat_rolls()
+	assert_true(rolled_hero.has_stat_rolls())
+	for raw_k: Variant in rolls.keys():
+		var st_type: StatEnums.Type = int(raw_k) as StatEnums.Type
+		var offset: int = int(rolls[raw_k])
+		var range_v: Vector2i = StatRollService.get_character_primary_roll_range("knight", st_type)
+		assert_gte(offset, range_v.x)
+		assert_lte(offset, range_v.y)
+		var rolled_val: int = rolled_hero.get_total_stats().get_by_type(st_type).get_value()
+		var base_val: int = base_knight.get_total_stats().get_by_type(st_type).get_value()
+		assert_eq(rolled_val, base_val + offset)
+
+	# Explicitly test negative & positive offsets round-tripping through SQLite v8 -> v9
+	var custom_rolls: Dictionary = {
+		StatEnums.Type.STRENGTH: -2,
+		StatEnums.Type.ENDURANCE: 3,
+	}
+	var custom_hero: Character = Character.new(
+		"c_v9_signed",
+		"Soren",
+		0,
+		Character.DEFAULT_SPRITE_PATH,
+		0,
+		"mage",
+		CharacterAppearance.new(CharacterAppearance.SkinTone.TAN, CharacterAppearance.HairStyle.SPIKY, CharacterAppearance.HairColor.BLACK),
+		null,
+		{},
+		[],
+		custom_rolls
+	)
+
+	var db_path: String = "user://test_ap8_stat_rolls_v9.db"
+	DatabaseService.remove_database_files(db_path)
+	var db: DatabaseService = DatabaseService.new(db_path)
+	assert_true(db.open(8), "Opening DB at v8 failed: %s" % db.last_error)
+	assert_eq(db.get_schema_version(), 8)
+	db.close()
+
+	assert_true(db.open(), "Upgrading DB to v9 failed: %s" % db.last_error)
+	assert_eq(db.get_schema_version(), 9)
+	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 9)
+
+	var team: Team = Team.new([Member.new(custom_hero, true, 0)], "ap8_team")
+	assert_true(TeamRepository.save_team(db, team))
+	var reloaded_team: Team = TeamRepository.load_team(db, "ap8_team", null)
+	assert_not_null(reloaded_team)
+	var reloaded_hero: Character = reloaded_team.members[0].character
+	assert_eq(int(reloaded_hero.get_stat_rolls().get(StatEnums.Type.STRENGTH, 0)), -2)
+	assert_eq(int(reloaded_hero.get_stat_rolls().get(StatEnums.Type.ENDURANCE, 0)), 3)
+	assert_eq(reloaded_hero.get_stat_roll_total(), 1)
 	db.close()
 	DatabaseService.remove_database_files(db_path)

@@ -3,6 +3,22 @@
 [ext_resource type="Script" path="res://scripts/ui/dialogs/stat_contributions_view.gd" id="1_stat_contrib"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/key_value_pair_view.tscn" id="2_kvp"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_estimate"]
+bg_color = Color(0.11, 0.14, 0.22, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.72, 0.96, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+
 [node name="StatContributionsView" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 200)
 anchors_preset = 15
@@ -52,3 +68,16 @@ layout_mode = 2
 [node name="Total" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_kvp")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="StageEstimatePanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stage_estimate")
+
+[node name="StageEstimateLabel" type="Label" parent="MarginContainer/VBoxContainer/StageEstimatePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.56, 1)
+text = ""
+autowrap_mode = 3

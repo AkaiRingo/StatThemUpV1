@@ -21,6 +21,7 @@ var progression: ProgressionComponent = null
 var _total_stats: StatGroup = null
 var _spent_stats: Dictionary = {}
 var _skill_order: Array[String] = []
+var _stat_rolls: Dictionary = {}
 
 
 func _init(
@@ -33,7 +34,8 @@ func _init(
 	p_appearance: CharacterAppearance = null,
 	p_equipment_group: EquipmentGroup = null,
 	p_spent_stats: Dictionary = {},
-	p_skill_order: Array[String] = []
+	p_skill_order: Array[String] = [],
+	p_stat_rolls: Dictionary = {}
 ) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
 	display_name = p_display_name
@@ -47,6 +49,20 @@ func _init(
 	appearance = p_appearance if p_appearance != null else CharacterAppearance.new()
 	equipment_group = p_equipment_group if p_equipment_group != null else EquipmentGroup.new()
 	progression = ProgressionComponent.new(p_experience, p_available_stat_points)
+
+	for raw_roll_key: Variant in p_stat_rolls.keys():
+		var r_type: StatEnums.Type = int(raw_roll_key) as StatEnums.Type
+		var r_offset: int = int(p_stat_rolls[raw_roll_key])
+		if r_offset != 0 and StatEnums.get_category(r_type) == StatEnums.Category.PRIMARY:
+			var roll_target: Stat = base_stats.get_by_type(r_type)
+			if roll_target != null:
+				_stat_rolls[r_type] = r_offset
+				if r_offset > 0:
+					roll_target.add(r_offset, StatEnums.ModifierCategory.BASE)
+				else:
+					var sub_amt: int = mini(absi(r_offset), maxi(0, roll_target.get_value() - 1))
+					if sub_amt > 0:
+						roll_target.subtract(sub_amt, StatEnums.ModifierCategory.BASE)
 
 	for raw_key: Variant in p_spent_stats.keys():
 		var s_type: StatEnums.Type = int(raw_key) as StatEnums.Type
@@ -218,6 +234,46 @@ func spend_stat_point(stat_type: StatEnums.Type, amount: int = 1) -> bool:
 
 func get_spent_stats() -> Dictionary:
 	return _spent_stats.duplicate()
+
+
+func get_stat_rolls() -> Dictionary:
+	return _stat_rolls.duplicate()
+
+
+func get_stat_roll_total() -> int:
+	var total: int = 0
+	for val_var: Variant in _stat_rolls.values():
+		total += int(val_var)
+	return total
+
+
+func has_stat_rolls() -> bool:
+	return not _stat_rolls.is_empty()
+
+
+static func create_rolled(
+	p_base_class_id: String,
+	p_display_name: String,
+	rng: RandomNumberGenerator = null,
+	p_experience: int = 0,
+	p_appearance: CharacterAppearance = null
+) -> Character:
+	var normalized_class: String = ClassVisualProfile.normalize_class_id(p_base_class_id)
+	var rolled_stats: Dictionary = StatRollService.roll_character_stat_rolls(normalized_class, rng)
+	var chosen_appearance: CharacterAppearance = p_appearance if p_appearance != null else StatRollService.roll_random_appearance(rng)
+	return Character.new(
+		"",
+		p_display_name,
+		p_experience,
+		DEFAULT_SPRITE_PATH,
+		-1,
+		normalized_class,
+		chosen_appearance,
+		null,
+		{},
+		[],
+		rolled_stats
+	)
 
 
 func get_sprite_texture() -> Texture2D:

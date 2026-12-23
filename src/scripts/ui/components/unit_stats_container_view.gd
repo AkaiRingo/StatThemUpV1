@@ -124,6 +124,7 @@ func _populate_category_grid(stats: Array[Stat], container: GridContainer) -> vo
 			continue
 		var view: StatView = STAT_VIEW_SCENE.instantiate() as StatView
 		view.set_dialog_service(_dialogs_override)
+		view.set_owner_character(_character)
 		container.add_child(view)
 		view.init(stat_obj, false, false)
 		_derived_views_by_type[stat_obj.type] = view

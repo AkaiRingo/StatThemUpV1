@@ -65,7 +65,7 @@ func setup(
 		for e_idx: int in range(encounter.enemies.size()):
 			var enemy_def: EnemyDefinition = encounter.enemies[e_idx]
 			if enemy_def != null:
-				enemies.append(CombatUnit.from_enemy(enemy_def, encounter.map_tier, encounter.stage_number, e_idx))
+				enemies.append(CombatUnit.from_enemy(enemy_def, encounter.map_tier, encounter.stage_number, e_idx, encounter.recommended_level))
 
 	update_auto_reservations()
 	state_changed.emit()
@@ -747,7 +747,7 @@ func _resolve_damage_hit(
 ) -> Dictionary:
 	var evasion: int = target.get_effective_stat(StatEnums.Type.EVASION)
 	var aim: int = actor.get_effective_stat(StatEnums.Type.AIM)
-	var net_dodge_pct: float = clampf(float(maxi(0, evasion - int(floor(float(aim) * 0.5)))) / 100.0, 0.0, 0.45)
+	var net_dodge_pct: float = CombatRatingFormula.calculate_dodge_chance(evasion, aim, actor.level)
 	if net_dodge_pct > 0.0 and rng != null and rng.randf() < net_dodge_pct:
 		return {
 			"is_dodged": true,
@@ -770,8 +770,14 @@ func _resolve_damage_hit(
 	var dmg_float: float = raw_offense * mitigation
 
 	var is_crit: bool = false
-	var crit_chance: int = actor.get_effective_stat(StatEnums.Type.CRIT_CHANCE) + bonus_crit_chance
-	var crit_prob: float = clampf(float(crit_chance) / 100.0, 0.0, 0.95)
+	var crit_rating: int = actor.get_effective_stat(StatEnums.Type.CRIT_CHANCE)
+	var target_crit_res: int = target.get_effective_stat(StatEnums.Type.CRIT_RESISTANCE)
+	var crit_prob: float = CombatRatingFormula.calculate_crit_chance(
+		crit_rating,
+		target_crit_res,
+		target.level,
+		bonus_crit_chance
+	)
 	if crit_prob > 0.0 and rng != null and rng.randf() < crit_prob:
 		is_crit = true
 		var crit_dmg_mult: float = maxf(1.2, float(actor.get_effective_stat(StatEnums.Type.CRIT_DAMAGE)) / 100.0)

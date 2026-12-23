@@ -12,6 +12,7 @@ var exp_awarded: int = 0
 var aurum_awarded: int = 0
 var dropped_pairs: Array[ItemQuantityPair] = []
 var granted_stacks: Array[ItemStack] = []
+var recruited_characters: Array[Character] = []
 var inventory_overflow_count: int = 0
 
 
@@ -33,4 +34,9 @@ func _init(p_config: Dictionary = {}) -> void:
 		for s: Variant in raw_stacks as Array:
 			if s is ItemStack:
 				granted_stacks.append(s as ItemStack)
+	var raw_chars: Variant = p_config.get("recruited_characters", [])
+	if raw_chars is Array:
+		for ch_var: Variant in raw_chars as Array:
+			if ch_var is Character:
+				recruited_characters.append(ch_var as Character)
 	inventory_overflow_count = maxi(0, int(p_config.get("inventory_overflow_count", 0)))

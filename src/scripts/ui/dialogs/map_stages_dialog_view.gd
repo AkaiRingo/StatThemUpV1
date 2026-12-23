@@ -33,6 +33,7 @@ var _current_encounter: StageEncounter = null
 var _stage_buttons: Array[Button] = []
 var _stage_button_callbacks: Array[Dictionary] = []
 var _drop_slots: Array[SlotButtonView] = []
+var _character_drop_slots: Array[SlotButtonView] = []
 var _drop_slot_callbacks: Array[Dictionary] = []
 
 
@@ -103,6 +104,10 @@ func get_stage_buttons() -> Array[Button]:
 
 func get_drop_slots() -> Array[SlotButtonView]:
 	return _drop_slots.duplicate()
+
+
+func get_character_drop_slots() -> Array[SlotButtonView]:
+	return _character_drop_slots.duplicate()
 
 
 func get_go_to_button() -> Button:
@@ -234,6 +239,20 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_drops_row.add_child(slot)
 			_drop_slots.append(slot)
 			_drop_slot_callbacks.append({"slot": slot, "callback": cb})
+		var char_drops: Array[Dictionary] = _current_encounter.drop_table.get_character_drop_previews(
+			_current_encounter.stage_number,
+			_current_encounter.is_boss_stage
+		)
+		for char_info: Dictionary in char_drops:
+			var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+			c_slot.custom_minimum_size = Vector2(96.0, 96.0)
+			var c_icon: Texture2D = char_info.get("icon", null) as Texture2D
+			c_slot.init_neutral_icon(c_icon, Color(0.95, 0.78, 0.34, 0.96))
+			var c_cb: Callable = _on_drop_slot_pressed.bind(char_info)
+			c_slot.pressed.connect(c_cb)
+			_drops_row.add_child(c_slot)
+			_character_drop_slots.append(c_slot)
+			_drop_slot_callbacks.append({"slot": c_slot, "callback": c_cb})
 
 	var stage_unlocked: bool = _progress == null or _progress.is_stage_unlocked(map_def.id, _selected_stage)
 	_go_to_button.disabled = not stage_unlocked
@@ -367,6 +386,7 @@ func _clear_drop_slots() -> void:
 			slot.pressed.disconnect(cb)
 	_drop_slot_callbacks.clear()
 	_drop_slots.clear()
+	_character_drop_slots.clear()
 	if _drops_row != null:
 		_clear_container(_drops_row)
 

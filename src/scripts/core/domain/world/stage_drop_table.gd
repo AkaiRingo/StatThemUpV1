@@ -4,6 +4,7 @@ extends Resource
 ## Stage- and tier-scaled loot table rolling real ItemQuantityPairs through ItemRegistry.
 
 @export var entries: Array[StageDropEntry] = []
+@export var character_drops: Array[CharacterDropEntry] = []
 @export_range(1, 20, 1) var base_roll_count: int = 2
 @export_range(0, 20, 1) var boss_bonus_rolls: int = 2
 
@@ -11,10 +12,13 @@ extends Resource
 func _init(
 	p_entries: Array[StageDropEntry] = [],
 	p_base_roll_count: int = 2,
-	p_boss_bonus_rolls: int = 2
+	p_boss_bonus_rolls: int = 2,
+	p_character_drops: Array[CharacterDropEntry] = []
 ) -> void:
 	if not p_entries.is_empty():
 		entries = p_entries.duplicate()
+	if not p_character_drops.is_empty():
+		character_drops = p_character_drops.duplicate()
 	base_roll_count = maxi(1, p_base_roll_count)
 	boss_bonus_rolls = maxi(0, p_boss_bonus_rolls)
 
@@ -198,6 +202,50 @@ func get_unique_drop_previews(
 	return out
 
 
+func get_eligible_character_drops(stage_number: int, is_boss: bool) -> Array[CharacterDropEntry]:
+	var out: Array[CharacterDropEntry] = []
+	for c_entry: CharacterDropEntry in character_drops:
+		if c_entry != null and c_entry.is_eligible(stage_number, is_boss):
+			out.append(c_entry)
+	return out
+
+
+func get_character_drop_previews(stage_number: int, is_boss: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c_entry: CharacterDropEntry in get_eligible_character_drops(stage_number, is_boss):
+		out.append({
+			"is_character_drop": true,
+			"entry": c_entry,
+			"base_class_id": c_entry.base_class_id,
+			"display_name": c_entry.get_display_name(),
+			"icon": c_entry.get_icon_texture(),
+			"drop_chance_pct": c_entry.drop_chance * 100.0,
+			"boss_only": c_entry.boss_only,
+		})
+	return out
+
+
+func roll_character_drops(
+	stage_number: int,
+	is_boss: bool,
+	rng: RandomNumberGenerator = null
+) -> Array[Character]:
+	var out: Array[Character] = []
+	var eligible: Array[CharacterDropEntry] = get_eligible_character_drops(stage_number, is_boss)
+	if eligible.is_empty():
+		return out
+	var local_rng: RandomNumberGenerator = rng
+	if local_rng == null:
+		local_rng = RandomNumberGenerator.new()
+		local_rng.randomize()
+	for c_entry: CharacterDropEntry in eligible:
+		if local_rng.randf() < c_entry.drop_chance:
+			var dropped: Character = c_entry.create_dropped_character(local_rng)
+			if dropped != null:
+				out.append(dropped)
+	return out
+
+
 func roll_drops(
 	registry: ItemRegistry,
 	map_tier: int,
@@ -257,11 +305,20 @@ func roll_drops(
 				merged_stackables[merge_key] = pair
 				out.append(pair)
 		else:
+			var roll_payload: Dictionary = {}
+			if def is EquipmentDefinition:
+				var offsets: Dictionary = StatRollService.roll_equipment_stat_offsets(
+					def as EquipmentDefinition,
+					rolled_rarity,
+					local_rng
+				)
+				if not offsets.is_empty():
+					roll_payload["_rolls"] = offsets
 			var gear_item: Item = registry.create_item_from_record(
 				GameConfig.generate_id(),
 				chosen_entry.item_definition_id,
 				rolled_rarity,
-				{}
+				roll_payload
 			)
 			if gear_item != null:
 				out.append(ItemQuantityPair.new(gear_item, 1))
@@ -386,4 +443,20 @@ static func create_for_tier(map_tier: int) -> StageDropTable:
 			"max_rarity": ItemEnums.RarityType.MYTHIC if tier >= 3 else ItemEnums.RarityType.LEGENDARY,
 		}),
 	]
-	return StageDropTable.new(entries, 2, 2)
+	var char_class: String = "ranger"
+	var char_chance: float = 0.35
+	if tier == 2:
+		char_class = "cleric"
+		char_chance = 0.25
+	elif tier >= 3:
+		char_class = "mage"
+		char_chance = 0.25
+	var char_entries: Array[CharacterDropEntry] = [
+		CharacterDropEntry.new({
+			"base_class_id": char_class,
+			"drop_chance": char_chance,
+			"min_stage": 10,
+			"boss_only": true,
+		}),
+	]
+	return StageDropTable.new(entries, 2, 2, char_entries)

@@ -157,6 +157,15 @@ static func _serialize_equipment_stats(eq: Equipment) -> String:
 		for stat_obj: Stat in eq.stats.get_all_stats():
 			if stat_obj != null and stat_obj.get_value() > 0:
 				out[str(int(stat_obj.type))] = stat_obj.get_value()
+	if eq != null and eq.has_stat_rolls():
+		var rolls_out: Dictionary = {}
+		var rolls: Dictionary = eq.get_stat_roll_offsets()
+		for raw_k: Variant in rolls.keys():
+			var offset: int = int(rolls[raw_k])
+			if offset != 0:
+				rolls_out[str(int(raw_k))] = offset
+		if not rolls_out.is_empty():
+			out["_rolls"] = rolls_out
 	return JSON.stringify(out)
 
 

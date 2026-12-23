@@ -306,3 +306,10 @@ ENEMY_INFO_NO_ACTIVE_EFFECTS,None,Keine
 CHARACTER_SKILLS_PRIORITY_HINT,(Order 1-3),(Reihenfolge 1-3)
 SKILL_MOVE_LEFT_TOOLTIP,Move skill earlier in cast order,Fähigkeit weiter nach vorne verschieben
 SKILL_MOVE_RIGHT_TOOLTIP,Move skill later in cast order,Fähigkeit weiter nach hinten verschieben
+STAT_STAGE_CRIT_ESTIMATE_FMT,"On Stage %s: approx. %s Crit Chance","Auf Stage %s: ca. %s Krit-Chance"
+STAT_STAGE_CRIT_RES_ESTIMATE_FMT,"On Stage %s: enemies approx. %s Crit Chance","Auf Stage %s: Gegner ca. %s Krit-Chance"
+STAT_STAGE_AIM_ESTIMATE_FMT,"On Stage %s: approx. %s Hit Chance","Auf Stage %s: ca. %s Trefferchance"
+STAT_STAGE_EVA_ESTIMATE_FMT,"On Stage %s: approx. %s Dodge Chance","Auf Stage %s: ca. %s Ausweichchance"
+DROP_CHARACTER_CLASS_FMT,"Recruit: %s","Rekrut: %s"
+WORLD_MAP_DROP_CHAR_CHANCE_FMT,"Recruit chance / victory: %s","Rekrut-Chance / Sieg: %s"
+BATTLE_OUTCOME_NEW_HEROES,New Recruits,Neue Rekruten

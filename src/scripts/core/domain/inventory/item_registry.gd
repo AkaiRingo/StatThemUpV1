@@ -71,8 +71,21 @@ func create_item_from_record(
 		resolved_rarity = def.rarity_profile.rarities[0]
 
 	var parsed_stats: Dictionary = {}
+	var parsed_rolls: Dictionary = {}
 	for raw_key: Variant in equipment_stats_dict.keys():
 		var key_str: String = str(raw_key)
+		if key_str == "_rolls":
+			var raw_rolls: Variant = equipment_stats_dict[raw_key]
+			if raw_rolls is Dictionary:
+				for roll_key: Variant in (raw_rolls as Dictionary).keys():
+					var rk_str: String = str(roll_key)
+					if not rk_str.is_valid_int():
+						continue
+					var r_stat_type: StatEnums.Type = int(rk_str) as StatEnums.Type
+					var r_offset: int = int((raw_rolls as Dictionary)[roll_key])
+					if r_offset != 0:
+						parsed_rolls[r_stat_type] = r_offset
+			continue
 		if not key_str.is_valid_int():
 			continue
 		var stat_type: StatEnums.Type = int(key_str) as StatEnums.Type
@@ -82,9 +95,9 @@ func create_item_from_record(
 	var eq_stats: StatGroup = StatGroup.new(StatEnums.ModifierCategory.EQUIPMENT, parsed_stats)
 
 	if def is ArmorDefinition:
-		return Armor.new(def as ArmorDefinition, resolved_rarity, eq_stats, item_id)
+		return Armor.new(def as ArmorDefinition, resolved_rarity, eq_stats, item_id, parsed_rolls)
 	if def is EquipmentDefinition:
-		return Equipment.new(def as EquipmentDefinition, resolved_rarity, eq_stats, item_id)
+		return Equipment.new(def as EquipmentDefinition, resolved_rarity, eq_stats, item_id, parsed_rolls)
 	if def is MaterialDefinition:
 		return MaterialItem.new(def as MaterialDefinition, resolved_rarity, item_id)
 	if def is ConsumableDefinition:

@@ -79,6 +79,27 @@ func _apply_data() -> void:
 	_close_button.text = tr("BTN_CLOSE")
 	_clear_rarity_rows()
 
+	if bool(_chance_info.get("is_character_drop", false)):
+		var icon_tex: Texture2D = _chance_info.get("icon", null) as Texture2D
+		var class_id: String = str(_chance_info.get("base_class_id", "ranger"))
+		var job_def: JobDefinition = JobDefinition.get_for_class_id(class_id)
+		var disp_name: String = str(_chance_info.get("display_name", job_def.get_display_name() if job_def != null else class_id.capitalize()))
+		var drop_pct: float = clampf(float(_chance_info.get("drop_chance_pct", 0.0)), 0.0, 100.0)
+		_item_slot.init_neutral_icon(icon_tex, Color(0.95, 0.78, 0.34, 0.96))
+		_item_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_item_name_label.text = disp_name
+		_stage_subtitle_label.text = _stage_subtitle
+		_stage_subtitle_label.visible = not _stage_subtitle.is_empty()
+		_quantity_label.visible = false
+		_overall_chance_label.text = tr("WORLD_MAP_DROP_CHAR_CHANCE_FMT") % ("%.1f%%" % drop_pct)
+		_rarity_rows.add_child(_build_custom_chance_row(
+			job_def.get_display_name() if job_def != null else class_id.capitalize(),
+			drop_pct,
+			Color(0.98, 0.84, 0.38, 1.0)
+		))
+		_row_count = 1
+		return
+
 	var def: ItemDefinition = _chance_info.get("definition", null) as ItemDefinition
 	_item_slot.init_neutral_definition(def)
 	_item_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,7 +133,14 @@ func _apply_data() -> void:
 
 
 func _build_rarity_row(rt: ItemEnums.RarityType, stage_pct: float) -> PanelContainer:
-	var rarity_col: Color = RarityColorMapper.map_type(rt, 1.0)
+	return _build_custom_chance_row(
+		ItemEnums.get_rarity_name(rt),
+		stage_pct,
+		RarityColorMapper.map_type(rt, 1.0)
+	)
+
+
+func _build_custom_chance_row(label_text: String, stage_pct: float, accent_color: Color) -> PanelContainer:
 	var row: PanelContainer = PanelContainer.new()
 	row.custom_minimum_size = Vector2(0, 56)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -123,7 +151,7 @@ func _build_rarity_row(rt: ItemEnums.RarityType, stage_pct: float) -> PanelConta
 	row_style.border_width_top = 2
 	row_style.border_width_right = 2
 	row_style.border_width_bottom = 2
-	row_style.border_color = RarityColorMapper.map_type(rt, 0.85)
+	row_style.border_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.85)
 	row_style.set_corner_radius_all(6)
 	row.add_theme_stylebox_override("panel", row_style)
 
@@ -136,7 +164,7 @@ func _build_rarity_row(rt: ItemEnums.RarityType, stage_pct: float) -> PanelConta
 	var bar_bg: StyleBoxFlat = StyleBoxFlat.new()
 	bar_bg.bg_color = Color(0, 0, 0, 0)
 	var bar_fill: StyleBoxFlat = StyleBoxFlat.new()
-	bar_fill.bg_color = RarityColorMapper.map_type(rt, 0.28)
+	bar_fill.bg_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.28)
 	bar_fill.set_corner_radius_all(4)
 	bar.add_theme_stylebox_override("background", bar_bg)
 	bar.add_theme_stylebox_override("fill", bar_fill)
@@ -157,8 +185,8 @@ func _build_rarity_row(rt: ItemEnums.RarityType, stage_pct: float) -> PanelConta
 	var name_lbl: Label = Label.new()
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_color_override("font_color", rarity_col)
-	name_lbl.text = ItemEnums.get_rarity_name(rt)
+	name_lbl.add_theme_color_override("font_color", accent_color)
+	name_lbl.text = label_text
 	hbox.add_child(name_lbl)
 
 	var pct_lbl: Label = Label.new()

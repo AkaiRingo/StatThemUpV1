@@ -18,6 +18,8 @@ const CHECKBOX_UNCHECKED_TEX: Texture2D = preload("res://assets/sprites/ui_check
 
 var _data: ItemStack = null
 var _neutral_definition: ItemDefinition = null
+var _neutral_icon_texture: Texture2D = null
+var _neutral_border_color: Color = Color(0.88, 0.72, 0.32, 0.95)
 var _placeholder_texture: Texture2D = null
 var _selection_mode: bool = false
 var _is_selected: bool = false
@@ -27,13 +29,30 @@ var _is_selection_eligible: bool = true
 func init(data: ItemStack) -> void:
 	_data = data
 	_neutral_definition = null
+	_neutral_icon_texture = null
 	_apply_data()
 
 
 func init_neutral_definition(def: ItemDefinition) -> void:
 	_data = null
 	_neutral_definition = def
+	_neutral_icon_texture = null
 	_apply_data()
+
+
+func init_neutral_icon(
+	icon_tex: Texture2D,
+	border_color: Color = Color(0.88, 0.72, 0.32, 0.95)
+) -> void:
+	_data = null
+	_neutral_definition = null
+	_neutral_icon_texture = icon_tex
+	_neutral_border_color = border_color
+	_apply_data()
+
+
+func get_neutral_icon() -> Texture2D:
+	return _neutral_icon_texture
 
 
 func get_neutral_definition() -> ItemDefinition:
@@ -94,10 +113,36 @@ func _apply_data() -> void:
 	if _data == null or _data.item == null or _data.item.definition == null:
 		if _neutral_definition != null:
 			_init_neutral_visuals()
+		elif _neutral_icon_texture != null:
+			_init_neutral_icon_visuals()
 		else:
 			_reset_visuals()
 		return
 	_init_visuals()
+
+
+func _init_neutral_icon_visuals() -> void:
+	_texture_button.texture_normal = _neutral_icon_texture
+	_texture_button.texture_hover = _neutral_icon_texture
+	_texture_button.texture_focused = _neutral_icon_texture
+	_texture_button.texture_disabled = _neutral_icon_texture
+	_quantity_control.visible = false
+	if _placeholder_icon != null:
+		_placeholder_icon.visible = false
+
+	var icon_style: StyleBoxFlat = StyleBoxFlat.new()
+	icon_style.bg_color = Color(0.16, 0.14, 0.10, 0.95)
+	icon_style.border_color = _neutral_border_color
+	icon_style.border_width_left = 2
+	icon_style.border_width_top = 2
+	icon_style.border_width_right = 2
+	icon_style.border_width_bottom = 2
+	icon_style.corner_radius_top_left = 8
+	icon_style.corner_radius_top_right = 8
+	icon_style.corner_radius_bottom_left = 8
+	icon_style.corner_radius_bottom_right = 8
+	_background.add_theme_stylebox_override(&"panel", icon_style)
+	_apply_selection_visuals()
 
 
 func _init_neutral_visuals() -> void:

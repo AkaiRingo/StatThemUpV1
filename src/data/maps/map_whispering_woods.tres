@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="10_iron_scrap"]
 [ext_resource type="Resource" path="res://data/items/eq_iron_helm.tres" id="11_iron_helm"]
 [ext_resource type="Script" path="res://scripts/core/domain/world/stage_bundle_definition.gd" id="12_bundle_def"]
+[ext_resource type="Script" path="res://scripts/core/domain/world/character_drop_entry.gd" id="13_char_drop"]
 
 [sub_resource type="Resource" id="Resource_drop_apple"]
 script = ExtResource("4_drop_entry")
@@ -57,9 +58,31 @@ boss_only = true
 min_rarity = 3
 max_rarity = 5
 
+[sub_resource type="Resource" id="Resource_char_drop_ranger"]
+script = ExtResource("13_char_drop")
+base_class_id = "ranger"
+drop_chance = 0.35
+min_stage = 10
+boss_only = true
+
+[sub_resource type="Resource" id="Resource_char_drop_cleric"]
+script = ExtResource("13_char_drop")
+base_class_id = "cleric"
+drop_chance = 0.25
+min_stage = 20
+boss_only = true
+
+[sub_resource type="Resource" id="Resource_char_drop_mage"]
+script = ExtResource("13_char_drop")
+base_class_id = "mage"
+drop_chance = 0.25
+min_stage = 30
+boss_only = true
+
 [sub_resource type="Resource" id="Resource_drop_table"]
 script = ExtResource("3_drop_table")
 entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_drop_apple"), SubResource("Resource_drop_iron_scrap"), SubResource("Resource_drop_helm"), SubResource("Resource_drop_helm_boss")])
+character_drops = Array[ExtResource("13_char_drop")]([SubResource("Resource_char_drop_ranger")])
 base_roll_count = 2
 boss_bonus_rolls = 2
 
@@ -99,6 +122,7 @@ max_rarity = 4
 [sub_resource type="Resource" id="Resource_b2_drop_table"]
 script = ExtResource("3_drop_table")
 entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_b2_scrap"), SubResource("Resource_b2_apple"), SubResource("Resource_b2_helm"), SubResource("Resource_drop_helm_boss")])
+character_drops = Array[ExtResource("13_char_drop")]([SubResource("Resource_char_drop_cleric")])
 base_roll_count = 2
 boss_bonus_rolls = 2
 
@@ -127,6 +151,7 @@ max_rarity = 4
 [sub_resource type="Resource" id="Resource_b3_drop_table"]
 script = ExtResource("3_drop_table")
 entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_b2_apple"), SubResource("Resource_b3_scrap"), SubResource("Resource_b3_helm"), SubResource("Resource_drop_helm_boss")])
+character_drops = Array[ExtResource("13_char_drop")]([SubResource("Resource_char_drop_mage")])
 base_roll_count = 3
 boss_bonus_rolls = 2
 

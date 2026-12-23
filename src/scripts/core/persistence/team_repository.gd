@@ -30,8 +30,8 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 
 	var insert_member_sql: String = (
 		"INSERT INTO team_members "
-		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json) "
-		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
 	)
 	var insert_equip_sql: String = (
 		"INSERT INTO character_equipment "
@@ -54,6 +54,7 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 		var appearance_json: String = _serialize_appearance(character.appearance)
 		var spent_stats_json: String = _serialize_spent_stats(character.get_spent_stats())
 		var skill_order_json: String = _serialize_skill_order(character.get_skill_order())
+		var stat_rolls_json: String = _serialize_stat_rolls(character.get_stat_rolls())
 
 		var ok: bool = db.execute(
 			insert_member_sql,
@@ -73,6 +74,7 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 				appearance_json,
 				spent_stats_json,
 				skill_order_json,
+				stat_rolls_json,
 			]
 		)
 		if not ok:
@@ -125,7 +127,7 @@ static func load_team(
 		return null
 
 	var member_rows: Array[Dictionary] = db.fetch_all(
-		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json "
+		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json "
 		+ "FROM team_members WHERE team_id = ? ORDER BY sort_order ASC;",
 		[team_id]
 	)
@@ -148,6 +150,7 @@ static func load_team(
 		var appearance: CharacterAppearance = _parse_appearance_json(str(row.get("appearance_json", "{}")))
 		var spent_stats: Dictionary = _parse_spent_stats(str(row.get("spent_stats_json", "{}")))
 		var skill_order: Array[String] = _parse_skill_order(str(row.get("skill_order_json", "[]")))
+		var stat_rolls: Dictionary = _parse_stat_rolls(str(row.get("stat_rolls_json", "{}")))
 
 		var eq_list: Array[Equipment] = []
 		if registry != null:
@@ -176,7 +179,8 @@ static func load_team(
 			appearance,
 			eq_group,
 			spent_stats,
-			skill_order
+			skill_order,
+			stat_rolls
 		)
 		loaded_members.append(Member.new(character, active_flag, pos_val, form_pos))
 
@@ -234,6 +238,15 @@ static func _serialize_equipment_stats(eq: Equipment) -> String:
 		for stat_obj: Stat in eq.stats.get_all_stats():
 			if stat_obj != null and stat_obj.get_value() > 0:
 				out[str(int(stat_obj.type))] = stat_obj.get_value()
+	if eq != null and eq.has_stat_rolls():
+		var rolls_out: Dictionary = {}
+		var rolls: Dictionary = eq.get_stat_roll_offsets()
+		for raw_k: Variant in rolls.keys():
+			var offset: int = int(rolls[raw_k])
+			if offset != 0:
+				rolls_out[str(int(raw_k))] = offset
+		if not rolls_out.is_empty():
+			out["_rolls"] = rolls_out
 	return JSON.stringify(out)
 
 
@@ -271,6 +284,29 @@ static func _parse_skill_order(raw_json: String) -> Array[String]:
 			var sid: String = str(entry).strip_edges()
 			if not sid.is_empty():
 				out.append(sid)
+	return out
+
+
+static func _serialize_stat_rolls(stat_rolls: Dictionary) -> String:
+	var out: Dictionary = {}
+	for raw_key: Variant in stat_rolls.keys():
+		var offset: int = int(stat_rolls[raw_key])
+		if offset != 0:
+			out[str(int(raw_key))] = offset
+	return JSON.stringify(out)
+
+
+static func _parse_stat_rolls(raw_json: String) -> Dictionary:
+	var out: Dictionary = {}
+	var parsed: Dictionary = _parse_json_dict(raw_json)
+	for raw_key: Variant in parsed.keys():
+		var key_str: String = str(raw_key)
+		if not key_str.is_valid_int():
+			continue
+		var stat_type: StatEnums.Type = int(key_str) as StatEnums.Type
+		var offset: int = int(parsed[raw_key])
+		if offset != 0:
+			out[stat_type] = offset
 	return out
 
 

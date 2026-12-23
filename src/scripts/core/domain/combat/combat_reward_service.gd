@@ -29,26 +29,39 @@ static func settle_victory(
 
 	var rolled_pairs: Array[ItemQuantityPair] = []
 	var granted_stacks: Array[ItemStack] = []
+	var recruited_chars: Array[Character] = []
 	var overflow_count: int = 0
 
-	if encounter.drop_table != null and registry != null:
-		rolled_pairs = encounter.drop_table.roll_drops(
-			registry,
-			encounter.map_tier,
+	if encounter.drop_table != null:
+		if registry != null:
+			rolled_pairs = encounter.drop_table.roll_drops(
+				registry,
+				encounter.map_tier,
+				encounter.stage_number,
+				encounter.is_boss_stage,
+				rng
+			)
+			for pair: ItemQuantityPair in rolled_pairs:
+				if pair == null or pair.item == null or pair.quantity <= 0:
+					continue
+				if inventory != null:
+					var add_res: DomainResult = inventory.try_add_item(pair)
+					if add_res.is_failure():
+						overflow_count += 1
+						continue
+				var stack_obj: ItemStack = EquipmentStack.new(pair.item as Equipment) if pair.item is Equipment else ItemStack.new(pair.item, pair.quantity)
+				granted_stacks.append(stack_obj)
+		var dropped_chars: Array[Character] = encounter.drop_table.roll_character_drops(
 			encounter.stage_number,
 			encounter.is_boss_stage,
 			rng
 		)
-		for pair: ItemQuantityPair in rolled_pairs:
-			if pair == null or pair.item == null or pair.quantity <= 0:
+		for dropped_ch: Character in dropped_chars:
+			if dropped_ch == null:
 				continue
-			if inventory != null:
-				var add_res: DomainResult = inventory.try_add_item(pair)
-				if add_res.is_failure():
-					overflow_count += 1
-					continue
-			var stack_obj: ItemStack = EquipmentStack.new(pair.item as Equipment) if pair.item is Equipment else ItemStack.new(pair.item, pair.quantity)
-			granted_stacks.append(stack_obj)
+			if team != null:
+				team.add_character(dropped_ch)
+			recruited_chars.append(dropped_ch)
 
 	return CombatResult.new({
 		"outcome": CombatResult.Outcome.VICTORY,
@@ -59,5 +72,6 @@ static func settle_victory(
 		"aurum_awarded": encounter.aurum_reward,
 		"dropped_pairs": rolled_pairs,
 		"granted_stacks": granted_stacks,
+		"recruited_characters": recruited_chars,
 		"inventory_overflow_count": overflow_count,
 	})

@@ -9,6 +9,7 @@ var uid: String = ""
 var display_name: String = ""
 var is_hero: bool = true
 var slot_index: int = 0
+var level: int = 1
 var formation_position: Vector2 = Vector2(0.5, 0.5)
 var character: Character = null
 var enemy_def: EnemyDefinition = null
@@ -37,6 +38,7 @@ static func from_member(member: Member, p_slot_idx: int) -> CombatUnit:
 	unit.slot_index = maxi(0, p_slot_idx)
 	var ch: Character = member.character if member != null else null
 	unit.character = ch
+	unit.level = ch.progression.level if ch != null and ch.progression != null else 1
 	unit.uid = ch.id if ch != null and not ch.id.is_empty() else "hero_%d" % unit.slot_index
 	unit.display_name = ch.display_name if ch != null else "Hero"
 	if member != null and member.has_formation_position():
@@ -62,13 +64,15 @@ static func from_enemy(
 	enemy: EnemyDefinition,
 	map_tier: int,
 	stage_number: int,
-	p_slot_idx: int
+	p_slot_idx: int,
+	p_level: int = -1
 ) -> CombatUnit:
 	var unit: CombatUnit = CombatUnit.new()
 	unit.is_hero = false
 	unit.slot_index = maxi(0, p_slot_idx)
 	unit.enemy_def = enemy
 	unit.is_boss = enemy != null and enemy.is_boss
+	unit.level = maxi(1, p_level) if p_level > 0 else maxi(1, (maxi(1, map_tier) - 1) * 15 + int(ceil(float(maxi(1, stage_number)) * 0.5)) + (1 if unit.is_boss else 0))
 	unit.uid = "%s_%d" % [enemy.id if enemy != null else "enemy", unit.slot_index]
 	unit.display_name = enemy.get_localized_name() if enemy != null else "Enemy"
 	unit.formation_position = _compute_enemy_formation_pos(enemy, unit.slot_index)

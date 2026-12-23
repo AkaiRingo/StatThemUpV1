@@ -164,6 +164,7 @@ func _apply_data() -> void:
 		return
 	if _stat_view != null:
 		_stat_view.set_dialog_service(_dialogs_override)
+		_stat_view.set_owner_character(_character)
 		if _stat != null:
 			_stat_view.init(_stat, _use_long_name, false)
 	reset()

@@ -228,7 +228,7 @@ func _build_stats_grid() -> void:
 		},
 		{
 			"name": _short_stat_name(StatEnums.Type.CRIT_CHANCE),
-			"value": "%d%%" % _unit.get_effective_stat(StatEnums.Type.CRIT_CHANCE),
+			"value": str(_unit.get_effective_stat(StatEnums.Type.CRIT_CHANCE)),
 		},
 	]
 

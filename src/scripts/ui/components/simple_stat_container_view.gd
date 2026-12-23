@@ -6,6 +6,7 @@ extends GridContainer
 const STAT_VIEW_SCENE: PackedScene = preload("res://scenes/ui/components/stat_view.tscn")
 
 var _stats: Array[Stat] = []
+var _owner_character: Character = null
 var _dialogs_override: DialogService = null
 
 
@@ -30,6 +31,13 @@ func set_dialog_service(service: DialogService) -> void:
 			(child as StatView).set_dialog_service(service)
 
 
+func set_owner_character(character: Character) -> void:
+	_owner_character = character
+	for child: Node in get_children():
+		if child is StatView:
+			(child as StatView).set_owner_character(character)
+
+
 func _ready() -> void:
 	_apply_data()
 
@@ -46,5 +54,6 @@ func _apply_data() -> void:
 			continue
 		var view: StatView = STAT_VIEW_SCENE.instantiate() as StatView
 		view.set_dialog_service(_dialogs_override)
+		view.set_owner_character(_owner_character)
 		add_child(view)
 		view.init(stat_obj, false, false)

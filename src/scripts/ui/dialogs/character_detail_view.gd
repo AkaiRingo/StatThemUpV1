@@ -205,6 +205,7 @@ func _apply_data() -> void:
 	_character_visuals.init(_character)
 	_exp_progress.init(_character)
 	_simple_stat_container.set_dialog_service(_dialogs_override)
+	_simple_stat_container.set_owner_character(_character)
 	_simple_stat_container.init(get_simple_stats())
 	_equipment_container.init(_character.equipment_group)
 	_populate_skill_slots()
