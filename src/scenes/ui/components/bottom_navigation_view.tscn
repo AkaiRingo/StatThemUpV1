@@ -2,6 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/ui/components/bottom_navigation_view.gd" id="1_bottom_nav"]
 [ext_resource type="Script" path="res://scripts/ui/safe_area_container.gd" id="2_safe_area"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/bottom_nav_button.tscn" id="3_nav_button"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_nav_team.png" id="4_icon_team"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_nav_inventory.png" id="5_icon_inventory"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_nav_city.png" id="6_icon_city"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_nav_map.png" id="7_icon_map"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_nav_menu.png" id="8_icon_menu"]
 
 [node name="BottomNavigation" type="Control"]
 custom_minimum_size = Vector2(0, 120)
@@ -32,32 +38,34 @@ base_margin_bottom = 24
 [node name="HBoxContainer" type="HBoxContainer" parent="SafeArea"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
-[node name="TeamButton" type="Button" parent="SafeArea/HBoxContainer"]
+[node name="TeamButton" parent="SafeArea/HBoxContainer" instance=ExtResource("3_nav_button")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
-size_flags_horizontal = 3
-text = "NAV_TEAM"
+icon_texture = ExtResource("4_icon_team")
+label_text = "NAV_TEAM"
 
-[node name="InventoryButton" type="Button" parent="SafeArea/HBoxContainer"]
+[node name="InventoryButton" parent="SafeArea/HBoxContainer" instance=ExtResource("3_nav_button")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
-size_flags_horizontal = 3
-text = "NAV_INVENTORY"
+icon_texture = ExtResource("5_icon_inventory")
+label_text = "NAV_INVENTORY"
 
-[node name="MapButton" type="Button" parent="SafeArea/HBoxContainer"]
+[node name="CityButton" parent="SafeArea/HBoxContainer" instance=ExtResource("3_nav_button")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
-size_flags_horizontal = 3
-text = "NAV_MAP"
+icon_texture = ExtResource("6_icon_city")
+label_text = "NAV_CITY"
 
-[node name="MenuButton" type="Button" parent="SafeArea/HBoxContainer"]
+[node name="MapButton" parent="SafeArea/HBoxContainer" instance=ExtResource("3_nav_button")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
-size_flags_horizontal = 3
-text = "NAV_MENU"
+icon_texture = ExtResource("7_icon_map")
+label_text = "NAV_MAP"
+
+[node name="MenuButton" parent="SafeArea/HBoxContainer" instance=ExtResource("3_nav_button")]
+unique_name_in_owner = true
+layout_mode = 2
+icon_texture = ExtResource("8_icon_menu")
+label_text = "NAV_MENU"

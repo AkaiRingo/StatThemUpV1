@@ -885,6 +885,80 @@
         { "still": "src/assets/icons/icon_combat_heal.png" },
         { "aseprite": "raw/work/icons/icon_combat_heal.aseprite" }
       ]
+    },
+    {
+      "name": "ui_nav_button",
+      "file": "raw/sprites/ui_nav_button.pixel.json",
+      "outputs": [
+        {
+          "still": "src/assets/sprites/ui_nav_button_normal.png",
+          "frame": "normal",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_nav_button_hover.png",
+          "frame": "hover",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_nav_button_focus.png",
+          "frame": "focus",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_nav_button_pressed.png",
+          "frame": "pressed",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_nav_button_disabled.png",
+          "frame": "disabled",
+          "scale": 4
+        },
+        {
+          "aseprite": "raw/work/sprites/ui_nav_button.aseprite"
+        }
+      ]
+    },
+    {
+      "name": "icon_nav_team",
+      "file": "raw/icons/icon_nav_team.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_nav_team.png" },
+        { "aseprite": "raw/work/icons/icon_nav_team.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_nav_inventory",
+      "file": "raw/icons/icon_nav_inventory.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_nav_inventory.png" },
+        { "aseprite": "raw/work/icons/icon_nav_inventory.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_nav_city",
+      "file": "raw/icons/icon_nav_city.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_nav_city.png" },
+        { "aseprite": "raw/work/icons/icon_nav_city.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_nav_map",
+      "file": "raw/icons/icon_nav_map.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_nav_map.png" },
+        { "aseprite": "raw/work/icons/icon_nav_map.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_nav_menu",
+      "file": "raw/icons/icon_nav_menu.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_nav_menu.png" },
+        { "aseprite": "raw/work/icons/icon_nav_menu.aseprite" }
+      ]
     }
   ]
 }

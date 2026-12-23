@@ -14,7 +14,6 @@ formation_position = Vector2(0.84, 0.5)
 hair_style = 2
 hair_color = 1
 starter_equipment_ids = Array[String](["eq_viking_helm", "eq_viking_chest", "eq_viking_hands", "eq_viking_feet", "eq_viking_sword", "eq_viking_shield"])
-rarity_type = 5
 
 [sub_resource type="Resource" id="Resource_john"]
 script = ExtResource("2_member_entry")

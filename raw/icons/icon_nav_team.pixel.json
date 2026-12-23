@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_nav_team",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/items.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                "..........kkkk..........",
+                ".........kiSSsk.........",
+                "........kiSSssmk........",
+                "........kSSssmmk........",
+                "........kSSssmmk........",
+                "...kkk...kssmmk...kkk...",
+                "..kppcrk..kkkk..kqnnNk..",
+                "..kpcrRk.keeeek.kqnnNk..",
+                "..kcrRRk.keYYyk.knnNNk..",
+                "...kkkk..kYYYYk..kkkk...",
+                "..kppppkkkeYYekkkqqqqk..",
+                ".kpcrrrkSiSSssmmkqnNNNk.",
+                ".kcrrrRkSiSSssmmknNNNNk.",
+                ".krRRRk.kSsssmmk.kNNNNk.",
+                ".kRRRRk.kssmmmMk.kNNNNk.",
+                ".kkkkk..kmMMMMMk..kkkkk.",
+                "........kMMMMMMk........",
+                "........kMMMMMMk........",
+                ".........kkkkkk.........",
+                "........................",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

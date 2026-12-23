@@ -348,7 +348,7 @@ func test_end_to_end_inventory_use_cake_updates_battle_party_and_status_dialog()
 	assert_eq(card0.get_hp_bar().max_value, float(unbuffed_hp))
 
 	# Open Inventory via BottomNavigationView and filter to Consumables
-	(nav.get_node("%InventoryButton") as Button).pressed.emit()
+	(nav.get_node("%InventoryButton") as BaseButton).pressed.emit()
 	await get_tree().process_frame
 	var inv_view: InventoryView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as InventoryView
 	assert_not_null(inv_view)

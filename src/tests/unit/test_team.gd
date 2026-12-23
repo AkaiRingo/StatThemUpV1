@@ -293,7 +293,7 @@ func test_bottom_navigation_opens_team_view_with_injected_team_and_dialog_servic
 	add_child_autofree(nav)
 	watch_signals(nav)
 
-	(nav.get_node("%TeamButton") as Button).pressed.emit()
+	(nav.get_node("%TeamButton") as BaseButton).pressed.emit()
 	assert_signal_emitted(nav, "team_requested")
 	assert_eq(local_dialogs.get_stack_count(), 1)
 

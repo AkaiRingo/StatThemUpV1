@@ -1449,6 +1449,142 @@
           }
         }
       }
+    },
+    "ui_nav_button": {
+      "outputs": {
+        "still src/assets/sprites/ui_nav_button_normal.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:1857a0510be02862cf26946d89dba6702978320d3987699d32d4777b388f3d34",
+          "files": {
+            "src/assets/sprites/ui_nav_button_normal.png": "sha256:ccff69d5f909bddf96a488dc5b6efc26e81f4529f31c7b53d5d2d49e91d6dd1e"
+          }
+        },
+        "still src/assets/sprites/ui_nav_button_hover.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:af0cb4c0223a96a757864a1b27a86c5c527295c4e5b540344c321a3d53e4e1a0",
+          "files": {
+            "src/assets/sprites/ui_nav_button_hover.png": "sha256:c71463c0d02cbb69a2ac241e353d2c5ad902e1e1133b269dc04ff48cc5401833"
+          }
+        },
+        "still src/assets/sprites/ui_nav_button_focus.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:f96f5fa0370d825e753bdd747c2fae895d4ae52d635b5ac63d6955c88b8eec1f",
+          "files": {
+            "src/assets/sprites/ui_nav_button_focus.png": "sha256:50d2615569db3f2eb7065f8768248318ef5b3f4e86a430ef62a1029d3d504c06"
+          }
+        },
+        "still src/assets/sprites/ui_nav_button_pressed.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:897aa8ac18e9a37f98950224157e78822201c48f19111f61ad631cca97b6f71f",
+          "files": {
+            "src/assets/sprites/ui_nav_button_pressed.png": "sha256:86c6e9e142dd31cffcd3202a9554221259f174c6cb4b0015d016161ea720bcac"
+          }
+        },
+        "still src/assets/sprites/ui_nav_button_disabled.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:57402ea953bb9bc6ca492175bef7dd38af0a115e39aa60c14237fd6225bc95d2",
+          "files": {
+            "src/assets/sprites/ui_nav_button_disabled.png": "sha256:ff30283f058eab8611d8e5d2b3ec79bd273d8c5892bd49b91e5b4013742db54d"
+          }
+        },
+        "aseprite raw/work/sprites/ui_nav_button.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:cc9c7214e87c4906084b876fcab43f06f4e8408744afc9f8c7a997ff59ef3e81",
+          "files": {
+            "raw/work/sprites/ui_nav_button.aseprite": "sha256:1a4da63920eeb194f755a7757956ed4788b1e15edf75fdfe19586c0f7e2bfed5"
+          }
+        }
+      }
+    },
+    "icon_nav_team": {
+      "outputs": {
+        "still src/assets/icons/icon_nav_team.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:2db0f2193ac19d8de5b18f9149fd5e629d2ab3df9ff9f5cbe16c4e21ba85ddc7",
+          "files": {
+            "src/assets/icons/icon_nav_team.png": "sha256:6106541f8e1075032b8e0a32341f3145d6aa9acafce4dccf3d943a149910b198"
+          }
+        },
+        "aseprite raw/work/icons/icon_nav_team.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:3ef80df1bea1c10de0a3623ed3379fc137007603e003659ab55353db469aa233",
+          "files": {
+            "raw/work/icons/icon_nav_team.aseprite": "sha256:e5fa6c426b03a6aaca0581d8f3db1f2dc9950a60405e1ee4f80914b91b7f7b80"
+          }
+        }
+      }
+    },
+    "icon_nav_inventory": {
+      "outputs": {
+        "still src/assets/icons/icon_nav_inventory.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:8ac56e973ceaad3e090b4a1ff41851a01e73a8865d853b6a83a3ce6fd8a98973",
+          "files": {
+            "src/assets/icons/icon_nav_inventory.png": "sha256:f670b7155e89c47ccc728c4ee10e9f4a23992fd87ea2677bea55e73d23f2fd94"
+          }
+        },
+        "aseprite raw/work/icons/icon_nav_inventory.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:fc322bac8378c5c66ad8082dd541e6f219f226a382c78fa71be01c0db86ce28c",
+          "files": {
+            "raw/work/icons/icon_nav_inventory.aseprite": "sha256:9d886dbf749a6866795103405392cb5b7558cadda3b01fa955522608b48df62f"
+          }
+        }
+      }
+    },
+    "icon_nav_city": {
+      "outputs": {
+        "still src/assets/icons/icon_nav_city.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:b7a5f7e93b1b2bee5e8d4e67c98d3f17e36ac278425a46e7fbdd5f704c619a1f",
+          "files": {
+            "src/assets/icons/icon_nav_city.png": "sha256:a747f617db346bf7f3557c27db15ac7539257a848b7ead55085decd8abd1b9b0"
+          }
+        },
+        "aseprite raw/work/icons/icon_nav_city.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:8cc2a64b505ff7ec2d97d33259ecfbf3ea08e60ce54a490fe71000b751dda246",
+          "files": {
+            "raw/work/icons/icon_nav_city.aseprite": "sha256:e84cc34e726a8441ef5ff2bcddf59b31f37c11d9bb67493d156713a1cc42611e"
+          }
+        }
+      }
+    },
+    "icon_nav_map": {
+      "outputs": {
+        "still src/assets/icons/icon_nav_map.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:18e53d78388f5de71124eeed8a8b00bc4917330c374f8afbcd73e58ff1adf8f7",
+          "files": {
+            "src/assets/icons/icon_nav_map.png": "sha256:b27d23ef9770d9ebc3a9d2c8606494380cca52b1f58323222c4e4243a5ce9b2a"
+          }
+        },
+        "aseprite raw/work/icons/icon_nav_map.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:06b7c75b30c5bbd6b1f10c4cc1ec9145e9938c6ff8e76df66638fc2259ac01eb",
+          "files": {
+            "raw/work/icons/icon_nav_map.aseprite": "sha256:06e942eccd44ba268d1ff14e47417144d4c2fede0a69cbc3020acca67e7beb74"
+          }
+        }
+      }
+    },
+    "icon_nav_menu": {
+      "outputs": {
+        "still src/assets/icons/icon_nav_menu.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:547f73fe651da6ae254202516eca881633f56f5ca046f55ec0fe65352f0dc737",
+          "files": {
+            "src/assets/icons/icon_nav_menu.png": "sha256:4a1573001729398689810c96d30bbe5d93ec812fc69d01b0c9ab909d456016dc"
+          }
+        },
+        "aseprite raw/work/icons/icon_nav_menu.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:0a74cc002d2d3da4aec81540c54d471150b6b48286c556f55997f8622772dc01",
+          "files": {
+            "raw/work/icons/icon_nav_menu.aseprite": "sha256:257d9b1fc9402f10998704ebbcb0c8876b8ded9e298a79eca29f2ebafba1b6b9"
+          }
+        }
+      }
     }
   }
 }

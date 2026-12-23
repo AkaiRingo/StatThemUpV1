@@ -2,10 +2,11 @@ class_name BottomNavigationView
 extends Control
 
 ## Persistent bottom navigation bar with SafeArea support, ButtonFeedback, and
-## DialogService integration opening Team, Inventory, WorldMap, and Menu dialogs.
+## DialogService integration opening Team, Inventory, City, WorldMap, and Menu dialogs.
 
 signal team_requested()
 signal inventory_requested()
+signal city_requested()
 signal map_requested()
 signal menu_requested()
 signal battle_requested(map_id: String, stage_number: int)
@@ -13,11 +14,13 @@ signal stage_go_to_requested(map_id: String, stage_number: int)
 
 const DEFAULT_TEAM_SCENE: PackedScene = preload("res://scenes/ui/dialogs/team_view.tscn")
 const DEFAULT_INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/dialogs/inventory_view.tscn")
+const DEFAULT_CITY_SCENE: PackedScene = preload("res://scenes/ui/dialogs/city_view.tscn")
 const DEFAULT_WORLD_MAP_SCENE: PackedScene = preload("res://scenes/ui/dialogs/world_map_view.tscn")
 const DEFAULT_MENU_SCENE: PackedScene = preload("res://scenes/ui/dialogs/menu_view.tscn")
 
 @export var team_dialog_scene: PackedScene = DEFAULT_TEAM_SCENE
 @export var inventory_dialog_scene: PackedScene = DEFAULT_INVENTORY_SCENE
+@export var city_dialog_scene: PackedScene = DEFAULT_CITY_SCENE
 @export var world_map_dialog_scene: PackedScene = DEFAULT_WORLD_MAP_SCENE
 @export var menu_dialog_scene: PackedScene = DEFAULT_MENU_SCENE
 @export var use_internal_safe_area: bool = true:
@@ -27,10 +30,11 @@ const DEFAULT_MENU_SCENE: PackedScene = preload("res://scenes/ui/dialogs/menu_vi
 			_sync_safe_area_mode()
 
 @onready var _safe_area: SafeAreaContainer = $SafeArea
-@onready var _team_button: Button = %TeamButton
-@onready var _inventory_button: Button = %InventoryButton
-@onready var _map_button: Button = %MapButton
-@onready var _menu_button: Button = %MenuButton
+@onready var _team_button: BottomNavButton = %TeamButton
+@onready var _inventory_button: BottomNavButton = %InventoryButton
+@onready var _city_button: BottomNavButton = %CityButton
+@onready var _map_button: BottomNavButton = %MapButton
+@onready var _menu_button: BottomNavButton = %MenuButton
 
 var _dialogs_override: DialogService = null
 var _inventory: Inventory = null
@@ -89,6 +93,11 @@ func open_inventory(inventory: Inventory = null) -> DialogView:
 	return dialog
 
 
+func open_city() -> DialogView:
+	city_requested.emit()
+	return _open_dialog(city_dialog_scene)
+
+
 func open_map(progress: WorldMapProgress = null) -> DialogView:
 	var target_progress: WorldMapProgress = progress
 	var game_state: GameStateService = _get_game_state()
@@ -117,7 +126,7 @@ func open_menu() -> DialogView:
 func _ready() -> void:
 	_sync_safe_area_mode()
 	for entry: Dictionary in _get_button_bindings():
-		var btn: Button = entry["button"] as Button
+		var btn: BaseButton = entry["button"] as BaseButton
 		var handler: Callable = entry["handler"] as Callable
 		ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
 		if not btn.pressed.is_connected(handler):
@@ -127,7 +136,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_disconnect_active_map_view()
 	for entry: Dictionary in _get_button_bindings():
-		var btn: Button = entry["button"] as Button
+		var btn: BaseButton = entry["button"] as BaseButton
 		var handler: Callable = entry["handler"] as Callable
 		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(handler):
 			btn.pressed.disconnect(handler)
@@ -137,6 +146,7 @@ func _get_button_bindings() -> Array[Dictionary]:
 	return [
 		{"button": _team_button, "handler": _on_team_button_pressed},
 		{"button": _inventory_button, "handler": _on_inventory_button_pressed},
+		{"button": _city_button, "handler": _on_city_button_pressed},
 		{"button": _map_button, "handler": _on_map_button_pressed},
 		{"button": _menu_button, "handler": _on_menu_button_pressed},
 	]
@@ -224,6 +234,10 @@ func _on_team_button_pressed() -> void:
 
 func _on_inventory_button_pressed() -> void:
 	open_inventory()
+
+
+func _on_city_button_pressed() -> void:
+	open_city()
 
 
 func _on_map_button_pressed() -> void:

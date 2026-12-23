@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_nav_city",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/items.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".......kk..kk..kk.......",
+                ".......kikkSSkksk.......",
+                "...kk..kSSiSSssMk..kk...",
+                "..kppk.kSssSSssMk.kppk..",
+                "..kpcrkkSSssssMMk.kpcrk.",
+                ".kpccrrkSkeYksMMkkpccrk.",
+                ".kcrrRRkSkeYksMMkkcrrRk.",
+                "..kkkkkkSskksmMMkkkkkk..",
+                "..kSsmk.kSssssMk.kSsmk..",
+                "..kSsmkkkSssssMkkkSsmk..",
+                "..kskkMSiSSsssmMMkskMk..",
+                "..kSYkMSSSSkkkkMMkSYMk..",
+                "..ksmkMSSSktbbkMMksmMk..",
+                "..ksmkMSSktteBbkMksmMk..",
+                "..ksmkMSSktBbbBkMksmMk..",
+                "..ksmkMSSktBbbBkMksmMk..",
+                "..ksmkMSSktBbbBkMksmMk..",
+                "..ksmkMSSktBbbBkMksmMk..",
+                "..kMMkMMMktBbbBkMkMMMk..",
+                "..kkkkkkkkkkkkkkkkkkkk..",
+                "........................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

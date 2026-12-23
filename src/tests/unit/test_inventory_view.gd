@@ -407,7 +407,7 @@ func test_bottom_navigation_passes_inventory_and_clean_exit_tree() -> void:
 	nav.set_inventory(inv)
 	add_child_autofree(nav)
 
-	(nav.get_node("%InventoryButton") as Button).pressed.emit()
+	(nav.get_node("%InventoryButton") as BaseButton).pressed.emit()
 	assert_eq(local_dialogs.get_stack_count(), 1)
 	var inv_view: InventoryView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as InventoryView
 	assert_not_null(inv_view)
