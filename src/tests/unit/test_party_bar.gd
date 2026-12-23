@@ -41,13 +41,21 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	card.init(mona)
 	await get_tree().process_frame
 
-	# Character portrait sits centered inside PortraitBg, LevelLabel is removed, crest & status slots enlarged without overlapping ManaBar
+	# Character portrait zooms onto the face/head+shoulders inside clipped PortraitClip centered in PortraitBg
+	var portrait_clip: Control = card.get_node("%PortraitClip") as Control
 	var visuals_ctrl: CharacterVisuals = card.get_character_visuals()
 	var portrait_bg: Panel = card.get_node("%PortraitBg") as Panel
-	var visuals_rect: Rect2 = visuals_ctrl.get_global_rect()
+	assert_not_null(portrait_clip)
+	assert_true(portrait_clip.clip_contents)
+	assert_true(portrait_clip.is_ancestor_of(visuals_ctrl))
+	var clip_rect: Rect2 = portrait_clip.get_global_rect()
 	var bg_rect: Rect2 = portrait_bg.get_global_rect()
-	assert_gte(visuals_rect.position.y, bg_rect.position.y - 0.5)
-	assert_almost_eq(visuals_rect.get_center().y, bg_rect.get_center().y, 2.0)
+	assert_gte(clip_rect.position.y, bg_rect.position.y - 0.5)
+	assert_almost_eq(clip_rect.get_center().y, bg_rect.get_center().y, 2.0)
+	assert_gte(visuals_ctrl.size.x, 150.0)
+	assert_gte(visuals_ctrl.size.y, 150.0)
+	assert_lt(visuals_ctrl.position.x, 0.0)
+	assert_lt(visuals_ctrl.position.y, 0.0)
 
 	var crest_icon: TextureRect = card.get_node("%ClassCrestIcon") as TextureRect
 	assert_not_null(crest_icon.texture)
