@@ -4,6 +4,7 @@ extends Control
 ## Modular hybrid pixel-art paper-doll renderer stacking base body, appearance, class outfit, and equipment layers.
 
 const PALETTE_SWAP_SHADER: Shader = preload("res://assets/shaders/pixel_palette_swap.gdshader")
+const UNIT_ARENA_LIGHTING_SHADER: Shader = preload("res://assets/shaders/unit_arena_lighting.gdshader")
 
 @export var animation_state: CharacterRigData.AnimState = CharacterRigData.AnimState.IDLE
 @export var auto_play: bool = true
@@ -24,6 +25,10 @@ var _character: Character = null
 var _layer_map: Dictionary = {}
 var _body_material: ShaderMaterial = null
 var _hair_material: ShaderMaterial = null
+var _arena_layer_material: ShaderMaterial = null
+var _arena_lighting_enabled: bool = false
+var _arena_lighting_cfg: Dictionary = {}
+var _arena_depth_mist_amount: float = 0.0
 var _frames: Array[Dictionary] = []
 var _frame_index: int = 0
 var _elapsed: float = 0.0
@@ -97,6 +102,22 @@ func get_layer_offset(layer_id: String) -> Vector2:
 	return rect.offset_transform_position if rect != null else Vector2.ZERO
 
 
+func set_arena_lighting(enabled: bool, config: Dictionary = {}, depth_mist_amount: float = 0.0) -> void:
+	_arena_lighting_enabled = enabled
+	_arena_lighting_cfg = config.duplicate()
+	_arena_depth_mist_amount = clampf(depth_mist_amount, 0.0, 0.5)
+	_apply_arena_lighting()
+
+
+func set_arena_depth_mist(depth_mist_amount: float) -> void:
+	_arena_depth_mist_amount = clampf(depth_mist_amount, 0.0, 0.5)
+	_apply_arena_lighting()
+
+
+func is_arena_lighting_enabled() -> bool:
+	return _arena_lighting_enabled
+
+
 func _ready() -> void:
 	_layer_map = {
 		"main_hand": _main_hand_layer,
@@ -123,6 +144,7 @@ func _ready() -> void:
 	_frames = CharacterRigData.get_animation_frames(animation_state)
 	if not resized.is_connected(_on_resized):
 		resized.connect(_on_resized)
+	_apply_arena_lighting()
 	_apply_data()
 
 
@@ -242,6 +264,61 @@ func _apply_palette_material(mat: ShaderMaterial, layer_spec: Dictionary) -> voi
 		and (not has_outline or src_o.is_equal_approx(dst_o))
 	)
 	mat.set_shader_parameter(&"enabled", not matches_base)
+
+
+func _apply_arena_lighting() -> void:
+	if not is_node_ready():
+		return
+	var non_palette_ids: Array[String] = [
+		"main_hand",
+		"body_outline",
+		"body_eyes",
+		"body_cloth",
+		"hands",
+		"chest",
+		"legs",
+		"head",
+		"off_hand",
+	]
+	if not _arena_lighting_enabled:
+		if _body_material != null:
+			_body_material.set_shader_parameter(&"arena_light_enabled", false)
+		if _hair_material != null:
+			_hair_material.set_shader_parameter(&"arena_light_enabled", false)
+		if _arena_layer_material != null:
+			_arena_layer_material.set_shader_parameter(&"arena_light_enabled", false)
+		for lid: String in non_palette_ids:
+			var rect: TextureRect = _layer_map.get(lid, null) as TextureRect
+			if rect != null and rect.material != null:
+				rect.material = null
+		return
+
+	if _arena_layer_material == null:
+		_arena_layer_material = ShaderMaterial.new()
+		_arena_layer_material.shader = UNIT_ARENA_LIGHTING_SHADER
+	for lid: String in non_palette_ids:
+		var rect: TextureRect = _layer_map.get(lid, null) as TextureRect
+		if rect != null and rect.material != _arena_layer_material:
+			rect.material = _arena_layer_material
+
+	var amb_tint: Color = _arena_lighting_cfg.get("ambient_tint", Color(1.0, 1.0, 1.0, 1.0)) as Color
+	var gs_tint: Color = _arena_lighting_cfg.get("ground_shadow_tint", Color(0.36, 0.50, 0.38, 1.0)) as Color
+	var gs_strength: float = clampf(float(_arena_lighting_cfg.get("ground_shadow_strength", 0.52)), 0.0, 1.0)
+	var sky_col: Color = _arena_lighting_cfg.get("sky_fill_color", Color(0.50, 0.78, 0.90, 1.0)) as Color
+	var sky_strength: float = clampf(float(_arena_lighting_cfg.get("sky_fill_strength", 0.16)), 0.0, 0.5)
+	var mist_col: Color = _arena_lighting_cfg.get("depth_mist_color", Color(0.18, 0.31, 0.34, 1.0)) as Color
+	var mats: Array[ShaderMaterial] = [_body_material, _hair_material, _arena_layer_material]
+	for mat: ShaderMaterial in mats:
+		if mat == null:
+			continue
+		mat.set_shader_parameter(&"arena_light_enabled", true)
+		mat.set_shader_parameter(&"arena_ambient_tint", amb_tint)
+		mat.set_shader_parameter(&"arena_ground_shadow_tint", gs_tint)
+		mat.set_shader_parameter(&"arena_ground_shadow_strength", gs_strength)
+		mat.set_shader_parameter(&"arena_sky_fill_color", sky_col)
+		mat.set_shader_parameter(&"arena_sky_fill_strength", sky_strength)
+		mat.set_shader_parameter(&"arena_depth_mist_color", mist_col)
+		mat.set_shader_parameter(&"arena_depth_mist_amount", _arena_depth_mist_amount)
 
 
 func _connect_character_signals() -> void:

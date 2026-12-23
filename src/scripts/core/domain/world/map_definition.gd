@@ -22,6 +22,17 @@ const DEFAULT_STAGES_PER_MAP: int = 30
 @export var stage_bundles: Array[StageBundleDefinition] = []
 @export var accent_color: Color = Color(0.28, 0.72, 0.40, 1)
 @export var battle_background: Texture2D = null
+@export var arena_lighting_enabled: bool = false
+@export var unit_ambient_tint: Color = Color(1.0, 1.0, 1.0, 1.0)
+@export var unit_ground_shadow_tint: Color = Color(0.45, 0.55, 0.48, 1.0)
+@export_range(0.0, 1.0, 0.05) var unit_ground_shadow_strength: float = 0.45
+@export var unit_sky_fill_color: Color = Color(0.55, 0.78, 0.90, 1.0)
+@export_range(0.0, 0.5, 0.02) var unit_sky_fill_strength: float = 0.14
+@export var unit_depth_mist_color: Color = Color(0.18, 0.30, 0.32, 1.0)
+@export_range(0.0, 0.4, 0.02) var unit_depth_mist_strength: float = 0.10
+@export var ground_shadow_color: Color = Color(0.04, 0.05, 0.08, 1.0)
+@export var atmosphere_light_color: Color = Color(0.52, 0.80, 0.88, 1.0)
+@export var atmosphere_mote_color: Color = Color(0.76, 0.96, 0.56, 1.0)
 
 var _legacy_regular_enemy_ids: Array[String] = []
 var _legacy_boss_enemy_id: String = ""
@@ -90,6 +101,47 @@ func _init(p_config: Dictionary = {}) -> void:
 	var raw_bg: Variant = p_config.get("battle_background", null)
 	if raw_bg is Texture2D:
 		battle_background = raw_bg as Texture2D
+	arena_lighting_enabled = bool(p_config.get("arena_lighting_enabled", arena_lighting_enabled))
+	var raw_amb: Variant = p_config.get("unit_ambient_tint", unit_ambient_tint)
+	if raw_amb is Color:
+		unit_ambient_tint = raw_amb as Color
+	var raw_gst: Variant = p_config.get("unit_ground_shadow_tint", unit_ground_shadow_tint)
+	if raw_gst is Color:
+		unit_ground_shadow_tint = raw_gst as Color
+	unit_ground_shadow_strength = clampf(float(p_config.get("unit_ground_shadow_strength", unit_ground_shadow_strength)), 0.0, 1.0)
+	var raw_sfc: Variant = p_config.get("unit_sky_fill_color", unit_sky_fill_color)
+	if raw_sfc is Color:
+		unit_sky_fill_color = raw_sfc as Color
+	unit_sky_fill_strength = clampf(float(p_config.get("unit_sky_fill_strength", unit_sky_fill_strength)), 0.0, 0.5)
+	var raw_dmc: Variant = p_config.get("unit_depth_mist_color", unit_depth_mist_color)
+	if raw_dmc is Color:
+		unit_depth_mist_color = raw_dmc as Color
+	unit_depth_mist_strength = clampf(float(p_config.get("unit_depth_mist_strength", unit_depth_mist_strength)), 0.0, 0.4)
+	var raw_gsc: Variant = p_config.get("ground_shadow_color", ground_shadow_color)
+	if raw_gsc is Color:
+		ground_shadow_color = raw_gsc as Color
+	var raw_alc: Variant = p_config.get("atmosphere_light_color", atmosphere_light_color)
+	if raw_alc is Color:
+		atmosphere_light_color = raw_alc as Color
+	var raw_amc: Variant = p_config.get("atmosphere_mote_color", atmosphere_mote_color)
+	if raw_amc is Color:
+		atmosphere_mote_color = raw_amc as Color
+
+
+func get_arena_lighting_config() -> Dictionary:
+	return {
+		"enabled": arena_lighting_enabled,
+		"ambient_tint": unit_ambient_tint,
+		"ground_shadow_tint": unit_ground_shadow_tint,
+		"ground_shadow_strength": unit_ground_shadow_strength,
+		"sky_fill_color": unit_sky_fill_color,
+		"sky_fill_strength": unit_sky_fill_strength,
+		"depth_mist_color": unit_depth_mist_color,
+		"depth_mist_strength": unit_depth_mist_strength,
+		"ground_shadow_color": ground_shadow_color,
+		"atmosphere_light_color": atmosphere_light_color,
+		"atmosphere_mote_color": atmosphere_mote_color,
+	}
 
 
 func get_regular_enemies() -> Array[EnemyDefinition]:

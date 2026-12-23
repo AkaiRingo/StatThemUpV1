@@ -20,11 +20,13 @@ const ICON_COMBAT_BLOCK: Texture2D = preload("res://assets/icons/icon_combat_blo
 const ICON_COMBAT_HEAL: Texture2D = preload("res://assets/icons/icon_combat_heal.png")
 const ICON_STATUS_BURN: Texture2D = preload("res://assets/icons/icon_status_burn.png")
 const ICON_STATUS_POISON: Texture2D = preload("res://assets/icons/icon_status_poison.png")
+const ARENA_BACKDROP_ATMOSPHERE_SHADER: Shader = preload("res://assets/shaders/arena_backdrop_atmosphere.gdshader")
+const ARENA_FOREGROUND_ATMOSPHERE_SHADER: Shader = preload("res://assets/shaders/arena_foreground_atmosphere.gdshader")
 const SPEED_OPTIONS: Array[float] = [0.5, 1.0, 1.5, 2.0]
 const BASE_TURN_INTERVAL_SEC: float = 0.55
 const FLOATING_NUMBER_POOL_PREWARM: int = 16
 const FLOATING_X_OFFSETS: Array[float] = [-24.0, 24.0, -12.0, 12.0, 0.0]
-const ARENA_SKY_RATIO: float = 0.40
+const ARENA_SKY_RATIO: float = 0.45
 const WALKABLE_TOP_INSET_PX: float = 10.0
 const WALKABLE_BOTTOM_INSET_PX: float = 48.0
 const HERO_WALKABLE_MIN_X_RATIO: float = 0.08
@@ -48,7 +50,9 @@ const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 @onready var _boss_hp_label: Label = %BossHpLabel
 @onready var _boss_hp_bar: DeltaProgressBar = %BossHpBar
 @onready var _backdrop_texture: TextureRect = %BackdropTexture
+@onready var _backdrop_light_overlay: ColorRect = %BackdropLightOverlay
 @onready var _arena_canvas: Control = %ArenaCanvas
+@onready var _foreground_atmosphere: ColorRect = %ForegroundAtmosphere
 @onready var _vfx_layer: Node2D = %VfxLayer
 @onready var _floating_numbers_layer: Control = %FloatingNumbersLayer
 @onready var _retry_button: Button = %RetryButton
@@ -90,6 +94,9 @@ var _pending_finish_active: bool = false
 var _pending_finish_participants: Array[Dictionary] = []
 var _auto_loop_enabled: bool = false
 var _meter_rate_refresh_accum: float = 0.0
+var _backdrop_atmo_material: ShaderMaterial = null
+var _foreground_atmo_material: ShaderMaterial = null
+var _current_lighting_cfg: Dictionary = {}
 
 
 func bind_services(
@@ -310,7 +317,7 @@ func _get_arena_canvas_size() -> Vector2:
 		var s: Vector2 = _arena_canvas.size
 		if s.x > 1.0 and s.y > 1.0:
 			return s
-	return Vector2(980.0, 416.0)
+	return Vector2(980.0, 521.0)
 
 
 func _ready() -> void:
@@ -348,6 +355,14 @@ func _ready() -> void:
 		_damage_meter.enemy_row_pressed.connect(_on_damage_meter_enemy_pressed)
 	if not _arena_canvas.resized.is_connected(_layout_tokens):
 		_arena_canvas.resized.connect(_layout_tokens)
+
+	_backdrop_atmo_material = ShaderMaterial.new()
+	_backdrop_atmo_material.shader = ARENA_BACKDROP_ATMOSPHERE_SHADER
+	_backdrop_light_overlay.material = _backdrop_atmo_material
+
+	_foreground_atmo_material = ShaderMaterial.new()
+	_foreground_atmo_material.shader = ARENA_FOREGROUND_ATMOSPHERE_SHADER
+	_foreground_atmosphere.material = _foreground_atmo_material
 
 	_prewarm_floating_pool()
 	_update_speed_button_text()
@@ -800,6 +815,7 @@ func _layout_tokens() -> void:
 		var tok: BattleUnitToken = all_tokens[idx]
 		if tok != null and is_instance_valid(tok) and tok.get_parent() == _arena_canvas:
 			_arena_canvas.move_child(tok, idx)
+	_apply_arena_lighting_to_tokens()
 
 
 func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
@@ -844,6 +860,44 @@ func _sync_arena_backdrop(map_def: MapDefinition) -> void:
 	var bg_tex: Texture2D = map_def.battle_background if map_def != null else null
 	_backdrop_texture.texture = bg_tex
 	_backdrop_texture.visible = (bg_tex != null)
+
+	_current_lighting_cfg = map_def.get_arena_lighting_config() if map_def != null else {}
+	var atmo_active: bool = bool(_current_lighting_cfg.get("enabled", false))
+	var light_col: Color = _current_lighting_cfg.get("atmosphere_light_color", Color(0.52, 0.80, 0.88, 1.0)) as Color
+	var mote_col: Color = _current_lighting_cfg.get("atmosphere_mote_color", Color(0.76, 0.96, 0.56, 1.0)) as Color
+	if _backdrop_light_overlay != null:
+		_backdrop_light_overlay.visible = atmo_active
+	if _foreground_atmosphere != null:
+		_foreground_atmosphere.visible = atmo_active
+	if _backdrop_atmo_material != null:
+		_backdrop_atmo_material.set_shader_parameter(&"light_color", light_col)
+	if _foreground_atmo_material != null:
+		_foreground_atmo_material.set_shader_parameter(&"ray_color", light_col)
+		_foreground_atmo_material.set_shader_parameter(&"mote_color", mote_col)
+	_apply_arena_lighting_to_tokens()
+
+
+func _apply_arena_lighting_to_tokens() -> void:
+	var enabled: bool = bool(_current_lighting_cfg.get("enabled", false))
+	var max_mist: float = clampf(float(_current_lighting_cfg.get("depth_mist_strength", 0.0)), 0.0, 0.4) if enabled else 0.0
+	for token: BattleUnitToken in _hero_tokens:
+		if token == null or not is_instance_valid(token):
+			continue
+		var unit: CombatUnit = token.get_unit()
+		var depth_mist: float = 0.0
+		if enabled and unit != null:
+			var norm: Vector2 = Team.clamp_formation_position(unit.formation_position)
+			depth_mist = (1.0 - norm.y) * max_mist
+		token.apply_arena_lighting(_current_lighting_cfg, depth_mist)
+	for token: BattleUnitToken in _enemy_tokens:
+		if token == null or not is_instance_valid(token):
+			continue
+		var unit: CombatUnit = token.get_unit()
+		var depth_mist: float = 0.0
+		if enabled and unit != null:
+			var norm: Vector2 = Team.clamp_formation_position(unit.formation_position)
+			depth_mist = (1.0 - norm.y) * max_mist
+		token.apply_arena_lighting(_current_lighting_cfg, depth_mist)
 
 
 func _append_action_log_entry(event: CombatActionEvent) -> void:
@@ -1157,7 +1211,7 @@ func _spawn_floating_number(
 		return
 	var layer_size: Vector2 = _floating_numbers_layer.size
 	if layer_size.x <= 1.0 or layer_size.y <= 1.0:
-		layer_size = Vector2(980.0, 420.0)
+		layer_size = Vector2(980.0, 525.0)
 	var jitter_x: float = FLOATING_X_OFFSETS[_floating_jitter_idx % FLOATING_X_OFFSETS.size()]
 	_floating_jitter_idx += 1
 	var clamped_x: float = clampf(center_pos.x + jitter_x, 110.0, maxf(110.0, layer_size.x - 110.0))

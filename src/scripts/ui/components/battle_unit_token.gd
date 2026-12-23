@@ -4,12 +4,15 @@ extends Control
 ## On-field animated pixel-art fighter token displaying HP bar, Action Gauge, status pips,
 ## sprite-only melee leap / ranged cast motions, and looping status VFX overlays.
 
+const GROUND_SHADOW_SHADER: Shader = preload("res://assets/shaders/arena_ground_shadow.gdshader")
 const HERO_HP_COLOR: Color = Color(0.24, 0.80, 0.36, 1)
 const ENEMY_HP_COLOR: Color = Color(0.88, 0.24, 0.26, 1)
 const BOSS_HP_COLOR: Color = Color(0.96, 0.42, 0.20, 1)
 const BUFF_PIP_COLOR: Color = Color(0.32, 0.88, 0.48, 1)
 const DEBUFF_PIP_COLOR: Color = Color(0.94, 0.32, 0.34, 1)
 const BASE_VISUAL_PIVOT_POS: Vector2 = Vector2(0.0, 12.0)
+const BASE_SHADOW_POS: Vector2 = Vector2(32.0, 118.0)
+const BOSS_SHADOW_Y_OFFSET: float = 12.0
 const FOOT_OFFSET: Vector2 = Vector2(64.0, 128.0)
 const MELEE_STOP_OFFSET_X: float = 58.0
 
@@ -24,6 +27,7 @@ enum MotionState {
 @onready var _status_dots_row: HBoxContainer = %StatusDotsRow
 @onready var _hp_bar: DeltaProgressBar = %HpBar
 @onready var _gauge_bar: ProgressBar = %GaugeBar
+@onready var _ground_shadow: ColorRect = %GroundShadow
 @onready var _visual_pivot: Control = %VisualPivot
 @onready var _status_back_vfx_layer: Node2D = %StatusBackVfxLayer
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
@@ -34,6 +38,11 @@ var _unit: CombatUnit = null
 var _enemy_proxy_character: Character = null
 var _hit_tween: Tween = null
 var _hp_fill_style: StyleBoxFlat = null
+var _shadow_material: ShaderMaterial = null
+var _base_shadow_pos: Vector2 = BASE_SHADOW_POS
+var _base_shadow_scale: Vector2 = Vector2.ONE
+var _arena_lighting_cfg: Dictionary = {}
+var _arena_depth_mist: float = 0.0
 var _base_visual_modulate: Color = Color.WHITE
 var _vfx_speed_scale: float = 1.0
 var _status_vfx_players: Dictionary = {}
@@ -88,6 +97,8 @@ func sync_from_unit(immediate: bool = false) -> void:
 	if _unit.is_alive():
 		modulate.a = 1.0
 		_character_visuals.auto_play = true
+		if not is_motion_active():
+			_update_ground_shadow(Vector2.ZERO, 0.0)
 	else:
 		modulate.a = 0.32
 		_character_visuals.auto_play = false
@@ -161,6 +172,7 @@ func tick_motion(delta: float) -> void:
 			_visual_pivot.position = base_pos + Vector2(0.0, arc_y)
 			if u >= 1.0:
 				_visual_pivot.position = _leap_end_pivot_pos
+				_update_ground_shadow(_leap_end_pivot_pos - BASE_VISUAL_PIVOT_POS, 0.0)
 				_character_visuals.play_animation(CharacterRigData.AnimState.ATTACK, true)
 				var impact_cb: Callable = _on_leap_impact
 				_on_leap_impact = Callable()
@@ -170,6 +182,8 @@ func tick_motion(delta: float) -> void:
 				_motion_elapsed = 0.0
 				_strike_sub_elapsed = 0.0
 				_motion_duration = (0.08 + float(_strike_hits_remaining) * _strike_sub_interval) if _strike_hits_remaining > 0 else 0.11
+			else:
+				_update_ground_shadow(base_pos - BASE_VISUAL_PIVOT_POS, -arc_y)
 		MotionState.STRIKE:
 			_motion_elapsed += dt
 			if _strike_hits_remaining > 0:
@@ -183,6 +197,7 @@ func tick_motion(delta: float) -> void:
 			var su: float = clampf(_motion_elapsed / _motion_duration, 0.0, 1.0)
 			var lunge_x: float = sin(su * PI) * 8.0 * _strike_lunge_dir
 			_visual_pivot.position = _leap_end_pivot_pos + Vector2(lunge_x, 0.0)
+			_update_ground_shadow((_leap_end_pivot_pos - BASE_VISUAL_PIVOT_POS) + Vector2(lunge_x, 0.0), 0.0)
 			if _motion_elapsed >= _motion_duration:
 				_motion_state = MotionState.LEAP_BACK
 				_motion_elapsed = 0.0
@@ -197,6 +212,8 @@ func tick_motion(delta: float) -> void:
 			_visual_pivot.position = base_pos + Vector2(0.0, arc_y)
 			if u >= 1.0:
 				_finish_leap_motion()
+			else:
+				_update_ground_shadow(base_pos - BASE_VISUAL_PIVOT_POS, -arc_y)
 		MotionState.RANGED_CAST:
 			_motion_elapsed += dt
 			var u: float = clampf(_motion_elapsed / _motion_duration, 0.0, 1.0)
@@ -206,7 +223,10 @@ func tick_motion(delta: float) -> void:
 				_motion_state = MotionState.NONE
 				_motion_elapsed = 0.0
 				_visual_pivot.position = BASE_VISUAL_PIVOT_POS
+				_update_ground_shadow(Vector2.ZERO, 0.0)
 				_character_visuals.play_animation(CharacterRigData.AnimState.IDLE, false)
+			else:
+				_update_ground_shadow(Vector2(kick_x, 0.0), 0.0)
 
 
 func reset_motion_immediate() -> void:
@@ -223,6 +243,7 @@ func reset_motion_immediate() -> void:
 		_visual_pivot.position = BASE_VISUAL_PIVOT_POS
 		_visual_pivot.z_as_relative = true
 		_visual_pivot.z_index = 0
+		_update_ground_shadow(Vector2.ZERO, 0.0)
 		_character_visuals.position = Vector2.ZERO
 		_character_visuals.modulate = _base_visual_modulate
 		_character_visuals.play_animation(CharacterRigData.AnimState.IDLE, false)
@@ -300,6 +321,24 @@ func get_visual_pivot_position() -> Vector2:
 	return _visual_pivot.position if _visual_pivot != null else BASE_VISUAL_PIVOT_POS
 
 
+func get_ground_shadow() -> ColorRect:
+	return _ground_shadow
+
+
+func apply_arena_lighting(config: Dictionary, depth_mist_amount: float = 0.0) -> void:
+	_arena_lighting_cfg = config.duplicate()
+	_arena_depth_mist = clampf(depth_mist_amount, 0.0, 0.5)
+	if _shadow_material != null:
+		var shadow_col: Color = _arena_lighting_cfg.get("ground_shadow_color", Color(0.04, 0.05, 0.08, 1.0)) as Color
+		_shadow_material.set_shader_parameter(&"shadow_color", shadow_col)
+	if is_node_ready() and _character_visuals != null:
+		_character_visuals.set_arena_lighting(
+			bool(_arena_lighting_cfg.get("enabled", false)),
+			_arena_lighting_cfg,
+			_arena_depth_mist
+		)
+
+
 func get_active_status_vfx_names() -> Array[String]:
 	var names: Array[String] = []
 	for key: Variant in _status_vfx_players.keys():
@@ -314,7 +353,12 @@ func _ready() -> void:
 	_hp_fill_style = StyleBoxFlat.new()
 	_hp_fill_style.set_corner_radius_all(2)
 	_hp_bar.add_theme_stylebox_override("fill", _hp_fill_style)
+	_shadow_material = ShaderMaterial.new()
+	_shadow_material.shader = GROUND_SHADOW_SHADER
+	_ground_shadow.material = _shadow_material
 	_apply_binding()
+	if not _arena_lighting_cfg.is_empty():
+		apply_arena_lighting(_arena_lighting_cfg, _arena_depth_mist)
 	sync_from_unit(true)
 
 
@@ -336,6 +380,7 @@ func _finish_leap_motion() -> void:
 		_visual_pivot.position = BASE_VISUAL_PIVOT_POS
 		_visual_pivot.z_as_relative = true
 		_visual_pivot.z_index = 0
+		_update_ground_shadow(Vector2.ZERO, 0.0)
 		_character_visuals.play_animation(CharacterRigData.AnimState.IDLE, false)
 	var fin_cb: Callable = _on_leap_finished
 	_on_leap_impact = Callable()
@@ -366,12 +411,20 @@ func _apply_binding() -> void:
 
 	if _unit.is_hero and _unit.character != null:
 		_visual_pivot.scale = Vector2(1.0, 1.0)
+		_base_shadow_pos = BASE_SHADOW_POS
+		_base_shadow_scale = Vector2.ONE
 		_base_visual_modulate = Color(1, 1, 1, 1)
 		_character_visuals.modulate = _base_visual_modulate
 		_character_visuals.init(_unit.character)
 	elif _unit.enemy_def != null:
 		var scale_mag: float = 1.24 if _unit.is_boss else 1.0
 		_visual_pivot.scale = Vector2(-scale_mag, scale_mag)
+		if _unit.is_boss:
+			_base_shadow_pos = BASE_SHADOW_POS + Vector2(0.0, BOSS_SHADOW_Y_OFFSET)
+			_base_shadow_scale = Vector2(1.26, 1.24)
+		else:
+			_base_shadow_pos = BASE_SHADOW_POS
+			_base_shadow_scale = Vector2.ONE
 		_base_visual_modulate = _unit.enemy_def.visual_tint
 		_character_visuals.modulate = _base_visual_modulate
 		if _enemy_proxy_character == null:
@@ -384,6 +437,18 @@ func _apply_binding() -> void:
 				_unit.enemy_def.archetype_class_id
 			)
 		_character_visuals.init(_enemy_proxy_character)
+	_update_ground_shadow(Vector2.ZERO, 0.0)
+
+
+func _update_ground_shadow(ground_offset: Vector2, jump_height_px: float) -> void:
+	if not is_node_ready() or _ground_shadow == null:
+		return
+	var h_ratio: float = clampf(maxf(0.0, jump_height_px) / 56.0, 0.0, 1.0)
+	_ground_shadow.position = _base_shadow_pos + ground_offset
+	_ground_shadow.scale = _base_shadow_scale * (1.0 - h_ratio * 0.34)
+	if _shadow_material != null:
+		var alive_mult: float = 1.0 if (_unit == null or _unit.is_alive()) else 0.45
+		_shadow_material.set_shader_parameter(&"opacity", (1.0 - h_ratio * 0.48) * alive_mult)
 
 
 func _rebuild_status_pips() -> void:

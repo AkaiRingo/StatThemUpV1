@@ -1032,7 +1032,7 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 	var sky_tint: ColorRect = battle_stage.get_node("%SkyTint") as ColorRect
 	var boss_hp_container: Control = battle_stage.get_node("%BossHpContainer") as Control
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
-	assert_almost_eq(arena_panel.custom_minimum_size.y, 420.0, 0.1)
+	assert_almost_eq(arena_panel.custom_minimum_size.y, 525.0, 0.1)
 	assert_true(arena_panel.is_ancestor_of(boss_hp_container))
 
 	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
@@ -1640,7 +1640,7 @@ func test_arena_backdrop_uses_map_battle_background_with_fallback() -> void:
 	assert_not_null(woods)
 	assert_not_null(crypt)
 	assert_not_null(woods.battle_background)
-	assert_eq(woods.battle_background.get_size(), Vector2(498.0, 202.0))
+	assert_eq(woods.battle_background.get_size(), Vector2(498.0, 214.0))
 	assert_null(crypt.battle_background)
 
 	var host: Control = Control.new()
@@ -1670,6 +1670,85 @@ func test_arena_backdrop_uses_map_battle_background_with_fallback() -> void:
 	await get_tree().process_frame
 	assert_false(backdrop_tex.visible)
 	assert_null(backdrop_tex.texture)
+
+
+func test_arena_ground_shadow_lighting_and_atmosphere_layers() -> void:
+	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
+	var crypt: MapDefinition = MapDefinition.get_by_id("map_ashen_crypt")
+	assert_not_null(woods)
+	assert_not_null(crypt)
+	assert_true(woods.arena_lighting_enabled)
+	assert_false(crypt.arena_lighting_enabled)
+
+	var team: Team = Team.new([Member.new(Character.new("al0", "Mona", 400, "", 0, "knight"), true, 0)])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	prog.mark_stage_cleared("map_whispering_woods", 9)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 900.0)
+	host.size = Vector2(1040.0, 900.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+
+	var backdrop_atmo: ColorRect = battle_stage.get_node("%BackdropLightOverlay") as ColorRect
+	var fg_atmo: ColorRect = battle_stage.get_node("%ForegroundAtmosphere") as ColorRect
+	assert_not_null(backdrop_atmo)
+	assert_not_null(fg_atmo)
+	assert_true(backdrop_atmo.visible)
+	assert_true(fg_atmo.visible)
+	assert_eq(fg_atmo.z_index, 11)
+
+	var hero_tokens: Array[BattleUnitToken] = battle_stage.get_hero_tokens()
+	var enemy_tokens: Array[BattleUnitToken] = battle_stage.get_enemy_tokens()
+	assert_gt(hero_tokens.size(), 0)
+	assert_gt(enemy_tokens.size(), 0)
+
+	var hero_tok: BattleUnitToken = hero_tokens[0]
+	var hero_shadow: ColorRect = hero_tok.get_ground_shadow()
+	assert_not_null(hero_shadow)
+	assert_true(hero_shadow.visible)
+	assert_true(hero_shadow.material is ShaderMaterial)
+	assert_true((hero_tok.get_node("%CharacterVisuals") as CharacterVisuals).is_arena_lighting_enabled())
+
+	var boss_tok: BattleUnitToken = null
+	for tok: BattleUnitToken in enemy_tokens:
+		assert_true(tok.get_ground_shadow().visible)
+		assert_true(tok.get_ground_shadow().material is ShaderMaterial)
+		assert_true((tok.get_node("%CharacterVisuals") as CharacterVisuals).is_arena_lighting_enabled())
+		if tok.get_unit() != null and tok.get_unit().is_boss:
+			boss_tok = tok
+	assert_not_null(boss_tok)
+	assert_gt(boss_tok.get_ground_shadow().scale.x, 1.1)
+	assert_gt(boss_tok.get_ground_shadow().position.y, BattleUnitToken.BASE_SHADOW_POS.y)
+
+	# Melee leap keeps shadow on the ground plane while tracking X and shrinking with altitude
+	var target_landing: Vector2 = hero_tok.get_impact_center() + Vector2(180.0, 0.0)
+	hero_tok.start_melee_leap(target_landing, 1, 1.0)
+	hero_tok.tick_motion(0.09)
+	assert_gt(hero_shadow.position.x, BattleUnitToken.BASE_SHADOW_POS.x)
+	assert_almost_eq(hero_shadow.position.y, BattleUnitToken.BASE_SHADOW_POS.y, 0.01)
+	assert_lt(hero_shadow.scale.x, 1.0)
+	hero_tok.reset_motion_immediate()
+	assert_eq(hero_shadow.position, BattleUnitToken.BASE_SHADOW_POS)
+	assert_eq(hero_shadow.scale, Vector2.ONE)
+
+	# Fallback map disables atmosphere & unit arena lighting while keeping ground shadow visible
+	battle_stage.load_stage_preview("map_ashen_crypt", 1)
+	await get_tree().process_frame
+	assert_false(backdrop_atmo.visible)
+	assert_false(fg_atmo.visible)
+	assert_true(battle_stage.get_hero_tokens()[0].get_ground_shadow().visible)
+	assert_false((battle_stage.get_hero_tokens()[0].get_node("%CharacterVisuals") as CharacterVisuals).is_arena_lighting_enabled())
 
 
 

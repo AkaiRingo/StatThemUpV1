@@ -20,3 +20,5 @@ build/
 # Large native GDExtension binaries (restored via ./tools/setup_addons.py)
 src/addons/godot-sqlite/bin/*
 !src/addons/godot-sqlite/bin/binaries_here.txt
+
+raw/bg_whispering_woods.jpeg

@@ -99,7 +99,7 @@ vertical_alignment = 1
 
 [node name="ArenaPanel" type="PanelContainer" parent="MarginContainer/RootVBox" unique_id=554995505]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 420)
+custom_minimum_size = Vector2(0, 525)
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 0
@@ -115,7 +115,7 @@ unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
-anchor_bottom = 0.4
+anchor_bottom = 0.45
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -125,7 +125,7 @@ color = Color(0.11, 0.14, 0.21, 0.9)
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
-anchor_top = 0.4
+anchor_top = 0.45
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
@@ -147,10 +147,30 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
+[node name="BackdropLightOverlay" type="ColorRect" parent="MarginContainer/RootVBox/ArenaPanel/ArenaBackdrop"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
 [node name="ArenaCanvas" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=1318273113]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+
+[node name="ForegroundAtmosphere" type="ColorRect" parent="MarginContainer/RootVBox/ArenaPanel"]
+unique_name_in_owner = true
+visible = false
+z_index = 11
+layout_mode = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
 
 [node name="BossOverlay" type="Control" parent="MarginContainer/RootVBox/ArenaPanel"]
 z_index = 12
