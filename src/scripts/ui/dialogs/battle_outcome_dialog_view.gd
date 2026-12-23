@@ -11,6 +11,9 @@ const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components
 const EXP_PROGRESS_SCENE: PackedScene = preload("res://scenes/ui/components/exp_progress_view.tscn")
 
 const DEFAULT_AUTO_LOOP_DELAY_SEC: float = 5.0
+const HERO_PORTRAIT_CLIP_SIZE: Vector2 = Vector2(104.0, 96.0)
+const HERO_VISUALS_SIZE: Vector2 = Vector2(112.0, 112.0)
+const HERO_VISUALS_OFFSET: Vector2 = Vector2(-7.0, -8.0)
 const VICTORY_TITLE_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
 const DEFEAT_TITLE_COLOR: Color = Color(0.95, 0.38, 0.38, 1.0)
 const DETAILS_NORMAL_COLOR: Color = Color(0.92, 0.95, 1.0, 1.0)
@@ -407,16 +410,33 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	hbox.add_theme_constant_override("separation", 12)
 	margin.add_child(hbox)
 
+	var portrait_clip: Control = Control.new()
+	portrait_clip.name = "HeroPortraitClip"
+	portrait_clip.clip_contents = true
+	portrait_clip.custom_minimum_size = HERO_PORTRAIT_CLIP_SIZE
+	portrait_clip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(portrait_clip)
+
 	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
 	visuals.name = "HeroVisuals"
-	visuals.custom_minimum_size = Vector2(56.0, 56.0)
-	visuals.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	visuals.anchor_left = 0.0
+	visuals.anchor_top = 0.0
+	visuals.anchor_right = 0.0
+	visuals.anchor_bottom = 0.0
+	visuals.offset_left = HERO_VISUALS_OFFSET.x
+	visuals.offset_top = HERO_VISUALS_OFFSET.y
+	visuals.offset_right = HERO_VISUALS_OFFSET.x + HERO_VISUALS_SIZE.x
+	visuals.offset_bottom = HERO_VISUALS_OFFSET.y + HERO_VISUALS_SIZE.y
+	visuals.custom_minimum_size = HERO_VISUALS_SIZE
 	visuals.auto_play = false
-	hbox.add_child(visuals)
+	portrait_clip.add_child(visuals)
 	visuals.init(ch)
+	visuals.set_animation_frame(0)
 
 	var right_vbox: VBoxContainer = VBoxContainer.new()
 	right_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right_vbox.add_theme_constant_override("separation", 2)
 	hbox.add_child(right_vbox)
 

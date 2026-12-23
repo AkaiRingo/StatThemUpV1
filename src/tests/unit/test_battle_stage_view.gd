@@ -1129,6 +1129,17 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 	for i: int in range(hero_rows.size() - 1):
 		assert_lt(hero_rows[i].global_position.y, hero_rows[i + 1].global_position.y)
 		assert_almost_eq(hero_rows[i].global_position.x, hero_rows[0].global_position.x, 1.0)
+	var portrait_clip: Control = hero_rows[0].find_child("HeroPortraitClip", true, false) as Control
+	var hero_visuals: CharacterVisuals = hero_rows[0].find_child("HeroVisuals", true, false) as CharacterVisuals
+	assert_not_null(portrait_clip)
+	assert_true(portrait_clip.clip_contents)
+	assert_not_null(hero_visuals)
+	assert_true(portrait_clip.is_ancestor_of(hero_visuals))
+	assert_gte(portrait_clip.size.x, 96.0)
+	assert_gte(portrait_clip.size.y, 90.0)
+	assert_gte(hero_visuals.size.x, 104.0)
+	assert_gte(hero_visuals.size.y, 104.0)
+	assert_false(hero_visuals.auto_play)
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
