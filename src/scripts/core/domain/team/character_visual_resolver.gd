@@ -1,25 +1,29 @@
 class_name CharacterVisualResolver
 extends RefCounted
 
-## Resolves ordered 8-layer Texture2D stacks, pixel anchors, and palette-swap specs for a Character.
+## Resolves ordered 11-layer Texture2D stacks, pixel anchors, and palette-swap specs for a Character.
 
 const LAYER_ORDER: Array[String] = [
-	"off_hand",
-	"body",
-	"hair",
-	"legs",
-	"chest",
-	"head",
 	"main_hand",
-	"hand",
+	"body_outline",
+	"body",
+	"body_eyes",
+	"body_cloth",
+	"hair",
+	"hands",
+	"chest",
+	"legs",
+	"head",
+	"off_hand",
 ]
 
 const _LAYER_TO_SLOT: Dictionary = {
-	"off_hand": ItemEnums.EquipmentSlot.OFF_HAND,
-	"legs": ItemEnums.EquipmentSlot.LEGS,
-	"chest": ItemEnums.EquipmentSlot.CHEST,
-	"head": ItemEnums.EquipmentSlot.HEAD,
 	"main_hand": ItemEnums.EquipmentSlot.MAIN_HAND,
+	"hands": ItemEnums.EquipmentSlot.HANDS,
+	"chest": ItemEnums.EquipmentSlot.CHEST,
+	"legs": ItemEnums.EquipmentSlot.LEGS,
+	"head": ItemEnums.EquipmentSlot.HEAD,
+	"off_hand": ItemEnums.EquipmentSlot.OFF_HAND,
 }
 
 
@@ -42,6 +46,7 @@ static func resolve_layers(
 
 	var head_visual: EquipmentVisual = _get_slot_equipment_visual(eq_group, ItemEnums.EquipmentSlot.HEAD)
 	var hides_hair: bool = head_visual != null and head_visual.hides_hair
+	var uses_equipment_hair: bool = head_visual != null and head_visual.uses_equipment_hair
 
 	var layers: Array[Dictionary] = []
 	for layer_id: String in LAYER_ORDER:
@@ -52,20 +57,24 @@ static func resolve_layers(
 		var src_ramp: Dictionary = {}
 		var dst_ramp: Dictionary = {}
 
-		if layer_id == "body":
-			var body_path: String = str(frame.get("body_texture_path", CharacterRigData.BODY_IDLE_0))
-			tex = _load_texture(body_path)
+		if layer_id == "body_outline":
+			tex = _load_texture(CharacterRigData.BODY_OUTLINE)
+		elif layer_id == "body":
+			tex = _load_texture(CharacterRigData.BODY_SKIN)
 			palette_mode = "skin"
 			src_ramp = CharacterAppearance.get_base_skin_ramp()
 			dst_ramp = CharacterAppearance.get_skin_ramp(appearance.skin_tone)
-		elif layer_id == "hand":
-			tex = _load_texture(CharacterRigData.BODY_HAND)
-			palette_mode = "skin"
-			src_ramp = CharacterAppearance.get_base_skin_ramp()
-			dst_ramp = CharacterAppearance.get_skin_ramp(appearance.skin_tone)
+		elif layer_id == "body_eyes":
+			tex = _load_texture(CharacterRigData.BODY_EYES)
+		elif layer_id == "body_cloth":
+			tex = _load_texture(CharacterRigData.BODY_CLOTH)
 		elif layer_id == "hair":
 			if not hides_hair and appearance.hair_style != CharacterAppearance.HairStyle.NONE:
-				var hair_path: String = CharacterAppearance.get_hair_texture_path(appearance.hair_style)
+				var hair_path: String = (
+					CharacterAppearance.get_equipment_hair_texture_path(appearance.hair_style)
+					if uses_equipment_hair
+					else CharacterAppearance.get_hair_texture_path(appearance.hair_style)
+				)
 				tex = _load_texture(hair_path)
 				palette_mode = "hair"
 				src_ramp = CharacterAppearance.get_base_hair_ramp()

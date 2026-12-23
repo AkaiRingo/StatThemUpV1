@@ -5,6 +5,12 @@
 [ext_resource type="Resource" uid="uid://du1vvc4wmvuf6" path="res://data/items/mat_apple.tres" id="3_apple"]
 [ext_resource type="Resource" uid="uid://bq3axrcdl4f2p" path="res://data/items/mat_iron_scrap.tres" id="4_iron_scrap"]
 [ext_resource type="Resource" uid="uid://kj015vfkdiox" path="res://data/items/eq_iron_helm.tres" id="5_helm"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_helm.tres" id="6_viking_helm"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_chest.tres" id="7_viking_chest"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_hands.tres" id="8_viking_hands"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_feet.tres" id="9_viking_feet"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_sword.tres" id="10_viking_sword"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_shield.tres" id="11_viking_shield"]
 
 [sub_resource type="Resource" id="Resource_starter_apple"]
 script = ExtResource("2_entry")
@@ -21,7 +27,37 @@ script = ExtResource("2_entry")
 definition = ExtResource("5_helm")
 rarity_type = 6
 
+[sub_resource type="Resource" id="Resource_starter_viking_helm"]
+script = ExtResource("2_entry")
+definition = ExtResource("6_viking_helm")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_viking_chest"]
+script = ExtResource("2_entry")
+definition = ExtResource("7_viking_chest")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_viking_hands"]
+script = ExtResource("2_entry")
+definition = ExtResource("8_viking_hands")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_viking_feet"]
+script = ExtResource("2_entry")
+definition = ExtResource("9_viking_feet")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_viking_sword"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_viking_sword")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_viking_shield"]
+script = ExtResource("2_entry")
+definition = ExtResource("11_viking_shield")
+rarity_type = 3
+
 [resource]
 script = ExtResource("1_starter")
 starting_aurum = 500
-items = Array[ExtResource("2_entry")]([SubResource("Resource_starter_apple"), SubResource("Resource_starter_iron_scrap"), SubResource("Resource_starter_helm")])
+items = Array[ExtResource("2_entry")]([SubResource("Resource_starter_apple"), SubResource("Resource_starter_iron_scrap"), SubResource("Resource_starter_helm"), SubResource("Resource_starter_viking_helm"), SubResource("Resource_starter_viking_chest"), SubResource("Resource_starter_viking_hands"), SubResource("Resource_starter_viking_feet"), SubResource("Resource_starter_viking_sword"), SubResource("Resource_starter_viking_shield")])

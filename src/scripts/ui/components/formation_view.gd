@@ -7,10 +7,10 @@ signal member_formation_moved(member: Member, new_position: Vector2)
 
 const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
 
-const TOKEN_SPRITE_SIZE: Vector2 = Vector2(120.0, 120.0)
+const TOKEN_SPRITE_SIZE: Vector2 = Vector2(128.0, 128.0)
 const TOKEN_VISUALS_TOP: float = 16.0
-const TOKEN_SIZE: Vector2 = Vector2(120.0, 136.0)
-const TOKEN_FOOT_OFFSET: Vector2 = Vector2(60.0, 130.0)
+const TOKEN_SIZE: Vector2 = Vector2(128.0, 144.0)
+const TOKEN_FOOT_OFFSET: Vector2 = Vector2(64.0, 134.0)
 const SKY_GROUND_SPLIT_RATIO: float = 0.40
 const PADDING_LEFT: float = 64.0
 const PADDING_RIGHT: float = 68.0
@@ -112,7 +112,7 @@ func play_spawn_tween(character_id: String) -> void:
 
 	host.modulate.a = 1.0
 	host.scale = Vector2.ONE
-	host.pivot_offset = Vector2(60.0, 114.0)
+	host.pivot_offset = Vector2(64.0, 118.0)
 	host.offset_transform_enabled = true
 	host.offset_transform_position = Vector2.ZERO
 
@@ -350,7 +350,7 @@ func _rebuild_tokens() -> void:
 		visuals_host.position = Vector2(0.0, TOKEN_VISUALS_TOP)
 		visuals_host.size = TOKEN_SPRITE_SIZE
 		visuals_host.custom_minimum_size = TOKEN_SPRITE_SIZE
-		visuals_host.pivot_offset = Vector2(60.0, 114.0)
+		visuals_host.pivot_offset = Vector2(64.0, 118.0)
 		visuals_host.offset_transform_enabled = true
 		token.add_child(visuals_host)
 

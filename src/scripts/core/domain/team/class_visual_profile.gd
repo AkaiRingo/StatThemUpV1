@@ -6,24 +6,7 @@ extends RefCounted
 const DEFAULT_CLASS_ID: String = "knight"
 const KNOWN_CLASSES: Array[String] = ["knight", "mage", "ranger", "cleric"]
 
-const _CLASS_OUTFIT_PATHS: Dictionary = {
-	"knight": {
-		ItemEnums.EquipmentSlot.CHEST: "res://assets/sprites/characters/class_knight_chest.png",
-		ItemEnums.EquipmentSlot.LEGS: "res://assets/sprites/characters/class_knight_legs.png",
-	},
-	"mage": {
-		ItemEnums.EquipmentSlot.CHEST: "res://assets/sprites/characters/class_mage_chest.png",
-		ItemEnums.EquipmentSlot.LEGS: "res://assets/sprites/characters/class_mage_legs.png",
-	},
-	"ranger": {
-		ItemEnums.EquipmentSlot.CHEST: "res://assets/sprites/characters/class_ranger_chest.png",
-		ItemEnums.EquipmentSlot.LEGS: "res://assets/sprites/characters/class_ranger_legs.png",
-	},
-	"cleric": {
-		ItemEnums.EquipmentSlot.CHEST: "res://assets/sprites/characters/class_cleric_chest.png",
-		ItemEnums.EquipmentSlot.LEGS: "res://assets/sprites/characters/class_cleric_legs.png",
-	},
-}
+const _CLASS_OUTFIT_PATHS: Dictionary = {}
 
 
 static func normalize_class_id(class_id: String) -> String:

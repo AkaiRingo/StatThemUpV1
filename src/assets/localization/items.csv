@@ -5,6 +5,18 @@ ITEM_MAT_IRON_SCRAP_NAME,Iron Scrap,Eisenschrott
 ITEM_MAT_IRON_SCRAP_DESC,"Salvaged metal from scrapped gear.","Wiederverwertetes Metall aus zerlegter Ausrüstung."
 ITEM_EQ_IRON_HELM_NAME,Iron Helm,Eisenhelm
 ITEM_EQ_IRON_HELM_DESC,"Sturdy starter iron helmet.","Robuster Eisenhelm für den Einstieg."
+ITEM_EQ_VIKING_HELM_NAME,Viking Helm,Wikingerhelm
+ITEM_EQ_VIKING_HELM_DESC,"Horned iron helm of the northern raiders.","Gehörnter Eisenhelm der Nordmänner."
+ITEM_EQ_VIKING_CHEST_NAME,Viking Armor,Wikingerrüstung
+ITEM_EQ_VIKING_CHEST_DESC,"Fur-lined iron and leather war tunic.","Fellgefütterte Kriegstunika aus Eisen und Leder."
+ITEM_EQ_VIKING_HANDS_NAME,Viking Bracers,Wikinger-Armschienen
+ITEM_EQ_VIKING_HANDS_DESC,"Wrapped leather bracers built for shield work.","Gewickelte Leder-Armschienen für den Schildkampf."
+ITEM_EQ_VIKING_FEET_NAME,Viking Boots,Wikingerstiefel
+ITEM_EQ_VIKING_FEET_DESC,"Warm fur-trimmed boots for rugged terrain.","Warme, fellbesetzte Stiefel für raues Gelände."
+ITEM_EQ_VIKING_SWORD_NAME,Viking Sword,Wikingerschwert
+ITEM_EQ_VIKING_SWORD_DESC,"Broad iron blade balanced for fierce strikes.","Breite Eisenklinge für wuchtige Hiebe."
+ITEM_EQ_VIKING_SHIELD_NAME,Viking Shield,Wikingerschild
+ITEM_EQ_VIKING_SHIELD_DESC,"Round timber shield bound with painted iron.","Runder Holzschild mit bemaltem Eisenbeschlag."
 RARITY_COMMON,Common,Gewöhnlich
 RARITY_UNCOMMON,Uncommon,Ungewöhnlich
 RARITY_RARE,Rare,Selten

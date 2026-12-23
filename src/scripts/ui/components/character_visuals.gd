@@ -8,14 +8,17 @@ const PALETTE_SWAP_SHADER: Shader = preload("res://assets/shaders/pixel_palette_
 @export var animation_state: CharacterRigData.AnimState = CharacterRigData.AnimState.IDLE
 @export var auto_play: bool = true
 
-@onready var _off_hand_layer: TextureRect = %OffHandLayer
-@onready var _body_layer: TextureRect = %BodyLayer
-@onready var _hair_layer: TextureRect = %HairLayer
-@onready var _legs_layer: TextureRect = %LegsLayer
-@onready var _chest_layer: TextureRect = %ChestLayer
-@onready var _head_layer: TextureRect = %HeadLayer
 @onready var _main_hand_layer: TextureRect = %MainHandLayer
-@onready var _hand_layer: TextureRect = %HandLayer
+@onready var _body_outline_layer: TextureRect = %BodyOutlineLayer
+@onready var _body_layer: TextureRect = %BodyLayer
+@onready var _body_eyes_layer: TextureRect = %BodyEyesLayer
+@onready var _body_cloth_layer: TextureRect = %BodyClothLayer
+@onready var _hair_layer: TextureRect = %HairLayer
+@onready var _hands_layer: TextureRect = %HandsLayer
+@onready var _chest_layer: TextureRect = %ChestLayer
+@onready var _legs_layer: TextureRect = %LegsLayer
+@onready var _head_layer: TextureRect = %HeadLayer
+@onready var _off_hand_layer: TextureRect = %OffHandLayer
 
 var _character: Character = null
 var _layer_map: Dictionary = {}
@@ -96,20 +99,22 @@ func get_layer_offset(layer_id: String) -> Vector2:
 
 func _ready() -> void:
 	_layer_map = {
-		"off_hand": _off_hand_layer,
-		"body": _body_layer,
-		"hair": _hair_layer,
-		"legs": _legs_layer,
-		"chest": _chest_layer,
-		"head": _head_layer,
 		"main_hand": _main_hand_layer,
-		"hand": _hand_layer,
+		"body_outline": _body_outline_layer,
+		"body": _body_layer,
+		"body_eyes": _body_eyes_layer,
+		"body_cloth": _body_cloth_layer,
+		"hair": _hair_layer,
+		"hands": _hands_layer,
+		"chest": _chest_layer,
+		"legs": _legs_layer,
+		"head": _head_layer,
+		"off_hand": _off_hand_layer,
 	}
 
 	_body_material = ShaderMaterial.new()
 	_body_material.shader = PALETTE_SWAP_SHADER
 	_body_layer.material = _body_material
-	_hand_layer.material = _body_material
 
 	_hair_material = ShaderMaterial.new()
 	_hair_material.shader = PALETTE_SWAP_SHADER
@@ -184,7 +189,7 @@ func _compute_pixel_step() -> float:
 	var canvas_min: float = minf(size.x, size.y)
 	if canvas_min > 0.0:
 		return canvas_min / float(CharacterRigData.CANVAS_NATIVE_SIZE)
-	return 120.0 / float(CharacterRigData.CANVAS_NATIVE_SIZE)
+	return 128.0 / float(CharacterRigData.CANVAS_NATIVE_SIZE)
 
 
 func _apply_palette_material(mat: ShaderMaterial, layer_spec: Dictionary) -> void:
@@ -200,6 +205,9 @@ func _apply_palette_material(mat: ShaderMaterial, layer_spec: Dictionary) -> voi
 		mat.set_shader_parameter(&"enabled", false)
 		return
 
+	var has_highlight: bool = src.has("highlight") and dst.has("highlight")
+	var has_outline: bool = src.has("outline") and dst.has("outline")
+
 	var src_l: Color = src.get("light", Color.WHITE) as Color
 	var src_m: Color = src.get("mid", Color.GRAY) as Color
 	var src_d: Color = src.get("dark", Color.BLACK) as Color
@@ -207,18 +215,33 @@ func _apply_palette_material(mat: ShaderMaterial, layer_spec: Dictionary) -> voi
 	var dst_m: Color = dst.get("mid", Color.GRAY) as Color
 	var dst_d: Color = dst.get("dark", Color.BLACK) as Color
 
+	var src_h: Color = src.get("highlight", src_l) as Color
+	var dst_h: Color = dst.get("highlight", dst_l) as Color
+	var src_o: Color = src.get("outline", src_d) as Color
+	var dst_o: Color = dst.get("outline", dst_d) as Color
+
+	mat.set_shader_parameter(&"use_luminance_ramp", true)
+	mat.set_shader_parameter(&"has_highlight", has_highlight)
+	mat.set_shader_parameter(&"has_outline", has_outline)
+	mat.set_shader_parameter(&"src_highlight", src_h)
 	mat.set_shader_parameter(&"src_light", src_l)
 	mat.set_shader_parameter(&"src_mid", src_m)
 	mat.set_shader_parameter(&"src_dark", src_d)
+	mat.set_shader_parameter(&"src_outline", src_o)
+	mat.set_shader_parameter(&"dst_highlight", dst_h)
 	mat.set_shader_parameter(&"dst_light", dst_l)
 	mat.set_shader_parameter(&"dst_mid", dst_m)
 	mat.set_shader_parameter(&"dst_dark", dst_d)
-	var needs_swap: bool = not (
+	mat.set_shader_parameter(&"dst_outline", dst_o)
+
+	var matches_base: bool = (
 		src_l.is_equal_approx(dst_l)
 		and src_m.is_equal_approx(dst_m)
 		and src_d.is_equal_approx(dst_d)
+		and (not has_highlight or src_h.is_equal_approx(dst_h))
+		and (not has_outline or src_o.is_equal_approx(dst_o))
 	)
-	mat.set_shader_parameter(&"enabled", needs_swap)
+	mat.set_shader_parameter(&"enabled", not matches_base)
 
 
 func _connect_character_signals() -> void:

@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://bwfs7nysbulk8" path="res://scripts/core/domain/inventory/scrap_yield_entry.gd" id="5_scrap_entry"]
 [ext_resource type="Resource" uid="uid://bq3axrcdl4f2p" path="res://data/items/mat_iron_scrap.tres" id="6_iron_scrap"]
 [ext_resource type="Script" uid="uid://3xilcncvkxy8" path="res://scripts/core/domain/inventory/equipment_visual.gd" id="7_eq_visual"]
-[ext_resource type="Texture2D" uid="uid://b512eyr84q1sn" path="res://assets/sprites/equipment/equip_head_iron_helm.png" id="8_helm_overlay"]
+[ext_resource type="Texture2D" path="res://assets/sprites/equipment/chibi/viking_helm.png" id="8_helm_overlay"]
 
 [sub_resource type="Resource" id="Resource_scrap_iron"]
 script = ExtResource("5_scrap_entry")
@@ -21,7 +21,8 @@ base_entries = Array[ExtResource("5_scrap_entry")]([SubResource("Resource_scrap_
 [sub_resource type="Resource" id="Resource_helm_visual"]
 script = ExtResource("7_eq_visual")
 overlay_texture = ExtResource("8_helm_overlay")
-hides_hair = true
+hides_hair = false
+uses_equipment_hair = true
 
 [resource]
 script = ExtResource("1_armor_def")

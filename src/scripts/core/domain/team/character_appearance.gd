@@ -27,24 +27,69 @@ enum HairColor {
 }
 
 const _SKIN_RAMPS: Dictionary = {
-	SkinTone.FAIR: {"light": Color("#ffd9b5"), "mid": Color("#e8a87c"), "dark": Color("#b87352")},
-	SkinTone.WARM: {"light": Color("#f6c596"), "mid": Color("#d99364"), "dark": Color("#a8623d")},
-	SkinTone.TAN: {"light": Color("#e0a675"), "mid": Color("#bd7b4d"), "dark": Color("#8f532f")},
-	SkinTone.BRONZE: {"light": Color("#be7e52"), "mid": Color("#965b36"), "dark": Color("#6e3c22")},
-	SkinTone.DEEP: {"light": Color("#8a5436"), "mid": Color("#683a22"), "dark": Color("#482414")},
+	SkinTone.FAIR: {
+		"highlight": Color("#fce5c5"),
+		"light": Color("#fad5a8"),
+		"mid": Color("#eaae8a"),
+		"dark": Color("#c78263"),
+	},
+	SkinTone.WARM: {
+		"highlight": Color("#fae0be"),
+		"light": Color("#f6c596"),
+		"mid": Color("#d99364"),
+		"dark": Color("#a8623d"),
+	},
+	SkinTone.TAN: {
+		"highlight": Color("#ecc094"),
+		"light": Color("#e0a675"),
+		"mid": Color("#bd7b4d"),
+		"dark": Color("#8f532f"),
+	},
+	SkinTone.BRONZE: {
+		"highlight": Color("#d1996e"),
+		"light": Color("#be7e52"),
+		"mid": Color("#965b36"),
+		"dark": Color("#6e3c22"),
+	},
+	SkinTone.DEEP: {
+		"highlight": Color("#a36d4b"),
+		"light": Color("#8a5436"),
+		"mid": Color("#683a22"),
+		"dark": Color("#482414"),
+	},
 }
 
 const _HAIR_RAMPS: Dictionary = {
-	HairColor.BLONDE: {"light": Color("#fff2b2"), "mid": Color("#f2c94c"), "dark": Color("#b88228")},
-	HairColor.BROWN: {"light": Color("#b5794d"), "mid": Color("#7d4930"), "dark": Color("#4a281d")},
-	HairColor.BLACK: {"light": Color("#4b4d5e"), "mid": Color("#2d2e3b"), "dark": Color("#1b1b26")},
+	HairColor.BLONDE: {
+		"highlight": Color("#f9e5b3"),
+		"light": Color("#f0c26d"),
+		"mid": Color("#d6964e"),
+		"dark": Color("#bf8344"),
+		"outline": Color("#a46a2b"),
+	},
+	HairColor.BROWN: {
+		"highlight": Color("#d6a276"),
+		"light": Color("#b5794d"),
+		"mid": Color("#7d4930"),
+		"dark": Color("#573021"),
+		"outline": Color("#3b2016"),
+	},
+	HairColor.BLACK: {
+		"highlight": Color("#6e7288"),
+		"light": Color("#4b4d5e"),
+		"mid": Color("#2d2e3b"),
+		"dark": Color("#1b1b26"),
+		"outline": Color("#12121a"),
+	},
 }
 
+const HAIR_EQUIPMENT_TEXTURE_PATH: String = "res://assets/sprites/characters/chibi/hair_equipment.png"
+
 const _HAIR_TEXTURE_PATHS: Dictionary = {
-	HairStyle.SHORT: "res://assets/sprites/characters/hair_short.png",
-	HairStyle.LONG: "res://assets/sprites/characters/hair_long.png",
-	HairStyle.SPIKY: "res://assets/sprites/characters/hair_spiky.png",
-	HairStyle.BOB: "res://assets/sprites/characters/hair_bob.png",
+	HairStyle.SHORT: "res://assets/sprites/characters/chibi/hair_01.png",
+	HairStyle.LONG: "res://assets/sprites/characters/chibi/hair_01.png",
+	HairStyle.SPIKY: "res://assets/sprites/characters/chibi/hair_01.png",
+	HairStyle.BOB: "res://assets/sprites/characters/chibi/hair_01.png",
 }
 
 var _skin_tone: SkinTone = SkinTone.FAIR
@@ -90,11 +135,7 @@ func _init(
 
 
 static func get_base_skin_ramp() -> Dictionary:
-	return {
-		"light": Color("#ffffff"),
-		"mid": Color("#e6e6e6"),
-		"dark": Color("#cccccc"),
-	}
+	return _SKIN_RAMPS[SkinTone.FAIR] as Dictionary
 
 
 static func get_base_hair_ramp() -> Dictionary:
@@ -111,6 +152,12 @@ static func get_hair_ramp(color: HairColor) -> Dictionary:
 
 static func get_hair_texture_path(style: HairStyle) -> String:
 	return str(_HAIR_TEXTURE_PATHS.get(style, ""))
+
+
+static func get_equipment_hair_texture_path(style: HairStyle) -> String:
+	if style == HairStyle.NONE:
+		return ""
+	return HAIR_EQUIPMENT_TEXTURE_PATH
 
 
 func to_dict() -> Dictionary:

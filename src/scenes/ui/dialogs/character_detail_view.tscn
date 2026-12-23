@@ -74,7 +74,7 @@ mouse_filter = 2
 
 [node name="CharacterVisuals" parent="MarginContainer/VBoxContainer/TopHeaderRow/CharacterPreview/PreviewCenter" instance=ExtResource("2_char_visuals")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 160)
+custom_minimum_size = Vector2(192, 192)
 layout_mode = 2
 auto_play = true
 
