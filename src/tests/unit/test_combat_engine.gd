@@ -294,6 +294,7 @@ func test_battle_timer_timeout_defeat_and_cleared_stage_farm_buff() -> void:
 	var h0_base: CombatUnit = base_engine.heroes[0]
 	var h1_base: CombatUnit = base_engine.heroes[1]
 	var e0_base: CombatUnit = base_engine.enemies[0]
+	assert_false(h0_base.has_status("stage_buff"))
 
 	var base_p_dmg: int = h0_base.get_effective_stat(StatEnums.Type.P_DAMAGE)
 	var base_m_dmg: int = h1_base.get_effective_stat(StatEnums.Type.M_DAMAGE)
@@ -311,6 +312,9 @@ func test_battle_timer_timeout_defeat_and_cleared_stage_farm_buff() -> void:
 	var h0_buff: CombatUnit = buff_engine.heroes[0]
 	var h1_buff: CombatUnit = buff_engine.heroes[1]
 	var e0_buff: CombatUnit = buff_engine.enemies[0]
+	assert_true(h0_buff.has_status("stage_buff"))
+	assert_true(h1_buff.has_status("stage_buff"))
+	assert_false(e0_buff.has_status("stage_buff"))
 
 	assert_eq(h0_buff.get_effective_stat(StatEnums.Type.P_DAMAGE), int(round(float(base_p_dmg) * 1.10)))
 	assert_eq(h1_buff.get_effective_stat(StatEnums.Type.M_DAMAGE), int(round(float(base_m_dmg) * 1.10)))
@@ -319,6 +323,11 @@ func test_battle_timer_timeout_defeat_and_cleared_stage_farm_buff() -> void:
 	assert_eq(h0_buff.get_effective_stat(StatEnums.Type.INITIATIVE), base_init)
 	assert_eq(h0_buff.get_effective_stat(StatEnums.Type.MAX_HEALTH), base_hp)
 	assert_eq(e0_buff.get_effective_stat(StatEnums.Type.P_DAMAGE), enemy_base_p_dmg)
+
+	h0_buff.tick_status_durations()
+	assert_true(h0_buff.has_status("stage_buff"))
+	assert_eq(h0_buff.cleanse_debuffs(5), 0)
+	assert_true(h0_buff.has_status("stage_buff"))
 
 	var finished_results: Array[CombatResult] = []
 	buff_engine.battle_finished.connect(func(res: CombatResult) -> void:
@@ -468,5 +477,80 @@ func test_combat_rating_formula_and_stage_estimation() -> void:
 	assert_gt(float(summary["chance_pct"]), 0.0)
 	assert_lt(float(summary["chance_pct"]), 95.0)
 	assert_true(CombatRatingFormula.estimate_stage_rating_summary(StatEnums.Type.STRENGTH, 10, 1, enc).is_empty())
+
+
+func test_dot_and_hot_events_emit_status_metadata_and_localized_summaries() -> void:
+	var prev_locale: String = TranslationServer.get_locale()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 4242
+	var hero_m: Member = Member.new(Character.new("dh0", "Kristina", 1200, "", -1, "knight"), true, 0)
+	var enc: StageEncounter = StageEncounter.new({
+		"map_id": "dot_log_test",
+		"map_tier": 1,
+		"stage_number": 1,
+		"enemies": [EnemyDefinition.get_by_id("forest_archer")],
+	})
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup([hero_m], enc, rng)
+	var hero_u: CombatUnit = engine.heroes[0]
+	var enemy_u: CombatUnit = engine.enemies[0]
+	var emitted: Array[CombatActionEvent] = []
+	engine.action_resolved.connect(func(ev: CombatActionEvent) -> void:
+		emitted.append(ev)
+	)
+
+	var poison_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("poison")
+	var burn_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("burn")
+	var regen_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("regen")
+	var shield_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("shield")
+
+	# Poison x2 on Briar Archer -> EN & DE summaries
+	TranslationServer.set_locale("en")
+	enemy_u.display_name = "Briar Archer"
+	enemy_u.apply_status(poison_def, 3, 14, hero_u.uid, "ranger_venom_volley")
+	enemy_u.apply_status(poison_def, 3, 14, hero_u.uid, "ranger_venom_volley")
+	emitted.clear()
+	engine.tick_debug_statuses(enemy_u)
+	assert_eq(emitted.size(), 1)
+	assert_eq(emitted[0].kind, CombatActionEvent.Kind.DOT_TICK)
+	assert_eq(emitted[0].status_id, "poison")
+	assert_eq(emitted[0].status_stacks, 2)
+	assert_eq(emitted[0].summary, "Briar Archer: Poison x2 -28 HP")
+
+	TranslationServer.set_locale("de")
+	enemy_u.display_name = "Dornen-Schütze"
+	emitted.clear()
+	engine.tick_debug_statuses(enemy_u)
+	assert_eq(emitted.size(), 1)
+	assert_eq(emitted[0].summary, "Dornen-Schütze: Gift x2 -28 LP")
+
+	# Burn with partial shield, Burn with full shield, and Regen HoT each emit separately
+	TranslationServer.set_locale("en")
+	hero_u.current_hp = maxi(1, hero_u.max_hp - 100)
+	hero_u.apply_status(shield_def, 2, 10, hero_u.uid, "knight_iron_bastion")
+	hero_u.apply_status(burn_def, 2, 25, enemy_u.uid, "mage_fireball")
+	hero_u.apply_status(regen_def, 2, 30, hero_u.uid, "cleric_radiant_aegis")
+	emitted.clear()
+	engine.tick_debug_statuses(hero_u)
+	assert_eq(emitted.size(), 2)
+	assert_eq(emitted[0].kind, CombatActionEvent.Kind.DOT_TICK)
+	assert_eq(emitted[0].status_id, "burn")
+	assert_eq(emitted[0].status_stacks, 1)
+	assert_eq(emitted[0].summary, "Kristina: Burn -15 HP (10 Shield)")
+	assert_eq(emitted[1].kind, CombatActionEvent.Kind.HOT_TICK)
+	assert_eq(emitted[1].status_id, "regen")
+	assert_eq(emitted[1].summary, "Kristina: Regeneration +30 HP")
+
+	# Full shield absorption on Burn tick
+	hero_u.status_effects.clear()
+	hero_u.apply_status(shield_def, 2, 50, hero_u.uid, "knight_iron_bastion")
+	hero_u.apply_status(burn_def, 2, 18, enemy_u.uid, "mage_fireball")
+	emitted.clear()
+	engine.tick_debug_statuses(hero_u)
+	assert_eq(emitted.size(), 1)
+	assert_eq(emitted[0].status_id, "burn")
+	assert_eq(emitted[0].summary, "Kristina: Burn -18 (Shield)")
+
+	TranslationServer.set_locale(prev_locale)
 
 

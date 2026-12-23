@@ -228,6 +228,7 @@ func _on_skill_slot_info_requested(character: Character, slot_index: int) -> voi
 	if dialogs_svc == null:
 		return
 	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
+	skill_view.set_dialog_service(dialogs_svc)
 	skill_view.init(skill, character)
 	dialogs_svc.open(skill_view, false)
 

@@ -52,6 +52,7 @@ enum StatusKind {
 	SLOW,
 	DEF_DOWN,
 	ATK_DOWN,
+	STAGE_BUFF,
 }
 
 enum StackBehavior {

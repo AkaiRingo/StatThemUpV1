@@ -8,6 +8,7 @@ var kind: CombatEnums.StatusKind = CombatEnums.StatusKind.DEF_UP
 var name_key: String = ""
 var description_key: String = ""
 var is_debuff: bool = false
+var is_permanent: bool = false
 var icon_path: String = ""
 var default_duration: int = 2
 var max_stacks: int = 1
@@ -29,6 +30,7 @@ func _init(p_config: Dictionary = {}) -> void:
 	name_key = str(p_config.get("name_key", ""))
 	description_key = str(p_config.get("description_key", ""))
 	is_debuff = bool(p_config.get("is_debuff", false))
+	is_permanent = bool(p_config.get("is_permanent", false))
 	icon_path = str(p_config.get("icon_path", ""))
 	default_duration = maxi(1, int(p_config.get("default_duration", 2)))
 	max_stacks = maxi(1, int(p_config.get("max_stacks", 1)))
@@ -203,6 +205,22 @@ static func _ensure_catalog() -> void:
 			"icon_path": "res://assets/icons/icon_status_atk_down.png",
 			"default_duration": 2,
 			"stat_percent_modifiers": {StatEnums.Type.P_DAMAGE: -0.25, StatEnums.Type.M_DAMAGE: -0.25},
+		},
+		{
+			"id": "stage_buff",
+			"kind": CombatEnums.StatusKind.STAGE_BUFF,
+			"name_key": "STATUS_STAGE_BUFF_NAME",
+			"description_key": "STATUS_STAGE_BUFF_DESC",
+			"is_debuff": false,
+			"is_permanent": true,
+			"icon_path": "res://assets/icons/icon_status_stage_buff.png",
+			"default_duration": 1,
+			"stat_percent_modifiers": {
+				StatEnums.Type.P_DAMAGE: 0.10,
+				StatEnums.Type.M_DAMAGE: 0.10,
+				StatEnums.Type.P_DEFENSE: 0.10,
+				StatEnums.Type.M_DEFENSE: 0.10,
+			},
 		},
 	]
 

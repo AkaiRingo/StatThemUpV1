@@ -33,61 +33,11 @@ theme_override_constants/margin_bottom = 8
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="ViewTabsRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="MeterViewTabButton" type="Button" parent="MarginContainer/RootVBox/ViewTabsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "BATTLE_METER_TITLE"
-
-[node name="LogsViewTabButton" type="Button" parent="MarginContainer/RootVBox/ViewTabsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "BATTLE_TAB_LOGS"
-
 [node name="MeterContent" type="VBoxContainer" parent="MarginContainer/RootVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 6
-
-[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/MeterContent"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="DmgTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "BATTLE_METER_DMG"
-
-[node name="HealTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "BATTLE_METER_HEAL"
-
-[node name="TakenTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "BATTLE_METER_TAKEN"
-
-[node name="PerSecondToggleButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 50)
-layout_mode = 2
-toggle_mode = true
-text = "BATTLE_METER_PER_SEC"
 
 [node name="ColumnsRow" type="HBoxContainer" parent="MarginContainer/RootVBox/MeterContent"]
 layout_mode = 2
@@ -147,6 +97,38 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
+[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/MeterContent"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DmgTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BATTLE_METER_DMG"
+
+[node name="HealTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BATTLE_METER_HEAL"
+
+[node name="TakenTabButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BATTLE_METER_TAKEN"
+
+[node name="PerSecondToggleButton" type="Button" parent="MarginContainer/RootVBox/MeterContent/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 50)
+layout_mode = 2
+toggle_mode = true
+text = "BATTLE_METER_PER_SEC"
+
 [node name="LogsContent" type="PanelContainer" parent="MarginContainer/RootVBox"]
 unique_name_in_owner = true
 visible = false
@@ -187,3 +169,21 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
+
+[node name="ViewTabsRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MeterViewTabButton" type="Button" parent="MarginContainer/RootVBox/ViewTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BATTLE_METER_TITLE"
+
+[node name="LogsViewTabButton" type="Button" parent="MarginContainer/RootVBox/ViewTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BATTLE_TAB_LOGS"

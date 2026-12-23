@@ -202,7 +202,7 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 	name_label.add_theme_constant_override("outline_size", 3)
 	text_vbox.add_child(name_label)
 
-	var desc_text: String = _resolve_localized_text(effect, "description_key", "description")
+	var desc_text: String = _resolve_description_text(effect)
 	if not desc_text.is_empty():
 		var desc_label: Label = Label.new()
 		desc_label.name = "EffectDescLabel"
@@ -232,6 +232,12 @@ func _is_effect_debuff(effect: Dictionary) -> bool:
 	return str(effect.get("type", "buff")).to_lower() == "debuff"
 
 
+func _resolve_description_text(effect: Dictionary) -> String:
+	if str(effect.get("id", "")) == "stage_buff" and int(effect.get("potency", 0)) > 0:
+		return tr("STATUS_STAGE_BUFF_DESC_FMT") % int(effect.get("potency", 10))
+	return _resolve_localized_text(effect, "description_key", "description")
+
+
 func _resolve_localized_text(effect: Dictionary, key_field: String, raw_field: String) -> String:
 	var key_str: String = str(effect.get(key_field, ""))
 	if not key_str.is_empty():
@@ -250,6 +256,8 @@ func _resolve_icon_texture(effect: Dictionary) -> Texture2D:
 
 
 func _format_turns(effect: Dictionary) -> String:
+	if bool(effect.get("is_permanent", false)):
+		return tr("PARTY_STATUS_PERMANENT")
 	var turns: int = int(effect.get("remaining_turns", effect.get("turns", 0)))
 	if turns <= 0:
 		return ""

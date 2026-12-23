@@ -325,7 +325,8 @@ func _build_active_effect_chip(inst: StatusEffectInstance) -> PanelContainer:
 		label_parts += " x%d" % inst.stacks
 	if status_def.kind == CombatEnums.StatusKind.SHIELD and inst.potency > 0:
 		label_parts += " %d" % inst.potency
-	label_parts += " (%s)" % SkillDescriptionFormatter.format_turns(inst.remaining_turns)
+	var dur_label: String = tr("PARTY_STATUS_PERMANENT") if inst.is_permanent() else SkillDescriptionFormatter.format_turns(inst.remaining_turns)
+	label_parts += " (%s)" % dur_label
 
 	var lbl: Label = Label.new()
 	lbl.name = "EffectChipLabel"
@@ -522,7 +523,7 @@ func _refresh_effect_info() -> void:
 
 	var meta_text: String = ""
 	if _selected_active_effect != null:
-		var dur_text: String = SkillDescriptionFormatter.format_turns(_selected_active_effect.remaining_turns)
+		var dur_text: String = tr("PARTY_STATUS_PERMANENT") if _selected_active_effect.is_permanent() else SkillDescriptionFormatter.format_turns(_selected_active_effect.remaining_turns)
 		if status_def.kind == CombatEnums.StatusKind.SHIELD and _selected_active_effect.potency > 0:
 			meta_text = "%d - %s" % [_selected_active_effect.potency, dur_text]
 		else:

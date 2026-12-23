@@ -20,6 +20,8 @@ var actor_uid: String = ""
 var actor_name: String = ""
 var skill_id: String = ""
 var skill_name: String = ""
+var status_id: String = ""
+var status_stacks: int = 0
 var hit_count: int = 1
 var targets: Array[Dictionary] = []
 var summary: String = ""
@@ -32,6 +34,8 @@ func _init(p_config: Dictionary = {}) -> void:
 	actor_name = str(p_config.get("actor_name", ""))
 	skill_id = str(p_config.get("skill_id", ""))
 	skill_name = str(p_config.get("skill_name", ""))
+	status_id = str(p_config.get("status_id", ""))
+	status_stacks = maxi(0, int(p_config.get("status_stacks", 0)))
 	hit_count = maxi(0, int(p_config.get("hit_count", 1)))
 	var raw_targets: Variant = p_config.get("targets", [])
 	if raw_targets is Array:

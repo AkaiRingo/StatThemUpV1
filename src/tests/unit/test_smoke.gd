@@ -174,3 +174,17 @@ func test_main_scene_loads_cleanly() -> void:
 	var instance: Node = packed_scene.instantiate()
 	assert_not_null(instance, "main.tscn should instantiate cleanly.")
 	add_child_autofree(instance)
+
+	var expected_bg: Color = Color(0.1, 0.11, 0.16, 1.0)
+	var bg: ColorRect = instance.get_node_or_null("Background") as ColorRect
+	assert_not_null(bg, "main.tscn should have a Background ColorRect.")
+	assert_eq(bg.get_index(), 0, "Background ColorRect should render behind all other nodes.")
+	assert_eq(bg.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_eq(bg.anchor_left, 0.0)
+	assert_eq(bg.anchor_top, 0.0)
+	assert_eq(bg.anchor_right, 1.0)
+	assert_eq(bg.anchor_bottom, 1.0)
+	assert_true(bg.color.is_equal_approx(expected_bg))
+
+	var clear_col: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color") as Color
+	assert_true(clear_col.is_equal_approx(expected_bg))

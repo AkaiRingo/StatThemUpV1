@@ -465,7 +465,7 @@ func test_party_unit_card_skill_long_press_opens_skill_detail_without_reserving(
 	assert_true(fireball_rt.text.contains("[url=status:burn]"))
 	assert_false(fireball_rt.get_parsed_text().contains("((") or fireball_rt.get_parsed_text().contains(") ("))
 	assert_null(skill_view.find_child("EffectHintLabel", true, false))
-	assert_false(skill_view.is_effect_info_visible())
+	assert_null(skill_view.find_child("EffectInfoPanel", true, false))
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
@@ -506,7 +506,7 @@ func test_party_unit_card_skill_long_press_opens_skill_detail_without_reserving(
 	assert_eq(info_events.size(), 1)
 	assert_eq(local_dialogs.get_stack_count(), 0)
 
-	# Cleric Radiant Aegis: clicking highlighted status keywords opens/switches/toggles inline panel
+	# Cleric Radiant Aegis: clicking highlighted status keywords opens stacked keep-parent SkillEffectDetailView dialogs
 	var lisa_card: PartyUnitCard = party_bar.get_card_for_character(lisa)
 	assert_not_null(lisa_card)
 	assert_true(lisa_card.trigger_skill_long_press(1))
@@ -517,11 +517,11 @@ func test_party_unit_card_skill_long_press_opens_skill_detail_without_reserving(
 	var aegis_view: SkillDetailView = aegis_dialog.get_content_container().get_child(0) as SkillDetailView
 	assert_not_null(aegis_view)
 	assert_eq(aegis_view.get_skill().id, "cleric_radiant_aegis")
+	assert_null(aegis_view.find_child("EffectInfoPanel", true, false))
 	var aegis_rt: RichTextLabel = aegis_view.get_description_rich_text()
 	assert_true(aegis_rt.text.contains("[url=status:regen]"))
 	assert_true(aegis_rt.text.contains("[url=status:shield]"))
 	assert_false(aegis_rt.get_parsed_text().contains("((") or aegis_rt.get_parsed_text().contains(") ("))
-	assert_false(aegis_view.is_effect_info_visible())
 
 	var lisa_m: int = lisa.get_total_stats().get_by_type(StatEnums.Type.M_DAMAGE).get_value()
 	var lisa_hp: int = lisa.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value()
@@ -529,26 +529,48 @@ func test_party_unit_card_skill_long_press_opens_skill_detail_without_reserving(
 	var expected_shield: int = maxi(1, roundi(float(lisa_hp) * 0.20))
 
 	aegis_rt.meta_clicked.emit("status:regen")
-	assert_true(aegis_view.is_effect_info_visible())
-	assert_eq(aegis_view.get_selected_status_id(), "regen")
-	assert_eq((aegis_view.get_node("%EffectTitleLabel") as Label).text, "Regeneration")
-	assert_eq((aegis_view.get_node("%EffectMetaLabel") as Label).text, "2 turns")
-	var regen_desc: String = (aegis_view.get_node("%EffectDescLabel") as Label).text
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(aegis_dialog.visible)
+	var regen_dialog: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(regen_dialog)
+	assert_gt(regen_dialog.layer, aegis_dialog.layer)
+	assert_true(regen_dialog.is_back_button_visible())
+	var regen_view: SkillEffectDetailView = regen_dialog.get_content_container().get_child(0) as SkillEffectDetailView
+	assert_not_null(regen_view)
+	assert_eq(regen_view.get_status_id(), "regen")
+	assert_eq(regen_view.get_title_label().text, "Regeneration")
+	assert_eq(regen_view.get_meta_label().text, "2 turns")
+	var regen_desc: String = regen_view.get_description_label().text
 	assert_true(regen_desc.contains("8%") and regen_desc.contains("+ %d (25%% M.Dmg)" % expected_regen_bonus))
 
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_true(aegis_dialog.visible)
+
 	aegis_rt.meta_clicked.emit("status:shield")
-	assert_eq(aegis_view.get_selected_status_id(), "shield")
-	assert_eq((aegis_view.get_node("%EffectTitleLabel") as Label).text, "Shield")
-	assert_eq((aegis_view.get_node("%EffectMetaLabel") as Label).text, "%d (20%% HP Max) - 2 turns" % expected_shield)
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(aegis_dialog.visible)
+	var shield_dialog: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(shield_dialog)
+	var shield_view: SkillEffectDetailView = shield_dialog.get_content_container().get_child(0) as SkillEffectDetailView
+	assert_not_null(shield_view)
+	assert_eq(shield_view.get_status_id(), "shield")
+	assert_eq(shield_view.get_title_label().text, "Shield")
+	assert_eq(shield_view.get_meta_label().text, "%d (20%% HP Max) - 2 turns" % expected_shield)
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq((aegis_view.get_node("%EffectTitleLabel") as Label).text, "Schild")
-	assert_eq((aegis_view.get_node("%EffectMetaLabel") as Label).text, "%d (20%% LP Max) - 2 Runden" % expected_shield)
+	assert_eq(shield_view.get_title_label().text, "Schild")
+	assert_eq(shield_view.get_meta_label().text, "%d (20%% LP Max) - 2 Runden" % expected_shield)
 	TranslationServer.set_locale(prev_locale)
 
-	aegis_rt.meta_clicked.emit("status:shield")
-	assert_false(aegis_view.is_effect_info_visible())
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_true(aegis_dialog.visible)
 
 	local_dialogs.close_all()
 	await get_tree().process_frame

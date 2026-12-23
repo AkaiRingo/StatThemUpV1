@@ -38,7 +38,6 @@ const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 @onready var _auto_button: Button = %AutoButton
 @onready var _speed_button: Button = %SpeedButton
 @onready var _afk_button: Button = %AfkButton
-@onready var _farm_buff_label: Label = %FarmBuffLabel
 @onready var _stage_title_label: Label = %StageTitleLabel
 @onready var _battle_timer_label: Label = %BattleTimerLabel
 @onready var _flee_button: Button = %FleeButton
@@ -816,7 +815,6 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 		_auto_button.text = tr("BATTLE_AUTO")
 		_update_speed_button_text()
 		_update_afk_button_text()
-		_update_farm_buff_ui()
 		_sync_stage_action_buttons()
 	_update_battle_timer_ui()
 
@@ -846,12 +844,48 @@ func _append_action_log_entry(event: CombatActionEvent) -> void:
 		CombatActionEvent.Kind.HOT_TICK:
 			log_color = Color(0.46, 0.94, 0.60, 1.0)
 		CombatActionEvent.Kind.DOT_TICK:
-			log_color = Color(1.0, 0.56, 0.30, 1.0)
+			log_color = Color(0.62, 0.92, 0.42, 1.0) if event.status_id == "poison" else Color(1.0, 0.56, 0.30, 1.0)
 		CombatActionEvent.Kind.STUN_SKIP:
 			log_color = Color(0.68, 0.82, 0.98, 1.0)
 		CombatActionEvent.Kind.SKILL_CAST:
 			log_color = Color(0.98, 0.86, 0.44, 1.0)
-	_damage_meter.append_log_entry(event.summary, log_color, event.turn_number)
+	_damage_meter.append_log_entry(event.summary, log_color, event.turn_number, _resolve_event_log_icon(event))
+
+
+func _resolve_event_log_icon(event: CombatActionEvent) -> Texture2D:
+	if event == null:
+		return null
+	match event.kind:
+		CombatActionEvent.Kind.BASIC_ATTACK:
+			return ICON_COMBAT_DAMAGE
+		CombatActionEvent.Kind.SKILL_CAST:
+			if not event.skill_id.is_empty():
+				var sk_def: SkillDefinition = SkillDefinition.get_by_id(event.skill_id)
+				if sk_def != null:
+					var sk_icon: Texture2D = sk_def.get_icon_texture()
+					if sk_icon != null:
+						return sk_icon
+			return ICON_COMBAT_DAMAGE
+		CombatActionEvent.Kind.DOT_TICK, CombatActionEvent.Kind.HOT_TICK:
+			if not event.status_id.is_empty():
+				var st_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id(event.status_id)
+				if st_def != null:
+					var st_icon: Texture2D = st_def.get_icon_texture()
+					if st_icon != null:
+						return st_icon
+			if event.kind == CombatActionEvent.Kind.HOT_TICK:
+				return ICON_COMBAT_HEAL
+			if not event.targets.is_empty():
+				var dt: CombatEnums.DamageType = int(event.targets[0].get("damage_type", -1)) as CombatEnums.DamageType
+				if dt == CombatEnums.DamageType.FIRE:
+					return ICON_STATUS_BURN
+				if dt == CombatEnums.DamageType.POISON:
+					return ICON_STATUS_POISON
+			return ICON_COMBAT_DAMAGE
+		CombatActionEvent.Kind.STUN_SKIP:
+			var stun_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("stun")
+			return stun_def.get_icon_texture() if stun_def != null else null
+	return null
 
 
 func _sync_boss_bar(immediate: bool = false) -> void:
@@ -938,16 +972,6 @@ func _update_battle_timer_ui() -> void:
 	var secs: int = 0 if remaining <= 0.0 else int(ceili(remaining))
 	_battle_timer_label.text = "%02d:%02d" % [int(secs / 60), secs % 60]
 	_battle_timer_label.add_theme_color_override("font_color", TIMER_WARNING_COLOR if remaining <= 10.0 else TIMER_NORMAL_COLOR)
-
-
-func _update_farm_buff_ui() -> void:
-	if _farm_buff_label == null or not is_node_ready():
-		return
-	var has_buff: bool = (_engine != null and _engine.has_cleared_stage_buff())
-	_farm_buff_label.visible = has_buff
-	if has_buff:
-		var pct: int = int(round(_engine.cleared_stage_buff_bonus * 100.0))
-		_farm_buff_label.text = tr("BATTLE_FARM_BUFF_FMT") % pct
 
 
 func _sync_loop_button_ui() -> void:

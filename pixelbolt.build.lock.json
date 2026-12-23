@@ -518,30 +518,44 @@
       "outputs": {
         "still src/assets/sprites/ui_arrow_down.png": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:4dc5fc1a7efb3089b5518562e20099cfdbc621c18dd12ddb7ced355245c2c13f",
+          "inputs": "sha256:08e576f60110b53043c898c44332ca2589d20b1191d6975eec6a75c22c2b1814",
           "files": {
             "src/assets/sprites/ui_arrow_down.png": "sha256:5bff3036fd10c2e2b50639e878f342eb475f005baa5b7afff8f474e46f88f021"
           }
         },
+        "still src/assets/sprites/ui_arrow_left.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:58fbf6c2545ce6e228983334309b95379ff7e520ec54f13927e0f96221dd5625",
+          "files": {
+            "src/assets/sprites/ui_arrow_left.png": "sha256:b6ba1fe46edb9140882a05c835217cc7512e6bd2ab6184909460f94451da5026"
+          }
+        },
+        "still src/assets/sprites/ui_arrow_right.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:c0b29d547b2cef1752f39eca7e72e627cdd790dcc94302c69ad86eb7ace8eab9",
+          "files": {
+            "src/assets/sprites/ui_arrow_right.png": "sha256:fc3aa7e7a20938b1542610bfa17bc6d9e47cbdc21e5fbeb463652e395ec28697"
+          }
+        },
         "still src/assets/sprites/ui_radio_checked.png": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:332da3f55735985bd4f00b1363f73abc753c7d4f81b66b5b95cce0443e8b0815",
+          "inputs": "sha256:cf0bdc562b947d6737414c93de4e53ce70fedcebc51b2b4f52d19c95d9dd70ba",
           "files": {
             "src/assets/sprites/ui_radio_checked.png": "sha256:fd2dc3966a35f54e6b4627b82d43e208c09b661e40f9e38835f43b2d3e2e02c7"
           }
         },
         "still src/assets/sprites/ui_radio_unchecked.png": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:f56458459cce55667b0e99a7ccf4affdd8c771b575b6c6d63c1969130195b3a6",
+          "inputs": "sha256:ef6f69501d26d42d03363419c2a9b898e199d27c0ddbeb21c65e0b93bf6efe0c",
           "files": {
             "src/assets/sprites/ui_radio_unchecked.png": "sha256:63fc4663360653fb5bd470e7df408bcdcce03c370473db609b607a8308d6b3ad"
           }
         },
         "aseprite raw/work/sprites/ui_controls.aseprite": {
           "pixelbolt": "0.24.0",
-          "inputs": "sha256:cc9c3cb4e787c7d99ed770ec8a4d7d402c013895346a3b1ced1291bd5c1e559c",
+          "inputs": "sha256:1349a14e670d327798a500546fe04410279bd767f3a0b90f76c4ab19f5815f79",
           "files": {
-            "raw/work/sprites/ui_controls.aseprite": "sha256:1ea6a6982ee19a47a2b69a6de9472d2342476e722e4daaf309912479398769c2"
+            "raw/work/sprites/ui_controls.aseprite": "sha256:089ef21c8d07147f0789fa88c45bb4c09ee02e3afffd51fc5838e1bd4da7c56e"
           }
         }
       }
@@ -1324,6 +1338,24 @@
           "inputs": "sha256:6d88ff6da24897db6e39c6bb5f810dc579af9d776120a79ae0c929d10df76adb",
           "files": {
             "raw/work/icons/icon_status_atk_down.aseprite": "sha256:e2449102625a35b7e8a14614080b33391aaee9b0367a505a842da18e0e28f6f6"
+          }
+        }
+      }
+    },
+    "icon_status_stage_buff": {
+      "outputs": {
+        "still src/assets/icons/icon_status_stage_buff.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:0703f48da47543004e97c99dd68f41ba398eea65ba58fedd85e0d7b99caa3ff5",
+          "files": {
+            "src/assets/icons/icon_status_stage_buff.png": "sha256:7e4826b40f7038c40a9604cdbebcf78d7b2995182953bcdbfcf4b878cb1165be"
+          }
+        },
+        "aseprite raw/work/icons/icon_status_stage_buff.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:fc00bd7ce3ca7e6a13f239eaa243652eb59c2d9f935731ebbf5d20d82e40c2f8",
+          "files": {
+            "raw/work/icons/icon_status_stage_buff.aseprite": "sha256:1faebca1fdac5a117a9126981fd152b4d2995b0f0a311783d6f490be5d8eca19"
           }
         }
       }

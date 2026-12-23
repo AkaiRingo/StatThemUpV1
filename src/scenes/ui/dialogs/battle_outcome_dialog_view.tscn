@@ -14,13 +14,13 @@ script = ExtResource("1_outcome_view")
 [node name="MarginContainer" type="MarginContainer" parent="."]
 layout_mode = 2
 theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 18
+theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_bottom = 14
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="HeaderVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -33,6 +33,7 @@ theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 theme_override_font_sizes/font_size = 56
 text = "BATTLE_VICTORY"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="StageSubtitleLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderVBox"]
 unique_name_in_owner = true
@@ -57,7 +58,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="HeroesSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox"]
 unique_name_in_owner = true
@@ -70,12 +71,11 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = "BATTLE_OUTCOME_PARTY"
 
-[node name="HeroesList" type="GridContainer" parent="MarginContainer/VBoxContainer/ContentVBox/HeroesSection"]
+[node name="HeroesList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox/HeroesSection"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 8
-columns = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
 
 [node name="LootSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox"]
 unique_name_in_owner = true
@@ -119,8 +119,10 @@ theme_override_constants/separation = 12
 [node name="StopLoopButton" type="Button" parent="MarginContainer/VBoxContainer/ActionRow"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(220, 76)
+custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
+size_flags_horizontal = 3
+offset_transform_enabled = true
 text = "BATTLE_STOP_LOOP"
 
 [node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer/ActionRow"]

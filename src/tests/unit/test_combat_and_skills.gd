@@ -119,7 +119,7 @@ func test_all_4_classes_have_3_active_skills_with_icons_and_localization() -> vo
 
 func test_all_12_status_effects_localization_icons_and_instance_lifecycle() -> void:
 	var defs: Array[StatusEffectDefinition] = StatusEffectDefinition.all_definitions()
-	assert_eq(defs.size(), 12)
+	assert_eq(defs.size(), 13)
 
 	var buff_count: int = 0
 	var debuff_count: int = 0
@@ -153,8 +153,22 @@ func test_all_12_status_effects_localization_icons_and_instance_lifecycle() -> v
 	assert_true(regen_def.get_localized_description().contains("25%"))
 	TranslationServer.set_locale(prev_locale)
 
-	assert_eq(buff_count, 6)
+	assert_eq(buff_count, 7)
 	assert_eq(debuff_count, 6)
+
+	# Permanent stage_buff does not expire on tick_duration() and exposes is_permanent in UI dict
+	var stage_buff_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("stage_buff")
+	assert_not_null(stage_buff_def)
+	assert_true(stage_buff_def.is_permanent)
+	assert_false(stage_buff_def.is_debuff)
+	var stage_buff_inst: StatusEffectInstance = StatusEffectInstance.new(stage_buff_def, -1, 10, 1, "stage_buff", "")
+	assert_true(stage_buff_inst.is_permanent())
+	assert_false(stage_buff_inst.is_expired())
+	stage_buff_inst.tick_duration()
+	assert_false(stage_buff_inst.is_expired())
+	var stage_buff_ui: Dictionary = stage_buff_inst.to_ui_dict()
+	assert_true(bool(stage_buff_ui.get("is_permanent", false)))
+	assert_eq(int(stage_buff_ui.get("potency", 0)), 10)
 
 	# Stackable burn DoT reaches max_stacks = 3 and refreshes duration
 	var burn_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("burn")

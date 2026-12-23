@@ -309,8 +309,9 @@ func _on_skill_slot_pressed(slot_index: int) -> void:
 	if dialogs_svc == null:
 		return
 	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
+	skill_view.set_dialog_service(dialogs_svc)
 	skill_view.init(skill, _character)
-	dialogs_svc.open(skill_view, true)
+	dialogs_svc.open(skill_view, false)
 
 
 func _on_skill_move_left_pressed(slot_index: int) -> void:

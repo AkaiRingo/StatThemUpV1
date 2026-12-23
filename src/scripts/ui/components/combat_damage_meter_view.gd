@@ -113,7 +113,12 @@ func sync_from_units(heroes: Array[CombatUnit], enemies: Array[CombatUnit], elap
 	_refresh_all()
 
 
-func append_log_entry(text: String, color: Color = Color(0.88, 0.91, 0.97, 1.0), turn_number: int = -1) -> void:
+func append_log_entry(
+	text: String,
+	color: Color = Color(0.88, 0.91, 0.97, 1.0),
+	turn_number: int = -1,
+	icon: Texture2D = null
+) -> void:
 	if text.is_empty():
 		return
 	var formatted: String = ("[T%d] %s" % [turn_number, text]) if turn_number > 0 else text
@@ -121,6 +126,7 @@ func append_log_entry(text: String, color: Color = Color(0.88, 0.91, 0.97, 1.0),
 		"text": formatted,
 		"color": color,
 		"turn_number": turn_number,
+		"icon": icon,
 	}
 	_log_entries.append(entry)
 	while _log_entries.size() > MAX_LOG_ENTRIES:
@@ -131,8 +137,8 @@ func append_log_entry(text: String, color: Color = Color(0.88, 0.91, 0.97, 1.0),
 			oldest.queue_free()
 
 	if is_node_ready() and _logs_rows != null:
-		var lbl: Label = _build_log_label(formatted, color)
-		_logs_rows.add_child(lbl)
+		var row: HBoxContainer = _build_log_row(formatted, color, icon)
+		_logs_rows.add_child(row)
 		_logs_empty_label.visible = false
 		_logs_scroll.visible = true
 		call_deferred("_scroll_logs_to_bottom")
@@ -149,7 +155,10 @@ func clear_logs(placeholder_text: String = "") -> void:
 
 
 func get_log_entries() -> Array[Dictionary]:
-	return _log_entries.duplicate(true)
+	var copy: Array[Dictionary] = []
+	for entry: Dictionary in _log_entries:
+		copy.append(entry.duplicate(false))
+	return copy
 
 
 func get_log_entry_count() -> int:
@@ -296,9 +305,9 @@ func _apply_view_tab_style(btn: Button, is_active: bool) -> void:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = Color(0.22, 0.27, 0.39, 0.96) if is_active else Color(0.11, 0.13, 0.19, 0.90)
 	style.border_width_left = 1
-	style.border_width_top = 1
+	style.border_width_top = 2 if is_active else 1
 	style.border_width_right = 1
-	style.border_width_bottom = 2 if is_active else 1
+	style.border_width_bottom = 1
 	style.border_color = Color(0.98, 0.84, 0.38, 0.95) if is_active else Color(0.24, 0.28, 0.40, 0.85)
 	style.content_margin_left = 10.0
 	style.content_margin_right = 10.0
@@ -567,13 +576,31 @@ func _build_row_node(
 	return row
 
 
-func _build_log_label(text: String, color: Color) -> Label:
+func _build_log_row(text: String, color: Color, icon: Texture2D = null) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 8)
+
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.name = "LogIcon"
+	icon_rect.custom_minimum_size = Vector2(36, 36)
+	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.texture = icon
+	icon_rect.visible = (icon != null)
+	row.add_child(icon_rect)
+
 	var lbl: Label = Label.new()
+	lbl.name = "LogLabel"
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.add_theme_color_override("font_color", color)
 	lbl.text = text
-	return lbl
+	row.add_child(lbl)
+	return row
 
 
 func _rebuild_logs_ui() -> void:
@@ -588,8 +615,12 @@ func _rebuild_logs_ui() -> void:
 	_logs_empty_label.visible = false
 	_logs_scroll.visible = true
 	for entry: Dictionary in _log_entries:
-		var lbl: Label = _build_log_label(str(entry["text"]), entry["color"] as Color)
-		_logs_rows.add_child(lbl)
+		var row: HBoxContainer = _build_log_row(
+			str(entry["text"]),
+			entry["color"] as Color,
+			entry.get("icon", null) as Texture2D
+		)
+		_logs_rows.add_child(row)
 
 
 func _scroll_logs_to_bottom() -> void:

@@ -80,14 +80,6 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="FarmBuffLabel" type="Label" parent="MarginContainer/RootVBox/StageHeaderRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.42, 0.92, 0.54, 1)
-text = "+10% Farm"
-vertical_alignment = 1
-
 [node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox/StageHeaderRow" unique_id=239337186]
 unique_name_in_owner = true
 layout_mode = 2

@@ -360,6 +360,16 @@
           "scale": 4
         },
         {
+          "still": "src/assets/sprites/ui_arrow_left.png",
+          "frame": "arrow_left",
+          "scale": 4
+        },
+        {
+          "still": "src/assets/sprites/ui_arrow_right.png",
+          "frame": "arrow_right",
+          "scale": 4
+        },
+        {
           "still": "src/assets/sprites/ui_radio_checked.png",
           "frame": "radio_checked",
           "scale": 4
@@ -822,6 +832,14 @@
       "outputs": [
         { "still": "src/assets/icons/icon_status_atk_down.png" },
         { "aseprite": "raw/work/icons/icon_status_atk_down.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_status_stage_buff",
+      "file": "raw/icons/icon_status_stage_buff.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_status_stage_buff.png" },
+        { "aseprite": "raw/work/icons/icon_status_stage_buff.aseprite" }
       ]
     },
     {

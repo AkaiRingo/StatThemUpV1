@@ -125,14 +125,6 @@ func get_effective_stat(stat_type: StatEnums.Type) -> int:
 		if inst != null and not inst.is_expired():
 			pct_delta += inst.get_effective_stat_percent_delta(stat_type)
 			flat_delta += inst.get_effective_stat_flat_delta(stat_type)
-	if is_hero and cleared_stage_buff_bonus > 0.0:
-		if (
-			stat_type == StatEnums.Type.P_DAMAGE
-			or stat_type == StatEnums.Type.M_DAMAGE
-			or stat_type == StatEnums.Type.P_DEFENSE
-			or stat_type == StatEnums.Type.M_DEFENSE
-		):
-			pct_delta += cleared_stage_buff_bonus
 	var computed: int = int(round(float(base_val) * (1.0 + pct_delta))) + flat_delta
 	if stat_type == StatEnums.Type.INITIATIVE or stat_type == StatEnums.Type.MAX_HEALTH:
 		return maxi(1, computed)
@@ -375,6 +367,13 @@ func tick_cooldowns() -> void:
 			skill_cooldowns[i] -= 1
 
 
+func has_status(effect_id: String) -> bool:
+	for inst: StatusEffectInstance in status_effects:
+		if inst != null and not inst.is_expired() and inst.definition != null and inst.definition.id == effect_id:
+			return true
+	return false
+
+
 func apply_status(
 	def: StatusEffectDefinition,
 	duration: int = -1,
@@ -384,7 +383,7 @@ func apply_status(
 ) -> StatusEffectInstance:
 	if def == null or not is_alive():
 		return null
-	var eff_duration: int = maxi(1, duration) if duration > 0 else def.default_duration
+	var eff_duration: int = -1 if def.is_permanent else (maxi(1, duration) if duration > 0 else def.default_duration)
 	for existing: StatusEffectInstance in status_effects:
 		if existing != null and not existing.is_expired() and existing.definition != null and existing.definition.id == def.id:
 			existing.refresh_or_stack(eff_duration, potency)

@@ -34,6 +34,58 @@
       ]
     },
     {
+      "name": "arrow_left",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "....k...",
+                "...kwk..",
+                "..kwHk..",
+                ".kwHhk..",
+                ".kHhbk..",
+                "..khbk..",
+                "...kbk..",
+                "....k..."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arrow_right",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "...k....",
+                "..kwk...",
+                "..kwHk..",
+                "..kwHhk.",
+                "..kHhbk.",
+                "..khbk..",
+                "..kbk...",
+                "...k...."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "radio_checked",
       "duration": 100,
       "layers": [
@@ -88,7 +140,7 @@
   ],
   "animations": {},
   "sheet": {
-    "columns": 3,
+    "columns": 5,
     "padding": 1,
     "scale": 1
   }

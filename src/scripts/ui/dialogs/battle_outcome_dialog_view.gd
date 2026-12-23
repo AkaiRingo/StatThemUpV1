@@ -24,7 +24,7 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _content_vbox: VBoxContainer = %ContentVBox
 @onready var _heroes_section: VBoxContainer = %HeroesSection
 @onready var _heroes_header_label: Label = %HeroesHeaderLabel
-@onready var _heroes_list: GridContainer = %HeroesList
+@onready var _heroes_list: VBoxContainer = %HeroesList
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
@@ -268,7 +268,6 @@ func _apply_data() -> void:
 			var row: PanelContainer = _build_hero_row(entry)
 			_hero_rows.append(row)
 			_heroes_list.add_child(row)
-		_heroes_list.columns = 1 if _hero_rows.size() <= 1 else 2
 	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
 	var recruits: Array[Character] = []
 	if _afk_result != null:
@@ -398,14 +397,14 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_top", 6)
-	margin.add_theme_constant_override("margin_right", 10)
-	margin.add_theme_constant_override("margin_bottom", 6)
+	margin.add_theme_constant_override("margin_left", 4)
+	margin.add_theme_constant_override("margin_top", 0)
+	margin.add_theme_constant_override("margin_right", 4)
+	margin.add_theme_constant_override("margin_bottom", 0)
 	row_panel.add_child(margin)
 
 	var hbox: HBoxContainer = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 8)
+	hbox.add_theme_constant_override("separation", 12)
 	margin.add_child(hbox)
 
 	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
@@ -431,6 +430,7 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.clip_text = true
+	name_label.add_theme_font_size_override("font_size", 40)
 	name_row.add_child(name_label)
 
 	if level_after > level_before:
@@ -441,6 +441,7 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 		lvl_up_label.add_theme_color_override("font_color", LEVEL_UP_COLOR)
 		lvl_up_label.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
 		lvl_up_label.add_theme_constant_override("outline_size", 3)
+		lvl_up_label.add_theme_font_size_override("font_size", 38)
 		name_row.add_child(lvl_up_label)
 
 	if exp_gained > 0:
@@ -450,14 +451,25 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 		exp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		exp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		exp_label.add_theme_color_override("font_color", EXP_GAINED_COLOR)
+		exp_label.add_theme_font_size_override("font_size", 38)
 		name_row.add_child(exp_label)
 
 	var exp_progress: ExpProgressView = EXP_PROGRESS_SCENE.instantiate() as ExpProgressView
 	exp_progress.name = "HeroExpProgress"
 	exp_progress.add_theme_constant_override("separation", 2)
+	var level_node: Label = exp_progress.get_node("%CurrentLevelLabel") as Label
+	if level_node != null:
+		level_node.add_theme_font_size_override("font_size", 36)
+	var exp_flat_node: Label = exp_progress.get_node("%ExpFlatLabel") as Label
+	if exp_flat_node != null:
+		exp_flat_node.add_theme_font_size_override("font_size", 36)
+	var exp_pct_node: Label = exp_progress.get_node("%ExpProgressPercentLabel") as Label
+	if exp_pct_node != null:
+		exp_pct_node.add_theme_font_size_override("font_size", 36)
+		exp_pct_node.custom_minimum_size.x = 76.0
 	var exp_bar_node: ProgressBar = exp_progress.get_node("%ExpProgressBar") as ProgressBar
 	if exp_bar_node != null:
-		exp_bar_node.custom_minimum_size.y = 20.0
+		exp_bar_node.custom_minimum_size.y = 18.0
 	right_vbox.add_child(exp_progress)
 	exp_progress.init(ch)
 	if exp_gained > 0:

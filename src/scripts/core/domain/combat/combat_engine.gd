@@ -57,6 +57,18 @@ func setup(
 			continue
 		var h_unit: CombatUnit = CombatUnit.from_member(m, h_idx)
 		h_unit.cleared_stage_buff_bonus = cleared_stage_buff_bonus
+		if cleared_stage_buff_bonus > 0.0:
+			var stage_buff_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("stage_buff")
+			if stage_buff_def != null:
+				var pct_int: int = int(round(cleared_stage_buff_bonus * 100.0))
+				var buff_inst: StatusEffectInstance = h_unit.apply_status(stage_buff_def, -1, pct_int, "stage_buff", "")
+				if buff_inst != null:
+					buff_inst.stat_percent_overrides = {
+						StatEnums.Type.P_DAMAGE: cleared_stage_buff_bonus,
+						StatEnums.Type.M_DAMAGE: cleared_stage_buff_bonus,
+						StatEnums.Type.P_DEFENSE: cleared_stage_buff_bonus,
+						StatEnums.Type.M_DEFENSE: cleared_stage_buff_bonus,
+					}
 		heroes.append(h_unit)
 		h_idx += 1
 
@@ -230,6 +242,7 @@ func step_turn() -> CombatActionEvent:
 			"turn_number": turn_number,
 			"actor_uid": actor.uid,
 			"actor_name": actor.display_name,
+			"status_id": "stun",
 			"hit_count": 0,
 			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "heal": 0, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
 			"summary": "%s (%s)" % [actor.display_name, TranslationServer.translate("BATTLE_STUNNED")],
@@ -407,71 +420,97 @@ func _compare_turn_priority(a: CombatUnit, b: CombatUnit) -> bool:
 
 
 func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
-	var total_dot: int = 0
-	var total_hot: int = 0
-	var dot_dmg_type: CombatEnums.DamageType = CombatEnums.DamageType.TRUE
-	var killed: bool = false
+	var last_event: CombatActionEvent = null
 	var statuses_copy: Array[StatusEffectInstance] = actor.status_effects.duplicate()
 	for inst: StatusEffectInstance in statuses_copy:
 		if inst == null or inst.is_expired() or inst.definition == null:
 			continue
 		if inst.definition.kind == CombatEnums.StatusKind.BURN or inst.definition.kind == CombatEnums.StatusKind.POISON:
-			dot_dmg_type = CombatEnums.DamageType.FIRE if inst.definition.kind == CombatEnums.StatusKind.BURN else CombatEnums.DamageType.POISON
+			var dot_dmg_type: CombatEnums.DamageType = CombatEnums.DamageType.FIRE if inst.definition.kind == CombatEnums.StatusKind.BURN else CombatEnums.DamageType.POISON
 			var dot_src_key: String = inst.source_skill_id if not inst.source_skill_id.is_empty() else ("status:%s" % inst.definition.id)
 			var dmg: int = maxi(1, inst.potency * inst.stacks)
 			var dmg_res: Dictionary = actor.apply_damage(dmg)
 			var dot_hp: int = int(dmg_res.get("hp_damage", 0))
 			var dot_shield: int = int(dmg_res.get("shield_absorbed", 0))
 			var dot_total: int = dot_hp + dot_shield
-			total_dot += dot_hp
+			var killed: bool = bool(dmg_res.get("killed", false))
 			if dot_total > 0:
 				actor.record_damage_taken(dot_total)
 				var dot_src: CombatUnit = get_unit_by_uid(inst.source_id)
 				if dot_src != null:
 					dot_src.record_damage_done(dot_total, dot_src_key)
-			if bool(dmg_res.get("killed", false)):
-				killed = true
+				var dot_evt: CombatActionEvent = CombatActionEvent.new({
+					"kind": CombatActionEvent.Kind.DOT_TICK,
+					"turn_number": turn_number,
+					"actor_uid": actor.uid,
+					"actor_name": actor.display_name,
+					"skill_id": inst.source_skill_id,
+					"status_id": inst.definition.id,
+					"status_stacks": inst.stacks,
+					"hit_count": 1,
+					"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": dot_hp, "shield_absorbed": dot_shield, "heal": 0, "damage_type": int(dot_dmg_type), "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
+					"summary": _format_dot_summary(actor.display_name, inst, dot_hp, dot_shield, killed),
+				})
+				last_event = dot_evt
+				if actor.is_alive():
+					action_resolved.emit(dot_evt)
+			if killed:
 				break
 		elif inst.definition.kind == CombatEnums.StatusKind.REGEN and actor.is_alive():
 			var hot_src_key: String = inst.source_skill_id if not inst.source_skill_id.is_empty() else ("status:%s" % inst.definition.id)
 			var heal_amt: int = inst.potency if inst.potency > 0 else maxi(1, int(round(float(actor.max_hp) * 0.08)))
 			var hot_healed: int = actor.apply_heal(heal_amt)
-			total_hot += hot_healed
 			if hot_healed > 0:
 				var hot_src: CombatUnit = get_unit_by_uid(inst.source_id)
 				if hot_src != null:
 					hot_src.record_healing_done(hot_healed, hot_src_key)
 				else:
 					actor.record_healing_done(hot_healed, hot_src_key)
+				var hot_evt: CombatActionEvent = CombatActionEvent.new({
+					"kind": CombatActionEvent.Kind.HOT_TICK,
+					"turn_number": turn_number,
+					"actor_uid": actor.uid,
+					"actor_name": actor.display_name,
+					"skill_id": inst.source_skill_id,
+					"status_id": inst.definition.id,
+					"status_stacks": inst.stacks,
+					"hit_count": 1,
+					"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "shield_absorbed": 0, "heal": hot_healed, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
+					"summary": _format_hot_summary(actor.display_name, inst, hot_healed),
+				})
+				last_event = hot_evt
+				action_resolved.emit(hot_evt)
 
-	if total_dot > 0:
-		var dot_evt: CombatActionEvent = CombatActionEvent.new({
-			"kind": CombatActionEvent.Kind.DOT_TICK,
-			"turn_number": turn_number,
-			"actor_uid": actor.uid,
-			"actor_name": actor.display_name,
-			"hit_count": 1,
-			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": total_dot, "shield_absorbed": 0, "heal": total_hot, "damage_type": int(dot_dmg_type), "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
-			"summary": "%s -%d HP" % [actor.display_name, total_dot],
-		})
-		if actor.is_alive():
-			action_resolved.emit(dot_evt)
-		return dot_evt
+	return last_event
 
-	if total_hot > 0:
-		var hot_evt: CombatActionEvent = CombatActionEvent.new({
-			"kind": CombatActionEvent.Kind.HOT_TICK,
-			"turn_number": turn_number,
-			"actor_uid": actor.uid,
-			"actor_name": actor.display_name,
-			"hit_count": 1,
-			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "shield_absorbed": 0, "heal": total_hot, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
-			"summary": "%s +%d HP" % [actor.display_name, total_hot],
-		})
-		action_resolved.emit(hot_evt)
-		return hot_evt
 
-	return null
+func _format_dot_summary(
+	actor_name: String,
+	inst: StatusEffectInstance,
+	hp_damage: int,
+	shield_absorbed: int,
+	killed: bool
+) -> String:
+	var effect_name: String = inst.definition.get_localized_name() if inst.definition != null else ""
+	if inst.stacks > 1:
+		effect_name = "%s x%d" % [effect_name, inst.stacks]
+	var text: String = ""
+	if shield_absorbed > 0 and hp_damage > 0:
+		text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_PARTIAL_FMT") % [actor_name, effect_name, hp_damage, shield_absorbed]
+	elif shield_absorbed > 0:
+		text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_ONLY_FMT") % [actor_name, effect_name, shield_absorbed]
+	else:
+		text = TranslationServer.translate("BATTLE_LOG_DOT_FMT") % [actor_name, effect_name, hp_damage]
+	if killed:
+		text += " (%s)" % TranslationServer.translate("BATTLE_DEFEATED_TAG")
+	return text
+
+
+func _format_hot_summary(actor_name: String, inst: StatusEffectInstance, healed_amount: int) -> String:
+	var effect_name: String = inst.definition.get_localized_name() if inst.definition != null else ""
+	if inst.stacks > 1:
+		effect_name = "%s x%d" % [effect_name, inst.stacks]
+	return TranslationServer.translate("BATTLE_LOG_HOT_FMT") % [actor_name, effect_name, healed_amount]
 
 
 func _resolve_hero_action_slot(unit: CombatUnit) -> int:

@@ -313,3 +313,11 @@ STAT_STAGE_EVA_ESTIMATE_FMT,"On Stage %s: approx. %s Dodge Chance","Auf Stage %s
 DROP_CHARACTER_CLASS_FMT,"Recruit: %s","Rekrut: %s"
 WORLD_MAP_DROP_CHAR_CHANCE_FMT,"Recruit chance / victory: %s","Rekrut-Chance / Sieg: %s"
 BATTLE_OUTCOME_NEW_HEROES,New Recruits,Neue Rekruten
+PARTY_STATUS_PERMANENT,Permanent,Permanent
+STATUS_STAGE_BUFF_NAME,Stage Bonus,Stage-Bonus
+STATUS_STAGE_BUFF_DESC,"+10% Physical & Magic Damage and Defense on cleared stages.","+10% Physischer & Magischer Schaden und Abwehr auf geschafften Stages."
+STATUS_STAGE_BUFF_DESC_FMT,"+%d%% Physical & Magic Damage and Defense on cleared stages.","+%d%% Physischer & Magischer Schaden und Abwehr auf geschafften Stages."
+BATTLE_LOG_DOT_FMT,"%s: %s -%d HP","%s: %s -%d LP"
+BATTLE_LOG_DOT_SHIELD_PARTIAL_FMT,"%s: %s -%d HP (%d Shield)","%s: %s -%d LP (%d Schild)"
+BATTLE_LOG_DOT_SHIELD_ONLY_FMT,"%s: %s -%d (Shield)","%s: %s -%d (Schild)"
+BATTLE_LOG_HOT_FMT,"%s: %s +%d HP","%s: %s +%d LP"

@@ -1118,10 +1118,24 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 	host.add_child(outcome_view)
 	outcome_view.init(victory_res, participants)
 	await get_tree().process_frame
+	await get_tree().process_frame
 
 	assert_eq(outcome_view.get_hero_row_count(), 6)
 	assert_null(outcome_view.find_child("ContentScroll", true, false))
 	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
+	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
+
+	var hero_rows: Array[PanelContainer] = outcome_view.get_hero_rows()
+	for i: int in range(hero_rows.size() - 1):
+		assert_lt(hero_rows[i].global_position.y, hero_rows[i + 1].global_position.y)
+		assert_almost_eq(hero_rows[i].global_position.x, hero_rows[0].global_position.x, 1.0)
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
+	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
 
 
 func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
@@ -1137,40 +1151,71 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 
-	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(1040.0, 1200.0)
-	host.size = Vector2(1040.0, 1200.0)
+	var host: VBoxContainer = VBoxContainer.new()
+	host.custom_minimum_size = Vector2(1040.0, 1400.0)
+	host.size = Vector2(1040.0, 1400.0)
 	add_child_autofree(host)
 
 	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
-	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	battle_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var party_bar: PartyBarView = PARTY_BAR_SCENE.instantiate() as PartyBarView
+	party_bar.set_dialog_service(local_dialogs)
+	party_bar.set_team(team)
 	host.add_child(battle_stage)
+	host.add_child(party_bar)
 	await get_tree().process_frame
 
-	battle_stage.bind_services(null, null, local_dialogs, team, inv, reg, prog)
+	battle_stage.bind_services(party_bar, null, local_dialogs, team, inv, reg, prog)
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
 	await get_tree().process_frame
 
-	var farm_buff_lbl: Label = battle_stage.get_node("%FarmBuffLabel") as Label
+	assert_null(battle_stage.get_node_or_null("%FarmBuffLabel"))
 	var timer_lbl: Label = battle_stage.get_node("%BattleTimerLabel") as Label
 	var flee_btn: Button = battle_stage.get_node("%FleeButton") as Button
 	var loop_btn: Button = battle_stage.get_node("%LoopButton") as Button
 	var speed_btn: Button = battle_stage.get_node("%SpeedButton") as Button
+	var card0: PartyUnitCard = party_bar.get_card_at(0)
+	assert_not_null(card0)
 
-	# Uncleared stage: no farm buff badge, Flee hidden, timer shows 01:00
-	assert_false(farm_buff_lbl.visible)
+	# Uncleared stage: no stage_buff status on hero cards, Flee hidden, timer shows 01:00
 	assert_false(battle_stage.get_engine().has_cleared_stage_buff())
+	assert_eq(card0.get_visible_status_slot_count(), 0)
 	assert_false(flee_btn.visible)
 	assert_eq(timer_lbl.text, "01:00")
 	assert_false(battle_stage.is_auto_loop_enabled())
 
-	# Cleared stage: +10% Farm buff active & visible
+	# Cleared stage: stage_buff appears as active permanent status effect on every hero card
 	prog.mark_stage_cleared("map_whispering_woods", 1)
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
 	await get_tree().process_frame
-	assert_true(farm_buff_lbl.visible)
 	assert_true(battle_stage.get_engine().has_cleared_stage_buff())
-	assert_eq(farm_buff_lbl.text, "+10% Farm")
+	for idx: int in range(team.active_member_count):
+		var hero_card: PartyUnitCard = party_bar.get_card_at(idx)
+		assert_eq(hero_card.get_visible_status_slot_count(), 1)
+		assert_true(battle_stage.get_engine().heroes[idx].has_status("stage_buff"))
+
+	card0.get_status_button().pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var status_view: StatusEffectsDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatusEffectsDetailView
+	assert_not_null(status_view)
+	assert_eq(status_view.get_effect_row_count(), 1)
+	var buff_row: PanelContainer = status_view.get_row_panels()[0]
+	assert_eq((buff_row.find_child("EffectNameLabel", true, false) as Label).text, "Stage Bonus")
+	assert_eq((buff_row.find_child("EffectDurationLabel", true, false) as Label).text, "Permanent")
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	buff_row = status_view.get_row_panels()[0]
+	assert_eq((buff_row.find_child("EffectNameLabel", true, false) as Label).text, "Stage-Bonus")
+	assert_eq((buff_row.find_child("EffectDurationLabel", true, false) as Label).text, "Permanent")
+	TranslationServer.set_locale("en")
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	battle_stage.step_battle_turn()
+	await get_tree().process_frame
+	assert_true(battle_stage.get_engine().heroes[0].has_status("stage_buff"))
+	assert_gte(card0.get_visible_status_slot_count(), 1)
 
 	# Flee button visible while running & paused; clicking resets to preview, disables Auto-Loop, no Defeat dialog
 	var fled_events: Array = []
@@ -1241,8 +1286,18 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	var loop_outcome: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
 	assert_not_null(loop_outcome)
 	assert_true(loop_outcome.is_auto_close_active())
-	assert_true(loop_outcome.get_stop_loop_button().visible)
-	assert_true(loop_outcome.get_confirm_button().text.contains("(5s)"))
+	var stop_loop_btn: Button = loop_outcome.get_stop_loop_button()
+	var confirm_loop_btn: Button = loop_outcome.get_confirm_button()
+	assert_true(stop_loop_btn.visible)
+	assert_true(confirm_loop_btn.text.contains("(5s)"))
+	await get_tree().process_frame
+	assert_almost_eq(stop_loop_btn.size.x, confirm_loop_btn.size.x, 1.0)
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_almost_eq(stop_loop_btn.size.x, confirm_loop_btn.size.x, 1.0)
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
 
 	# Inspecting loot pauses auto-close countdown
 	var loot_slots: Array[SlotButtonView] = loop_outcome.get_loot_grid().get_slots()
@@ -1278,11 +1333,14 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	await get_tree().process_frame
 	var loop_outcome_2: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
 	assert_true(loop_outcome_2.is_auto_close_active())
+	var action_row_2: HBoxContainer = loop_outcome_2.get_confirm_button().get_parent() as HBoxContainer
 	loop_outcome_2.get_stop_loop_button().pressed.emit()
+	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_false(battle_stage.is_auto_loop_enabled())
 	assert_false(loop_outcome_2.is_auto_close_active())
 	assert_false(loop_outcome_2.get_stop_loop_button().visible)
+	assert_almost_eq(loop_outcome_2.get_confirm_button().size.x, action_row_2.size.x, 1.0)
 	assert_eq(local_dialogs.get_stack_count(), 1)
 
 	# EN/DE localization sanity checks
@@ -1402,11 +1460,16 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	assert_almost_eq(hero_bar.value, float(hero_unit.current_hp), 0.5)
 	assert_almost_eq(boss_bar.value, float(boss_unit.current_hp), 0.5)
 
-	# 3. Combat Meter | Logs tabs + step turns
+	# 3. Combat Meter | Logs tabs at bottom of box + step turns + log icons
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
 	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.METER)
 	assert_true((meter.get_node("%MeterContent") as Control).visible)
 	assert_false((meter.get_node("%LogsContent") as Control).visible)
+	var columns_row: Control = meter.get_node("MarginContainer/RootVBox/MeterContent/ColumnsRow") as Control
+	var header_row: Control = meter.get_node("MarginContainer/RootVBox/MeterContent/HeaderRow") as Control
+	var view_tabs_row: Control = meter.get_node("MarginContainer/RootVBox/ViewTabsRow") as Control
+	assert_lt(columns_row.global_position.y, header_row.global_position.y)
+	assert_lt(header_row.global_position.y, view_tabs_row.global_position.y)
 
 	for _t: int in range(12):
 		if battle_stage.get_engine().outcome != CombatResult.Outcome.ONGOING:
@@ -1420,7 +1483,63 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.LOGS)
 	assert_false((meter.get_node("%MeterContent") as Control).visible)
 	assert_true((meter.get_node("%LogsContent") as Control).visible)
-	assert_gt((meter.get_node("%LogsRows") as Control).get_child_count(), 0)
+	assert_lt((meter.get_node("%LogsContent") as Control).global_position.y, view_tabs_row.global_position.y)
+	var logs_rows_node: VBoxContainer = meter.get_node("%LogsRows") as VBoxContainer
+	assert_gt(logs_rows_node.get_child_count(), 0)
+
+	# Verify action log rows show ability/status icons and system logs hide LogIcon
+	meter.clear_logs()
+	var hero_uid_log: String = battle_stage.get_hero_tokens()[0].get_unit().uid
+	var enemy_uid_log: String = battle_stage.get_enemy_tokens()[0].get_unit().uid
+	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.BASIC_ATTACK,
+		"turn_number": 1,
+		"actor_uid": hero_uid_log,
+		"summary": "Mona -> Goblin -20",
+	}))
+	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.SKILL_CAST,
+		"turn_number": 2,
+		"actor_uid": hero_uid_log,
+		"skill_id": "mage_fireball",
+		"summary": "Aria: Fireball",
+	}))
+	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.DOT_TICK,
+		"turn_number": 3,
+		"actor_uid": enemy_uid_log,
+		"status_id": "poison",
+		"status_stacks": 2,
+		"targets": [{"uid": enemy_uid_log, "damage": 29, "damage_type": int(CombatEnums.DamageType.POISON)}],
+		"summary": "Briar Archer: Poison x2 -29 HP",
+	}))
+	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.HOT_TICK,
+		"turn_number": 4,
+		"actor_uid": hero_uid_log,
+		"status_id": "regen",
+		"targets": [{"uid": hero_uid_log, "heal": 18}],
+		"summary": "Kristina: Regeneration +18 HP",
+	}))
+	meter.append_log_entry(tr("BATTLE_VICTORY"), Color(0.98, 0.84, 0.38, 1.0))
+	await get_tree().process_frame
+	assert_eq(logs_rows_node.get_child_count(), 5)
+	var basic_icon: TextureRect = logs_rows_node.get_child(0).get_node("LogIcon") as TextureRect
+	var skill_icon: TextureRect = logs_rows_node.get_child(1).get_node("LogIcon") as TextureRect
+	var poison_icon: TextureRect = logs_rows_node.get_child(2).get_node("LogIcon") as TextureRect
+	var regen_icon: TextureRect = logs_rows_node.get_child(3).get_node("LogIcon") as TextureRect
+	var sys_icon: TextureRect = logs_rows_node.get_child(4).get_node("LogIcon") as TextureRect
+	assert_true(basic_icon.visible)
+	assert_eq(basic_icon.texture, BattleStageView.ICON_COMBAT_DAMAGE)
+	assert_true(skill_icon.visible)
+	assert_eq(skill_icon.texture, SkillDefinition.get_by_id("mage_fireball").get_icon_texture())
+	assert_true(poison_icon.visible)
+	assert_eq(poison_icon.texture, StatusEffectDefinition.get_by_id("poison").get_icon_texture())
+	assert_true(regen_icon.visible)
+	assert_eq(regen_icon.texture, StatusEffectDefinition.get_by_id("regen").get_icon_texture())
+	assert_false(sys_icon.visible)
+	assert_eq((logs_rows_node.get_child(2).get_node("LogLabel") as Label).text, "[T3] Briar Archer: Poison x2 -29 HP")
+
 	(meter.get_node("%MeterViewTabButton") as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.METER)

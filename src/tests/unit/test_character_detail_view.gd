@@ -578,7 +578,7 @@ func test_character_detail_view_skill_slot_click_opens_skill_detail() -> void:
 	detail_view.set_services(local_dialogs)
 	detail_view.init(aria)
 
-	local_dialogs.open(detail_view, false)
+	var char_dialog: DialogView = local_dialogs.open(detail_view, false)
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 1)
 
@@ -598,6 +598,8 @@ func test_character_detail_view_skill_slot_click_opens_skill_detail() -> void:
 	assert_eq(local_dialogs.get_stack_count(), 2)
 	var top_dialog: DialogView = local_dialogs.get_current_dialog()
 	assert_not_null(top_dialog)
+	assert_true(char_dialog.visible)
+	assert_gt(top_dialog.layer, char_dialog.layer)
 	var skill_view: SkillDetailView = top_dialog.get_content_container().get_child(0) as SkillDetailView
 	assert_not_null(skill_view)
 	assert_eq(skill_view.get_skill().id, "mage_fireball")
@@ -605,19 +607,35 @@ func test_character_detail_view_skill_slot_click_opens_skill_detail() -> void:
 	assert_eq((skill_view.get_node("%SkillNameLabel") as Label).text, "Fireball")
 	assert_null(skill_view.find_child("EffectsSection", true, false))
 	assert_null(skill_view.find_child("ReservedBadge", true, false))
+	assert_null(skill_view.find_child("EffectInfoPanel", true, false))
 
 	var desc_rt: RichTextLabel = skill_view.get_description_rich_text()
 	assert_not_null(desc_rt)
 	assert_true(desc_rt.text.contains("[url=status:burn]"))
 	assert_true(desc_rt.get_parsed_text().contains("%d Fire damage (150%% M.Dmg)" % expected_fb))
 	assert_null(skill_view.find_child("EffectHintLabel", true, false))
-	assert_false(skill_view.is_effect_info_visible())
 
 	desc_rt.meta_clicked.emit("status:burn")
-	assert_true(skill_view.is_effect_info_visible())
-	assert_eq((skill_view.get_node("%EffectTitleLabel") as Label).text, "Burn")
-	assert_true((skill_view.get_node("%EffectDescLabel") as Label).text.contains("30%"))
-	assert_eq((skill_view.get_node("%EffectMetaLabel") as Label).text, "2 turns")
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	var effect_dialog: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(effect_dialog)
+	assert_true(char_dialog.visible)
+	assert_true(top_dialog.visible)
+	assert_gt(effect_dialog.layer, top_dialog.layer)
+	assert_true(effect_dialog.is_back_button_visible())
+	var effect_view: SkillEffectDetailView = effect_dialog.get_content_container().get_child(0) as SkillEffectDetailView
+	assert_not_null(effect_view)
+	assert_eq(effect_view.get_status_id(), "burn")
+	assert_eq(effect_view.get_title_label().text, "Burn")
+	assert_true(effect_view.get_description_label().text.contains("30%"))
+	assert_eq(effect_view.get_meta_label().text, "2 turns")
+	assert_not_null((effect_view.get_node("%EffectIcon") as TextureRect).texture)
+
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(top_dialog.visible)
 
 	local_dialogs.close_current()
 	await get_tree().process_frame
@@ -1126,3 +1144,57 @@ func test_character_stat_rolls_and_sqlite_v9_persistence() -> void:
 	assert_eq(reloaded_hero.get_stat_roll_total(), 1)
 	db.close()
 	DatabaseService.remove_database_files(db_path)
+
+
+func test_character_detail_view_skill_boxes_do_not_overlap_and_use_arrow_icons() -> void:
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1080.0, 1920.0)
+	host.size = Vector2(1080.0, 1920.0)
+	add_child_autofree(host)
+
+	var aria: Character = Character.new("c_layout_aria", "Aria", 100, "", 0, "mage")
+	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	detail_view.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	detail_view.init(aria)
+	host.add_child(detail_view)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var skill_btns: Array[SlotButtonView] = detail_view.get_skill_slot_buttons()
+	assert_eq(skill_btns.size(), 3)
+	var slot_rects: Array[Rect2] = []
+	for i: int in range(skill_btns.size()):
+		var slot_btn: SlotButtonView = skill_btns[i]
+		var slot_wrap: Control = slot_btn.get_parent() as Control
+		assert_not_null(slot_wrap)
+		var slot_rect: Rect2 = slot_btn.get_global_rect()
+		var wrap_rect: Rect2 = slot_wrap.get_global_rect()
+		assert_gte(slot_rect.position.x, wrap_rect.position.x - 0.5)
+		assert_gte(slot_rect.position.y, wrap_rect.position.y - 0.5)
+		assert_lte(slot_rect.end.x, wrap_rect.end.x + 0.5)
+		assert_lte(slot_rect.end.y, wrap_rect.end.y + 0.5)
+		slot_rects.append(slot_rect)
+
+		var left_btn: Button = detail_view.get_skill_move_left_button(i)
+		var right_btn: Button = detail_view.get_skill_move_right_button(i)
+		assert_not_null(left_btn)
+		assert_not_null(right_btn)
+		assert_eq(left_btn.text, "")
+		assert_eq(right_btn.text, "")
+		assert_not_null(left_btn.icon)
+		assert_not_null(right_btn.icon)
+		assert_eq(left_btn.icon.resource_path, "res://assets/sprites/ui_arrow_left.png")
+		assert_eq(right_btn.icon.resource_path, "res://assets/sprites/ui_arrow_right.png")
+		assert_eq(left_btn.icon.get_size(), Vector2(32.0, 32.0))
+		assert_eq(right_btn.icon.get_size(), Vector2(32.0, 32.0))
+		assert_lte(slot_rect.end.y, left_btn.get_global_rect().position.y + 0.5)
+		assert_lte(slot_rect.end.y, right_btn.get_global_rect().position.y + 0.5)
+
+	for i: int in range(slot_rects.size() - 1):
+		assert_lte(slot_rects[i].end.x, slot_rects[i + 1].position.x + 0.5)
+
+	var skills_container: Control = detail_view.get_node("%SkillsContainer") as Control
+	var passives_container: Control = detail_view.get_node("%PassivesContainer") as Control
+	assert_not_null(skills_container)
+	assert_not_null(passives_container)
+	assert_lte(skills_container.get_global_rect().end.x, passives_container.get_global_rect().position.x + 0.5)
