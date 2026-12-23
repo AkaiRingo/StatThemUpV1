@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/dialogs/world_map_view.gd" id="1_world_map_view"]
 
 [node name="WorldMapView" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 820)
+custom_minimum_size = Vector2(0, 740)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -20,75 +20,22 @@ theme_override_constants/margin_bottom = 20
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
-[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow"]
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 52
 text = "NAV_MAP"
-vertical_alignment = 1
-
-[node name="ProgressSummaryLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.84, 0.94, 1)
-text = ""
-horizontal_alignment = 2
-vertical_alignment = 1
-
-[node name="CurrentInfoPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"InsetPanel"
-
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/CurrentInfoPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 12
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/CurrentInfoPanel/MarginContainer"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="CurrentStageLabel" type="Label" parent="MarginContainer/VBoxContainer/CurrentInfoPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-text = ""
-autowrap_mode = 3
-
-[node name="CurrentMapDescLabel" type="Label" parent="MarginContainer/VBoxContainer/CurrentInfoPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.84, 0.92, 1)
-text = ""
-autowrap_mode = 3
-
-[node name="SelectMapHintLabel" type="Label" parent="MarginContainer/VBoxContainer/CurrentInfoPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.68, 0.80, 1)
-text = "WORLD_MAP_SELECT_MAP_HINT"
-autowrap_mode = 3
 
 [node name="MapsScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 540)
+custom_minimum_size = Vector2(0, 620)
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
 [node name="MapsList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/MapsScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14

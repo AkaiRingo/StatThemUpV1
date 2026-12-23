@@ -194,13 +194,38 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	local_dialogs.open(view, false)
 	await get_tree().process_frame
 
-	assert_eq((view.get_node("%TitleLabel") as Label).text, "NAV_MAP")
+	var title_lbl: Label = view.get_node("%TitleLabel") as Label
+	assert_eq(title_lbl.text, "NAV_MAP")
+	assert_false(title_lbl.has_theme_color_override(&"font_color"))
+	assert_null(view.get_node_or_null("%ProgressSummaryLabel"))
+	assert_null(view.get_node_or_null("%CurrentInfoPanel"))
+	assert_null(view.get_node_or_null("%CurrentStageLabel"))
+	assert_null(view.get_node_or_null("%CurrentMapDescLabel"))
+	assert_null(view.get_node_or_null("%SelectMapHintLabel"))
 	assert_lte(view.get_combined_minimum_size().y, 1550.0)
 	var map_buttons: Array[Button] = view.get_map_buttons()
 	assert_eq(map_buttons.size(), 3)
-	for map_btn: Button in map_buttons:
+	var expected_map_names: Array[String] = ["Whispering Woods", "Ashen Crypt", "Obsidian Citadel"]
+	var expected_progress_texts: Array[String] = ["0/30 Cleared", "Locked", "Locked"]
+	for i: int in range(map_buttons.size()):
+		var map_btn: Button = map_buttons[i]
 		assert_eq(map_btn.mouse_filter, Control.MOUSE_FILTER_PASS)
 		assert_eq(map_btn.focus_mode, Control.FOCUS_NONE)
+		assert_gte(map_btn.custom_minimum_size.y, 180.0)
+		var bg_rect: TextureRect = map_btn.get_node_or_null("BackgroundClip/BackgroundRect") as TextureRect
+		assert_not_null(bg_rect)
+		assert_eq(bg_rect.texture, WorldMapView.FALLBACK_MAP_BACKGROUND)
+		assert_eq(bg_rect.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+		assert_eq(bg_rect.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+		var found_labels: Array[Node] = map_btn.find_children("*", "Label", true, false)
+		assert_eq(found_labels.size(), 2, "Map card should only show name and progress labels.")
+		var name_lbl: Label = map_btn.find_child("MapNameLabel", true, false) as Label
+		var progress_lbl: Label = map_btn.find_child("ProgressLabel", true, false) as Label
+		assert_not_null(name_lbl)
+		assert_not_null(progress_lbl)
+		assert_eq(name_lbl.text, expected_map_names[i])
+		assert_false(name_lbl.text.contains("Tier"))
+		assert_eq(progress_lbl.text, expected_progress_texts[i])
 	assert_false(map_buttons[0].disabled)
 	assert_true(map_buttons[1].disabled)
 	assert_true(map_buttons[2].disabled)
@@ -208,6 +233,9 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	# 2. Tap Map 0 -> opens MapStagesDialogView stacked on DialogService
 	progress.mark_stage_cleared("map_whispering_woods", 9)
 	await get_tree().process_frame
+	var updated_progress_lbl: Label = view.get_map_buttons()[0].find_child("ProgressLabel", true, false) as Label
+	assert_not_null(updated_progress_lbl)
+	assert_eq(updated_progress_lbl.text, "9/30 Cleared")
 	view.get_map_buttons()[0].pressed.emit()
 	await get_tree().process_frame
 

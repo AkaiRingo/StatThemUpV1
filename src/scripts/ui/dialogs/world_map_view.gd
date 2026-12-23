@@ -1,19 +1,18 @@
 class_name WorldMapView
 extends PanelContainer
 
-## Stage 1 World Map dialog displaying current location info at top and a height-limited
-## vertically scrollable list of maps. Tapping an unlocked map opens MapStagesDialogView.
+## Stage 1 World Map dialog displaying a vertically scrollable list of map cards
+## with background art, localized map name, and cleared-stage progress.
+## Tapping an unlocked map opens MapStagesDialogView.
 
 signal map_opened(map_id: String)
 signal stage_selected(map_id: String, stage_number: int)
 signal stage_go_to_requested(map_id: String, stage_number: int)
 
 const MAP_STAGES_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/map_stages_dialog_view.tscn")
+const FALLBACK_MAP_BACKGROUND: Texture2D = preload("res://assets/backgrounds/bg_whispering_woods.png")
+const MAP_CARD_MIN_HEIGHT: float = 180.0
 
-@onready var _progress_summary_label: Label = %ProgressSummaryLabel
-@onready var _current_stage_label: Label = %CurrentStageLabel
-@onready var _current_map_desc_label: Label = %CurrentMapDescLabel
-@onready var _select_map_hint_label: Label = %SelectMapHintLabel
 @onready var _maps_list: VBoxContainer = %MapsList
 
 var _progress: WorldMapProgress = null
@@ -131,26 +130,6 @@ func _apply_data() -> void:
 		_registry = _resolve_default_registry()
 
 	var all_maps: Array[MapDefinition] = MapDefinition.all_maps()
-	var unlocked_count: int = 0
-	for map_def: MapDefinition in all_maps:
-		if _progress == null or _progress.is_map_unlocked(map_def.id):
-			unlocked_count += 1
-	_progress_summary_label.text = "%d/%d" % [unlocked_count, all_maps.size()]
-
-	var active_map_id: String = _progress.selected_map_id if (_progress != null and not _progress.selected_map_id.is_empty()) else ""
-	var active_map: MapDefinition = MapDefinition.get_by_id(active_map_id)
-	if active_map == null:
-		active_map = MapDefinition.get_first_map()
-	var active_stage: int = maxi(1, _progress.selected_stage) if _progress != null else 1
-	if active_map != null:
-		var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(active_map.tier), active_stage]
-		_current_stage_label.text = tr("WORLD_MAP_CURRENT_STAGE_FMT") % [active_map.get_localized_name(), stage_str]
-		_current_map_desc_label.text = active_map.get_localized_description()
-	else:
-		_current_stage_label.text = ""
-		_current_map_desc_label.text = ""
-	_select_map_hint_label.text = tr("WORLD_MAP_SELECT_MAP_HINT")
-
 	_rebuild_maps_list(all_maps)
 
 
@@ -163,64 +142,106 @@ func _rebuild_maps_list(all_maps: Array[MapDefinition]) -> void:
 		var cleared: int = _progress.get_highest_cleared_stage(map_def.id) if _progress != null else 0
 		var total_stages: int = map_def.get_effective_stage_count()
 		var is_current: bool = (map_def.id == selected_id)
+		var bg_tex: Texture2D = map_def.battle_background if map_def.battle_background != null else FALLBACK_MAP_BACKGROUND
 
 		var btn: Button = Button.new()
 		btn.name = "MapCard_%s" % map_def.id
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0.0, 152.0)
+		btn.custom_minimum_size = Vector2(0.0, MAP_CARD_MIN_HEIGHT)
+		btn.clip_contents = true
 		btn.disabled = not unlocked
 		btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		btn.focus_mode = Control.FOCUS_NONE
-		_apply_map_button_style(btn, is_current, unlocked, map_def.accent_color)
+		_apply_map_button_style(btn)
+
+		var bg_clip: Panel = Panel.new()
+		bg_clip.name = "BackgroundClip"
+		bg_clip.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		var clip_style: StyleBoxFlat = StyleBoxFlat.new()
+		clip_style.set_corner_radius_all(8)
+		clip_style.bg_color = Color(0.09, 0.11, 0.16, 1.0)
+		bg_clip.add_theme_stylebox_override(&"panel", clip_style)
+		btn.add_child(bg_clip)
+
+		var bg_rect: TextureRect = TextureRect.new()
+		bg_rect.name = "BackgroundRect"
+		bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg_rect.texture = bg_tex
+		bg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg_clip.add_child(bg_rect)
+
+		var scrim: ColorRect = ColorRect.new()
+		scrim.name = "ReadabilityScrim"
+		scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scrim.color = Color(0.05, 0.07, 0.11, 0.40) if unlocked else Color(0.05, 0.06, 0.09, 0.74)
+		bg_clip.add_child(scrim)
+
+		var border_overlay: Panel = Panel.new()
+		border_overlay.name = "BorderOverlay"
+		border_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+		border_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var border_style: StyleBoxFlat = StyleBoxFlat.new()
+		border_style.draw_center = false
+		border_style.set_corner_radius_all(8)
+		border_style.set_border_width_all(3 if is_current else 2)
+		border_style.border_color = map_def.accent_color if is_current else (Color(0.32, 0.36, 0.48, 0.95) if unlocked else Color(0.22, 0.24, 0.30, 0.70))
+		border_overlay.add_theme_stylebox_override(&"panel", border_style)
+		btn.add_child(border_overlay)
 
 		var margin: MarginContainer = MarginContainer.new()
 		margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 		margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		margin.add_theme_constant_override("margin_left", 16)
-		margin.add_theme_constant_override("margin_top", 12)
-		margin.add_theme_constant_override("margin_right", 16)
-		margin.add_theme_constant_override("margin_bottom", 12)
+		margin.add_theme_constant_override(&"margin_left", 20)
+		margin.add_theme_constant_override(&"margin_top", 16)
+		margin.add_theme_constant_override(&"margin_right", 20)
+		margin.add_theme_constant_override(&"margin_bottom", 16)
 		btn.add_child(margin)
 
 		var vbox: VBoxContainer = VBoxContainer.new()
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_theme_constant_override("separation", 6)
+		vbox.alignment = BoxContainer.ALIGNMENT_END
 		margin.add_child(vbox)
 
-		var top_row: HBoxContainer = HBoxContainer.new()
-		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_row.add_theme_constant_override("separation", 10)
-		vbox.add_child(top_row)
+		var info_row: HBoxContainer = HBoxContainer.new()
+		info_row.name = "InfoRow"
+		info_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		info_row.add_theme_constant_override(&"separation", 12)
+		vbox.add_child(info_row)
 
 		var title_lbl: Label = Label.new()
+		title_lbl.name = "MapNameLabel"
 		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		title_lbl.clip_text = true
 		title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		title_lbl.text = "%s · %s" % [tr("WORLD_MAP_TIER_FMT") % map_def.tier, map_def.get_localized_name()]
+		title_lbl.text = map_def.get_localized_name()
 		title_lbl.add_theme_color_override(
-			"font_color",
-			Color(0.98, 0.84, 0.38, 1) if is_current else (Color(0.95, 0.96, 1.0, 1.0) if unlocked else Color(0.56, 0.60, 0.68, 0.9))
+			&"font_color",
+			Color(0.98, 0.84, 0.38, 1.0) if is_current else (Color(0.97, 0.98, 1.0, 1.0) if unlocked else Color(0.62, 0.66, 0.74, 0.92))
 		)
-		top_row.add_child(title_lbl)
+		title_lbl.add_theme_color_override(&"font_outline_color", Color(0.05, 0.06, 0.09, 1.0))
+		title_lbl.add_theme_constant_override(&"outline_size", 6)
+		info_row.add_child(title_lbl)
 
 		var status_lbl: Label = Label.new()
+		status_lbl.name = "ProgressLabel"
 		status_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if unlocked:
 			status_lbl.text = "%d/%d %s" % [cleared, total_stages, tr("WORLD_MAP_CLEARED")]
-			status_lbl.add_theme_color_override("font_color", Color(0.42, 0.90, 0.54, 1.0) if cleared >= total_stages else Color(0.78, 0.84, 0.94, 1.0))
+			status_lbl.add_theme_color_override(&"font_color", Color(0.42, 0.90, 0.54, 1.0) if cleared >= total_stages else Color(0.92, 0.95, 1.0, 1.0))
 		else:
 			status_lbl.text = tr("WORLD_MAP_LOCKED")
-			status_lbl.add_theme_color_override("font_color", Color(0.70, 0.44, 0.44, 0.9))
-		top_row.add_child(status_lbl)
-
-		var desc_lbl: Label = Label.new()
-		desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.text = map_def.get_localized_description()
-		desc_lbl.add_theme_color_override("font_color", Color(0.72, 0.78, 0.88, 1.0) if unlocked else Color(0.48, 0.52, 0.60, 0.8))
-		vbox.add_child(desc_lbl)
+			status_lbl.add_theme_color_override(&"font_color", Color(0.84, 0.50, 0.50, 0.95))
+		status_lbl.add_theme_color_override(&"font_outline_color", Color(0.05, 0.06, 0.09, 1.0))
+		status_lbl.add_theme_constant_override(&"outline_size", 6)
+		info_row.add_child(status_lbl)
 
 		var cb: Callable = _on_map_button_pressed.bind(map_def.id)
 		ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
@@ -230,26 +251,13 @@ func _rebuild_maps_list(all_maps: Array[MapDefinition]) -> void:
 		_map_button_callbacks.append({"button": btn, "callback": cb})
 
 
-func _apply_map_button_style(btn: Button, is_current: bool, unlocked: bool, accent: Color) -> void:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.set_corner_radius_all(8)
-	style.border_width_left = 3 if is_current else 2
-	style.border_width_top = 3 if is_current else 2
-	style.border_width_right = 3 if is_current else 2
-	style.border_width_bottom = 3 if is_current else 2
-	if not unlocked:
-		style.bg_color = Color(0.09, 0.10, 0.14, 0.72)
-		style.border_color = Color(0.22, 0.24, 0.30, 0.65)
-	elif is_current:
-		style.bg_color = Color(0.18, 0.20, 0.29, 0.98)
-		style.border_color = accent
-	else:
-		style.bg_color = Color(0.12, 0.14, 0.20, 0.96)
-		style.border_color = Color(0.28, 0.32, 0.44, 0.92)
-	btn.add_theme_stylebox_override("normal", style)
-	btn.add_theme_stylebox_override("hover", style)
-	btn.add_theme_stylebox_override("pressed", style)
-	btn.add_theme_stylebox_override("disabled", style)
+func _apply_map_button_style(btn: Button) -> void:
+	var empty_style: StyleBoxEmpty = StyleBoxEmpty.new()
+	btn.add_theme_stylebox_override(&"normal", empty_style)
+	btn.add_theme_stylebox_override(&"hover", empty_style)
+	btn.add_theme_stylebox_override(&"pressed", empty_style)
+	btn.add_theme_stylebox_override(&"disabled", empty_style)
+	btn.add_theme_stylebox_override(&"focus", empty_style)
 
 
 func _on_map_button_pressed(map_id: String) -> void:
