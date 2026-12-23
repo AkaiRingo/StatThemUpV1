@@ -174,6 +174,8 @@ func _sort_member_views() -> void:
 		func(a: MemberView, b: MemberView) -> bool:
 			if a.is_active != b.is_active:
 				return a.is_active
+			if int(a.rarity_type) != int(b.rarity_type):
+				return int(a.rarity_type) > int(b.rarity_type)
 			return a.display_name.nocasecmp_to(b.display_name) < 0
 	)
 	for idx: int in range(views.size()):

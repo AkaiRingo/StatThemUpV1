@@ -82,7 +82,14 @@ auto_play = true
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 8
+
+[node name="RarityLabel" type="Label" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = ""
+vertical_alignment = 1
 
 [node name="TitleRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol"]
 layout_mode = 2
@@ -202,11 +209,11 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="SlotWrap" type="Control" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0"]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 2
 
 [node name="SlotButton" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/SlotWrap" instance=ExtResource("5_slot_btn")]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -236,21 +243,23 @@ vertical_alignment = 1
 
 [node name="OrderControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="MoveLeftButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/OrderControls"]
 texture_filter = 1
-custom_minimum_size = Vector2(64, 54)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 icon = ExtResource("7_arrow_left")
 icon_alignment = 1
 
 [node name="MoveRightButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/OrderControls"]
 texture_filter = 1
-custom_minimum_size = Vector2(64, 54)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 icon = ExtResource("8_arrow_right")
 icon_alignment = 1
@@ -260,11 +269,11 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="SlotWrap" type="Control" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1"]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 2
 
 [node name="SlotButton2" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/SlotWrap" instance=ExtResource("5_slot_btn")]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -294,21 +303,23 @@ vertical_alignment = 1
 
 [node name="OrderControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="MoveLeftButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/OrderControls"]
 texture_filter = 1
-custom_minimum_size = Vector2(64, 54)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 icon = ExtResource("7_arrow_left")
 icon_alignment = 1
 
 [node name="MoveRightButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/OrderControls"]
 texture_filter = 1
-custom_minimum_size = Vector2(64, 54)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 icon = ExtResource("8_arrow_right")
 icon_alignment = 1
@@ -318,11 +329,11 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="SlotWrap" type="Control" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2"]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 2
 
 [node name="SlotButton3" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/SlotWrap" instance=ExtResource("5_slot_btn")]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -352,21 +363,23 @@ vertical_alignment = 1
 
 [node name="OrderControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="MoveLeftButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/OrderControls"]
 texture_filter = 1
-custom_minimum_size = Vector2(64, 54)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 icon = ExtResource("7_arrow_left")
 icon_alignment = 1
 
 [node name="MoveRightButton" type="Button" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/OrderControls"]
 texture_filter = 1
-custom_minimum_size = Vector2(64, 54)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 icon = ExtResource("8_arrow_right")
 icon_alignment = 1
@@ -387,15 +400,15 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="SlotButton" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn/PassivesContainer" instance=ExtResource("5_slot_btn")]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 2
 
 [node name="SlotButton2" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn/PassivesContainer" instance=ExtResource("5_slot_btn")]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 2
 
 [node name="SlotButton3" parent="MarginContainer/VBoxContainer/AbilitiesRow/PassivesColumn/PassivesContainer" instance=ExtResource("5_slot_btn")]
-custom_minimum_size = Vector2(134, 134)
+custom_minimum_size = Vector2(148, 148)
 layout_mode = 2
 
 [node name="GearSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]

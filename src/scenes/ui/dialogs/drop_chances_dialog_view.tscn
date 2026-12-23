@@ -92,9 +92,3 @@ theme_override_constants/margin_bottom = 10
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
-
-[node name="CloseButton" type="Button" parent="MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
-layout_mode = 2
-text = "BTN_CLOSE"

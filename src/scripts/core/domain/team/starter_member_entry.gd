@@ -15,6 +15,7 @@ extends Resource
 @export var hair_style: CharacterAppearance.HairStyle = CharacterAppearance.HairStyle.SHORT
 @export var hair_color: CharacterAppearance.HairColor = CharacterAppearance.HairColor.BLONDE
 @export var starter_equipment_ids: Array[String] = []
+@export var rarity_type: ItemEnums.RarityType = ItemEnums.RarityType.COMMON
 
 
 func _init(
@@ -29,7 +30,8 @@ func _init(
 	p_hair_style: CharacterAppearance.HairStyle = CharacterAppearance.HairStyle.SHORT,
 	p_hair_color: CharacterAppearance.HairColor = CharacterAppearance.HairColor.BLONDE,
 	p_starter_equipment_ids: Array[String] = [],
-	p_formation_position: Vector2 = Member.UNSET_FORMATION_POSITION
+	p_formation_position: Vector2 = Member.UNSET_FORMATION_POSITION,
+	p_rarity_type: ItemEnums.RarityType = ItemEnums.RarityType.COMMON
 ) -> void:
 	character_id = p_character_id
 	display_name = p_display_name
@@ -43,3 +45,4 @@ func _init(
 	hair_style = p_hair_style
 	hair_color = p_hair_color
 	starter_equipment_ids = p_starter_equipment_ids.duplicate()
+	rarity_type = p_rarity_type

@@ -10,23 +10,19 @@ extends PanelContainer
 @onready var _quantity_label: Label = %QuantityLabel
 @onready var _overall_chance_label: Label = %OverallChanceLabel
 @onready var _rarity_rows: VBoxContainer = %RarityRows
-@onready var _close_button: Button = %CloseButton
 
 var _chance_info: Dictionary = {}
 var _stage_subtitle: String = ""
-var _dialogs_override: DialogService = null
 var _row_count: int = 0
 
 
 func init(
 	chance_info: Dictionary,
 	stage_subtitle: String = "",
-	dialogs_svc: DialogService = null
+	_dialogs_svc: DialogService = null
 ) -> void:
 	_chance_info = chance_info.duplicate(true)
 	_stage_subtitle = stage_subtitle
-	if dialogs_svc != null:
-		_dialogs_override = dialogs_svc
 	_apply_data()
 
 
@@ -35,9 +31,7 @@ func init_data(data: Variant) -> void:
 		var dict: Dictionary = data as Dictionary
 		var info_raw: Variant = dict.get("chance_info", dict)
 		var info_dict: Dictionary = info_raw as Dictionary if info_raw is Dictionary else {}
-		var dlgs_raw: Variant = dict.get("dialogs", null)
-		var dlgs_obj: DialogService = dlgs_raw as DialogService if dlgs_raw is DialogService else null
-		init(info_dict, str(dict.get("stage_subtitle", "")), dlgs_obj)
+		init(info_dict, str(dict.get("stage_subtitle", "")))
 	else:
 		init({})
 
@@ -50,20 +44,8 @@ func get_rarity_row_count() -> int:
 	return _row_count
 
 
-func get_close_button() -> Button:
-	return _close_button
-
-
 func _ready() -> void:
-	ButtonFeedback.attach(_close_button, "ui_click", HapticsService.Preset.TAP)
-	if not _close_button.pressed.is_connected(_on_close_pressed):
-		_close_button.pressed.connect(_on_close_pressed)
 	_apply_data()
-
-
-func _exit_tree() -> void:
-	if _close_button != null and is_instance_valid(_close_button) and _close_button.pressed.is_connected(_on_close_pressed):
-		_close_button.pressed.disconnect(_on_close_pressed)
 
 
 func _notification(what: int) -> void:
@@ -76,7 +58,6 @@ func _apply_data() -> void:
 		return
 
 	_title_label.text = tr("WORLD_MAP_DROP_CHANCES_TITLE")
-	_close_button.text = tr("BTN_CLOSE")
 	_clear_rarity_rows()
 
 	if bool(_chance_info.get("is_character_drop", false)):
@@ -92,12 +73,23 @@ func _apply_data() -> void:
 		_stage_subtitle_label.visible = not _stage_subtitle.is_empty()
 		_quantity_label.visible = false
 		_overall_chance_label.text = tr("WORLD_MAP_DROP_CHAR_CHANCE_FMT") % ("%.1f%%" % drop_pct)
-		_rarity_rows.add_child(_build_custom_chance_row(
-			job_def.get_display_name() if job_def != null else class_id.capitalize(),
-			drop_pct,
-			Color(0.98, 0.84, 0.38, 1.0)
-		))
-		_row_count = 1
+		var raw_char_rarities: Variant = _chance_info.get("rarity_chances", [])
+		if raw_char_rarities is Array and not (raw_char_rarities as Array).is_empty():
+			for raw_entry: Variant in raw_char_rarities as Array:
+				if not (raw_entry is Dictionary):
+					continue
+				var entry: Dictionary = raw_entry as Dictionary
+				var rt: ItemEnums.RarityType = int(entry.get("rarity", ItemEnums.RarityType.COMMON)) as ItemEnums.RarityType
+				var stage_pct: float = float(entry.get("stage_chance_pct", 0.0))
+				_rarity_rows.add_child(_build_rarity_row(rt, stage_pct))
+				_row_count += 1
+		else:
+			_rarity_rows.add_child(_build_custom_chance_row(
+				job_def.get_display_name() if job_def != null else class_id.capitalize(),
+				drop_pct,
+				Color(0.98, 0.84, 0.38, 1.0)
+			))
+			_row_count = 1
 		return
 
 	var def: ItemDefinition = _chance_info.get("definition", null) as ItemDefinition
@@ -204,19 +196,3 @@ func _clear_rarity_rows() -> void:
 	for child: Node in _rarity_rows.get_children():
 		_rarity_rows.remove_child(child)
 		child.queue_free()
-
-
-func _on_close_pressed() -> void:
-	var dialogs_svc: DialogService = _resolve_dialogs()
-	if dialogs_svc != null:
-		dialogs_svc.close_current()
-
-
-func _resolve_dialogs() -> DialogService:
-	if _dialogs_override != null:
-		return _dialogs_override
-	if is_inside_tree():
-		var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
-		if node != null:
-			return node
-	return DialogService.instance

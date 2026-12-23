@@ -16,6 +16,8 @@ const DEFAULT_NAMES_BY_CLASS: Dictionary = {
 @export_range(1, 999, 1) var min_stage: int = 10
 @export var boss_only: bool = true
 @export_range(0, 999999, 1) var starting_experience: int = 0
+@export var min_rarity: ItemEnums.RarityType = ItemEnums.RarityType.COMMON
+@export var max_rarity: ItemEnums.RarityType = ItemEnums.RarityType.MYTHIC
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -32,6 +34,10 @@ func _init(p_config: Dictionary = {}) -> void:
 	min_stage = maxi(1, int(p_config.get("min_stage", 10)))
 	boss_only = bool(p_config.get("boss_only", true))
 	starting_experience = maxi(0, int(p_config.get("starting_experience", 0)))
+	min_rarity = int(p_config.get("min_rarity", ItemEnums.RarityType.COMMON)) as ItemEnums.RarityType
+	max_rarity = int(p_config.get("max_rarity", ItemEnums.RarityType.MYTHIC)) as ItemEnums.RarityType
+	if int(max_rarity) < int(min_rarity):
+		max_rarity = min_rarity
 
 
 func is_eligible(stage_number: int, is_boss: bool) -> bool:
@@ -44,14 +50,22 @@ func is_eligible(stage_number: int, is_boss: bool) -> bool:
 	return true
 
 
-func create_dropped_character(rng: RandomNumberGenerator = null) -> Character:
+func create_dropped_character(
+	rng: RandomNumberGenerator = null,
+	p_rarity_type: int = -1,
+	registry: ItemRegistry = null
+) -> Character:
 	var local_rng: RandomNumberGenerator = rng
 	if local_rng == null:
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
 	var pool: Array[String] = _get_effective_name_pool()
 	var chosen_name: String = pool[local_rng.randi_range(0, pool.size() - 1)]
-	return Character.create_rolled(base_class_id, chosen_name, local_rng, starting_experience)
+	var eff_rt: ItemEnums.RarityType = (p_rarity_type as ItemEnums.RarityType) if p_rarity_type > 0 else min_rarity
+	var resolved_rarity: Rarity = registry.get_rarity(eff_rt) if registry != null else null
+	if resolved_rarity == null:
+		resolved_rarity = Rarity.get_default(eff_rt)
+	return Character.create_rolled(base_class_id, chosen_name, local_rng, starting_experience, null, resolved_rarity)
 
 
 func get_display_name() -> String:

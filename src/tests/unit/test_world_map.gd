@@ -198,6 +198,9 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_lte(view.get_combined_minimum_size().y, 1550.0)
 	var map_buttons: Array[Button] = view.get_map_buttons()
 	assert_eq(map_buttons.size(), 3)
+	for map_btn: Button in map_buttons:
+		assert_eq(map_btn.mouse_filter, Control.MOUSE_FILTER_PASS)
+		assert_eq(map_btn.focus_mode, Control.FOCUS_NONE)
 	assert_false(map_buttons[0].disabled)
 	assert_true(map_buttons[1].disabled)
 	assert_true(map_buttons[2].disabled)
@@ -221,11 +224,16 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_lt(detail_panel.global_position.y, grid_scroll.global_position.y)
 	assert_gt(go_to_btn.global_position.y, grid_scroll.global_position.y)
 	assert_eq(stage_grid.columns, 2)
+	assert_eq((grid_scroll.get_node("StageGridMargin") as Control).mouse_filter, Control.MOUSE_FILTER_PASS)
+	assert_eq(stage_grid.mouse_filter, Control.MOUSE_FILTER_PASS)
 	assert_almost_eq(grid_scroll.custom_minimum_size.y, 448.0, 2.0)
 	assert_eq(go_to_btn.text, "Go to")
 
 	var stage_buttons: Array[Button] = stages_view.get_stage_buttons()
 	assert_eq(stage_buttons.size(), 30)
+	for stage_btn: Button in stage_buttons:
+		assert_eq(stage_btn.mouse_filter, Control.MOUSE_FILTER_PASS)
+		assert_eq(stage_btn.focus_mode, Control.FOCUS_NONE)
 	assert_false(stage_buttons[0].disabled)
 	assert_false(stage_buttons[9].disabled)
 	assert_true(stage_buttons[9].text.contains("BOSS"))
@@ -242,15 +250,24 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_not_null(drop_slots[0].get_neutral_definition())
 	assert_null(drop_slots[0].get_data())
 
+	var stages_dialog: DialogView = local_dialogs.get_current_dialog()
 	drop_slots[0].pressed.emit()
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 3)
-	var chances_view: DropChancesDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as DropChancesDialogView
+	assert_true(stages_dialog.visible, "Parent MapStagesDialogView must stay visible when DropChancesDialogView opens.")
+	assert_true(stages_dialog.is_overlay_visible())
+	var chances_dialog: DialogView = local_dialogs.get_current_dialog()
+	assert_true(chances_dialog.is_back_button_visible())
+	var chances_view: DropChancesDialogView = chances_dialog.get_content_container().get_child(0) as DropChancesDialogView
 	assert_not_null(chances_view)
+	assert_null(chances_view.get_node_or_null("%CloseButton"))
 	assert_gt(chances_view.get_rarity_row_count(), 0)
-	chances_view.get_close_button().pressed.emit()
-	await get_tree().process_frame
+	var back_btn: Button = chances_dialog.get_node("%BackButton") as Button
+	back_btn.pressed.emit()
+	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
 	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_eq(local_dialogs.get_current_dialog(), stages_dialog)
+	assert_true(stages_dialog.visible)
 
 	# 4. Localization EN/DE check on Go to button & recommended level
 	var prev_locale: String = TranslationServer.get_locale()

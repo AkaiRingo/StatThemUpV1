@@ -169,6 +169,8 @@ func _rebuild_maps_list(all_maps: Array[MapDefinition]) -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 152.0)
 		btn.disabled = not unlocked
+		btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		btn.focus_mode = Control.FOCUS_NONE
 		_apply_map_button_style(btn, is_current, unlocked, map_def.accent_color)
 
 		var margin: MarginContainer = MarginContainer.new()

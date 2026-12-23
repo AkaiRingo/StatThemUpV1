@@ -9,7 +9,9 @@ const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/it
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
 const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_detail_view.tscn")
 
+@onready var _character_preview: PanelContainer = %CharacterPreview
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
+@onready var _rarity_label: Label = %RarityLabel
 @onready var _name_label: Label = %NameLabel
 @onready var _job_crest_icon: TextureRect = %JobCrestIcon
 @onready var _exp_progress: ExpProgressView = %ExpProgress
@@ -197,6 +199,8 @@ func _apply_data() -> void:
 	if not is_node_ready():
 		return
 	if _character == null:
+		_rarity_label.text = ""
+		_rarity_label.visible = false
 		_name_label.text = tr("CHARACTER_DETAIL_TITLE")
 		_job_crest_icon.texture = null
 		_job_crest_icon.visible = false
@@ -205,6 +209,10 @@ func _apply_data() -> void:
 		_clear_skill_slots()
 		return
 
+	_rarity_label.visible = true
+	_rarity_label.text = _character.rarity.get_display_name() if _character.rarity != null else ""
+	_rarity_label.add_theme_color_override(&"font_color", RarityColorMapper.map(_character.rarity))
+	_character_preview.add_theme_stylebox_override(&"panel", RarityColorMapper.create_panel_style(_character.rarity))
 	_name_label.text = _character.display_name if not _character.display_name.is_empty() else tr("CHARACTER_DETAIL_TITLE")
 	_job_crest_icon.texture = _character.job.get_crest_icon_texture() if _character.job != null else null
 	_job_crest_icon.visible = (_job_crest_icon.texture != null)
@@ -223,6 +231,7 @@ func _apply_data() -> void:
 func _refresh_localized_texts() -> void:
 	if _character == null:
 		return
+	_rarity_label.text = _character.rarity.get_display_name() if _character.rarity != null else ""
 	if _character.display_name.is_empty():
 		_name_label.text = tr("CHARACTER_DETAIL_TITLE")
 	_job_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""

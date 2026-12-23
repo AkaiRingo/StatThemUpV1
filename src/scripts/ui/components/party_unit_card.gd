@@ -21,6 +21,7 @@ const DEBUFF_SLOT_BORDER: Color = Color(0.86, 0.30, 0.34, 0.95)
 
 @onready var _card_frame: PanelContainer = %CardFrame
 @onready var _card_click_button: Button = %CardClickButton
+@onready var _portrait_bg: Panel = %PortraitBg
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
 @onready var _portrait_button: Button = %PortraitButton
 @onready var _class_crest_icon: TextureRect = %ClassCrestIcon
@@ -451,12 +452,31 @@ func _apply_data() -> void:
 		_name_label.text = _character.display_name
 		_class_crest_icon.texture = _resolve_crest_texture(_character)
 		_class_crest_icon.visible = (_class_crest_icon.texture != null)
+		var r_color: Color = RarityColorMapper.map(_character.rarity, 1.0)
+		var p_style: StyleBoxFlat = StyleBoxFlat.new()
+		p_style.bg_color = Color(0.10, 0.11, 0.16, 1.0).lerp(r_color, 0.14)
+		p_style.border_color = r_color
+		p_style.border_width_left = 2
+		p_style.border_width_top = 2
+		p_style.border_width_right = 2
+		p_style.border_width_bottom = 2
+		p_style.set_corner_radius_all(8)
+		_portrait_bg.add_theme_stylebox_override(&"panel", p_style)
 	else:
 		_character_visuals.init(null)
 		_character_visuals.visible = false
 		_name_label.text = ""
 		_class_crest_icon.texture = null
 		_class_crest_icon.visible = false
+		var empty_style: StyleBoxFlat = StyleBoxFlat.new()
+		empty_style.bg_color = Color(0.10, 0.11, 0.16, 1.0)
+		empty_style.border_color = Color(0.45, 0.48, 0.62, 1.0)
+		empty_style.border_width_left = 2
+		empty_style.border_width_top = 2
+		empty_style.border_width_right = 2
+		empty_style.border_width_bottom = 2
+		empty_style.set_corner_radius_all(8)
+		_portrait_bg.add_theme_stylebox_override(&"panel", empty_style)
 
 	_update_vitals_ui(true)
 	_update_status_ui()

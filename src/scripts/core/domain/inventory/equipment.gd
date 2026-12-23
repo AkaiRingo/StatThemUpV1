@@ -79,11 +79,4 @@ func clone_item(p_id: String = "") -> Item:
 func _apply_rarity_modifiers(stat_group: StatGroup) -> void:
 	if rarity == null:
 		return
-	for stat_obj: Stat in stat_group.values.values():
-		stat_obj.multiply(rarity.default_modifier_value, StatEnums.ModifierCategory.RARITY)
-	for mod: RarityStatModifier in rarity.rarity_stat_modifiers:
-		if mod == null:
-			continue
-		var target_stat: Stat = stat_group.get_by_type(mod.stat_type)
-		if target_stat != null:
-			target_stat.multiply(mod.value, StatEnums.ModifierCategory.RARITY)
+	rarity.apply_to_stat_group(stat_group)

@@ -206,6 +206,17 @@ func _disconnect_primary_callbacks() -> void:
 
 
 func _update_derived_stat_previews() -> void:
+	var effective_primary_deltas: Dictionary = {}
+	for p_stat_var: Variant in _spent_stat_points.keys():
+		var p_stat: Stat = p_stat_var as Stat
+		var spent_amt: int = int(_spent_stat_points[p_stat_var])
+		if p_stat == null or spent_amt <= 0:
+			continue
+		effective_primary_deltas[p_stat] = (
+			_character.get_projected_primary_stat_delta(p_stat.type, spent_amt)
+			if _character != null
+			else spent_amt
+		)
 	for view_var: Variant in _derived_views_by_type.values():
 		var view: StatView = view_var as StatView
 		if view == null or not is_instance_valid(view):
@@ -213,7 +224,7 @@ func _update_derived_stat_previews() -> void:
 		var stat_obj: Stat = view.get_stat()
 		if stat_obj == null:
 			continue
-		view.set_preview_delta(stat_obj.calculate_bound_delta(_spent_stat_points))
+		view.set_preview_delta(stat_obj.calculate_bound_delta(effective_primary_deltas))
 
 
 func _on_primary_stat_value_changed(stat_obj: Stat, spent_points: int) -> void:

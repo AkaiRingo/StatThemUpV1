@@ -289,15 +289,16 @@ func _apply_data() -> void:
 
 
 func _build_recruit_row(ch: Character) -> PanelContainer:
+	var r_color: Color = RarityColorMapper.map(ch.rarity, 1.0)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.theme_type_variation = &"InsetPanel"
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.16, 0.14, 0.10, 0.95)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.border_color = Color(0.95, 0.78, 0.34, 0.96)
+	style.bg_color = Color(0.11, 0.12, 0.16, 0.95).lerp(r_color, 0.16)
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	style.border_color = r_color
 	style.set_corner_radius_all(6)
 	style.content_margin_left = 10.0
 	style.content_margin_top = 6.0
@@ -320,10 +321,21 @@ func _build_recruit_row(ch: Character) -> PanelContainer:
 	text_col.add_theme_constant_override("separation", 0)
 	hbox.add_child(text_col)
 
+	var rarity_lbl: Label = Label.new()
+	rarity_lbl.name = "RecruitRarityLabel"
+	rarity_lbl.text = ch.rarity.get_display_name() if ch.rarity != null else ""
+	rarity_lbl.add_theme_color_override("font_color", r_color)
+	rarity_lbl.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
+	rarity_lbl.add_theme_constant_override("outline_size", 3)
+	rarity_lbl.add_theme_font_size_override("font_size", 28)
+	text_col.add_child(rarity_lbl)
+
 	var name_lbl: Label = Label.new()
 	name_lbl.name = "RecruitNameLabel"
 	name_lbl.text = ch.display_name
-	name_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.52, 1.0))
+	name_lbl.add_theme_color_override("font_color", r_color)
+	name_lbl.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
+	name_lbl.add_theme_constant_override("outline_size", 3)
 	text_col.add_child(name_lbl)
 
 	var class_lbl: Label = Label.new()

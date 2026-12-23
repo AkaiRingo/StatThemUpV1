@@ -234,7 +234,9 @@ static func claim_rewards(
 			var dropped_chars: Array[Character] = encounter.drop_table.roll_character_drops(
 				encounter.stage_number,
 				encounter.is_boss_stage,
-				rng
+				rng,
+				encounter.map_tier,
+				registry
 			)
 			for dropped_ch: Character in dropped_chars:
 				if dropped_ch == null:

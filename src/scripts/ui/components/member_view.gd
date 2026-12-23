@@ -40,6 +40,12 @@ var display_name: String:
 			return ""
 		return _data.character.display_name
 
+var rarity_type: ItemEnums.RarityType:
+	get:
+		if _data == null or _data.character == null:
+			return ItemEnums.RarityType.COMMON
+		return _data.character.get_rarity_type()
+
 
 func init(data: Member) -> void:
 	_disconnect_member_signals()
@@ -126,8 +132,16 @@ func _apply_active_state_visuals() -> void:
 	card_style.corner_radius_bottom_right = 6
 	_card_panel.add_theme_stylebox_override(&"panel", card_style)
 
+	var rarity_obj: Rarity = _data.character.rarity if _data.character != null else null
+	var rarity_color: Color = RarityColorMapper.map(rarity_obj, 1.0 if active else 0.78)
+	var base_portrait_color: Color = ACTIVE_PORTRAIT_COLOR if active else INACTIVE_PORTRAIT_COLOR
 	var portrait_style: StyleBoxFlat = StyleBoxFlat.new()
-	portrait_style.bg_color = ACTIVE_PORTRAIT_COLOR if active else INACTIVE_PORTRAIT_COLOR
+	portrait_style.bg_color = base_portrait_color.lerp(RarityColorMapper.map(rarity_obj, 1.0), 0.20 if active else 0.12)
+	portrait_style.border_color = rarity_color
+	portrait_style.border_width_left = 3
+	portrait_style.border_width_top = 3
+	portrait_style.border_width_right = 3
+	portrait_style.border_width_bottom = 3
 	_character_container.add_theme_stylebox_override(&"panel", portrait_style)
 
 	var bar_style: StyleBoxFlat = StyleBoxFlat.new()
@@ -138,6 +152,7 @@ func _apply_active_state_visuals() -> void:
 	var lvl_color: Color = ACTIVE_LEVEL_COLOR if active else INACTIVE_LEVEL_COLOR
 	_level_prefix_label.add_theme_color_override(&"font_color", lvl_color)
 	_level_label.add_theme_color_override(&"font_color", lvl_color)
+	_name_label.add_theme_color_override(&"font_color", RarityColorMapper.map(rarity_obj, 1.0 if active else 0.85))
 	_character_visuals.modulate = Color.WHITE if active else Color(0.75, 0.78, 0.85, 0.85)
 
 

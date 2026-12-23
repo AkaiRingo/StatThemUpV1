@@ -237,8 +237,9 @@ func test_sqlite_v9_to_v10_migration_and_gamestate_team_buff_persistence() -> vo
 	db_v9.close()
 
 	var db_v10: DatabaseService = DatabaseService.new(TEST_DB)
-	assert_true(db_v10.open())
+	assert_true(db_v10.open(10))
 	assert_eq(db_v10.get_schema_version(), 10)
+	assert_gte(DatabaseMigrations.LATEST_SCHEMA_VERSION, 10)
 	var tables: Array[Dictionary] = db_v10.fetch_all(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'team_buffs';"
 	)

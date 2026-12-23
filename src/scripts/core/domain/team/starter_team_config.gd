@@ -46,6 +46,10 @@ func create_team(
 				if item_obj is Equipment:
 					eq_group.swap_or_add_equipment(item_obj as Equipment)
 
+		var resolved_rarity: Rarity = registry.get_rarity(entry.rarity_type) if registry != null else null
+		if resolved_rarity == null:
+			resolved_rarity = Rarity.get_default(entry.rarity_type)
+
 		var character: Character = Character.new(
 			char_id,
 			entry.display_name,
@@ -54,7 +58,11 @@ func create_team(
 			-1,
 			resolved_class,
 			appearance,
-			eq_group
+			eq_group,
+			{},
+			[],
+			{},
+			resolved_rarity
 		)
 
 		var resolved_active: bool = false

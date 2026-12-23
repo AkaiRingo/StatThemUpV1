@@ -241,7 +241,8 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_drop_slot_callbacks.append({"slot": slot, "callback": cb})
 		var char_drops: Array[Dictionary] = _current_encounter.drop_table.get_character_drop_previews(
 			_current_encounter.stage_number,
-			_current_encounter.is_boss_stage
+			_current_encounter.is_boss_stage,
+			_current_encounter.map_tier
 		)
 		for char_info: Dictionary in char_drops:
 			var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -274,6 +275,8 @@ func _rebuild_stage_grid(map_def: MapDefinition, total_stages: int) -> void:
 		btn.text = ("%s [%s]" % [base_label, tr("WORLD_MAP_BOSS_BADGE")]) if is_boss else base_label
 		btn.clip_text = true
 		btn.disabled = not is_unlocked
+		btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		btn.focus_mode = Control.FOCUS_NONE
 		_apply_stage_button_style(btn, is_selected, is_boss, is_cleared, is_unlocked)
 
 		var cb: Callable = _on_stage_button_pressed.bind(stage_num)
@@ -300,8 +303,8 @@ func _on_drop_slot_pressed(chance_info: Dictionary) -> void:
 			stage_str = "%s · [%s]" % [stage_str, tr("WORLD_MAP_BOSS_BADGE")]
 		subtitle = "%s · %s" % [map_def.get_localized_name(), stage_str]
 	var view: DropChancesDialogView = DROP_CHANCES_SCENE.instantiate() as DropChancesDialogView
-	view.init(chance_info, subtitle, dialogs_svc)
-	dialogs_svc.open(view, true)
+	view.init(chance_info, subtitle)
+	dialogs_svc.open(view, false)
 
 
 func _on_go_to_button_pressed() -> void:

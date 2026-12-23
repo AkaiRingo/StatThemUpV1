@@ -3,6 +3,7 @@ extends PanelContainer
 
 ## Full categorized stat overview and primary stat-point allocation dialog for a Character.
 
+@onready var _rarity_label: Label = %RarityLabel
 @onready var _character_name_label: Label = %CharacterNameLabel
 @onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _unit_stats_container: UnitStatsContainerView = %UnitStatsContainer
@@ -75,6 +76,7 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _character != null:
+		_rarity_label.text = _character.rarity.get_display_name() if _character.rarity != null else ""
 		_class_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""
 
 
@@ -82,11 +84,16 @@ func _apply_data() -> void:
 	if not is_node_ready():
 		return
 	if _character == null:
+		_rarity_label.text = ""
+		_rarity_label.visible = false
 		_character_name_label.text = ""
 		_class_crest_icon.texture = null
 		_class_crest_icon.visible = false
 		_class_crest_icon.tooltip_text = ""
 		return
+	_rarity_label.visible = true
+	_rarity_label.text = _character.rarity.get_display_name() if _character.rarity != null else ""
+	_rarity_label.add_theme_color_override(&"font_color", RarityColorMapper.map(_character.rarity))
 	_character_name_label.text = _character.display_name
 	var crest_tex: Texture2D = null
 	if _character.job != null:

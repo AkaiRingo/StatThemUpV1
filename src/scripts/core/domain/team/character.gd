@@ -13,6 +13,7 @@ var display_name: String = ""
 var sprite_path: String = DEFAULT_SPRITE_PATH
 var base_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
 var job: Job = null
+var rarity: Rarity = null
 var base_stats: StatGroup = null
 var appearance: CharacterAppearance = null
 var equipment_group: EquipmentGroup = null
@@ -20,6 +21,7 @@ var progression: ProgressionComponent = null
 
 var _total_stats: StatGroup = null
 var _buff_stats: StatGroup = null
+var _rarity_stats: StatGroup = null
 var _spent_stats: Dictionary = {}
 var _skill_order: Array[String] = []
 var _stat_rolls: Dictionary = {}
@@ -36,7 +38,8 @@ func _init(
 	p_equipment_group: EquipmentGroup = null,
 	p_spent_stats: Dictionary = {},
 	p_skill_order: Array[String] = [],
-	p_stat_rolls: Dictionary = {}
+	p_stat_rolls: Dictionary = {},
+	p_rarity: Variant = null
 ) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
 	display_name = p_display_name
@@ -45,6 +48,12 @@ func _init(
 		base_class_id = ClassVisualProfile.normalize_class_id(p_base_class_id)
 	else:
 		base_class_id = ClassVisualProfile.infer_class_from_legacy_sprite(sprite_path)
+	if p_rarity is Rarity:
+		rarity = p_rarity as Rarity
+	elif p_rarity is int:
+		rarity = Rarity.get_default(int(p_rarity) as ItemEnums.RarityType)
+	else:
+		rarity = Rarity.get_default(ItemEnums.RarityType.COMMON)
 	job = Job.new(JobDefinition.get_for_class_id(base_class_id))
 	base_stats = _create_default_base_stats()
 	appearance = p_appearance if p_appearance != null else CharacterAppearance.new()
@@ -74,9 +83,36 @@ func _init(
 			if stat_obj != null:
 				stat_obj.add(amt, StatEnums.ModifierCategory.STAT_SPENDING)
 
+	_rarity_stats = StatGroup.new(StatEnums.ModifierCategory.RARITY)
+	_sync_rarity_stats()
 	_set_skill_order_internal(p_skill_order)
 	_connect_visual_signals()
 	_connect_progression_signals()
+
+
+func get_rarity() -> Rarity:
+	if rarity == null:
+		rarity = Rarity.get_default(ItemEnums.RarityType.COMMON)
+	return rarity
+
+
+func get_rarity_type() -> ItemEnums.RarityType:
+	return rarity.rarity_type if rarity != null else ItemEnums.RarityType.COMMON
+
+
+func get_projected_primary_stat_delta(stat_type: StatEnums.Type, pending_points: int) -> int:
+	if pending_points <= 0:
+		return 0
+	var base_stat: Stat = base_stats.get_by_type(stat_type) if base_stats != null else null
+	var base_val: int = base_stat.get_value() if base_stat != null else 0
+	var job_stats: StatGroup = job.get_total_stats() if job != null else null
+	var job_stat: Stat = job_stats.get_by_type(stat_type) if job_stats != null else null
+	var job_val: int = job_stat.get_value() if job_stat != null else 0
+	var base_and_job: int = base_val + job_val
+	return pending_points + (
+		_compute_stat_rarity_delta(stat_type, base_and_job + pending_points)
+		- _compute_stat_rarity_delta(stat_type, base_and_job)
+	)
 
 
 func set_appearance(new_appearance: CharacterAppearance) -> void:
@@ -242,6 +278,7 @@ func spend_stat_point(stat_type: StatEnums.Type, amount: int = 1) -> bool:
 		return false
 	target_stat.add(amount, StatEnums.ModifierCategory.STAT_SPENDING)
 	_spent_stats[stat_type] = int(_spent_stats.get(stat_type, 0)) + amount
+	_sync_rarity_stats()
 	changed.emit()
 	return true
 
@@ -270,7 +307,8 @@ static func create_rolled(
 	p_display_name: String,
 	rng: RandomNumberGenerator = null,
 	p_experience: int = 0,
-	p_appearance: CharacterAppearance = null
+	p_appearance: CharacterAppearance = null,
+	p_rarity: Variant = null
 ) -> Character:
 	var normalized_class: String = ClassVisualProfile.normalize_class_id(p_base_class_id)
 	var rolled_stats: Dictionary = StatRollService.roll_character_stat_rolls(normalized_class, rng)
@@ -286,7 +324,8 @@ static func create_rolled(
 		null,
 		{},
 		[],
-		rolled_stats
+		rolled_stats,
+		p_rarity
 	)
 
 
@@ -317,15 +356,57 @@ func _create_default_base_stats() -> StatGroup:
 	})
 
 
+func _compute_stat_rarity_delta(stat_type: StatEnums.Type, raw_value: int) -> int:
+	if rarity == null or raw_value <= 0:
+		return 0
+	var tmp: Stat = Stat.new(stat_type, raw_value, StatEnums.ModifierCategory.BASE)
+	tmp.multiply(rarity.default_modifier_value, StatEnums.ModifierCategory.RARITY)
+	for mod: RarityStatModifier in rarity.rarity_stat_modifiers:
+		if mod != null and mod.stat_type == stat_type:
+			tmp.multiply(mod.value, StatEnums.ModifierCategory.RARITY)
+	return maxi(0, tmp.get_value() - raw_value)
+
+
+func _sync_rarity_stats() -> void:
+	if _rarity_stats == null:
+		_rarity_stats = StatGroup.new(StatEnums.ModifierCategory.RARITY)
+	var combined_vals: Dictionary = {}
+	var job_stats: StatGroup = job.get_total_stats() if job != null else null
+	for stat_type: StatEnums.Type in StatEnums.all_types():
+		var base_stat: Stat = base_stats.get_by_type(stat_type) if base_stats != null else null
+		var job_stat: Stat = job_stats.get_by_type(stat_type) if job_stats != null else null
+		var sum_val: int = (base_stat.get_value() if base_stat != null else 0) + (job_stat.get_value() if job_stat != null else 0)
+		if sum_val > 0:
+			combined_vals[stat_type] = sum_val
+	var temp_group: StatGroup = StatGroup.new(StatEnums.ModifierCategory.BASE, combined_vals)
+	if rarity != null:
+		rarity.apply_to_stat_group(temp_group)
+	for stat_type: StatEnums.Type in StatEnums.all_types():
+		var target_stat: Stat = _rarity_stats.get_by_type(stat_type)
+		if target_stat == null:
+			continue
+		var scaled_stat: Stat = temp_group.get_by_type(stat_type)
+		var raw_val: int = int(combined_vals.get(stat_type, 0))
+		var target_val: int = maxi(0, (scaled_stat.get_value() if scaled_stat != null else 0) - raw_val)
+		var cur_val: int = target_stat.get_value()
+		if target_val > cur_val:
+			target_stat.add(target_val - cur_val, StatEnums.ModifierCategory.RARITY)
+		elif target_val < cur_val:
+			target_stat.subtract(cur_val - target_val, StatEnums.ModifierCategory.RARITY)
+
+
 func _initialize_total_stats() -> void:
 	if _total_stats == null:
 		return
 	_total_stats.reset()
+	_sync_rarity_stats()
 	if job != null and job.definition != null and job.definition.scaling != null:
 		job.definition.scaling.register_bindings(_total_stats)
 	_total_stats.add_stat_group(base_stats, StatEnums.ModifierCategory.BASE)
 	if job != null:
 		_total_stats.add_stat_group(job.get_total_stats(), StatEnums.ModifierCategory.JOB)
+	if _rarity_stats != null:
+		_total_stats.add_stat_group(_rarity_stats, StatEnums.ModifierCategory.RARITY)
 	if equipment_group != null:
 		_total_stats.add_stat_group(equipment_group.get_total_stats(), StatEnums.ModifierCategory.EQUIPMENT)
 	if _buff_stats != null:

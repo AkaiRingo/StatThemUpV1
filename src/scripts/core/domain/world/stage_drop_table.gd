@@ -210,9 +210,36 @@ func get_eligible_character_drops(stage_number: int, is_boss: bool) -> Array[Cha
 	return out
 
 
-func get_character_drop_previews(stage_number: int, is_boss: bool) -> Array[Dictionary]:
+func get_character_drop_previews(stage_number: int, is_boss: bool, map_tier: int = 1) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
 	for c_entry: CharacterDropEntry in get_eligible_character_drops(stage_number, is_boss):
+		var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_bounds(
+			c_entry.min_rarity,
+			c_entry.max_rarity,
+			rarity_weights
+		)
+		var sum_rw: float = 0.0
+		for rt: ItemEnums.RarityType in unlocked:
+			sum_rw += maxf(0.0, float(rarity_weights.get(rt, 0.0)))
+		var rarity_chances: Array[Dictionary] = []
+		if sum_rw <= 0.0:
+			rarity_chances.append({
+				"rarity": unlocked[0],
+				"per_roll_pct": c_entry.drop_chance * 100.0,
+				"stage_chance_pct": c_entry.drop_chance * 100.0,
+			})
+		else:
+			for rt: ItemEnums.RarityType in unlocked:
+				var w: float = maxf(0.0, float(rarity_weights.get(rt, 0.0)))
+				if w <= 0.0:
+					continue
+				var p_rt: float = c_entry.drop_chance * (w / sum_rw)
+				rarity_chances.append({
+					"rarity": rt,
+					"per_roll_pct": p_rt * 100.0,
+					"stage_chance_pct": p_rt * 100.0,
+				})
 		out.append({
 			"is_character_drop": true,
 			"entry": c_entry,
@@ -221,6 +248,9 @@ func get_character_drop_previews(stage_number: int, is_boss: bool) -> Array[Dict
 			"icon": c_entry.get_icon_texture(),
 			"drop_chance_pct": c_entry.drop_chance * 100.0,
 			"boss_only": c_entry.boss_only,
+			"min_rarity": unlocked[0],
+			"max_rarity": unlocked[unlocked.size() - 1],
+			"rarity_chances": rarity_chances,
 		})
 	return out
 
@@ -228,7 +258,9 @@ func get_character_drop_previews(stage_number: int, is_boss: bool) -> Array[Dict
 func roll_character_drops(
 	stage_number: int,
 	is_boss: bool,
-	rng: RandomNumberGenerator = null
+	rng: RandomNumberGenerator = null,
+	map_tier: int = 1,
+	registry: ItemRegistry = null
 ) -> Array[Character]:
 	var out: Array[Character] = []
 	var eligible: Array[CharacterDropEntry] = get_eligible_character_drops(stage_number, is_boss)
@@ -238,9 +270,16 @@ func roll_character_drops(
 	if local_rng == null:
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
 	for c_entry: CharacterDropEntry in eligible:
 		if local_rng.randf() < c_entry.drop_chance:
-			var dropped: Character = c_entry.create_dropped_character(local_rng)
+			var rolled_rarity: ItemEnums.RarityType = _pick_rarity_for_bounds(
+				c_entry.min_rarity,
+				c_entry.max_rarity,
+				rarity_weights,
+				local_rng
+			)
+			var dropped: Character = c_entry.create_dropped_character(local_rng, int(rolled_rarity), registry)
 			if dropped != null:
 				out.append(dropped)
 	return out
@@ -340,19 +379,27 @@ func _get_quantity_scale_bonus(
 	return tier_bonus + stage_bonus + boss_extra
 
 
-func _get_unlocked_rarities_for_entry(
-	entry: StageDropEntry,
+func _get_unlocked_rarities_for_bounds(
+	min_rarity: ItemEnums.RarityType,
+	max_rarity: ItemEnums.RarityType,
 	rarity_weights: Dictionary
 ) -> Array[ItemEnums.RarityType]:
 	var active: Array[ItemEnums.RarityType] = []
 	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
-		if int(rt) < int(entry.min_rarity) or int(rt) > int(entry.max_rarity):
+		if int(rt) < int(min_rarity) or int(rt) > int(max_rarity):
 			continue
 		if float(rarity_weights.get(rt, 0.0)) > 0.0:
 			active.append(rt)
 	if active.is_empty():
-		active.append(entry.min_rarity)
+		active.append(min_rarity)
 	return active
+
+
+func _get_unlocked_rarities_for_entry(
+	entry: StageDropEntry,
+	rarity_weights: Dictionary
+) -> Array[ItemEnums.RarityType]:
+	return _get_unlocked_rarities_for_bounds(entry.min_rarity, entry.max_rarity, rarity_weights)
 
 
 func _pick_weighted_entry(pool: Array[StageDropEntry], rng: RandomNumberGenerator) -> StageDropEntry:
@@ -370,12 +417,13 @@ func _pick_weighted_entry(pool: Array[StageDropEntry], rng: RandomNumberGenerato
 	return pool[pool.size() - 1]
 
 
-func _pick_rarity_for_entry(
-	entry: StageDropEntry,
+func _pick_rarity_for_bounds(
+	min_rarity: ItemEnums.RarityType,
+	max_rarity: ItemEnums.RarityType,
 	rarity_weights: Dictionary,
 	rng: RandomNumberGenerator
 ) -> ItemEnums.RarityType:
-	var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, rarity_weights)
+	var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_bounds(min_rarity, max_rarity, rarity_weights)
 	var total_w: float = 0.0
 	for rt: ItemEnums.RarityType in unlocked:
 		total_w += maxf(0.0, float(rarity_weights.get(rt, 0.0)))
@@ -388,6 +436,14 @@ func _pick_rarity_for_entry(
 		if roll <= accum:
 			return rt
 	return unlocked[unlocked.size() - 1]
+
+
+func _pick_rarity_for_entry(
+	entry: StageDropEntry,
+	rarity_weights: Dictionary,
+	rng: RandomNumberGenerator
+) -> ItemEnums.RarityType:
+	return _pick_rarity_for_bounds(entry.min_rarity, entry.max_rarity, rarity_weights, rng)
 
 
 static func create_for_tier(map_tier: int) -> StageDropTable:
@@ -445,18 +501,26 @@ static func create_for_tier(map_tier: int) -> StageDropTable:
 	]
 	var char_class: String = "ranger"
 	var char_chance: float = 0.35
+	var char_min_rarity: ItemEnums.RarityType = ItemEnums.RarityType.COMMON
+	var char_max_rarity: ItemEnums.RarityType = ItemEnums.RarityType.EPIC
 	if tier == 2:
 		char_class = "cleric"
 		char_chance = 0.25
+		char_min_rarity = ItemEnums.RarityType.UNCOMMON
+		char_max_rarity = ItemEnums.RarityType.LEGENDARY
 	elif tier >= 3:
 		char_class = "mage"
 		char_chance = 0.25
+		char_min_rarity = ItemEnums.RarityType.RARE
+		char_max_rarity = ItemEnums.RarityType.MYTHIC
 	var char_entries: Array[CharacterDropEntry] = [
 		CharacterDropEntry.new({
 			"base_class_id": char_class,
 			"drop_chance": char_chance,
 			"min_stage": 10,
 			"boss_only": true,
+			"min_rarity": char_min_rarity,
+			"max_rarity": char_max_rarity,
 		}),
 	]
 	return StageDropTable.new(entries, 2, 2, char_entries)

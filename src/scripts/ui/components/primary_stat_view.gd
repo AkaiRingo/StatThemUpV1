@@ -93,7 +93,12 @@ func add_points(amount: int) -> void:
 	set_subtract_disabled(_spent <= 0)
 	set_add_disabled(_remaining_available_points <= 0)
 	if _stat_view != null:
-		_stat_view.set_preview_delta(_spent)
+		var preview_delta: int = (
+			_character.get_projected_primary_stat_delta(_stat.type, _spent)
+			if _character != null and _stat != null
+			else _spent
+		)
+		_stat_view.set_preview_delta(preview_delta)
 	value_changed.emit(_stat, _spent)
 
 
@@ -113,7 +118,12 @@ func subtract_points(amount: int) -> void:
 		set_subtract_disabled(_spent <= 0)
 		set_add_disabled(_remaining_available_points <= 0)
 	if _stat_view != null:
-		_stat_view.set_preview_delta(_spent)
+		var preview_delta: int = (
+			_character.get_projected_primary_stat_delta(_stat.type, _spent)
+			if _character != null and _stat != null
+			else _spent
+		)
+		_stat_view.set_preview_delta(preview_delta)
 	value_changed.emit(_stat, _spent)
 
 

@@ -28,10 +28,19 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 		db.rollback()
 		return false
 
+	var has_rarity_col: bool = db.get_schema_version() >= 11
 	var insert_member_sql: String = (
-		"INSERT INTO team_members "
-		+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json) "
-		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		(
+			"INSERT INTO team_members "
+			+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json, rarity_type) "
+			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		)
+		if has_rarity_col
+		else (
+			"INSERT INTO team_members "
+			+ "(character_id, team_id, sort_order, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json) "
+			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		)
 	)
 	var insert_equip_sql: String = (
 		"INSERT INTO character_equipment "
@@ -56,27 +65,27 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 		var skill_order_json: String = _serialize_skill_order(character.get_skill_order())
 		var stat_rolls_json: String = _serialize_stat_rolls(character.get_stat_rolls())
 
-		var ok: bool = db.execute(
-			insert_member_sql,
-			[
-				char_id,
-				team_id,
-				sort_idx,
-				character.display_name,
-				exp_val,
-				stat_pts,
-				character.sprite_path,
-				active_int,
-				pos_val,
-				member.formation_position.x,
-				member.formation_position.y,
-				class_id,
-				appearance_json,
-				spent_stats_json,
-				skill_order_json,
-				stat_rolls_json,
-			]
-		)
+		var member_params: Array = [
+			char_id,
+			team_id,
+			sort_idx,
+			character.display_name,
+			exp_val,
+			stat_pts,
+			character.sprite_path,
+			active_int,
+			pos_val,
+			member.formation_position.x,
+			member.formation_position.y,
+			class_id,
+			appearance_json,
+			spent_stats_json,
+			skill_order_json,
+			stat_rolls_json,
+		]
+		if has_rarity_col:
+			member_params.append(int(character.get_rarity_type()))
+		var ok: bool = db.execute(insert_member_sql, member_params)
 		if not ok:
 			db.rollback()
 			return false
@@ -201,9 +210,14 @@ static func load_team(
 	if team_row.is_empty():
 		return null
 
+	var has_rarity_col: bool = db.get_schema_version() >= 11
+	var select_cols: String = (
+		"character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json, rarity_type"
+		if has_rarity_col
+		else "character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json"
+	)
 	var member_rows: Array[Dictionary] = db.fetch_all(
-		"SELECT character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json "
-		+ "FROM team_members WHERE team_id = ? ORDER BY sort_order ASC;",
+		"SELECT " + select_cols + " FROM team_members WHERE team_id = ? ORDER BY sort_order ASC;",
 		[team_id]
 	)
 
@@ -243,6 +257,15 @@ static func load_team(
 				if item_obj is Equipment:
 					eq_list.append(item_obj as Equipment)
 
+		var char_rarity_type: ItemEnums.RarityType = (
+			int(row.get("rarity_type", int(ItemEnums.RarityType.COMMON))) as ItemEnums.RarityType
+			if has_rarity_col
+			else ItemEnums.RarityType.COMMON
+		)
+		var char_rarity: Rarity = registry.get_rarity(char_rarity_type) if registry != null else null
+		if char_rarity == null:
+			char_rarity = Rarity.get_default(char_rarity_type)
+
 		var eq_group: EquipmentGroup = EquipmentGroup.new(eq_list)
 		var character: Character = Character.new(
 			char_id,
@@ -255,7 +278,8 @@ static func load_team(
 			eq_group,
 			spent_stats,
 			skill_order,
-			stat_rolls
+			stat_rolls,
+			char_rarity
 		)
 		loaded_members.append(Member.new(character, active_flag, pos_val, form_pos))
 
