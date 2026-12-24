@@ -317,6 +317,8 @@ func test_party_bar_6_slot_2x3_grid_layout_sync_and_signals() -> void:
 	assert_almost_eq(holders[3].position.y, holders[4].position.y, 2.0)
 	assert_almost_eq(holders[4].position.y, holders[5].position.y, 2.0)
 	assert_almost_eq(holders[0].size.x, holders[5].size.x, 2.0)
+	assert_almost_eq(holders[1].position.x - (holders[0].position.x + holders[0].size.x), 24.0, 1.0)
+	assert_almost_eq(holders[3].position.y - (holders[0].position.y + holders[0].size.y), 24.0, 1.0)
 
 	# Live sync 3 -> 6
 	team.toggle_member(m3)

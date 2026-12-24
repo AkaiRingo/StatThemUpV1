@@ -294,6 +294,12 @@ func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 	assert_true(retry_btn.visible)
 	assert_false(prev_btn.visible)
 	assert_false(next_btn.visible)
+	var hud_row_paused: Control = battle_stage.get_node("%HudRow") as Control
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_lte(hud_row_paused.get_combined_minimum_size().x, 1040.0)
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
 
 
 func test_battle_stage_damage_meter_tracks_dmg_heal_taken_and_tab_switching() -> void:
@@ -425,8 +431,13 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_gt(meter.global_position.y, arena_panel.global_position.y)
 	assert_gt(hud_row.global_position.y, meter.global_position.y)
 	assert_lt(hud_row.global_position.y, party_bar.global_position.y)
-	assert_almost_eq(hud_row.global_position.y - (meter.global_position.y + meter.size.y), 24.0, 1.0)
-	assert_almost_eq(party_bar.global_position.y - (hud_row.global_position.y + hud_row.size.y), 24.0, 1.0)
+	assert_almost_eq(meter.global_position.y - (arena_panel.global_position.y + arena_panel.size.y), 20.0, 1.0)
+	assert_almost_eq(hud_row.global_position.y - (meter.global_position.y + meter.size.y), 28.0, 1.0)
+	assert_almost_eq(party_bar.global_position.y - (hud_row.global_position.y + hud_row.size.y), 28.0, 1.0)
+	assert_almost_eq(bottom_nav.global_position.y - (party_bar.global_position.y + party_bar.size.y), 24.0, 1.0)
+	assert_gte((battle_stage.get_node("%ActionButton") as Button).size.y, 80.0)
+	assert_gte((battle_stage.get_node("%AfkButton") as Button).size.y, 80.0)
+	assert_lte(hud_row.get_combined_minimum_size().x, battle_stage.size.x + 0.5)
 
 	# Opening WorldMap -> selecting Map -> clicking "Go to" closes dialogs and loads stage preview WITHOUT auto-starting
 	var map_dlg: DialogView = bottom_nav.open_map()
@@ -1050,7 +1061,7 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 	var stage_title: Label = battle_stage.get_node("%StageTitleLabel") as Label
 	var battle_timer: Label = battle_stage.get_node("%BattleTimerLabel") as Label
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
-	assert_almost_eq(arena_panel.custom_minimum_size.y, 630.0, 0.1)
+	assert_almost_eq(arena_panel.custom_minimum_size.y, 560.0, 0.1)
 	assert_null(battle_stage.get_node_or_null("%BossHpContainer"))
 	assert_true(arena_panel.is_ancestor_of(stage_header))
 	assert_true(arena_panel.is_ancestor_of(stage_title))

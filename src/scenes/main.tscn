@@ -47,7 +47,7 @@ base_margin_bottom = 8
 
 [node name="LayoutVBox" type="VBoxContainer" parent="SafeArea" unique_id=1312789274]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 24
 
 [node name="CenterContainer" type="CenterContainer" parent="SafeArea/LayoutVBox" unique_id=106299314]
 visible = false

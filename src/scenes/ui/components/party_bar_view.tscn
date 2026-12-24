@@ -5,13 +5,13 @@
 
 [node name="PartyBarView" type="GridContainer"]
 clip_contents = false
-custom_minimum_size = Vector2(0, 548)
+custom_minimum_size = Vector2(0, 556)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 24
 columns = 3
 script = ExtResource("1_party_bar")
 

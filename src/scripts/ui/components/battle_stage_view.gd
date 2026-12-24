@@ -315,7 +315,7 @@ func _get_arena_canvas_size() -> Vector2:
 		var s: Vector2 = _arena_canvas.size
 		if s.x > 1.0 and s.y > 1.0:
 			return s
-	return Vector2(980.0, 626.0)
+	return Vector2(1036.0, 556.0)
 
 
 func _ready() -> void:
@@ -1201,7 +1201,7 @@ func _spawn_floating_number(
 		return
 	var layer_size: Vector2 = _floating_numbers_layer.size
 	if layer_size.x <= 1.0 or layer_size.y <= 1.0:
-		layer_size = Vector2(980.0, 630.0)
+		layer_size = Vector2(1036.0, 560.0)
 	var jitter_x: float = FLOATING_X_OFFSETS[_floating_jitter_idx % FLOATING_X_OFFSETS.size()]
 	_floating_jitter_idx += 1
 	var clamped_x: float = clampf(center_pos.x + jitter_x, 110.0, maxf(110.0, layer_size.x - 110.0))
