@@ -1,7 +1,7 @@
 extends GutTest
 
 ## UI & integration tests for BattleStageView, BattleUnitToken, PartyBarView combat sync,
-## Boss HP bar, RewardView loot opening, WorldMapView battle launch, and main.tscn integration.
+## in-arena stage header, RewardView loot opening, WorldMapView battle launch, and main.tscn integration.
 
 const BATTLE_STAGE_SCENE: PackedScene = preload("res://scenes/ui/components/battle_stage_view.tscn")
 const PARTY_BAR_SCENE: PackedScene = preload("res://scenes/ui/components/party_bar_view.tscn")
@@ -65,7 +65,8 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 
 	assert_eq(battle_stage.get_hero_tokens().size(), 3)
 	assert_eq(battle_stage.get_enemy_tokens().size(), 3)
-	assert_false((battle_stage.get_node("%BossHpContainer") as Control).visible)
+	assert_null(battle_stage.get_node_or_null("%BossHpContainer"))
+	assert_null(battle_stage.get_node_or_null("%BossHpBar"))
 	assert_false(battle_stage.is_running())
 
 	# Toggle AUTO off and click Skill 2 on PartyUnitCard 0 -> shows Reserved highlight & banner
@@ -101,15 +102,21 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	assert_almost_eq(battle_stage.get_speed_multiplier(), 1.0, 0.01)
 	assert_eq(speed_btn.text, "x1")
 
-	# Boss stage shows Boss HP bar and boss token
+	# Boss stage keeps top Boss HP bar removed, tags stage header with BOSS, and shows boss token HP bar
 	battle_stage.load_stage_preview("map_whispering_woods", 10)
 	await get_tree().process_frame
-	assert_true((battle_stage.get_node("%BossHpContainer") as Control).visible)
-	var boss_bar: ProgressBar = battle_stage.get_node("%BossHpBar") as ProgressBar
-	assert_gt(boss_bar.max_value, 100.0)
-	assert_eq((battle_stage.get_node("%BossNameLabel") as Label).text, EnemyDefinition.get_by_id("boss_briar_warlord").get_localized_name())
+	assert_null(battle_stage.get_node_or_null("%BossHpContainer"))
+	assert_true((battle_stage.get_node("%StageTitleLabel") as Label).text.contains(tr("WORLD_MAP_BOSS_BADGE")))
+	var boss_token: BattleUnitToken = null
+	for tok: BattleUnitToken in battle_stage.get_enemy_tokens():
+		if tok.get_unit() != null and tok.get_unit().is_boss:
+			boss_token = tok
+			break
+	assert_not_null(boss_token)
+	assert_gt(boss_token.get_hp_bar().max_value, 100.0)
+	assert_eq((boss_token.get_node("%NameLabel") as Label).text, EnemyDefinition.get_by_id("boss_briar_warlord").get_localized_name())
 
-	# Step deterministic turns -> updates Action Gauge, combat log, and Boss HP / PartyBar vitals
+	# Step deterministic turns -> updates Action Gauge, combat log, and unit / PartyBar vitals
 	for _i: int in range(6):
 		battle_stage.step_battle_turn()
 	await get_tree().process_frame
@@ -394,14 +401,22 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_eq(party_bar.get_index(), bottom_nav.get_index() - 1)
 	assert_eq(battle_stage.get_hero_tokens().size(), GameState.get_team().active_member_count)
 
+	var stage_header: Control = battle_stage.get_node("%StageHeaderContainer") as Control
 	var stage_title: Control = battle_stage.get_node("%StageTitleLabel") as Control
+	var battle_timer: Control = battle_stage.get_node("%BattleTimerLabel") as Control
 	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
 	var hud_row: Control = battle_stage.get_node("%HudRow") as Control
 	assert_not_null(meter)
 	assert_not_null(hud_row)
 	assert_true(meter.visible)
-	assert_lt(stage_title.global_position.y, arena_panel.global_position.y)
+	assert_null(battle_stage.get_node_or_null("%BossHpContainer"))
+	assert_eq(arena_panel.get_index(), 0)
+	assert_true(arena_panel.is_ancestor_of(stage_header))
+	assert_true(arena_panel.is_ancestor_of(stage_title))
+	assert_true(arena_panel.is_ancestor_of(battle_timer))
+	assert_gte(stage_header.global_position.y, arena_panel.global_position.y)
+	assert_lt(stage_header.global_position.y + stage_header.size.y, arena_panel.global_position.y + battle_stage.get_arena_sky_height())
 	assert_lt(arena_panel.size.y, battle_stage.size.y)
 	assert_gt(meter.global_position.y, arena_panel.global_position.y)
 	assert_gt(hud_row.global_position.y, meter.global_position.y)
@@ -454,9 +469,11 @@ func test_main_hud_damage_meter_and_party_card_font_sizes_match_button_scale() -
 
 	var auto_btn: Button = battle_stage.get_node("%AutoButton") as Button
 	var stage_title: Label = battle_stage.get_node("%StageTitleLabel") as Label
+	var battle_timer: Label = battle_stage.get_node("%BattleTimerLabel") as Label
 	var btn_font_sz: int = auto_btn.get_theme_font_size(&"font_size")
 	assert_gte(btn_font_sz, 48)
 	assert_gte(stage_title.get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte(battle_timer.get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_null(battle_stage.get_node_or_null("%CombatLogLabel"))
 
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
@@ -511,11 +528,7 @@ func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highli
 	battle_stage.load_stage_preview("map_whispering_woods", 10)
 	await get_tree().process_frame
 
-	var boss_bar: DeltaProgressBar = battle_stage.get_node("%BossHpBar") as DeltaProgressBar
-	assert_not_null(boss_bar)
-	assert_false(boss_bar.is_delta_visible())
-	boss_bar.trail_hold_sec = 0.02
-	boss_bar.trail_decay_sec = 0.04
+	assert_null(battle_stage.get_node_or_null("%BossHpBar"))
 
 	var boss_tokens: Array[BattleUnitToken] = battle_stage.get_enemy_tokens()
 	assert_gt(boss_tokens.size(), 0)
@@ -537,14 +550,11 @@ func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highli
 	battle_stage.get_engine().state_changed.emit()
 	await get_tree().process_frame
 
-	assert_true(boss_bar.is_delta_visible())
-	assert_eq(boss_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.DAMAGE_TRAIL)
-	assert_almost_eq(boss_bar.get_delta_to(), float(orig_hp), 0.1)
 	assert_true(token_bar.is_delta_visible())
+	assert_eq(token_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.DAMAGE_TRAIL)
 	assert_almost_eq(token_bar.get_delta_to(), float(orig_hp), 0.1)
 
 	await get_tree().create_timer(0.14).timeout
-	assert_false(boss_bar.is_delta_visible())
 	assert_false(token_bar.is_delta_visible())
 
 	# Level-up EXP highlight clamps highlight start to current_level_min_xp
@@ -1030,17 +1040,27 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
 	var arena_canvas: Control = battle_stage.get_node("%ArenaCanvas") as Control
 	var sky_tint: ColorRect = battle_stage.get_node("%SkyTint") as ColorRect
-	var boss_hp_container: Control = battle_stage.get_node("%BossHpContainer") as Control
+	var stage_header: Control = battle_stage.get_node("%StageHeaderContainer") as Control
+	var stage_title: Label = battle_stage.get_node("%StageTitleLabel") as Label
+	var battle_timer: Label = battle_stage.get_node("%BattleTimerLabel") as Label
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
 	assert_almost_eq(arena_panel.custom_minimum_size.y, 630.0, 0.1)
-	assert_true(arena_panel.is_ancestor_of(boss_hp_container))
+	assert_null(battle_stage.get_node_or_null("%BossHpContainer"))
+	assert_true(arena_panel.is_ancestor_of(stage_header))
+	assert_true(arena_panel.is_ancestor_of(stage_title))
+	assert_true(arena_panel.is_ancestor_of(battle_timer))
 
 	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	assert_false(boss_hp_container.visible)
+	var woods_name: String = MapDefinition.get_by_id("map_whispering_woods").get_localized_name()
+	assert_true(stage_header.visible)
+	assert_true(stage_title.text.contains(woods_name))
+	assert_true(stage_title.text.contains(tr("WORLD_MAP_STAGE_FMT") % ["1", 1]))
+	assert_gte(stage_header.global_position.y, arena_panel.global_position.y)
+	assert_lt(stage_header.global_position.y + stage_header.size.y, arena_panel.global_position.y + sky_tint.size.y)
 	var normal_arena_y: float = arena_panel.global_position.y
 	var normal_arena_h: float = arena_panel.size.y
 	var normal_meter_y: float = meter.global_position.y
@@ -1074,14 +1094,19 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 	assert_true(arena_canvas.is_ancestor_of(top_left_tok))
 	assert_lt(top_left_tok.get_index(), bottom_right_tok.get_index(), "Tokens must be Y-sorted by foot position.")
 
-	# Switching to boss stage keeps BossHpContainer inside ArenaPanel with zero layout shift
+	# Switching to boss stage keeps StageHeaderContainer inside ArenaPanel with zero layout shift
 	battle_stage.load_stage_preview("map_whispering_woods", 10)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	assert_true(boss_hp_container.visible)
-	assert_true(arena_panel.is_ancestor_of(boss_hp_container))
-	assert_gte(boss_hp_container.global_position.y, arena_panel.global_position.y)
+	assert_null(battle_stage.get_node_or_null("%BossHpContainer"))
+	assert_true(stage_header.visible)
+	assert_true(arena_panel.is_ancestor_of(stage_header))
+	assert_true(stage_title.text.contains(woods_name))
+	assert_true(stage_title.text.contains(tr("WORLD_MAP_STAGE_FMT") % ["1", 10]))
+	assert_true(stage_title.text.contains("[%s]" % tr("WORLD_MAP_BOSS_BADGE")))
+	assert_gte(stage_header.global_position.y, arena_panel.global_position.y)
+	assert_lt(stage_header.global_position.y + stage_header.size.y, arena_panel.global_position.y + sky_tint.size.y)
 	assert_almost_eq(arena_panel.global_position.y, normal_arena_y, 0.5)
 	assert_almost_eq(arena_panel.size.y, normal_arena_h, 0.5)
 	assert_almost_eq(meter.global_position.y, normal_meter_y, 0.5)
@@ -1402,7 +1427,7 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	battle_stage.load_stage_preview("map_whispering_woods", 10)
 	await get_tree().process_frame
 
-	# 1. Shield display on PartyUnitCard, hero & enemy tokens, and BossHpBar
+	# 1. Shield display on PartyUnitCard, hero & enemy/boss tokens
 	var hero_token: BattleUnitToken = battle_stage.get_hero_tokens()[0]
 	var hero_unit: CombatUnit = hero_token.get_unit()
 	var card0: PartyUnitCard = party_bar.get_card_at(0)
@@ -1413,7 +1438,6 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 			boss_token = t
 			break
 	var boss_unit: CombatUnit = boss_token.get_unit()
-	var boss_bar: DeltaProgressBar = battle_stage.get_node("%BossHpBar") as DeltaProgressBar
 	var enemy_bar: DeltaProgressBar = boss_token.get_hp_bar()
 	var hero_bar: DeltaProgressBar = hero_token.get_hp_bar()
 
@@ -1421,8 +1445,6 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	card_bar.heal_fill_sec = 0.05
 	enemy_bar.heal_hold_sec = 0.02
 	enemy_bar.heal_fill_sec = 0.05
-	boss_bar.heal_hold_sec = 0.02
-	boss_bar.heal_fill_sec = 0.05
 	hero_bar.heal_hold_sec = 0.02
 	hero_bar.heal_fill_sec = 0.05
 
@@ -1438,8 +1460,6 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	assert_true((card0.get_node("%HpLabel") as Label).text.contains("(+75)"))
 	assert_true(hero_bar.is_shield_visible())
 	assert_true(enemy_bar.is_shield_visible())
-	assert_true(boss_bar.is_shield_visible())
-	assert_true((battle_stage.get_node("%BossHpLabel") as Label).text.contains("(+120)"))
 
 	# 2. Heal preview (green segment before HP fills up) on both hero and enemy/boss bars
 	hero_unit.current_hp = maxi(1, int(hero_unit.max_hp * 0.4))
@@ -1448,7 +1468,7 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	await get_tree().process_frame
 
 	var damaged_hero_hp: float = hero_bar.value
-	var damaged_boss_hp: float = boss_bar.value
+	var damaged_enemy_hp: float = enemy_bar.value
 	hero_unit.current_hp = mini(hero_unit.max_hp, hero_unit.current_hp + 80)
 	boss_unit.current_hp = mini(boss_unit.max_hp, boss_unit.current_hp + 90)
 	battle_stage.get_engine().state_changed.emit()
@@ -1460,16 +1480,13 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	assert_gt(hero_bar.get_delta_to(), hero_bar.get_delta_from())
 	assert_eq(enemy_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.HEAL_PREVIEW)
 	assert_true(enemy_bar.is_delta_visible())
-	assert_eq(boss_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.HEAL_PREVIEW)
-	assert_true(boss_bar.is_delta_visible())
-	assert_almost_eq(boss_bar.value, damaged_boss_hp, 0.5)
+	assert_almost_eq(enemy_bar.value, damaged_enemy_hp, 0.5)
 
 	await get_tree().create_timer(0.14).timeout
 	assert_false(hero_bar.is_delta_visible())
 	assert_false(enemy_bar.is_delta_visible())
-	assert_false(boss_bar.is_delta_visible())
 	assert_almost_eq(hero_bar.value, float(hero_unit.current_hp), 0.5)
-	assert_almost_eq(boss_bar.value, float(boss_unit.current_hp), 0.5)
+	assert_almost_eq(enemy_bar.value, float(boss_unit.current_hp), 0.5)
 
 	# 3. Combat Meter | Logs tabs at bottom of box + step turns + log icons
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()

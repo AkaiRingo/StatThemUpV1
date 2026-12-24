@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://dnpqmeihsgdjw" path="res://scripts/ui/components/battle_stage_view.gd" id="1_battle_stage"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/combat_damage_meter_view.tscn" id="2_damage_meter"]
-[ext_resource type="Script" uid="uid://cv5s3lsmu8p4o" path="res://scripts/ui/components/delta_progress_bar.gd" id="3_delta_bar"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_root"]
 bg_color = Color(0.1, 0.11, 0.16, 0.96)
@@ -28,36 +27,17 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_overlay_bg"]
-bg_color = Color(0.06, 0.07, 0.11, 0.8)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_header_bg"]
+bg_color = Color(0.06, 0.07, 0.11, 0.72)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.54, 0.22, 0.22, 0.9)
+border_color = Color(0.24, 0.28, 0.38, 0.85)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_hp_bg"]
-bg_color = Color(0.14, 0.06, 0.08, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.54, 0.22, 0.22, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_hp_fill"]
-bg_color = Color(0.88, 0.22, 0.24, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
 
 [node name="BattleStageView" type="PanelContainer" unique_id=1603980920]
 size_flags_horizontal = 3
@@ -75,27 +55,6 @@ theme_override_constants/margin_bottom = 10
 [node name="RootVBox" type="VBoxContainer" parent="MarginContainer" unique_id=1672262534]
 layout_mode = 2
 theme_override_constants/separation = 8
-
-[node name="StageHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox" unique_id=1472943154]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox/StageHeaderRow" unique_id=239337186]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-horizontal_alignment = 1
-vertical_alignment = 1
-clip_text = true
-
-[node name="BattleTimerLabel" type="Label" parent="MarginContainer/RootVBox/StageHeaderRow" unique_id=1333348667]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
-text = "01:00"
-horizontal_alignment = 2
-vertical_alignment = 1
 
 [node name="ArenaPanel" type="PanelContainer" parent="MarginContainer/RootVBox" unique_id=554995505]
 unique_name_in_owner = true
@@ -170,69 +129,60 @@ z_index = 11
 layout_mode = 2
 mouse_filter = 2
 
-[node name="BossOverlay" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=362665815]
+[node name="StageHeaderOverlay" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=362665815]
 z_index = 12
 layout_mode = 2
 mouse_filter = 2
 
-[node name="BossHpContainer" type="PanelContainer" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay" unique_id=1709637297]
+[node name="StageHeaderContainer" type="PanelContainer" parent="MarginContainer/RootVBox/ArenaPanel/StageHeaderOverlay" unique_id=1709637297]
 unique_name_in_owner = true
-visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 10.0
-offset_top = 6.0
+offset_top = 8.0
 offset_right = -10.0
-offset_bottom = 66.0
+offset_bottom = 56.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_boss_overlay_bg")
+theme_override_styles/panel = SubResource("StyleBoxFlat_stage_header_bg")
 
-[node name="BossMargin" type="MarginContainer" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer" unique_id=376133716]
+[node name="StageHeaderMargin" type="MarginContainer" parent="MarginContainer/RootVBox/ArenaPanel/StageHeaderOverlay/StageHeaderContainer" unique_id=376133716]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 10
+theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 4
 
-[node name="BossVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin" unique_id=1189678026]
+[node name="StageHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/ArenaPanel/StageHeaderOverlay/StageHeaderContainer/StageHeaderMargin" unique_id=1472943154]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 10
 
-[node name="BossHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin/BossVBox" unique_id=1084524910]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="BossNameLabel" type="Label" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin/BossVBox/BossHeaderRow" unique_id=848216900]
+[node name="StageTitleLabel" type="Label" parent="MarginContainer/RootVBox/ArenaPanel/StageHeaderOverlay/StageHeaderContainer/StageHeaderMargin/StageHeaderRow" unique_id=239337186]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.62, 0.44, 1)
-theme_override_font_sizes/font_size = 34
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
+theme_override_constants/outline_size = 4
+horizontal_alignment = 1
+vertical_alignment = 1
 clip_text = true
+text_overrun_behavior = 3
 
-[node name="BossHpLabel" type="Label" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin/BossVBox/BossHeaderRow" unique_id=885315289]
+[node name="BattleTimerLabel" type="Label" parent="MarginContainer/RootVBox/ArenaPanel/StageHeaderOverlay/StageHeaderContainer/StageHeaderMargin/StageHeaderRow" unique_id=1333348667]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.88, 0.88, 1)
-theme_override_font_sizes/font_size = 34
-text = "0/0"
-horizontal_alignment = 2
-
-[node name="BossHpBar" type="ProgressBar" parent="MarginContainer/RootVBox/ArenaPanel/BossOverlay/BossHpContainer/BossMargin/BossVBox" unique_id=465771831]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_boss_hp_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_boss_hp_fill")
-value = 100.0
-show_percentage = false
-script = ExtResource("3_delta_bar")
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
+theme_override_constants/outline_size = 4
+text = "01:00"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="VfxLayer" type="Node2D" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=362788676]
 unique_name_in_owner = true

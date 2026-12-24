@@ -45,10 +45,6 @@ const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 @onready var _flee_button: Button = %FleeButton
 @onready var _loop_button: Button = %LoopButton
 @onready var _action_button: Button = %ActionButton
-@onready var _boss_hp_container: Control = %BossHpContainer
-@onready var _boss_name_label: Label = %BossNameLabel
-@onready var _boss_hp_label: Label = %BossHpLabel
-@onready var _boss_hp_bar: DeltaProgressBar = %BossHpBar
 @onready var _backdrop_texture: TextureRect = %BackdropTexture
 @onready var _backdrop_light_overlay: ColorRect = %BackdropLightOverlay
 @onready var _arena_canvas: Control = %ArenaCanvas
@@ -81,7 +77,6 @@ var _speed_index: int = 1
 var _post_action_cooldown: float = 0.0
 var _last_result: CombatResult = null
 var _active_outcome_view: BattleOutcomeDialogView = null
-var _boss_bar_uid: String = ""
 var _floating_pool: Array[FloatingNumber] = []
 var _active_floating_numbers: Array[FloatingNumber] = []
 var _floating_jitter_idx: int = 0
@@ -130,7 +125,6 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 	_running = false
 	_post_action_cooldown = 0.0
 	_last_result = null
-	_boss_bar_uid = ""
 	_floating_jitter_idx = 0
 	_meter_rate_refresh_accum = 0.0
 	_clear_combat_visuals()
@@ -869,7 +863,6 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 		token.set_vfx_speed_scale(get_speed_multiplier())
 		token.sync_from_unit(immediate_bars)
 
-	_sync_boss_bar(immediate_bars)
 	_sync_party_bar(immediate_bars)
 	if _damage_meter != null:
 		var h_list: Array[CombatUnit] = []
@@ -976,35 +969,6 @@ func _resolve_event_log_icon(event: CombatActionEvent) -> Texture2D:
 			var stun_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("stun")
 			return stun_def.get_icon_texture() if stun_def != null else null
 	return null
-
-
-func _sync_boss_bar(immediate: bool = false) -> void:
-	var boss_unit: CombatUnit = null
-	if _engine != null:
-		for e_unit: CombatUnit in _engine.enemies:
-			if e_unit != null and e_unit.is_boss:
-				boss_unit = e_unit
-				break
-
-	if boss_unit == null:
-		_boss_bar_uid = ""
-		_boss_hp_container.visible = false
-		return
-
-	var boss_changed: bool = (boss_unit.uid != _boss_bar_uid)
-	_boss_bar_uid = boss_unit.uid
-	_boss_hp_container.visible = true
-	_boss_name_label.text = boss_unit.display_name
-	var max_hp_f: float = float(maxi(1, boss_unit.max_hp))
-	var cur_hp_f: float = float(maxi(0, boss_unit.current_hp))
-	if immediate or boss_changed:
-		_boss_hp_bar.set_value_immediate(cur_hp_f, max_hp_f)
-	else:
-		_boss_hp_bar.set_combat_value(cur_hp_f, max_hp_f)
-	var boss_shield: int = boss_unit.get_total_shield()
-	_boss_hp_bar.set_shield_value(float(boss_shield))
-	var cur_hp_int: int = maxi(0, boss_unit.current_hp)
-	_boss_hp_label.text = ("%d/%d (+%d)" % [cur_hp_int, boss_unit.max_hp, boss_shield]) if boss_shield > 0 else ("%d/%d" % [cur_hp_int, boss_unit.max_hp])
 
 
 func _sync_party_bar(immediate: bool = false) -> void:
