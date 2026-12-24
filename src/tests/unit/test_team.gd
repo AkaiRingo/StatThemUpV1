@@ -662,3 +662,68 @@ func test_team_view_class_filter_bar_filtering_empty_state_and_cleanup() -> void
 
 	host.remove_child(solo_view)
 	solo_view.queue_free()
+
+
+func test_member_view_displays_translucent_class_crest_behind_character_visuals() -> void:
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1400.0)
+	host.size = Vector2(1040.0, 1400.0)
+	add_child_autofree(host)
+
+	var team: Team = _make_test_team()
+	var team_view: TeamView = TEAM_VIEW_SCENE.instantiate() as TeamView
+	team_view.init(team)
+	host.add_child(team_view)
+	await get_tree().process_frame
+
+	var views: Array[MemberView] = team_view.get_member_views()
+	assert_eq(views.size(), 4)
+
+	var expected_classes: Array[String] = ["mage", "knight", "ranger", "cleric"]
+	for i: int in range(views.size()):
+		var mv: MemberView = views[i]
+		var member: Member = mv.get_member()
+		assert_not_null(member)
+		assert_eq(member.character.base_class_id, expected_classes[i])
+
+		var crest: TextureRect = mv.get_class_crest_icon()
+		assert_not_null(crest)
+		assert_eq(crest, mv.get_node("%ClassCrestIcon") as TextureRect)
+		assert_true(crest.visible)
+		assert_eq(crest.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+		assert_eq(crest.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+		assert_eq(crest.custom_minimum_size, Vector2(48.0, 48.0))
+		assert_eq(crest.size, Vector2(48.0, 48.0))
+		assert_eq(crest.size_flags_horizontal, Control.SIZE_SHRINK_BEGIN)
+		assert_eq(crest.size_flags_vertical, Control.SIZE_SHRINK_BEGIN)
+		assert_not_null(crest.texture)
+		assert_eq(crest.texture.resource_path, JobDefinition.get_crest_icon_path(member.character.base_class_id))
+
+		var char_container: PanelContainer = mv.get_node("%CharacterContainer") as PanelContainer
+		assert_lt(crest.global_position.x + crest.size.x, char_container.global_position.x + char_container.size.x * 0.5)
+		assert_lt(crest.global_position.y + crest.size.y, char_container.global_position.y + char_container.size.y * 0.5)
+		var crest_margin: Node = crest.get_parent()
+		var visuals_margin: Node = (mv.get_node("%CharacterVisuals") as CharacterVisuals).get_parent()
+		assert_eq(crest_margin.get_parent(), char_container)
+		assert_eq(visuals_margin.get_parent(), char_container)
+		assert_lt(crest_margin.get_index(), visuals_margin.get_index(), "Class crest must render behind CharacterVisuals.")
+
+		var expected_modulate: Color = MemberView.ACTIVE_CREST_MODULATE if mv.is_active else MemberView.INACTIVE_CREST_MODULATE
+		assert_eq(crest.modulate, expected_modulate)
+
+	# Toggling active state updates crest modulation live
+	var ben_view: MemberView = views[2]
+	var ben_member: Member = ben_view.get_member()
+	assert_false(ben_member.is_active)
+	assert_eq(ben_view.get_class_crest_icon().modulate, MemberView.INACTIVE_CREST_MODULATE)
+	var toggle_res: MemberToggleResult = team.toggle_member(ben_member)
+	assert_true(toggle_res.was_activated)
+	assert_eq(ben_view.get_class_crest_icon().modulate, MemberView.ACTIVE_CREST_MODULATE)
+
+	# Initializing with null hides the crest and clears its texture
+	ben_view.init(null)
+	assert_null(ben_view.get_class_crest_icon().texture)
+	assert_false(ben_view.get_class_crest_icon().visible)
+
+	host.remove_child(team_view)
+	team_view.queue_free()

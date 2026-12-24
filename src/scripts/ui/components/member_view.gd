@@ -10,18 +10,21 @@ const ACTIVE_BORDER_COLOR: Color = Color(0.949, 0.788, 0.298, 1.0)
 const ACTIVE_PORTRAIT_COLOR: Color = Color(0.32, 0.25, 0.20, 1.0)
 const ACTIVE_BAR_COLOR: Color = Color(0.14, 0.12, 0.19, 1.0)
 const ACTIVE_LEVEL_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
+const ACTIVE_CREST_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.55)
 
 const INACTIVE_BG_COLOR: Color = Color(0.15, 0.16, 0.23, 1.0)
 const INACTIVE_BORDER_COLOR: Color = Color(0.275, 0.306, 0.412, 1.0)
 const INACTIVE_PORTRAIT_COLOR: Color = Color(0.12, 0.13, 0.19, 1.0)
 const INACTIVE_BAR_COLOR: Color = Color(0.11, 0.12, 0.17, 1.0)
 const INACTIVE_LEVEL_COLOR: Color = Color(0.78, 0.82, 0.90, 1.0)
+const INACTIVE_CREST_MODULATE: Color = Color(0.75, 0.78, 0.85, 0.38)
 
 @onready var _card_panel: PanelContainer = %CardPanel
 @onready var _level_bar: PanelContainer = %LevelBar
 @onready var _level_prefix_label: Label = %LevelPrefix
 @onready var _level_label: Label = %Level
 @onready var _character_container: PanelContainer = %CharacterContainer
+@onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
 @onready var _name_bar: PanelContainer = %NameBar
 @onready var _name_label: Label = %Name
@@ -62,6 +65,10 @@ func get_member() -> Member:
 	return _data
 
 
+func get_class_crest_icon() -> TextureRect:
+	return _class_crest_icon
+
+
 func play_wobble() -> void:
 	if not is_node_ready():
 		return
@@ -99,13 +106,33 @@ func _exit_tree() -> void:
 
 
 func _apply_data() -> void:
-	if not is_node_ready() or _data == null or _data.character == null:
+	if not is_node_ready():
+		return
+	if _data == null or _data.character == null:
+		_class_crest_icon.texture = null
+		_class_crest_icon.visible = false
 		return
 	var character: Character = _data.character
 	_update_level_text()
 	_name_label.text = character.display_name
+	var crest_tex: Texture2D = _resolve_crest_texture(character)
+	_class_crest_icon.texture = crest_tex
+	_class_crest_icon.visible = (crest_tex != null)
 	_character_visuals.init(character)
 	_apply_active_state_visuals()
+
+
+func _resolve_crest_texture(character: Character) -> Texture2D:
+	if character == null:
+		return null
+	if character.job != null:
+		var tex: Texture2D = character.job.get_crest_icon_texture()
+		if tex != null:
+			return tex
+	var crest_path: String = JobDefinition.get_crest_icon_path(character.base_class_id)
+	if not crest_path.is_empty() and ResourceLoader.exists(crest_path):
+		return ResourceLoader.load(crest_path) as Texture2D
+	return null
 
 
 func _update_level_text() -> void:
@@ -154,6 +181,7 @@ func _apply_active_state_visuals() -> void:
 	_level_label.add_theme_color_override(&"font_color", lvl_color)
 	_name_label.add_theme_color_override(&"font_color", RarityColorMapper.map(rarity_obj, 1.0 if active else 0.85))
 	_character_visuals.modulate = Color.WHITE if active else Color(0.75, 0.78, 0.85, 0.85)
+	_class_crest_icon.modulate = ACTIVE_CREST_MODULATE if active else INACTIVE_CREST_MODULATE
 
 
 func _connect_member_signals() -> void:
