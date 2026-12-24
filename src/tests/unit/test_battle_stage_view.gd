@@ -1725,6 +1725,9 @@ func test_arena_ground_shadow_lighting_and_atmosphere_layers() -> void:
 	assert_gt(enemy_tokens.size(), 0)
 
 	var hero_tok: BattleUnitToken = hero_tokens[0]
+	assert_eq((hero_tok.get_node("%VisualPivot") as Control).size, Vector2(160.0, 160.0))
+	assert_eq((hero_tok.get_node("%CharacterVisuals") as CharacterVisuals).size, Vector2(160.0, 160.0))
+	assert_eq(BattleUnitToken.FOOT_OFFSET, Vector2(80.0, 157.0))
 	var hero_shadow: ColorRect = hero_tok.get_ground_shadow()
 	assert_not_null(hero_shadow)
 	assert_true(hero_shadow.visible)

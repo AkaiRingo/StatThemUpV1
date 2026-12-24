@@ -6,30 +6,57 @@ extends Control
 signal member_formation_moved(member: Member, new_position: Vector2)
 
 const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
+const ARENA_BACKDROP_ATMOSPHERE_SHADER: Shader = preload("res://assets/shaders/arena_backdrop_atmosphere.gdshader")
+const ARENA_FOREGROUND_ATMOSPHERE_SHADER: Shader = preload("res://assets/shaders/arena_foreground_atmosphere.gdshader")
+const GROUND_SHADOW_SHADER: Shader = preload("res://assets/shaders/arena_ground_shadow.gdshader")
 
-const TOKEN_SPRITE_SIZE: Vector2 = Vector2(128.0, 128.0)
+const TOKEN_SPRITE_SIZE: Vector2 = Vector2(160.0, 160.0)
 const TOKEN_VISUALS_TOP: float = 16.0
-const TOKEN_SIZE: Vector2 = Vector2(128.0, 144.0)
-const TOKEN_FOOT_OFFSET: Vector2 = Vector2(64.0, 134.0)
-const SKY_GROUND_SPLIT_RATIO: float = 0.40
-const PADDING_LEFT: float = 64.0
-const PADDING_RIGHT: float = 68.0
-const PADDING_TOP: float = 176.0
+const TOKEN_SIZE: Vector2 = Vector2(160.0, 176.0)
+const TOKEN_FOOT_OFFSET: Vector2 = Vector2(80.0, 161.0)
+const SKY_GROUND_SPLIT_RATIO: float = 0.51
+const PADDING_LEFT: float = 76.0
+const PADDING_RIGHT: float = 80.0
+const PADDING_TOP: float = 214.0
 const PADDING_BOTTOM: float = 48.0
 const DRAG_LIFT_PX: float = 8.0
-const HIT_RECT_HALF_WIDTH: float = 48.0
-const HIT_RECT_ABOVE_FEET: float = 114.0
-const HIT_RECT_BELOW_FEET: float = 16.0
+const HIT_RECT_HALF_WIDTH: float = 60.0
+const HIT_RECT_ABOVE_FEET: float = 142.0
+const HIT_RECT_BELOW_FEET: float = 20.0
+const SHADOW_SIZE: Vector2 = Vector2(80.0, 24.0)
+const SHADOW_POS: Vector2 = Vector2(40.0, 149.0)
+const BG_PIXEL_GRID: Vector2 = Vector2(479.0, 205.0)
+const FORMATION_LIGHTING_CONFIG: Dictionary = {
+	"enabled": true,
+	"ambient_tint": Color(0.86, 0.90, 0.98, 1.0),
+	"ground_shadow_tint": Color(0.36, 0.42, 0.56, 1.0),
+	"ground_shadow_strength": 0.48,
+	"sky_fill_color": Color(0.58, 0.74, 0.96, 1.0),
+	"sky_fill_strength": 0.15,
+	"depth_mist_color": Color(0.28, 0.36, 0.52, 1.0),
+	"depth_mist_strength": 0.10,
+	"ground_shadow_color": Color(0.03, 0.04, 0.08, 1.0),
+	"atmosphere_light_color": Color(0.58, 0.74, 0.96, 1.0),
+	"atmosphere_mote_color": Color(0.76, 0.86, 1.0, 1.0),
+}
 
+@onready var _backdrop_texture: TextureRect = %BackdropTexture
+@onready var _backdrop_light_overlay: ColorRect = %BackdropLightOverlay
+@onready var _grid_overlay: Control = %GridOverlay
 @onready var _tokens_layer: Control = %TokensLayer
+@onready var _foreground_atmosphere: ColorRect = %ForegroundAtmosphere
 
 var _members: Array[Member] = []
 var _tokens_by_id: Dictionary = {} # character_id -> Control
 var _visuals_by_id: Dictionary = {} # character_id -> CharacterVisuals
 var _hosts_by_id: Dictionary = {} # character_id -> Control
 var _labels_by_id: Dictionary = {} # character_id -> Label
+var _shadows_by_id: Dictionary = {} # character_id -> ColorRect
+var _shadow_materials_by_id: Dictionary = {} # character_id -> ShaderMaterial
 var _preview_positions: Dictionary = {} # character_id -> Vector2 (normalized [0..1])
 var _spawn_tweens: Dictionary = {} # character_id -> Tween
+var _backdrop_atmo_material: ShaderMaterial = null
+var _foreground_atmo_material: ShaderMaterial = null
 
 var _dragging_id: String = ""
 var _drag_source: String = ""
@@ -77,6 +104,10 @@ func get_member_visuals(character_id: String) -> CharacterVisuals:
 	return _visuals_by_id.get(character_id, null) as CharacterVisuals
 
 
+func get_member_ground_shadow(character_id: String) -> ColorRect:
+	return _shadows_by_id.get(character_id, null) as ColorRect
+
+
 func world_to_local(norm_pos: Vector2) -> Vector2:
 	var playable: Rect2 = _get_playable_rect()
 	var nx: float = clampf(norm_pos.x, 0.0, 1.0)
@@ -112,7 +143,7 @@ func play_spawn_tween(character_id: String) -> void:
 
 	host.modulate.a = 1.0
 	host.scale = Vector2.ONE
-	host.pivot_offset = Vector2(64.0, 118.0)
+	host.pivot_offset = Vector2(80.0, 145.0)
 	host.offset_transform_enabled = true
 	host.offset_transform_position = Vector2.ZERO
 
@@ -133,6 +164,30 @@ func play_spawn_tween(character_id: String) -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
+	_backdrop_atmo_material = ShaderMaterial.new()
+	_backdrop_atmo_material.shader = ARENA_BACKDROP_ATMOSPHERE_SHADER
+	_backdrop_atmo_material.set_shader_parameter(&"light_color", Color(0.58, 0.74, 0.96, 1.0))
+	_backdrop_atmo_material.set_shader_parameter(&"vignette_color", Color(0.03, 0.04, 0.08, 1.0))
+	_backdrop_atmo_material.set_shader_parameter(&"clearing_glow_strength", 0.09)
+	_backdrop_atmo_material.set_shader_parameter(&"horizon_mist_strength", 0.10)
+	_backdrop_atmo_material.set_shader_parameter(&"vignette_strength", 0.22)
+	_backdrop_light_overlay.material = _backdrop_atmo_material
+
+	_foreground_atmo_material = ShaderMaterial.new()
+	_foreground_atmo_material.shader = ARENA_FOREGROUND_ATMOSPHERE_SHADER
+	_foreground_atmo_material.set_shader_parameter(&"ray_color", Color(0.58, 0.74, 0.96, 1.0))
+	_foreground_atmo_material.set_shader_parameter(&"mote_color", Color(0.76, 0.86, 1.0, 1.0))
+	_foreground_atmo_material.set_shader_parameter(&"ray_strength", 0.04)
+	_foreground_atmo_material.set_shader_parameter(&"mote_strength", 0.40)
+	_foreground_atmo_material.set_shader_parameter(&"pixel_grid", BG_PIXEL_GRID)
+	_foreground_atmosphere.material = _foreground_atmo_material
+
+	var has_backdrop: bool = _backdrop_texture != null and _backdrop_texture.texture != null
+	_backdrop_light_overlay.visible = has_backdrop
+	_foreground_atmosphere.visible = has_backdrop
+
+	if not _grid_overlay.draw.is_connected(_on_grid_overlay_draw):
+		_grid_overlay.draw.connect(_on_grid_overlay_draw)
 	if not resized.is_connected(_on_resized):
 		resized.connect(_on_resized)
 	_rebuild_tokens()
@@ -142,13 +197,16 @@ func _exit_tree() -> void:
 	_disconnect_member_signals()
 	_kill_all_spawn_tweens()
 	_reset_drag_state()
+	if _grid_overlay != null and is_instance_valid(_grid_overlay) and _grid_overlay.draw.is_connected(_on_grid_overlay_draw):
+		_grid_overlay.draw.disconnect(_on_grid_overlay_draw)
 	if resized.is_connected(_on_resized):
 		resized.disconnect(_on_resized)
 
 
 func _draw() -> void:
+	if _backdrop_texture != null and _backdrop_texture.texture != null and _backdrop_texture.visible:
+		return
 	var bounds: Vector2 = _get_canvas_size()
-	var rect: Rect2 = Rect2(Vector2.ZERO, bounds)
 	var horizon_y: float = bounds.y * SKY_GROUND_SPLIT_RATIO
 	draw_rect(Rect2(0.0, 0.0, bounds.x, horizon_y), Color(0.11, 0.14, 0.21, 0.96), true)
 	draw_rect(Rect2(0.0, horizon_y, bounds.x, maxf(0.0, bounds.y - horizon_y)), Color(0.14, 0.22, 0.17, 0.96), true)
@@ -158,13 +216,18 @@ func _draw() -> void:
 		Color(0.24, 0.34, 0.28, 0.85),
 		2.0
 	)
-	draw_rect(rect.grow(-1.0), Color(0.24, 0.29, 0.41, 1.0), false, 2.0)
+
+
+func _on_grid_overlay_draw() -> void:
+	var bounds: Vector2 = _get_canvas_size()
+	var rect: Rect2 = Rect2(Vector2.ZERO, bounds)
+	_grid_overlay.draw_rect(rect.grow(-1.0), Color(0.24, 0.29, 0.41, 1.0), false, 2.0)
 
 	var playable: Rect2 = _get_playable_rect()
-	var grid_col: Color = Color(0.18, 0.22, 0.32, 0.65)
+	var grid_col: Color = Color(0.66, 0.76, 0.92, 0.18)
 	for i: int in range(1, 4):
 		var gx: float = playable.position.x + playable.size.x * (float(i) / 4.0)
-		draw_line(
+		_grid_overlay.draw_line(
 			Vector2(gx, playable.position.y),
 			Vector2(gx, playable.end.y),
 			grid_col,
@@ -172,7 +235,7 @@ func _draw() -> void:
 		)
 	for j: int in range(1, 3):
 		var gy: float = playable.position.y + playable.size.y * (float(j) / 3.0)
-		draw_line(
+		_grid_overlay.draw_line(
 			Vector2(playable.position.x, gy),
 			Vector2(playable.end.x, gy),
 			grid_col,
@@ -180,12 +243,18 @@ func _draw() -> void:
 		)
 
 	var front_x: float = bounds.x - PADDING_RIGHT + 26.0
-	draw_line(
+	_grid_overlay.draw_line(
 		Vector2(front_x, playable.position.y - 24.0),
 		Vector2(front_x, playable.end.y + 8.0),
-		Color(0.85, 0.36, 0.34, 0.85),
+		Color(0.90, 0.40, 0.38, 0.68),
 		4.0
 	)
+
+
+func _queue_canvas_redraw() -> void:
+	queue_redraw()
+	if _grid_overlay != null and is_instance_valid(_grid_overlay):
+		_grid_overlay.queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -248,7 +317,7 @@ func _handle_pointer_press(local_pos: Vector2, source: String, touch_index: int)
 		clampf(raw_offset.y, -HIT_RECT_BELOW_FEET, HIT_RECT_ABOVE_FEET)
 	)
 	_sort_tokens_by_y()
-	queue_redraw()
+	_queue_canvas_redraw()
 	return true
 
 
@@ -261,7 +330,7 @@ func _update_drag(local_pos: Vector2) -> void:
 	_preview_positions[_dragging_id] = preview_norm
 	_update_token_position(_dragging_id)
 	_sort_tokens_by_y()
-	queue_redraw()
+	_queue_canvas_redraw()
 
 
 func _finish_drag(local_pos: Vector2) -> void:
@@ -278,13 +347,13 @@ func _finish_drag(local_pos: Vector2) -> void:
 		_preview_positions[finished_id] = drop_norm
 		_update_token_position(finished_id)
 		_sort_tokens_by_y()
-		queue_redraw()
+		_queue_canvas_redraw()
 		if finished_member != null and not drag_start_norm.is_equal_approx(drop_norm):
 			member_formation_moved.emit(finished_member, drop_norm)
 		return
 
 	_sort_tokens_by_y()
-	queue_redraw()
+	_queue_canvas_redraw()
 
 
 func _pick_member_at(local_pos: Vector2) -> String:
@@ -309,7 +378,7 @@ func _pick_member_at(local_pos: Vector2) -> String:
 		)
 		if not hit_rect.has_point(local_pos):
 			continue
-		var body_center: Vector2 = foot - Vector2(0.0, 44.0)
+		var body_center: Vector2 = foot - Vector2(0.0, 55.0)
 		var dist: float = body_center.distance_to(local_pos)
 		if dist < best_dist:
 			best_dist = dist
@@ -344,13 +413,27 @@ func _rebuild_tokens() -> void:
 		token.custom_minimum_size = TOKEN_SIZE
 		token.set_meta(&"character_id", cid)
 
+		var ground_shadow: ColorRect = ColorRect.new()
+		ground_shadow.name = "GroundShadow"
+		ground_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ground_shadow.position = SHADOW_POS
+		ground_shadow.size = SHADOW_SIZE
+		ground_shadow.pivot_offset = SHADOW_SIZE * 0.5
+		ground_shadow.color = Color.WHITE
+		var shadow_mat: ShaderMaterial = ShaderMaterial.new()
+		shadow_mat.shader = GROUND_SHADOW_SHADER
+		shadow_mat.set_shader_parameter(&"shadow_color", FORMATION_LIGHTING_CONFIG["ground_shadow_color"])
+		shadow_mat.set_shader_parameter(&"opacity", 1.0)
+		ground_shadow.material = shadow_mat
+		token.add_child(ground_shadow)
+
 		var visuals_host: Control = Control.new()
 		visuals_host.name = "VisualsHost"
 		visuals_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visuals_host.position = Vector2(0.0, TOKEN_VISUALS_TOP)
 		visuals_host.size = TOKEN_SPRITE_SIZE
 		visuals_host.custom_minimum_size = TOKEN_SPRITE_SIZE
-		visuals_host.pivot_offset = Vector2(64.0, 118.0)
+		visuals_host.pivot_offset = Vector2(80.0, 145.0)
 		visuals_host.offset_transform_enabled = true
 		token.add_child(visuals_host)
 
@@ -358,13 +441,15 @@ func _rebuild_tokens() -> void:
 		visuals.name = "%sVisuals" % member.character.display_name
 		visuals.auto_play = true
 		visuals.init(member.character)
+		var init_depth_mist: float = (1.0 - clampf(init_norm.y, 0.0, 1.0)) * float(FORMATION_LIGHTING_CONFIG["depth_mist_strength"])
+		visuals.set_arena_lighting(true, FORMATION_LIGHTING_CONFIG, init_depth_mist)
 		visuals_host.add_child(visuals)
 		visuals.set_phase_offset(float(idx) * 0.17)
 
 		var name_label: Label = Label.new()
 		name_label.name = "NameLabel"
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		name_label.position = Vector2(-30.0, -14.0)
+		name_label.position = Vector2(-10.0, -11.0)
 		name_label.size = Vector2(180.0, 40.0)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -382,11 +467,13 @@ func _rebuild_tokens() -> void:
 		_visuals_by_id[cid] = visuals
 		_hosts_by_id[cid] = visuals_host
 		_labels_by_id[cid] = name_label
+		_shadows_by_id[cid] = ground_shadow
+		_shadow_materials_by_id[cid] = shadow_mat
 
 		_update_token_position(cid)
 
 	_sort_tokens_by_y()
-	queue_redraw()
+	_queue_canvas_redraw()
 
 
 func _clear_tokens() -> void:
@@ -396,6 +483,8 @@ func _clear_tokens() -> void:
 	_visuals_by_id.clear()
 	_hosts_by_id.clear()
 	_labels_by_id.clear()
+	_shadows_by_id.clear()
+	_shadow_materials_by_id.clear()
 	_preview_positions.clear()
 	if _tokens_layer == null:
 		return
@@ -417,11 +506,16 @@ func _update_token_position(character_id: String) -> void:
 	var token: Control = _tokens_by_id.get(character_id, null) as Control
 	if token == null:
 		return
+	var norm: Vector2 = _get_effective_norm_pos(character_id)
 	var foot: Vector2 = get_member_foot_center(character_id)
 	token.position = Vector2(
 		roundf(foot.x - TOKEN_FOOT_OFFSET.x),
 		roundf(foot.y - TOKEN_FOOT_OFFSET.y)
 	)
+	var visuals: CharacterVisuals = _visuals_by_id.get(character_id, null) as CharacterVisuals
+	if visuals != null:
+		var depth_mist: float = (1.0 - clampf(norm.y, 0.0, 1.0)) * float(FORMATION_LIGHTING_CONFIG["depth_mist_strength"])
+		visuals.set_arena_depth_mist(depth_mist)
 
 
 func _sort_tokens_by_y() -> void:
@@ -449,7 +543,8 @@ func _sort_tokens_by_y() -> void:
 		var token: Control = _tokens_by_id.get(cid, null) as Control
 		if token != null:
 			_tokens_layer.move_child(token, order_idx)
-		var lift_offset: Vector2 = Vector2(0.0, -DRAG_LIFT_PX) if cid == _dragging_id else Vector2.ZERO
+		var is_dragged: bool = (cid == _dragging_id)
+		var lift_offset: Vector2 = Vector2(0.0, -DRAG_LIFT_PX) if is_dragged else Vector2.ZERO
 		var host: Control = _hosts_by_id.get(cid, null) as Control
 		if host != null and not _spawn_tweens.has(cid):
 			host.offset_transform_enabled = true
@@ -458,6 +553,12 @@ func _sort_tokens_by_y() -> void:
 		if name_label != null:
 			name_label.offset_transform_enabled = true
 			name_label.offset_transform_position = lift_offset
+		var ground_shadow: ColorRect = _shadows_by_id.get(cid, null) as ColorRect
+		if ground_shadow != null:
+			ground_shadow.scale = Vector2(0.88, 0.88) if is_dragged else Vector2.ONE
+		var shadow_mat: ShaderMaterial = _shadow_materials_by_id.get(cid, null) as ShaderMaterial
+		if shadow_mat != null:
+			shadow_mat.set_shader_parameter(&"opacity", 0.72 if is_dragged else 1.0)
 
 
 func _get_canvas_size() -> Vector2:
@@ -526,14 +627,14 @@ func _on_member_formation_position_changed(new_position: Vector2, member: Member
 	_preview_positions[cid] = new_position
 	_update_token_position(cid)
 	_sort_tokens_by_y()
-	queue_redraw()
+	_queue_canvas_redraw()
 
 
 func _on_resized() -> void:
 	for cid_var: Variant in _tokens_by_id.keys():
 		_update_token_position(str(cid_var))
 	_sort_tokens_by_y()
-	queue_redraw()
+	_queue_canvas_redraw()
 
 
 func _kill_spawn_tween(character_id: String) -> void:

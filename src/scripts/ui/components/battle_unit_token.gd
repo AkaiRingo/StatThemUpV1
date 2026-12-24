@@ -11,10 +11,10 @@ const BOSS_HP_COLOR: Color = Color(0.96, 0.42, 0.20, 1)
 const BUFF_PIP_COLOR: Color = Color(0.32, 0.88, 0.48, 1)
 const DEBUFF_PIP_COLOR: Color = Color(0.94, 0.32, 0.34, 1)
 const BASE_VISUAL_PIVOT_POS: Vector2 = Vector2(0.0, 12.0)
-const BASE_SHADOW_POS: Vector2 = Vector2(32.0, 118.0)
-const BOSS_SHADOW_Y_OFFSET: float = 12.0
-const FOOT_OFFSET: Vector2 = Vector2(64.0, 128.0)
-const MELEE_STOP_OFFSET_X: float = 58.0
+const BASE_SHADOW_POS: Vector2 = Vector2(40.0, 145.0)
+const BOSS_SHADOW_Y_OFFSET: float = 15.0
+const FOOT_OFFSET: Vector2 = Vector2(80.0, 157.0)
+const MELEE_STOP_OFFSET_X: float = 72.0
 
 enum MotionState {
 	NONE = 0,
@@ -283,11 +283,11 @@ func set_vfx_speed_scale(mult: float) -> void:
 
 
 func get_floating_number_anchor() -> Vector2:
-	return position + Vector2(size.x * 0.5, 22.0)
+	return position + Vector2(size.x * 0.5, 25.0)
 
 
 func get_impact_center() -> Vector2:
-	return position + Vector2(64.0, 83.0)
+	return position + Vector2(80.0, 101.0)
 
 
 func get_feet_anchor() -> Vector2:
@@ -296,8 +296,8 @@ func get_feet_anchor() -> Vector2:
 
 func get_projectile_origin() -> Vector2:
 	if _unit == null or _unit.is_hero:
-		return position + Vector2(92.0, 80.0)
-	return position + Vector2(36.0, 80.0)
+		return position + Vector2(115.0, 97.0)
+	return position + Vector2(45.0, 97.0)
 
 
 func get_melee_landing_center(attacker_is_hero: bool) -> Vector2:

@@ -21,4 +21,4 @@ build/
 src/addons/godot-sqlite/bin/*
 !src/addons/godot-sqlite/bin/binaries_here.txt
 
-raw/bg_whispering_woods.jpeg
+raw/large_assets/*

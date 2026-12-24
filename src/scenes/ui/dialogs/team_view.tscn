@@ -75,7 +75,7 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 14
-columns = 5
+columns = 4
 
 [node name="EmptyFilterLabel" type="Label" parent="MarginContainer/VBoxContainer/MembersSection/MarginContainer"]
 unique_name_in_owner = true

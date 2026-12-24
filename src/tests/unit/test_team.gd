@@ -348,6 +348,9 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	# Sorted: Active alphabetical (Amy, Zoe) then Inactive alphabetical (Ben, Cat)
 	var views: Array[MemberView] = team_view.get_member_views()
 	assert_eq(views.size(), 4)
+	assert_eq((team_view.get_node("%MembersContainer") as GridContainer).columns, 4)
+	assert_gte((views[0].get_node("%CharacterContainer") as PanelContainer).custom_minimum_size.y, 176.0)
+	assert_gte((views[0].get_node("%CharacterVisuals") as CharacterVisuals).size.y, 166.0)
 	var ordered_names: Array[String] = []
 	for mv: MemberView in views:
 		ordered_names.append(mv.display_name)
@@ -371,6 +374,30 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_not_null(zoe_vis)
 	assert_not_null(amy_vis)
 	assert_not_null(zoe_vis.get_layer_texture("body"))
+	assert_eq(FormationView.TOKEN_SPRITE_SIZE, Vector2(160.0, 160.0))
+	assert_eq((zoe_token.get_node("VisualsHost") as Control).size, Vector2(160.0, 160.0))
+	assert_eq(zoe_vis.size, Vector2(160.0, 160.0))
+
+	var formation_backdrop: Control = formation.get_node("%FormationBackdrop") as Control
+	var backdrop_tex: TextureRect = formation.get_node("%BackdropTexture") as TextureRect
+	var backdrop_light: ColorRect = formation.get_node("%BackdropLightOverlay") as ColorRect
+	var fg_atmo: ColorRect = formation.get_node("%ForegroundAtmosphere") as ColorRect
+	assert_true(formation_backdrop.clip_contents)
+	assert_true(backdrop_tex.visible)
+	assert_eq(backdrop_tex.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_eq(backdrop_tex.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	assert_not_null(backdrop_tex.texture)
+	assert_eq(backdrop_tex.texture.resource_path, "res://assets/backgrounds/bg_formation.png")
+	assert_eq(backdrop_tex.texture.get_size(), Vector2(479.0, 205.0))
+	assert_true(backdrop_light.visible)
+	assert_true(backdrop_light.material is ShaderMaterial)
+	assert_true(fg_atmo.visible)
+	assert_true(fg_atmo.material is ShaderMaterial)
+	var zoe_shadow: ColorRect = formation.get_member_ground_shadow("c_zoe")
+	assert_not_null(zoe_shadow)
+	assert_true(zoe_shadow.visible)
+	assert_true(zoe_shadow.material is ShaderMaterial)
+	assert_true(zoe_vis.is_arena_lighting_enabled())
 
 	# Simulate touch press -> drag -> release on Zoe's visible character token
 	var moved_stats: Dictionary = {"count": 0}
@@ -391,12 +418,14 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	t_drag.index = 0
 	t_drag.position = drag_target
 	formation._gui_input(t_drag)
+	assert_lt(zoe_shadow.scale.x, 1.0)
 
 	var t_up: InputEventScreenTouch = InputEventScreenTouch.new()
 	t_up.index = 0
 	t_up.pressed = false
 	t_up.position = drag_target
 	formation._gui_input(t_up)
+	assert_eq(zoe_shadow.scale, Vector2.ONE)
 
 	assert_eq(int(moved_stats["count"]), 1)
 	var dragged_norm: Vector2 = team.members[0].formation_position

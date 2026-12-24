@@ -24,9 +24,9 @@ bg_color = Color(0.11, 0.12, 0.17, 1)
 bg_color = Color(0.12, 0.13, 0.19, 1)
 
 [node name="MemberView" type="PanelContainer"]
-custom_minimum_size = Vector2(150, 226)
-offset_right = 150.0
-offset_bottom = 226.0
+custom_minimum_size = Vector2(180, 276)
+offset_right = 180.0
+offset_bottom = 276.0
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 1
@@ -79,7 +79,7 @@ vertical_alignment = 1
 
 [node name="CharacterContainer" type="PanelContainer" parent="CardPanel/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 120)
+custom_minimum_size = Vector2(0, 176)
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
@@ -89,10 +89,10 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
 [node name="MarginContainer" type="MarginContainer" parent="CardPanel/VBoxContainer/CharacterContainer"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
 [node name="CharacterVisuals" parent="CardPanel/VBoxContainer/CharacterContainer/MarginContainer" instance=ExtResource("2_char_visuals")]
 unique_name_in_owner = true

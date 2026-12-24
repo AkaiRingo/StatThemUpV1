@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://glpponxf7eix"]
 
 [ext_resource type="Script" uid="uid://ctptod5vnic3c" path="res://scripts/ui/components/formation_view.gd" id="1_formation_view"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/bg_formation.png" id="2_bg_formation"]
 
 [node name="FormationView" type="Control" unique_id=561039205]
 custom_minimum_size = Vector2(0, 420)
@@ -12,6 +13,73 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_formation_view")
+
+[node name="FormationBackdrop" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BackdropTexture" type="TextureRect" parent="FormationBackdrop"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg_formation")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BackdropLightOverlay" type="ColorRect" parent="FormationBackdrop"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
+[node name="GridOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TokensLayer" type="Control" parent="." unique_id=1333029338]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ForegroundAtmosphere" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
 
 [node name="GuidesOverlay" type="Control" parent="." unique_id=1539754866]
 layout_mode = 1
@@ -72,13 +140,3 @@ theme_override_constants/outline_size = 3
 text = "TEAM_FORMATION_HINT"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="TokensLayer" type="Control" parent="." unique_id=1333029338]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
