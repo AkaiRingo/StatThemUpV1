@@ -14,6 +14,9 @@ signal hero_row_pressed(unit: CombatUnit)
 signal enemy_row_pressed(unit: CombatUnit)
 
 const MAX_LOG_ENTRIES: int = 120
+const UNIT_ROW_HEIGHT: float = 46.0
+const UNIT_ROW_SEPARATION: float = 4.0
+const VISIBLE_UNIT_ROWS: float = 4.5
 
 const METRIC_COLORS: Dictionary = {
 	Metric.DAMAGE_DONE: Color(0.84, 0.30, 0.24, 0.72),
@@ -21,6 +24,13 @@ const METRIC_COLORS: Dictionary = {
 	Metric.DAMAGE_TAKEN: Color(0.28, 0.48, 0.84, 0.72),
 }
 
+@onready var _margin_container: MarginContainer = $MarginContainer
+@onready var _root_vbox: VBoxContainer = $MarginContainer/RootVBox
+@onready var _heroes_column: VBoxContainer = $MarginContainer/RootVBox/MeterContent/ColumnsRow/HeroesColumn
+@onready var _heroes_scroll: ScrollContainer = $MarginContainer/RootVBox/MeterContent/ColumnsRow/HeroesColumn/HeroesScroll
+@onready var _enemies_scroll: ScrollContainer = $MarginContainer/RootVBox/MeterContent/ColumnsRow/EnemiesColumn/EnemiesScroll
+@onready var _header_row: HBoxContainer = $MarginContainer/RootVBox/MeterContent/HeaderRow
+@onready var _view_tabs_row: HBoxContainer = $MarginContainer/RootVBox/ViewTabsRow
 @onready var _meter_view_tab_button: Button = %MeterViewTabButton
 @onready var _logs_view_tab_button: Button = %LogsViewTabButton
 @onready var _meter_content: VBoxContainer = %MeterContent
@@ -169,6 +179,47 @@ func get_latest_log_text() -> String:
 	if _log_entries.is_empty():
 		return ""
 	return str(_log_entries[_log_entries.size() - 1].get("text", ""))
+
+
+func get_heroes_scroll() -> ScrollContainer:
+	return _heroes_scroll
+
+
+func get_enemies_scroll() -> ScrollContainer:
+	return _enemies_scroll
+
+
+func get_target_unit_scroll_height() -> float:
+	var row_h: float = UNIT_ROW_HEIGHT
+	if is_node_ready() and _heroes_rows != null and _heroes_rows.get_child_count() > 0:
+		var first_row: Control = _heroes_rows.get_child(0) as Control
+		if first_row != null:
+			row_h = maxf(row_h, first_row.get_combined_minimum_size().y)
+	var row_sep: float = float(_heroes_rows.get_theme_constant(&"separation")) if (is_node_ready() and _heroes_rows != null) else UNIT_ROW_SEPARATION
+	var gap_count: float = maxf(0.0, ceilf(VISIBLE_UNIT_ROWS) - 1.0)
+	return VISIBLE_UNIT_ROWS * row_h + gap_count * row_sep
+
+
+func get_preferred_height() -> float:
+	if not is_node_ready():
+		return 395.0
+	var panel_sb: StyleBox = get_theme_stylebox(&"panel")
+	var panel_v: float = panel_sb.get_minimum_size().y if panel_sb != null else 0.0
+	var margin_v: float = float(
+		_margin_container.get_theme_constant(&"margin_top")
+		+ _margin_container.get_theme_constant(&"margin_bottom")
+	)
+	var col_header_h: float = maxf(
+		_heroes_header_label.get_combined_minimum_size().y,
+		_enemies_header_label.get_combined_minimum_size().y
+	)
+	var col_sep: float = float(_heroes_column.get_theme_constant(&"separation"))
+	var scroll_h: float = get_target_unit_scroll_height()
+	var meter_sep: float = float(_meter_content.get_theme_constant(&"separation"))
+	var header_row_h: float = _header_row.get_combined_minimum_size().y
+	var root_sep: float = float(_root_vbox.get_theme_constant(&"separation"))
+	var view_tabs_h: float = _view_tabs_row.get_combined_minimum_size().y
+	return panel_v + margin_v + col_header_h + col_sep + scroll_h + meter_sep + header_row_h + root_sep + view_tabs_h
 
 
 func get_hero_row_count() -> int:
@@ -480,7 +531,7 @@ func _build_row_node(
 	is_hero_column: bool = false
 ) -> PanelContainer:
 	var row: PanelContainer = PanelContainer.new()
-	row.custom_minimum_size = Vector2(0, 46)
+	row.custom_minimum_size = Vector2(0, UNIT_ROW_HEIGHT)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var row_bg: StyleBoxFlat = StyleBoxFlat.new()

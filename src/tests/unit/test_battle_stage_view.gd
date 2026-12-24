@@ -74,6 +74,7 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	auto_btn.button_pressed = false
 	await get_tree().process_frame
 	var card0: PartyUnitCard = party_bar.get_card_at(0)
+	assert_eq(card0.get_action_gauge_bar().value, 0.0)
 	card0.get_skill_button(2).pressed.emit()
 	await get_tree().process_frame
 
@@ -123,6 +124,19 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	assert_gt(battle_stage.get_damage_meter().get_log_entry_count(), 0)
 	assert_false(battle_stage.get_damage_meter().get_latest_log_text().is_empty())
 	assert_gt(battle_stage.get_engine().turn_number, 0)
+	var any_nonzero_gauge: bool = false
+	for h_unit: CombatUnit in battle_stage.get_engine().heroes:
+		var h_card: PartyUnitCard = party_bar.get_card_for_character(h_unit.character)
+		assert_not_null(h_card)
+		var expected_gauge: float = clampf(h_unit.action_gauge, 0.0, CombatEngine.ACTION_GAUGE_THRESHOLD)
+		assert_almost_eq(h_card.get_action_gauge_bar().value, expected_gauge, 0.01)
+		if h_card.get_action_gauge_bar().value > 0.0:
+			any_nonzero_gauge = true
+	assert_true(any_nonzero_gauge)
+
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	assert_eq(card0.get_action_gauge_bar().value, 0.0)
 
 
 func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
@@ -404,15 +418,23 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_null(main_inst.get_node_or_null("%SettingsButton"))
 	assert_false(demo_container.visible)
 	assert_false(battle_stage.is_running(), "main.tscn must stay in preview mode until user starts or launches from Map.")
-	assert_eq(party_bar.get_index(), bottom_nav.get_index() - 1)
+	assert_eq(battle_stage.get_index(), bottom_nav.get_index() - 1)
+	var party_bar_slot: MarginContainer = battle_stage.get_party_bar_slot()
+	assert_not_null(party_bar_slot)
+	assert_true(party_bar_slot.visible)
+	assert_eq(party_bar.get_parent(), party_bar_slot)
 	assert_eq(battle_stage.get_hero_tokens().size(), GameState.get_team().active_member_count)
 
 	var stage_header: Control = battle_stage.get_node("%StageHeaderContainer") as Control
 	var stage_title: Control = battle_stage.get_node("%StageTitleLabel") as Control
 	var battle_timer: Control = battle_stage.get_node("%BattleTimerLabel") as Control
 	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
+	var meter_area: Control = battle_stage.get_meter_area()
+	var meter_spacer: Control = battle_stage.get_meter_spacer()
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
 	var hud_row: Control = battle_stage.get_node("%HudRow") as Control
+	assert_not_null(meter_area)
+	assert_not_null(meter_spacer)
 	assert_not_null(meter)
 	assert_not_null(hud_row)
 	assert_true(meter.visible)
@@ -428,13 +450,35 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_gte(stage_header.global_position.y, arena_panel.global_position.y)
 	assert_lt(stage_header.global_position.y + stage_header.size.y, arena_panel.global_position.y + battle_stage.get_arena_sky_height())
 	assert_lt(arena_panel.size.y, battle_stage.size.y)
-	assert_gt(meter.global_position.y, arena_panel.global_position.y)
+	assert_gt(party_bar.global_position.y, arena_panel.global_position.y)
+	assert_gt(meter.global_position.y, party_bar.global_position.y)
 	assert_gt(hud_row.global_position.y, meter.global_position.y)
-	assert_lt(hud_row.global_position.y, party_bar.global_position.y)
-	assert_almost_eq(meter.global_position.y - (arena_panel.global_position.y + arena_panel.size.y), 20.0, 1.0)
+	assert_lt(hud_row.global_position.y, bottom_nav.global_position.y)
+	assert_almost_eq(party_bar.global_position.x, arena_panel.global_position.x + 48.0, 0.5)
+	assert_almost_eq(party_bar.size.x, arena_panel.size.x - 96.0, 0.5)
+	assert_almost_eq(party_bar.global_position.y - (arena_panel.global_position.y + arena_panel.size.y), 20.0, 1.0)
+	assert_almost_eq(meter_area.global_position.y - (party_bar.global_position.y + party_bar.size.y), 20.0, 1.0)
+	assert_gt(meter_spacer.size.y, 0.0)
+	assert_almost_eq(meter.global_position.y - (meter_spacer.global_position.y + meter_spacer.size.y), 0.0, 1.0)
+	assert_almost_eq(meter.global_position.y - (party_bar.global_position.y + party_bar.size.y), 20.0 + meter_spacer.size.y, 1.0)
+	assert_almost_eq(meter.size.y, meter.get_preferred_height(), 1.0)
+	assert_almost_eq(meter.get_heroes_scroll().size.y, meter.get_target_unit_scroll_height(), 1.5)
 	assert_almost_eq(hud_row.global_position.y - (meter.global_position.y + meter.size.y), 28.0, 1.0)
-	assert_almost_eq(party_bar.global_position.y - (hud_row.global_position.y + hud_row.size.y), 28.0, 1.0)
-	assert_almost_eq(bottom_nav.global_position.y - (party_bar.global_position.y + party_bar.size.y), 24.0, 1.0)
+	assert_almost_eq(bottom_nav.global_position.y - (hud_row.global_position.y + hud_row.size.y), 28.0, 1.0)
+
+	var meter_h_initial: float = meter.size.y
+	var meter_y_initial: float = meter.global_position.y
+	var spacer_h_initial: float = meter_spacer.size.y
+	(meter.get_node("%LogsViewTabButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_almost_eq(meter.size.y, meter_h_initial, 0.5)
+	assert_almost_eq(meter.global_position.y, meter_y_initial, 0.5)
+	assert_almost_eq(meter_spacer.size.y, spacer_h_initial, 0.5)
+	(meter.get_node("%MeterViewTabButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_almost_eq(meter.size.y, meter_h_initial, 0.5)
+	assert_almost_eq(meter.global_position.y, meter_y_initial, 0.5)
+	assert_almost_eq(meter_spacer.size.y, spacer_h_initial, 0.5)
 	assert_gte((battle_stage.get_node("%ActionButton") as Button).size.y, 80.0)
 	assert_gte((battle_stage.get_node("%AfkButton") as Button).size.y, 80.0)
 	assert_lte(hud_row.get_combined_minimum_size().x, battle_stage.size.x + 0.5)
@@ -1490,8 +1534,8 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	add_child_autofree(local_dialogs)
 
 	var host: VBoxContainer = VBoxContainer.new()
-	host.custom_minimum_size = Vector2(1040.0, 1400.0)
-	host.size = Vector2(1040.0, 1400.0)
+	host.custom_minimum_size = Vector2(1040.0, 1920.0)
+	host.size = Vector2(1040.0, 1920.0)
 	add_child_autofree(host)
 
 	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
@@ -1568,7 +1612,7 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	assert_almost_eq(hero_bar.value, float(hero_unit.current_hp), 0.5)
 	assert_almost_eq(enemy_bar.value, float(boss_unit.current_hp), 0.5)
 
-	# 3. Combat Meter | Logs tabs at bottom of box + step turns + log icons
+	# 3. Combat Meter | Logs tabs at bottom of box + step turns + log icons + constant 4.5-row height
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
 	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.METER)
 	assert_true((meter.get_node("%MeterContent") as Control).visible)
@@ -1578,6 +1622,10 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	var view_tabs_row: Control = meter.get_node("MarginContainer/RootVBox/ViewTabsRow") as Control
 	assert_lt(columns_row.global_position.y, header_row.global_position.y)
 	assert_lt(header_row.global_position.y, view_tabs_row.global_position.y)
+	var meter_h_before_logs: float = meter.size.y
+	var meter_y_before_logs: float = meter.global_position.y
+	var hero_row0: Control = (meter.get_node("%HeroesRows") as VBoxContainer).get_child(0) as Control
+	assert_almost_eq(meter.get_heroes_scroll().size.y, 4.5 * hero_row0.size.y + 4.0 * 4.0, 1.5)
 
 	for _t: int in range(12):
 		if battle_stage.get_engine().outcome != CombatResult.Outcome.ONGOING:
@@ -1592,11 +1640,16 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	assert_false((meter.get_node("%MeterContent") as Control).visible)
 	assert_true((meter.get_node("%LogsContent") as Control).visible)
 	assert_lt((meter.get_node("%LogsContent") as Control).global_position.y, view_tabs_row.global_position.y)
+	assert_almost_eq(meter.size.y, meter_h_before_logs, 0.5)
+	assert_almost_eq(meter.global_position.y, meter_y_before_logs, 0.5)
 	var logs_rows_node: VBoxContainer = meter.get_node("%LogsRows") as VBoxContainer
 	assert_gt(logs_rows_node.get_child_count(), 0)
 
 	# Verify action log rows show ability/status icons and system logs hide LogIcon
 	meter.clear_logs()
+	await get_tree().process_frame
+	assert_almost_eq(meter.size.y, meter_h_before_logs, 0.5)
+	assert_almost_eq(meter.global_position.y, meter_y_before_logs, 0.5)
 	var hero_uid_log: String = battle_stage.get_hero_tokens()[0].get_unit().uid
 	var enemy_uid_log: String = battle_stage.get_enemy_tokens()[0].get_unit().uid
 	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
@@ -1632,6 +1685,8 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	meter.append_log_entry(tr("BATTLE_VICTORY"), Color(0.98, 0.84, 0.38, 1.0))
 	await get_tree().process_frame
 	assert_eq(logs_rows_node.get_child_count(), 5)
+	assert_almost_eq(meter.size.y, meter_h_before_logs, 0.5)
+	assert_almost_eq(meter.global_position.y, meter_y_before_logs, 0.5)
 	var basic_icon: TextureRect = logs_rows_node.get_child(0).get_node("LogIcon") as TextureRect
 	var skill_icon: TextureRect = logs_rows_node.get_child(1).get_node("LogIcon") as TextureRect
 	var poison_icon: TextureRect = logs_rows_node.get_child(2).get_node("LogIcon") as TextureRect
@@ -1651,6 +1706,8 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	(meter.get_node("%MeterViewTabButton") as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.METER)
+	assert_almost_eq(meter.size.y, meter_h_before_logs, 0.5)
+	assert_almost_eq(meter.global_position.y, meter_y_before_logs, 0.5)
 
 	# 4. Per-second (DPS/HPS) toggle
 	meter.set_elapsed_seconds(10.0)

@@ -54,6 +54,9 @@ const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 @onready var _retry_button: Button = %RetryButton
 @onready var _prev_stage_button: Button = %PrevStageButton
 @onready var _next_stage_button: Button = %NextStageButton
+@onready var _party_bar_slot: MarginContainer = %PartyBarSlot
+@onready var _meter_area: Control = %MeterArea
+@onready var _meter_spacer: Control = %MeterSpacer
 @onready var _damage_meter: CombatDamageMeterView = %DamageMeter
 
 var _engine: CombatEngine = null
@@ -266,6 +269,18 @@ func get_enemy_tokens() -> Array[BattleUnitToken]:
 	return _enemy_tokens.duplicate()
 
 
+func get_party_bar_slot() -> MarginContainer:
+	return _party_bar_slot
+
+
+func get_meter_area() -> Control:
+	return _meter_area
+
+
+func get_meter_spacer() -> Control:
+	return _meter_spacer
+
+
 func get_damage_meter() -> CombatDamageMeterView:
 	return _damage_meter
 
@@ -319,6 +334,8 @@ func _get_arena_canvas_size() -> Vector2:
 
 
 func _ready() -> void:
+	if _party_bar_slot != null:
+		_party_bar_slot.visible = (_party_bar_slot.get_child_count() > 0)
 	ButtonFeedback.attach(_auto_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_speed_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_afk_button, "ui_click", HapticsService.Preset.TAP)
@@ -353,6 +370,8 @@ func _ready() -> void:
 		_damage_meter.enemy_row_pressed.connect(_on_damage_meter_enemy_pressed)
 	if not _arena_canvas.resized.is_connected(_layout_tokens):
 		_arena_canvas.resized.connect(_layout_tokens)
+	if _meter_area != null and not _meter_area.resized.is_connected(_layout_meter_area):
+		_meter_area.resized.connect(_layout_meter_area)
 
 	_backdrop_atmo_material = ShaderMaterial.new()
 	_backdrop_atmo_material.shader = ARENA_BACKDROP_ATMOSPHERE_SHADER
@@ -365,6 +384,8 @@ func _ready() -> void:
 	_prewarm_floating_pool()
 	_update_speed_button_text()
 	_sync_all_ui(true, true)
+	_layout_meter_area()
+	call_deferred("_layout_meter_area")
 
 
 func _exit_tree() -> void:
@@ -404,6 +425,8 @@ func _exit_tree() -> void:
 		_damage_meter.enemy_row_pressed.disconnect(_on_damage_meter_enemy_pressed)
 	if _arena_canvas != null and is_instance_valid(_arena_canvas) and _arena_canvas.resized.is_connected(_layout_tokens):
 		_arena_canvas.resized.disconnect(_layout_tokens)
+	if _meter_area != null and is_instance_valid(_meter_area) and _meter_area.resized.is_connected(_layout_meter_area):
+		_meter_area.resized.disconnect(_layout_meter_area)
 
 
 func _notification(what: int) -> void:
@@ -871,6 +894,26 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 			h_list = _engine.heroes
 			e_list = _engine.enemies
 		_damage_meter.sync_from_units(h_list, e_list, get_elapsed_battle_time())
+		if update_labels:
+			_layout_meter_area()
+
+
+func _layout_meter_area() -> void:
+	if not is_node_ready() or _meter_area == null or _damage_meter == null:
+		return
+	var avail_h: float = _meter_area.size.y
+	var min_h: float = _damage_meter.get_combined_minimum_size().y
+	var desired_h: float = _damage_meter.get_preferred_height()
+	var meter_h: float = desired_h if avail_h <= 1.0 else clampf(desired_h, min_h, maxf(min_h, avail_h))
+	_damage_meter.offset_left = 0.0
+	_damage_meter.offset_right = 0.0
+	_damage_meter.offset_top = -meter_h
+	_damage_meter.offset_bottom = 0.0
+	if _meter_spacer != null:
+		_meter_spacer.offset_left = 0.0
+		_meter_spacer.offset_right = 0.0
+		_meter_spacer.offset_top = 0.0
+		_meter_spacer.offset_bottom = -meter_h
 
 
 func _sync_arena_backdrop(map_def: MapDefinition) -> void:
@@ -981,6 +1024,7 @@ func _sync_party_bar(immediate: bool = false) -> void:
 		if card == null:
 			continue
 		card.set_combat_vitals(h_unit.current_hp, h_unit.max_hp, h_unit.current_mana, h_unit.max_mana, immediate, h_unit.get_total_shield())
+		card.set_action_gauge(h_unit.action_gauge, CombatEngine.ACTION_GAUGE_THRESHOLD)
 		card.set_status_effects(h_unit.get_status_ui_dicts())
 		card.set_skill_slots(h_unit.get_skill_slot_dicts())
 
@@ -1248,6 +1292,7 @@ func _sync_actor_cast_ui() -> void:
 		if card == null:
 			continue
 		card.set_mana(h_unit.current_mana, h_unit.max_mana)
+		card.set_action_gauge(h_unit.action_gauge, CombatEngine.ACTION_GAUGE_THRESHOLD)
 		card.set_skill_slots(h_unit.get_skill_slot_dicts())
 
 

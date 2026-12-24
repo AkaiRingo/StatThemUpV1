@@ -32,6 +32,7 @@ const DEBUFF_SLOT_BORDER: Color = Color(0.86, 0.30, 0.34, 0.95)
 @onready var _mana_label: Label = %ManaLabel
 @onready var _hp_bar: DeltaProgressBar = %HpBar
 @onready var _hp_label: Label = %HpLabel
+@onready var _action_gauge_bar: ProgressBar = %ActionGaugeBar
 
 @onready var _status_slots: Array[PanelContainer] = [
 	%StatusSlot0,
@@ -53,6 +54,8 @@ var _has_mana_override: bool = false
 var _mana_current: int = 0
 var _mana_max: int = 1
 var _shield_current: int = 0
+var _action_gauge_current: float = 0.0
+var _action_gauge_max: float = CombatEngine.ACTION_GAUGE_THRESHOLD
 var _status_effects: Array[Dictionary] = []
 var _skill_slots_data: Array[Dictionary] = [{}, {}, {}]
 var _skill_callbacks: Array[Callable] = []
@@ -75,6 +78,8 @@ func init(character: Character) -> void:
 		_has_hp_override = false
 		_has_mana_override = false
 		_shield_current = 0
+		_action_gauge_current = 0.0
+		_action_gauge_max = CombatEngine.ACTION_GAUGE_THRESHOLD
 		_status_effects.clear()
 		_skill_slots_data = _build_default_skill_slots(character)
 	_connect_character_signals()
@@ -124,11 +129,20 @@ func set_shield(shield_amount: int) -> void:
 			_hp_label.text = ("%d/%d (+%d)" % [disp_hp, disp_max, _shield_current]) if _shield_current > 0 else ("%d/%d" % [disp_hp, disp_max])
 
 
+func set_action_gauge(current_gauge: float, max_gauge: float = CombatEngine.ACTION_GAUGE_THRESHOLD) -> void:
+	_action_gauge_max = maxf(1.0, max_gauge)
+	_action_gauge_current = clampf(current_gauge, 0.0, _action_gauge_max)
+	_update_action_gauge_ui()
+
+
 func clear_combat_vitals() -> void:
 	_has_hp_override = false
 	_has_mana_override = false
 	_shield_current = 0
+	_action_gauge_current = 0.0
+	_action_gauge_max = CombatEngine.ACTION_GAUGE_THRESHOLD
 	_update_vitals_ui(true)
+	_update_action_gauge_ui()
 
 
 func refresh_vitals(immediate: bool = true) -> void:
@@ -193,6 +207,10 @@ func get_hp_delta_bar() -> DeltaProgressBar:
 
 func get_mana_bar() -> ProgressBar:
 	return _mana_bar
+
+
+func get_action_gauge_bar() -> ProgressBar:
+	return _action_gauge_bar
 
 
 func get_card_frame() -> PanelContainer:
@@ -479,6 +497,7 @@ func _apply_data() -> void:
 		_portrait_bg.add_theme_stylebox_override(&"panel", empty_style)
 
 	_update_vitals_ui(true)
+	_update_action_gauge_ui()
 	_update_status_ui()
 	_update_skills_ui()
 
@@ -529,6 +548,13 @@ func _update_vitals_ui(immediate_hp: bool = false) -> void:
 		_hp_label.text = ("%d/%d (+%d)" % [cur_hp, max_hp, _shield_current]) if _shield_current > 0 else ("%d/%d" % [cur_hp, max_hp])
 	else:
 		_hp_label.text = ""
+
+
+func _update_action_gauge_ui() -> void:
+	if not is_node_ready() or _action_gauge_bar == null:
+		return
+	_action_gauge_bar.max_value = _action_gauge_max
+	_action_gauge_bar.value = _action_gauge_current if _character != null else 0.0
 
 
 func _update_status_ui() -> void:

@@ -124,6 +124,30 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	await get_tree().create_timer(0.14).timeout
 	assert_false(hp_delta.is_delta_visible())
 
+	# Action Gauge bar sits full-width below HpBar and above SkillsRow, clamps, and resets cleanly
+	var gauge_bar: ProgressBar = card.get_action_gauge_bar()
+	assert_not_null(gauge_bar)
+	var skills_row: Control = card.get_node("%SkillsRow") as Control
+	assert_almost_eq(gauge_bar.global_position.x, card.global_position.x, 0.5)
+	assert_almost_eq(gauge_bar.size.x, card.size.x, 0.5)
+	assert_lt(hp_bar.global_position.y, gauge_bar.global_position.y)
+	assert_lte(gauge_bar.global_position.y + gauge_bar.size.y, skills_row.global_position.y + 0.5)
+	var gauge_fill: StyleBoxFlat = gauge_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	assert_not_null(gauge_fill)
+	assert_gt(gauge_fill.bg_color.r, gauge_fill.bg_color.b)
+	assert_gt(gauge_fill.bg_color.g, gauge_fill.bg_color.b)
+	assert_eq(gauge_bar.value, 0.0)
+	assert_eq(gauge_bar.max_value, CombatEngine.ACTION_GAUGE_THRESHOLD)
+	card.set_action_gauge(640.0)
+	assert_eq(gauge_bar.value, 640.0)
+	card.set_action_gauge(1500.0)
+	assert_eq(gauge_bar.value, CombatEngine.ACTION_GAUGE_THRESHOLD)
+	card.set_action_gauge(-10.0)
+	assert_eq(gauge_bar.value, 0.0)
+	card.set_action_gauge(420.0)
+	card.clear_combat_vitals()
+	assert_eq(gauge_bar.value, 0.0)
+
 	# Skill slots: cooldown overlay, Reserved banner (EN/DE), and zero cost badges
 	var prev_locale: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
@@ -307,6 +331,7 @@ func test_party_bar_6_slot_2x3_grid_layout_sync_and_signals() -> void:
 			assert_true(empty_card.get_skill_button(sk_i).disabled)
 		assert_eq((empty_card.get_node("%HpLabel") as Label).text, "")
 		assert_eq((empty_card.get_node("%ManaLabel") as Label).text, "")
+		assert_eq(empty_card.get_action_gauge_bar().value, 0.0)
 	assert_lt(holders[0].position.x, holders[1].position.x)
 	assert_lt(holders[1].position.x, holders[2].position.x)
 	assert_almost_eq(holders[0].position.y, holders[1].position.y, 2.0)
@@ -384,12 +409,20 @@ func test_main_scene_party_bar_and_gamestate_reset_rebinding() -> void:
 	await get_tree().process_frame
 
 	var layout_vbox: VBoxContainer = main_inst.get_node("SafeArea/LayoutVBox") as VBoxContainer
+	var battle_stage: BattleStageView = main_inst.get_node_or_null("%BattleStage") as BattleStageView
 	var party_bar: PartyBarView = main_inst.get_node_or_null("%PartyBar") as PartyBarView
 	var bottom_nav: BottomNavigationView = layout_vbox.get_node_or_null("BottomNavigation") as BottomNavigationView
+	assert_not_null(battle_stage, "main.tscn should contain %BattleStage.")
 	assert_not_null(party_bar, "main.tscn should contain %PartyBar.")
 	assert_not_null(bottom_nav)
-	assert_eq(party_bar.get_parent(), layout_vbox)
-	assert_eq(party_bar.get_index(), bottom_nav.get_index() - 1, "PartyBar must sit directly above BottomNavigation.")
+	assert_eq(party_bar.get_parent(), battle_stage.get_party_bar_slot())
+	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
+	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	var hud_row: Control = battle_stage.get_node("%HudRow") as Control
+	assert_lt(arena_panel.global_position.y, party_bar.global_position.y)
+	assert_lt(party_bar.global_position.y, meter.global_position.y)
+	assert_lt(meter.global_position.y, hud_row.global_position.y)
+	assert_lt(hud_row.global_position.y, bottom_nav.global_position.y)
 	assert_eq(party_bar.get_visible_card_count(), GameState.get_team().active_member_count)
 	assert_true(party_bar.get_visible_card_count() <= Team.MAX_ACTIVE_CHARACTERS)
 

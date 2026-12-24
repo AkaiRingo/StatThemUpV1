@@ -98,10 +98,15 @@ text = "BTN_TOGGLE_LOOP_VFX"
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="PartyBar" parent="SafeArea/LayoutVBox" unique_id=1908323436 instance=ExtResource("4_party_bar")]
+[node name="PartyBarSlot" parent="SafeArea/LayoutVBox/BattleStage/MarginContainer/RootVBox" index="1"]
+visible = true
+
+[node name="PartyBar" parent="SafeArea/LayoutVBox/BattleStage/MarginContainer/RootVBox/PartyBarSlot" unique_id=1908323436 instance=ExtResource("4_party_bar")]
 unique_name_in_owner = true
 
 [node name="BottomNavigation" parent="SafeArea/LayoutVBox" unique_id=202238602 instance=ExtResource("3_sugp2")]
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 use_internal_safe_area = false
+
+[editable path="SafeArea/LayoutVBox/BattleStage"]

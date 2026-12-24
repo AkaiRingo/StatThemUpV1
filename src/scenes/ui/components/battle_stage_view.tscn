@@ -184,8 +184,47 @@ z_index = 20
 layout_mode = 2
 mouse_filter = 2
 
-[node name="DamageMeter" parent="MarginContainer/RootVBox" unique_id=610457073 instance=ExtResource("2_damage_meter")]
+[node name="PartyBarSlot" type="MarginContainer" parent="MarginContainer/RootVBox"]
 unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 0
+
+[node name="MeterArea" type="Control" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="MeterSpacer" type="Control" parent="MarginContainer/RootVBox/MeterArea"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -395.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DamageMeter" parent="MarginContainer/RootVBox/MeterArea" unique_id=610457073 instance=ExtResource("2_damage_meter")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -395.0
+grow_horizontal = 2
+grow_vertical = 0
 
 [node name="HudRowMargin" type="MarginContainer" parent="MarginContainer/RootVBox"]
 layout_mode = 2

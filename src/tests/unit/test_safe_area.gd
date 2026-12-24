@@ -114,7 +114,9 @@ func test_main_scene_bottom_navigation_avoids_double_safe_area_and_party_bar_ove
 	await get_tree().process_frame
 
 	var main_safe: SafeAreaContainer = main_inst.get_node("SafeArea") as SafeAreaContainer
+	var battle_stage: BattleStageView = main_inst.get_node("%BattleStage") as BattleStageView
 	var party_bar: PartyBarView = main_inst.get_node("%PartyBar") as PartyBarView
+	var hud_row: Control = battle_stage.get_node("%HudRow") as Control
 	var bottom_nav: BottomNavigationView = main_inst.get_node("SafeArea/LayoutVBox/BottomNavigation") as BottomNavigationView
 	var nav_safe: SafeAreaContainer = bottom_nav.get_node("SafeArea") as SafeAreaContainer
 	var nav_hbox: HBoxContainer = nav_safe.get_node("HBoxContainer") as HBoxContainer
@@ -124,9 +126,14 @@ func test_main_scene_bottom_navigation_avoids_double_safe_area_and_party_bar_ove
 	assert_eq(nav_safe.get_theme_constant(&"margin_left"), 0)
 	assert_eq(nav_safe.get_theme_constant(&"margin_right"), 0)
 
+	var stage_rect: Rect2 = battle_stage.get_global_rect()
 	var party_rect: Rect2 = party_bar.get_global_rect()
+	var hud_rect: Rect2 = hud_row.get_global_rect()
 	var nav_rect: Rect2 = nav_hbox.get_global_rect()
 	assert_true(nav_rect.position.y >= party_rect.end.y, "BottomNavigation must sit cleanly below PartyBar without overlapping.")
+	assert_true(nav_rect.position.y >= hud_rect.end.y, "BottomNavigation must sit cleanly below HudRow without overlapping.")
 	assert_true((1920.0 - nav_rect.end.y) <= 84.0 + 24.0, "BottomNavigation must sit directly above the bottom safe area inset.")
-	assert_almost_eq(nav_rect.position.x, party_rect.position.x, 2.0)
-	assert_almost_eq(nav_rect.end.x, party_rect.end.x, 2.0)
+	assert_almost_eq(nav_rect.position.x, stage_rect.position.x, 2.0)
+	assert_almost_eq(nav_rect.end.x, stage_rect.end.x, 2.0)
+	assert_almost_eq(party_rect.position.x - nav_rect.position.x, 48.0, 2.0)
+	assert_almost_eq(nav_rect.end.x - party_rect.end.x, 48.0, 2.0)

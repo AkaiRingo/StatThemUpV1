@@ -75,6 +75,25 @@ corner_radius_top_right = 2
 corner_radius_bottom_left = 2
 corner_radius_bottom_right = 2
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gauge_bg"]
+bg_color = Color(0.13, 0.11, 0.06, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.38, 0.31, 0.14, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gauge_fill"]
+bg_color = Color(0.95, 0.78, 0.26, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skill_slot"]
 bg_color = Color(0.10, 0.11, 0.16, 1)
 border_width_left = 2
@@ -111,7 +130,7 @@ corner_radius_top_right = 3
 
 [node name="PartyUnitCard" type="Control"]
 clip_contents = false
-custom_minimum_size = Vector2(0, 266)
+custom_minimum_size = Vector2(0, 276)
 layout_mode = 3
 anchors_preset = 0
 size_flags_horizontal = 3
@@ -436,6 +455,16 @@ text = "0/0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="ActionGaugeBar" type="ProgressBar" parent="LowerVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_gauge_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_gauge_fill")
+max_value = 1000.0
+show_percentage = false
+
 [node name="SkillsRow" type="HBoxContainer" parent="LowerVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -447,7 +476,7 @@ alignment = 1
 
 [node name="Skill0" type="PanelContainer" parent="LowerVBox/SkillsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(86, 86)
+custom_minimum_size = Vector2(82, 82)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -561,7 +590,7 @@ flat = true
 
 [node name="Skill1" type="PanelContainer" parent="LowerVBox/SkillsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(86, 86)
+custom_minimum_size = Vector2(82, 82)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -675,7 +704,7 @@ flat = true
 
 [node name="Skill2" type="PanelContainer" parent="LowerVBox/SkillsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(86, 86)
+custom_minimum_size = Vector2(82, 82)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
