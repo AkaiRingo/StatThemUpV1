@@ -17,6 +17,7 @@ const CHECKBOX_UNCHECKED_TEX: Texture2D = preload("res://assets/sprites/ui_check
 @onready var _selection_badge: TextureRect = %SelectionBadge
 
 var _data: ItemStack = null
+var _character: Character = null
 var _neutral_definition: ItemDefinition = null
 var _neutral_icon_texture: Texture2D = null
 var _neutral_border_color: Color = Color(0.88, 0.72, 0.32, 0.95)
@@ -28,13 +29,27 @@ var _is_selection_eligible: bool = true
 
 func init(data: ItemStack) -> void:
 	_data = data
+	_character = null
 	_neutral_definition = null
 	_neutral_icon_texture = null
 	_apply_data()
 
 
+func init_character(character: Character) -> void:
+	_data = null
+	_character = character
+	_neutral_definition = null
+	_neutral_icon_texture = null
+	_apply_data()
+
+
+func get_character() -> Character:
+	return _character
+
+
 func init_neutral_definition(def: ItemDefinition) -> void:
 	_data = null
+	_character = null
 	_neutral_definition = def
 	_neutral_icon_texture = null
 	_apply_data()
@@ -45,6 +60,7 @@ func init_neutral_icon(
 	border_color: Color = Color(0.88, 0.72, 0.32, 0.95)
 ) -> void:
 	_data = null
+	_character = null
 	_neutral_definition = null
 	_neutral_icon_texture = icon_tex
 	_neutral_border_color = border_color
@@ -60,7 +76,10 @@ func get_neutral_definition() -> ItemDefinition:
 
 
 func init_data(data: Variant) -> void:
-	init(data as ItemStack if data is ItemStack else null)
+	if data is Character:
+		init_character(data as Character)
+	else:
+		init(data as ItemStack if data is ItemStack else null)
 
 
 func get_data() -> ItemStack:
@@ -110,15 +129,18 @@ func _exit_tree() -> void:
 func _apply_data() -> void:
 	if not is_node_ready():
 		return
-	if _data == null or _data.item == null or _data.item.definition == null:
-		if _neutral_definition != null:
-			_init_neutral_visuals()
-		elif _neutral_icon_texture != null:
-			_init_neutral_icon_visuals()
-		else:
-			_reset_visuals()
+	if _data != null and _data.item != null and _data.item.definition != null:
+		_init_visuals()
 		return
-	_init_visuals()
+	if _character != null:
+		_init_character_visuals()
+		return
+	if _neutral_definition != null:
+		_init_neutral_visuals()
+	elif _neutral_icon_texture != null:
+		_init_neutral_icon_visuals()
+	else:
+		_reset_visuals()
 
 
 func _init_neutral_icon_visuals() -> void:
@@ -186,6 +208,34 @@ func _init_visuals() -> void:
 	_apply_selection_visuals()
 
 
+func _init_character_visuals() -> void:
+	var tex: Texture2D = _resolve_character_crest_texture(_character)
+
+	_texture_button.texture_normal = tex
+	_texture_button.texture_hover = tex
+	_texture_button.texture_focused = tex
+	_texture_button.texture_disabled = tex
+
+	_quantity_control.visible = false
+
+	_background.add_theme_stylebox_override(&"panel", RarityColorMapper.create_panel_style(_character.get_rarity()))
+	_apply_placeholder_visuals()
+	_apply_selection_visuals()
+
+
+func _resolve_character_crest_texture(character: Character) -> Texture2D:
+	if character == null:
+		return null
+	if character.job != null:
+		var tex: Texture2D = character.job.get_crest_icon_texture()
+		if tex != null:
+			return tex
+	var crest_path: String = JobDefinition.get_crest_icon_path(character.base_class_id)
+	if not crest_path.is_empty() and ResourceLoader.exists(crest_path):
+		return ResourceLoader.load(crest_path) as Texture2D
+	return null
+
+
 func _reset_visuals() -> void:
 	_texture_button.texture_normal = null
 	_texture_button.texture_hover = null
@@ -212,8 +262,8 @@ func _reset_visuals() -> void:
 func _apply_selection_visuals() -> void:
 	if not is_node_ready():
 		return
-	var has_item: bool = _data != null and _data.item != null and _data.item.definition != null
-	if not _selection_mode or not has_item:
+	var has_entry: bool = (_data != null and _data.item != null and _data.item.definition != null) or (_character != null)
+	if not _selection_mode or not has_entry:
 		_selection_highlight.visible = false
 		_selection_badge.visible = false
 		_texture_button.disabled = false
@@ -239,9 +289,9 @@ func _apply_selection_visuals() -> void:
 func _apply_placeholder_visuals() -> void:
 	if not is_node_ready() or _placeholder_icon == null:
 		return
-	var has_item: bool = _data != null and _data.item != null and _data.item.definition != null
+	var has_content: bool = (_data != null and _data.item != null and _data.item.definition != null) or (_character != null)
 	_placeholder_icon.texture = _placeholder_texture
-	_placeholder_icon.visible = (not has_item) and (_placeholder_texture != null)
+	_placeholder_icon.visible = (not has_content) and (_placeholder_texture != null)
 
 
 func _on_texture_button_pressed() -> void:

@@ -119,12 +119,12 @@ func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
 	# Verify base + knight job + StatScaling propagation
 	# Base: STR 5, DEX 5, END 5, HP 50, P.Dmg 5, P.Def 3, Init 10
 	# Knight Job: END 6, STR 4, HP 60, P.Def 8
-	# Scaling: END(11)*5=55 HP, STR(9)*1=9 P.Dmg, END(11)*1.2=13 P.Def, DEX(5)*1.0=5 Init -> 15 Init
+	# Scaling: END(11)*5=55 + STR(9)*2=18 HP, STR(5)*1.5(8)+STR(4)*1.5(6)=14 P.Dmg -> 19 P.Dmg, END(11)*1.2=13 P.Def, DEX(5)*1.0=5 Init -> 15 Init
 	# Ranger Job: DEX 7 -> Felix DEX 12 -> 10 + 12 = 22 Init
 	var base_str: int = total.get_by_type(StatEnums.Type.STRENGTH).get_value()
 	var base_pdmg: int = total.get_by_type(StatEnums.Type.P_DAMAGE).get_value()
 	assert_eq(base_str, 9)
-	assert_eq(base_pdmg, 14)
+	assert_eq(base_pdmg, 19)
 	assert_gt(total.get_by_type(StatEnums.Type.MAX_HEALTH).get_value(), 100)
 	assert_eq(total.get_by_type(StatEnums.Type.INITIATIVE).get_value(), 15)
 	assert_eq(felix.get_total_stats().get_by_type(StatEnums.Type.INITIATIVE).get_value(), 22)
@@ -138,7 +138,7 @@ func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
 	assert_true(mona.spend_stat_point(StatEnums.Type.STRENGTH, 2))
 	assert_eq(mona.progression.available_stat_points, 2)
 	assert_eq(total.get_by_type(StatEnums.Type.STRENGTH).get_value(), base_str + 2)
-	assert_eq(total.get_by_type(StatEnums.Type.P_DAMAGE).get_value(), base_pdmg + 2)
+	assert_eq(total.get_by_type(StatEnums.Type.P_DAMAGE).get_value(), base_pdmg + 3)
 	assert_eq(mona.get_spent_stats().get(StatEnums.Type.STRENGTH, 0), 2)
 
 	# Spend 1 primary DEXTERITY point -> updates INITIATIVE by +1 (15 -> 16)
@@ -476,7 +476,7 @@ func test_all_stats_view_allocation_reset_save_and_cleanup() -> void:
 	assert_eq(hero.progression.available_stat_points, 1)
 	assert_eq(pts_label.text, "1")
 	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), str_before + 2)
-	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value(), pdmg_before + 2)
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value(), pdmg_before + 3)
 	assert_false((str_row.get_node("%AddButton") as Button).disabled)
 	assert_true(reset_btn.disabled)
 	assert_true(save_btn.disabled)
@@ -698,26 +698,28 @@ func test_all_stats_view_min_button_and_green_derived_stat_preview() -> void:
 	assert_eq(mdmg_view.get_preview_delta(), 0)
 	assert_false((pdmg_view.get_node("%PreviewDelta") as Control).visible)
 
-	# +1 STR shows green +1 on P_DAMAGE and STRENGTH primary StatView, leaves MAX_HEALTH hidden
+	# +1 STR shows green +2 on P_DAMAGE (round(1 * 1.5)), +2 on MAX_HEALTH (1 * 2.0), +1 on STRENGTH primary StatView, leaves M_DAMAGE hidden
 	str_add_btn.pressed.emit()
-	assert_eq(pdmg_view.get_preview_delta(), 1)
+	assert_eq(pdmg_view.get_preview_delta(), 2)
 	var pdmg_delta_lbl: Label = pdmg_view.get_node("%PreviewDelta") as Label
 	assert_true(pdmg_delta_lbl.visible)
-	assert_eq(pdmg_delta_lbl.text, "+1")
+	assert_eq(pdmg_delta_lbl.text, "+2")
 	var pdmg_col: Color = pdmg_delta_lbl.get_theme_color("font_color")
 	assert_gt(pdmg_col.g, pdmg_col.r)
 	assert_gt(pdmg_col.g, pdmg_col.b)
 	assert_eq(str_stat_view.get_preview_delta(), 1)
 	assert_true((str_stat_view.get_node("%PreviewDelta") as Control).visible)
-	assert_eq(hp_view.get_preview_delta(), 0)
-	assert_false((hp_view.get_node("%PreviewDelta") as Control).visible)
+	assert_eq(hp_view.get_preview_delta(), 2)
+	assert_true((hp_view.get_node("%PreviewDelta") as Control).visible)
+	assert_eq(mdmg_view.get_preview_delta(), 0)
+	assert_false((mdmg_view.get_node("%PreviewDelta") as Control).visible)
 	assert_false(str_min_btn.disabled)
 
-	# +2 END previews +10 MAX_HEALTH and +2 P_DEFENSE
+	# +2 END adds +10 MAX_HEALTH (total +12 with +1 STR) and +2 P_DEFENSE
 	end_add_btn.pressed.emit()
 	end_add_btn.pressed.emit()
-	assert_eq(hp_view.get_preview_delta(), 10)
-	assert_eq((hp_view.get_node("%PreviewDelta") as Label).text, "+10")
+	assert_eq(hp_view.get_preview_delta(), 12)
+	assert_eq((hp_view.get_node("%PreviewDelta") as Label).text, "+12")
 	assert_eq(pdef_view.get_preview_delta(), 2)
 	assert_eq((pdef_view.get_node("%PreviewDelta") as Label).text, "+2")
 	assert_eq(pts_label.text, "2")
@@ -760,9 +762,9 @@ func test_all_stats_view_min_button_and_green_derived_stat_preview() -> void:
 	str_add_btn.pressed.emit()
 	save_btn.pressed.emit()
 
-	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value(), hp_before + 10)
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value(), hp_before + 16)
 	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value(), pdef_before + 2)
-	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value(), pdmg_before + 3)
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value(), pdmg_before + 5)
 	assert_eq(hp_view.get_preview_delta(), 0)
 	assert_eq(pdmg_view.get_preview_delta(), 0)
 	assert_eq(pdef_view.get_preview_delta(), 0)
@@ -842,14 +844,28 @@ func test_all_stats_view_shows_all_stats_without_scroll_and_stat_descriptions() 
 	await get_tree().process_frame
 	TranslationServer.set_locale("en")
 
-	# Also test a zero-contribution stat (no duplicate separator between description & total)
+	# Mage now receives MANA_REGENERATION contributions from WISDOM * 0.2
 	(mp_reg_view.get_node("%Button") as TextureButton).pressed.emit()
 	await get_tree().process_frame
 	var mp_contrib: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
 	assert_eq((mp_contrib.get_node("%StatTitleLabel") as Label).text, "Mana Regeneration")
 	assert_true(mp_contrib.get_description_label().visible)
 	assert_eq(mp_contrib.get_description_label().text, "Bonus mana gained each turn (+10 base).")
-	assert_false((mp_contrib.get_node("%DescriptionSeparator") as HSeparator).visible)
+	assert_true((mp_contrib.get_node("%DescriptionSeparator") as HSeparator).visible)
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# Also test a zero-contribution stat (no duplicate separator between description & total)
+	var fire_dmg_view: StatView = unit_stats.get_stat_view(StatEnums.Type.FIRE_DAMAGE)
+	assert_not_null(fire_dmg_view)
+	(fire_dmg_view.get_node("%Button") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var fire_contrib: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
+	assert_eq((fire_contrib.get_node("%StatTitleLabel") as Label).text, "Fire Damage")
+	assert_true(fire_contrib.get_description_label().visible)
+	assert_eq(fire_contrib.get_description_label().text, "Increases fire damage dealt.")
+	assert_false((fire_contrib.get_node("%DescriptionSeparator") as HSeparator).visible)
 
 	local_dialogs.close_all()
 	TranslationServer.set_locale(prev_locale)

@@ -140,6 +140,10 @@ func _make_test_registry() -> Dictionary:
 		"viking_feet_def": registry.get_definition("eq_viking_feet") as ArmorDefinition,
 		"viking_sword_def": registry.get_definition("eq_viking_sword") as EquipmentDefinition,
 		"viking_shield_def": registry.get_definition("eq_viking_shield") as ArmorDefinition,
+		"mage_helm_def": registry.get_definition("eq_mage_helm") as ArmorDefinition,
+		"mage_chest_def": registry.get_definition("eq_mage_chest") as ArmorDefinition,
+		"mage_hands_def": registry.get_definition("eq_mage_hands") as ArmorDefinition,
+		"mage_feet_def": registry.get_definition("eq_mage_feet") as ArmorDefinition,
 		"plate_def": plate_def,
 		"greaves_def": greaves_def,
 		"sword_def": sword_def,
@@ -238,17 +242,21 @@ func test_resolver_class_outfits_equipment_overrides_and_hair_hiding() -> void:
 	var viking_hands_def: ArmorDefinition = data["viking_hands_def"] as ArmorDefinition
 	var viking_feet_def: ArmorDefinition = data["viking_feet_def"] as ArmorDefinition
 	var viking_shield_def: ArmorDefinition = data["viking_shield_def"] as ArmorDefinition
+	var mage_helm_def: ArmorDefinition = data["mage_helm_def"] as ArmorDefinition
+	var mage_chest_def: ArmorDefinition = data["mage_chest_def"] as ArmorDefinition
+	var mage_hands_def: ArmorDefinition = data["mage_hands_def"] as ArmorDefinition
+	var mage_feet_def: ArmorDefinition = data["mage_feet_def"] as ArmorDefinition
 	var sword_def: EquipmentDefinition = data["sword_def"] as EquipmentDefinition
 	var ring_def: ArmorDefinition = data["ring_def"] as ArmorDefinition
 
-	# Verify visible slots include HANDS in canonical render order and exclude jewelry
+	# Verify visible slots place LEGS before HANDS and CHEST in canonical render order and exclude jewelry
 	assert_eq(
 		CharacterRigData.VISIBLE_SLOTS,
 		[
 			ItemEnums.EquipmentSlot.MAIN_HAND,
+			ItemEnums.EquipmentSlot.LEGS,
 			ItemEnums.EquipmentSlot.HANDS,
 			ItemEnums.EquipmentSlot.CHEST,
-			ItemEnums.EquipmentSlot.LEGS,
 			ItemEnums.EquipmentSlot.HEAD,
 			ItemEnums.EquipmentSlot.OFF_HAND,
 		]
@@ -263,9 +271,9 @@ func test_resolver_class_outfits_equipment_overrides_and_hair_hiding() -> void:
 			"body_eyes",
 			"body_cloth",
 			"hair",
+			"legs",
 			"hands",
 			"chest",
-			"legs",
 			"head",
 			"off_hand",
 		]
@@ -351,6 +359,18 @@ func test_resolver_class_outfits_equipment_overrides_and_hair_hiding() -> void:
 	assert_eq(map_atk_f1["main_hand"]["offset"], Vector2i(4, 0))
 	assert_eq(map_atk_f1["off_hand"]["offset"], Vector2i(0, 1))
 
+	# Equip full Mage set and verify resolved layers (mage hood uses equipment hair)
+	character.equipment_group.swap_or_add_equipment(Armor.new(mage_helm_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(mage_chest_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(mage_hands_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(mage_feet_def, rare))
+	var map_mage: Dictionary = _layers_by_id(CharacterVisualResolver.resolve_layers(character))
+	assert_eq((map_mage["head"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/mage_helm.png")
+	assert_eq((map_mage["hair"]["texture"] as Texture2D).resource_path, "res://assets/sprites/characters/chibi/hair_equipment.png")
+	assert_eq((map_mage["chest"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/mage_chest.png")
+	assert_eq((map_mage["hands"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/mage_hands.png")
+	assert_eq((map_mage["legs"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/mage_feet.png")
+
 
 func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and_cleanup() -> void:
 	var data: Dictionary = _make_test_registry()
@@ -361,6 +381,10 @@ func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and
 	var viking_feet_def: ArmorDefinition = data["viking_feet_def"] as ArmorDefinition
 	var viking_sword_def: EquipmentDefinition = data["viking_sword_def"] as EquipmentDefinition
 	var viking_shield_def: ArmorDefinition = data["viking_shield_def"] as ArmorDefinition
+	var mage_helm_def: ArmorDefinition = data["mage_helm_def"] as ArmorDefinition
+	var mage_chest_def: ArmorDefinition = data["mage_chest_def"] as ArmorDefinition
+	var mage_hands_def: ArmorDefinition = data["mage_hands_def"] as ArmorDefinition
+	var mage_feet_def: ArmorDefinition = data["mage_feet_def"] as ArmorDefinition
 	var closed_helm_def: ArmorDefinition = data["closed_helm_def"] as ArmorDefinition
 
 	var char_a: Character = Character.new(
@@ -432,6 +456,7 @@ func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and
 	assert_false(bool(mat_b_hair.get_shader_parameter(&"enabled")), "BLONDE hair matches base chibi hair 1:1 with no swap.")
 
 	# Live update: equipping full Viking set updates vis_a immediately without re-init
+	assert_lt(vis_a.get_node("%LegsLayer").get_index(), vis_a.get_node("%ChestLayer").get_index())
 	assert_null(vis_a.get_layer_texture("chest"))
 	assert_eq(vis_a.get_layer_texture("hair").resource_path, "res://assets/sprites/characters/chibi/hair_01.png")
 
@@ -448,6 +473,17 @@ func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and
 	assert_eq(vis_a.get_layer_texture("legs").resource_path, "res://assets/sprites/equipment/chibi/viking_feet.png")
 	assert_eq(vis_a.get_layer_texture("main_hand").resource_path, "res://assets/sprites/equipment/chibi/viking_sword.png")
 	assert_eq(vis_a.get_layer_texture("off_hand").resource_path, "res://assets/sprites/equipment/chibi/viking_shield.png")
+
+	# Swapping to full Mage set updates vis_a live and uses equipment hair
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(mage_helm_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(mage_chest_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(mage_hands_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(mage_feet_def, rare))
+	assert_eq(vis_a.get_layer_texture("head").resource_path, "res://assets/sprites/equipment/chibi/mage_helm.png")
+	assert_eq(vis_a.get_layer_texture("hair").resource_path, "res://assets/sprites/characters/chibi/hair_equipment.png")
+	assert_eq(vis_a.get_layer_texture("chest").resource_path, "res://assets/sprites/equipment/chibi/mage_chest.png")
+	assert_eq(vis_a.get_layer_texture("hands").resource_path, "res://assets/sprites/equipment/chibi/mage_hands.png")
+	assert_eq(vis_a.get_layer_texture("legs").resource_path, "res://assets/sprites/equipment/chibi/mage_feet.png")
 
 	# Swapping to closed helm hides hair live
 	char_a.equipment_group.swap_or_add_equipment(Armor.new(closed_helm_def, rare))

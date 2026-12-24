@@ -15,9 +15,9 @@ const UNIT_ARENA_LIGHTING_SHADER: Shader = preload("res://assets/shaders/unit_ar
 @onready var _body_eyes_layer: TextureRect = %BodyEyesLayer
 @onready var _body_cloth_layer: TextureRect = %BodyClothLayer
 @onready var _hair_layer: TextureRect = %HairLayer
+@onready var _legs_layer: TextureRect = %LegsLayer
 @onready var _hands_layer: TextureRect = %HandsLayer
 @onready var _chest_layer: TextureRect = %ChestLayer
-@onready var _legs_layer: TextureRect = %LegsLayer
 @onready var _head_layer: TextureRect = %HeadLayer
 @onready var _off_hand_layer: TextureRect = %OffHandLayer
 
@@ -126,9 +126,9 @@ func _ready() -> void:
 		"body_eyes": _body_eyes_layer,
 		"body_cloth": _body_cloth_layer,
 		"hair": _hair_layer,
+		"legs": _legs_layer,
 		"hands": _hands_layer,
 		"chest": _chest_layer,
-		"legs": _legs_layer,
 		"head": _head_layer,
 		"off_hand": _off_hand_layer,
 	}
@@ -274,9 +274,9 @@ func _apply_arena_lighting() -> void:
 		"body_outline",
 		"body_eyes",
 		"body_cloth",
+		"legs",
 		"hands",
 		"chest",
-		"legs",
 		"head",
 		"off_hand",
 	]

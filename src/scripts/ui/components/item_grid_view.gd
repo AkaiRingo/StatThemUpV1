@@ -4,15 +4,18 @@ extends PanelContainer
 ## Reusable headed ItemStackGridView opening ItemStackDetailView or ItemStackCompareView on tap.
 
 signal item_stack_clicked(stack: ItemStack)
+signal character_clicked(character: Character)
 
 const DETAIL_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
 const COMPARE_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_compare_view.tscn")
+const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
 
 @onready var _heading_label: Label = %HeadingLabel
 @onready var _item_stack_grid_view: ItemStackGridView = %ItemStackGridView
 
 var _items: Array[ItemStack] = []
+var _characters: Array[Character] = []
 var _slot_count: int = 0
 var _heading: String = ""
 var _compare_item: ItemStack = null
@@ -28,9 +31,11 @@ func init(
 	slot_count: int = 0,
 	heading: String = "",
 	compare_item: ItemStack = null,
-	allow_actions: bool = true
+	allow_actions: bool = true,
+	characters: Array[Character] = []
 ) -> void:
 	_items = items.duplicate()
+	_characters = _to_character_array(characters)
 	_slot_count = maxi(0, slot_count)
 	_heading = heading
 	_compare_item = compare_item
@@ -48,7 +53,8 @@ func init_data(data: Variant) -> void:
 			int(dict.get("slot_count", 0)),
 			str(dict.get("heading", "")),
 			dict.get("compare_item", null) as ItemStack,
-			bool(dict.get("allow_actions", true))
+			bool(dict.get("allow_actions", true)),
+			_to_character_array(dict.get("characters", []))
 		)
 	elif data is Array:
 		init(_to_item_stack_array(data))
@@ -80,6 +86,8 @@ func get_slots() -> Array[SlotButtonView]:
 func _ready() -> void:
 	if not _item_stack_grid_view.item_stack_clicked.is_connected(_on_item_stack_clicked):
 		_item_stack_grid_view.item_stack_clicked.connect(_on_item_stack_clicked)
+	if not _item_stack_grid_view.character_clicked.is_connected(_on_character_clicked):
+		_item_stack_grid_view.character_clicked.connect(_on_character_clicked)
 	_item_stack_grid_view.set_slot_alignment(_slot_alignment)
 	if _grid_min_height >= 0.0:
 		_item_stack_grid_view.custom_minimum_size.y = _grid_min_height
@@ -87,17 +95,39 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _item_stack_grid_view != null and is_instance_valid(_item_stack_grid_view) \
-	and _item_stack_grid_view.item_stack_clicked.is_connected(_on_item_stack_clicked):
-		_item_stack_grid_view.item_stack_clicked.disconnect(_on_item_stack_clicked)
+	if _item_stack_grid_view != null and is_instance_valid(_item_stack_grid_view):
+		if _item_stack_grid_view.item_stack_clicked.is_connected(_on_item_stack_clicked):
+			_item_stack_grid_view.item_stack_clicked.disconnect(_on_item_stack_clicked)
+		if _item_stack_grid_view.character_clicked.is_connected(_on_character_clicked):
+			_item_stack_grid_view.character_clicked.disconnect(_on_character_clicked)
 
 
 func _apply_data() -> void:
 	if not is_node_ready() or not _has_data:
 		return
-	_item_stack_grid_view.init(_items, _slot_count)
+	_item_stack_grid_view.init(_items, _slot_count, _characters)
 	_heading_label.visible = not _heading.is_empty()
 	_heading_label.text = _heading
+
+
+func _on_character_clicked(character: Character) -> void:
+	if character == null:
+		return
+	character_clicked.emit(character)
+
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return
+
+	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	var gs: GameStateService = _get_game_state()
+	var inv: Inventory = gs.get_inventory() if gs != null else null
+	var world_progress: WorldMapProgress = gs.get_world_map_progress() if gs != null else null
+	detail_view.set_services(dialogs_svc, inv, _get_toasts())
+	if world_progress != null:
+		detail_view.set_world_progress(world_progress)
+	detail_view.init(character)
+	dialogs_svc.open(detail_view, false)
 
 
 func _on_item_stack_clicked(stack: ItemStack) -> void:
@@ -150,8 +180,18 @@ func _build_action_buttons(stack: ItemStack, dialogs_svc: DialogService) -> Arra
 func _get_dialogs() -> DialogService:
 	if _dialogs_override != null:
 		return _dialogs_override
-	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+	var node: DialogService = (get_node_or_null("/root/Dialogs") as DialogService) if is_inside_tree() else null
 	return node if node != null else DialogService.instance
+
+
+func _get_game_state() -> GameStateService:
+	var node: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
+	return node if node != null else GameStateService.instance
+
+
+func _get_toasts() -> ToastService:
+	var node: ToastService = (get_node_or_null("/root/Toasts") as ToastService) if is_inside_tree() else null
+	return node if node != null else ToastService.instance
 
 
 func _to_item_stack_array(raw: Variant) -> Array[ItemStack]:
@@ -160,4 +200,13 @@ func _to_item_stack_array(raw: Variant) -> Array[ItemStack]:
 		for entry: Variant in raw as Array:
 			if entry is ItemStack:
 				out.append(entry as ItemStack)
+	return out
+
+
+func _to_character_array(raw: Variant) -> Array[Character]:
+	var out: Array[Character] = []
+	if raw is Array:
+		for entry: Variant in raw as Array:
+			if entry is Character:
+				out.append(entry as Character)
 	return out

@@ -1,7 +1,7 @@
 extends GutTest
 
 ## Unit & UI tests for AP 8 equipment stat rolls, signed persistence in InventoryRepository & TeamRepository,
-## repeatable RNG character drops on Boss 1-10, DropChancesDialogView, and BattleOutcomeDialogView recruits section.
+## repeatable RNG character drops on Boss 1-10, DropChancesDialogView, and BattleOutcomeDialogView lootbox character tiles.
 
 const MAP_STAGES_SCENE: PackedScene = preload("res://scenes/ui/dialogs/map_stages_dialog_view.tscn")
 const OUTCOME_SCENE: PackedScene = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn")
@@ -135,20 +135,39 @@ func test_repeatable_rng_character_drops_and_drop_chances_and_outcome_ui() -> vo
 	assert_ne(res1.recruited_characters[0].id, res2.recruited_characters[0].id)
 	assert_eq(team.members.size(), 3, "Both repeated boss drops must be added to the team roster.")
 
-	# Verify BattleOutcomeDialogView renders RecruitsSection for dropped characters
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	# Verify BattleOutcomeDialogView renders dropped characters inside OutcomeLootGrid and opens CharacterDetailView on click
 	var outcome_view: BattleOutcomeDialogView = OUTCOME_SCENE.instantiate() as BattleOutcomeDialogView
-	outcome_view.init(res1, [{"character": team.members[0].character, "level_before": 1, "level_after": 1, "exp_before": 0, "exp_after": 0, "exp_gained": 0}])
-	add_child_autofree(outcome_view)
+	outcome_view.init(res1, [{"character": team.members[0].character, "level_before": 1, "level_after": 1, "exp_before": 0, "exp_after": 0, "exp_gained": 0}], local_dialogs)
+	local_dialogs.open(outcome_view, false)
 	await get_tree().process_frame
-	assert_eq(outcome_view.get_recruit_row_count(), 1)
-	assert_true((outcome_view.get_node("%RecruitsSection") as Control).visible)
+	assert_null(outcome_view.find_child("RecruitsSection", true, false))
+	assert_true((outcome_view.get_node("%LootSection") as Control).visible)
+	var outcome_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_eq(outcome_slots.size(), res1.granted_stacks.size() + res1.recruited_characters.size())
+	var char_slot: SlotButtonView = outcome_slots[outcome_slots.size() - 1]
+	assert_eq(char_slot.get_character(), res1.recruited_characters[0])
+	assert_null(char_slot.get_data())
+
+	char_slot.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var opened_char_detail: CharacterDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CharacterDetailView
+	assert_not_null(opened_char_detail)
+	assert_eq(opened_char_detail.get_character(), res1.recruited_characters[0])
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 0)
 
 	# Verify MapStagesDialogView shows character drop slot on Boss 1-10 without altering item drop slot count
 	var progress: WorldMapProgress = WorldMapProgress.new()
 	progress.mark_stage_cleared("map_whispering_woods", 9)
 	progress.select_stage("map_whispering_woods", 10)
-	var local_dialogs: DialogService = DialogService.new()
-	add_child_autofree(local_dialogs)
 
 	var stages_view: MapStagesDialogView = MAP_STAGES_SCENE.instantiate() as MapStagesDialogView
 	stages_view.init("map_whispering_woods", progress, registry, local_dialogs)
@@ -490,7 +509,7 @@ func test_character_rarity_ui_visuals_localization_and_team_sorting() -> void:
 	assert_eq(all_rarity_lbl.text, "Mythisch")
 	TranslationServer.set_locale("en")
 
-	# 3. BattleOutcomeDialogView recruit card shows RecruitRarityLabel and rarity border color
+	# 3. BattleOutcomeDialogView renders dropped character as a regular lootbox slot with class crest icon and rarity frame
 	var outcome_res: CombatResult = CombatResult.new({
 		"outcome": CombatResult.Outcome.VICTORY,
 		"map_id": "map_whispering_woods",
@@ -501,13 +520,19 @@ func test_character_rarity_ui_visuals_localization_and_team_sorting() -> void:
 	outcome_view.init(outcome_res, [])
 	add_child_autofree(outcome_view)
 	await get_tree().process_frame
-	var r_row: PanelContainer = outcome_view.get_recruit_rows()[0]
-	var r_style: StyleBoxFlat = r_row.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_eq(r_style.border_color, RarityColorMapper.map(epic_ch.rarity, 1.0))
-	var r_lbl: Label = r_row.find_child("RecruitRarityLabel", true, false) as Label
-	assert_not_null(r_lbl)
-	assert_eq(r_lbl.text, "Epic")
-	assert_eq(r_lbl.get_theme_color("font_color"), RarityColorMapper.map(epic_ch.rarity, 1.0))
+	assert_null(outcome_view.find_child("RecruitsSection", true, false))
+	assert_true((outcome_view.get_node("%LootSection") as Control).visible)
+	var loot_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_eq(loot_slots.size(), 1)
+	var epic_slot: SlotButtonView = loot_slots[0]
+	assert_eq(epic_slot.get_character(), epic_ch)
+	assert_null(epic_slot.get_data())
+	assert_eq((epic_slot.get_node("%TextureButton") as TextureButton).texture_normal, epic_ch.job.get_crest_icon_texture())
+	assert_false((epic_slot.get_node("%QuantityControl") as Control).visible)
+	var epic_bg_style: StyleBoxFlat = (epic_slot.get_node("%Background") as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_not_null(epic_bg_style)
+	assert_eq(epic_bg_style.border_color, RarityColorMapper.map(epic_ch.rarity, 1.0))
+	assert_eq(epic_bg_style.bg_color, RarityColorMapper.map(epic_ch.rarity, 0.12))
 
 	# 4. TeamView sorts active first, then higher rarity first, then alphabetical
 	var team: Team = Team.new([
@@ -537,3 +562,110 @@ func test_character_rarity_ui_visuals_localization_and_team_sorting() -> void:
 	assert_eq(p_bg_style.border_color, RarityColorMapper.map(rare_ch.rarity, 1.0))
 
 	TranslationServer.set_locale(prev_locale)
+
+
+func test_outcome_lootbox_mixed_items_and_characters_afk_and_auto_close_pause() -> void:
+	var registry: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var apple_def: ItemDefinition = ResourceLoader.load("res://data/items/mat_apple.tres") as ItemDefinition
+	var common_r: Rarity = registry.get_rarity(ItemEnums.RarityType.COMMON)
+	var rare_r: Rarity = registry.get_rarity(ItemEnums.RarityType.RARE)
+	var myth_r: Rarity = registry.get_rarity(ItemEnums.RarityType.MYTHIC)
+	assert_not_null(apple_def)
+
+	var apple_stack: ItemStack = ItemStack.new(Item.new(apple_def, common_r, "loot_apple"), 3)
+	var rare_knight: Character = Character.new("loot_knight", "Rowan", 50, "", 0, "knight", null, null, {}, [], {}, rare_r)
+	var myth_mage: Character = Character.new("loot_mage", "Vesper", 120, "", 0, "mage", null, null, {}, [], {}, myth_r)
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var mixed_res: CombatResult = CombatResult.new({
+		"outcome": CombatResult.Outcome.VICTORY,
+		"map_id": "map_whispering_woods",
+		"stage_number": 10,
+		"granted_stacks": [apple_stack],
+		"recruited_characters": [rare_knight, myth_mage],
+	})
+
+	var outcome_view: BattleOutcomeDialogView = OUTCOME_SCENE.instantiate() as BattleOutcomeDialogView
+	outcome_view.init(mixed_res, [], local_dialogs)
+	local_dialogs.open(outcome_view, false)
+	outcome_view.enable_auto_close(5.0)
+	await get_tree().process_frame
+
+	assert_null(outcome_view.find_child("RecruitsSection", true, false))
+	assert_true((outcome_view.get_node("%LootSection") as Control).visible)
+	var slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_eq(slots.size(), 3)
+	assert_eq(slots[0].get_data(), apple_stack)
+	assert_null(slots[0].get_character())
+	assert_eq(slots[1].get_character(), rare_knight)
+	assert_eq((slots[1].get_node("%TextureButton") as TextureButton).texture_normal, rare_knight.job.get_crest_icon_texture())
+	assert_eq(((slots[1].get_node("%Background") as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, RarityColorMapper.map(rare_r, 1.0))
+	assert_eq(slots[2].get_character(), myth_mage)
+	assert_eq((slots[2].get_node("%TextureButton") as TextureButton).texture_normal, myth_mage.job.get_crest_icon_texture())
+	assert_eq(((slots[2].get_node("%Background") as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat).border_color, RarityColorMapper.map(myth_r, 1.0))
+
+	# Clicking item opens ItemStackDetailView
+	slots[0].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(local_dialogs.get_current_dialog().get_content_container().get_child(0) is ItemStackDetailView)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	# Clicking first character opens CharacterDetailView and pauses auto-close countdown
+	var remaining_before_open: float = outcome_view.get_auto_close_remaining()
+	slots[1].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var knight_detail: CharacterDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CharacterDetailView
+	assert_not_null(knight_detail)
+	assert_eq(knight_detail.get_character(), rare_knight)
+	outcome_view._process(10.0)
+	assert_true(outcome_view.is_auto_close_active())
+	assert_almost_eq(outcome_view.get_auto_close_remaining(), remaining_before_open, 0.25)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	# Clicking second character opens its matching CharacterDetailView
+	slots[2].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var mage_detail: CharacterDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CharacterDetailView
+	assert_not_null(mage_detail)
+	assert_eq(mage_detail.get_character(), myth_mage)
+	local_dialogs.close_all()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 0)
+
+	# AFK claim outcome also places recruited characters in OutcomeLootGrid within height budget
+	var afk_res: AfkClaimResult = AfkClaimResult.new({
+		"map_id": "map_whispering_woods",
+		"stage_number": 10,
+		"victories_claimed": 2,
+		"exp_awarded": 100,
+		"aurum_awarded": 50,
+		"granted_stacks": [apple_stack],
+		"recruited_characters": [rare_knight],
+	})
+	var afk_outcome: BattleOutcomeDialogView = OUTCOME_SCENE.instantiate() as BattleOutcomeDialogView
+	afk_outcome.init_afk_claim(afk_res, [], local_dialogs)
+	local_dialogs.open(afk_outcome, false)
+	await get_tree().process_frame
+
+	assert_null(afk_outcome.find_child("RecruitsSection", true, false))
+	assert_lte(afk_outcome.get_combined_minimum_size().y, 1550.0)
+	var afk_slots: Array[SlotButtonView] = afk_outcome.get_loot_grid().get_slots()
+	assert_eq(afk_slots.size(), 2)
+	assert_eq(afk_slots[1].get_character(), rare_knight)
+	afk_slots[1].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var afk_detail: CharacterDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CharacterDetailView
+	assert_not_null(afk_detail)
+	assert_eq(afk_detail.get_character(), rare_knight)
+	local_dialogs.close_all()
+	await get_tree().process_frame

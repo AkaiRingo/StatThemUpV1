@@ -317,7 +317,7 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 	assert_not_null(catalog)
 	assert_not_null(starter)
 	assert_eq(catalog.rarities.size(), 6)
-	assert_eq(catalog.definitions.size(), 10)
+	assert_eq(catalog.definitions.size(), 14)
 
 	var registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
 	var legendary: Rarity = registry.get_rarity(ItemEnums.RarityType.LEGENDARY)
@@ -450,6 +450,30 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 		assert_eq(vdef.get_localized_name(), str(entry["en"]))
 		TranslationServer.set_locale("de")
 		assert_eq(vdef.get_localized_name(), str(entry["de"]))
+	var mage_expected: Array[Dictionary] = [
+		{"id": "eq_mage_helm", "en": "Mage Hood", "de": "Magierkapuze", "icon": "res://assets/icons/icon_mage_helm.png", "overlay": "res://assets/sprites/equipment/chibi/mage_helm.png"},
+		{"id": "eq_mage_chest", "en": "Mage Robe", "de": "Magierrobe", "icon": "res://assets/icons/icon_mage_chest.png", "overlay": "res://assets/sprites/equipment/chibi/mage_chest.png"},
+		{"id": "eq_mage_hands", "en": "Mage Gloves", "de": "Magierhandschuhe", "icon": "res://assets/icons/icon_mage_hands.png", "overlay": "res://assets/sprites/equipment/chibi/mage_hands.png"},
+		{"id": "eq_mage_feet", "en": "Mage Boots", "de": "Magierstiefel", "icon": "res://assets/icons/icon_mage_feet.png", "overlay": "res://assets/sprites/equipment/chibi/mage_feet.png"},
+	]
+	for entry: Dictionary in mage_expected:
+		var mid: String = str(entry["id"])
+		assert_true(registry.has_definition(mid), "Missing catalog definition %s" % mid)
+		assert_true(gs_autoload.get_registry().has_definition(mid), "Missing autoload definition %s" % mid)
+		var mdef: EquipmentDefinition = registry.get_definition(mid) as EquipmentDefinition
+		assert_not_null(mdef)
+		assert_not_null(mdef.get_thumbnail())
+		assert_eq(mdef.get_thumbnail().resource_path, str(entry["icon"]))
+		assert_not_null(mdef.get_visual())
+		assert_not_null(mdef.get_visual().get_texture())
+		assert_eq(mdef.get_visual().get_texture().resource_path, str(entry["overlay"]))
+		if mid == "eq_mage_helm":
+			assert_true(mdef.get_visual().uses_equipment_hair)
+			assert_false(mdef.get_visual().hides_hair)
+		TranslationServer.set_locale("en")
+		assert_eq(mdef.get_localized_name(), str(entry["en"]))
+		TranslationServer.set_locale("de")
+		assert_eq(mdef.get_localized_name(), str(entry["de"]))
 	TranslationServer.set_locale("en")
 
 
@@ -481,7 +505,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	var inv_a: Inventory = gs_a.get_inventory()
 	assert_eq(inv_a.size, expected_size)
 	assert_eq(inv_a.wallet.aurum, expected_aurum)
-	assert_eq(inv_a.stacks.size(), 10)
+	assert_eq(inv_a.stacks.size(), 14)
 	assert_eq(inv_a.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_a.stacks[0].quantity, expected_apple_qty)
 	assert_eq(inv_a.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -497,6 +521,14 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	assert_eq(inv_a.stacks[9].item.definition.id, "con_cake")
 	assert_true(inv_a.stacks[9].item is Consumable)
 	assert_eq(inv_a.stacks[9].quantity, 5)
+	assert_eq(inv_a.stacks[10].item.definition.id, "eq_mage_helm")
+	assert_eq(inv_a.stacks[10].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[11].item.definition.id, "eq_mage_chest")
+	assert_eq(inv_a.stacks[11].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[12].item.definition.id, "eq_mage_hands")
+	assert_eq(inv_a.stacks[12].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[13].item.definition.id, "eq_mage_feet")
+	assert_eq(inv_a.stacks[13].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
 
 	# Mutate inventory and verify reload does NOT duplicate starter items.
 	inv_a.wallet.try_add_aurum(250)
@@ -522,7 +554,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 
 	var inv_b: Inventory = gs_b.get_inventory()
 	assert_eq(inv_b.wallet.aurum, expected_aurum + 250)
-	assert_eq(inv_b.stacks.size(), 10)
+	assert_eq(inv_b.stacks.size(), 14)
 	assert_eq(inv_b.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_b.stacks[0].quantity, expected_apple_qty - 2)
 	assert_eq(inv_b.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -533,7 +565,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	assert_true(settings_b.reset_all_settings())
 	var inv_reset: Inventory = gs_b.get_inventory()
 	assert_eq(inv_reset.wallet.aurum, expected_aurum)
-	assert_eq(inv_reset.stacks.size(), 10)
+	assert_eq(inv_reset.stacks.size(), 14)
 	assert_eq(inv_reset.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_reset.stacks[0].quantity, expected_apple_qty)
 	assert_eq(inv_reset.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -571,10 +603,18 @@ func test_starter_inventory_upgrades_legacy_empty_db_and_respects_emptied_invent
 
 	var inv_a: Inventory = gs_a.get_inventory()
 	assert_eq(inv_a.wallet.aurum, starter.starting_aurum)
-	assert_eq(inv_a.stacks.size(), 10)
+	assert_eq(inv_a.stacks.size(), 14)
 	assert_eq(inv_a.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_a.stacks[1].item.definition.id, "mat_iron_scrap")
 	assert_eq(inv_a.stacks[2].item.definition.id, "eq_iron_helm")
+	assert_eq(inv_a.stacks[10].item.definition.id, "eq_mage_helm")
+	assert_eq(inv_a.stacks[10].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[11].item.definition.id, "eq_mage_chest")
+	assert_eq(inv_a.stacks[11].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[12].item.definition.id, "eq_mage_hands")
+	assert_eq(inv_a.stacks[12].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[13].item.definition.id, "eq_mage_feet")
+	assert_eq(inv_a.stacks[13].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
 	assert_eq(settings_a.get_database().get_value("inventory.starter_seeded.player_inventory", ""), "1")
 
 	# Empty the inventory completely and spend all Aurum; reload must NOT re-seed.

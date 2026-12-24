@@ -13,9 +13,9 @@ enum AnimState {
 
 const VISIBLE_SLOTS: Array[ItemEnums.EquipmentSlot] = [
 	ItemEnums.EquipmentSlot.MAIN_HAND,
+	ItemEnums.EquipmentSlot.LEGS,
 	ItemEnums.EquipmentSlot.HANDS,
 	ItemEnums.EquipmentSlot.CHEST,
-	ItemEnums.EquipmentSlot.LEGS,
 	ItemEnums.EquipmentSlot.HEAD,
 	ItemEnums.EquipmentSlot.OFF_HAND,
 ]

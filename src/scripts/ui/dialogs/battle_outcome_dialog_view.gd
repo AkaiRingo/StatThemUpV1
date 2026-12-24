@@ -31,9 +31,6 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
-@onready var _recruits_section: VBoxContainer = %RecruitsSection
-@onready var _recruits_header_label: Label = %RecruitsHeaderLabel
-@onready var _recruits_list: HFlowContainer = %RecruitsList
 @onready var _stop_loop_button: Button = %StopLoopButton
 @onready var _confirm_button: Button = %ConfirmButton
 
@@ -41,7 +38,6 @@ var _result: CombatResult = null
 var _afk_result: AfkClaimResult = null
 var _participants: Array[Dictionary] = []
 var _hero_rows: Array[PanelContainer] = []
-var _recruit_rows: Array[PanelContainer] = []
 var _dialogs_override: DialogService = null
 var _auto_close_enabled: bool = false
 var _auto_close_remaining: float = 0.0
@@ -123,14 +119,6 @@ func get_hero_rows() -> Array[PanelContainer]:
 	return _hero_rows.duplicate()
 
 
-func get_recruit_row_count() -> int:
-	return _recruit_rows.size()
-
-
-func get_recruit_rows() -> Array[PanelContainer]:
-	return _recruit_rows.duplicate()
-
-
 func get_loot_grid() -> ItemGridView:
 	return _outcome_loot_grid
 
@@ -210,9 +198,7 @@ func _apply_data() -> void:
 	_confirm_button.text = tr("BTN_CONFIRM")
 	_heroes_header_label.text = tr("BATTLE_OUTCOME_PARTY")
 	_loot_header_label.text = tr("BATTLE_VIEW_LOOT")
-	_recruits_header_label.text = tr("BATTLE_OUTCOME_NEW_HEROES")
 	_clear_hero_rows()
-	_clear_recruit_rows()
 
 	if _result == null and _afk_result == null:
 		_outcome_title_label.text = ""
@@ -236,7 +222,7 @@ func _apply_data() -> void:
 		_outcome_details_label.add_theme_color_override("font_color", DETAILS_NORMAL_COLOR)
 		_outcome_details_label.text = "%s   |   %s" % [afk_exp_txt, afk_aurum_txt]
 		_outcome_details_label.visible = true
-		_apply_loot_stacks(_afk_result.granted_stacks)
+		_apply_loot_stacks(_afk_result.granted_stacks, _afk_result.recruited_characters)
 	else:
 		_stage_subtitle_label.text = _format_stage_subtitle(_result.map_id, _result.stage_number)
 		_stage_subtitle_label.visible = not _stage_subtitle_label.text.is_empty()
@@ -249,7 +235,7 @@ func _apply_data() -> void:
 			_outcome_details_label.add_theme_color_override("font_color", DETAILS_NORMAL_COLOR)
 			_outcome_details_label.text = "%s   |   %s" % [exp_txt, aurum_txt]
 			_outcome_details_label.visible = true
-			_apply_loot_stacks(_result.granted_stacks)
+			_apply_loot_stacks(_result.granted_stacks, _result.recruited_characters)
 		else:
 			_outcome_title_label.text = tr("BATTLE_DEFEAT")
 			_outcome_title_label.add_theme_color_override("font_color", DEFEAT_TITLE_COLOR)
@@ -272,102 +258,8 @@ func _apply_data() -> void:
 			_hero_rows.append(row)
 			_heroes_list.add_child(row)
 	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
-	var recruits: Array[Character] = []
-	if _afk_result != null:
-		recruits = _afk_result.recruited_characters
-	elif _result != null and _result.outcome == CombatResult.Outcome.VICTORY:
-		recruits = _result.recruited_characters
-	for r_ch: Character in recruits:
-		if r_ch == null:
-			continue
-		var r_row: PanelContainer = _build_recruit_row(r_ch)
-		_recruit_rows.append(r_row)
-		_recruits_list.add_child(r_row)
-	_recruits_section.visible = not _recruit_rows.is_empty()
-	_content_vbox.visible = _heroes_section.visible or _loot_section.visible or _recruits_section.visible
+	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
 	_update_auto_close_ui()
-
-
-func _build_recruit_row(ch: Character) -> PanelContainer:
-	var r_color: Color = RarityColorMapper.map(ch.rarity, 1.0)
-	var panel: PanelContainer = PanelContainer.new()
-	panel.theme_type_variation = &"InsetPanel"
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.11, 0.12, 0.16, 0.95).lerp(r_color, 0.16)
-	style.border_width_left = 3
-	style.border_width_top = 3
-	style.border_width_right = 3
-	style.border_width_bottom = 3
-	style.border_color = r_color
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 10.0
-	style.content_margin_top = 6.0
-	style.content_margin_right = 10.0
-	style.content_margin_bottom = 6.0
-	panel.add_theme_stylebox_override("panel", style)
-
-	var hbox: HBoxContainer = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 8)
-	panel.add_child(hbox)
-
-	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
-	visuals.custom_minimum_size = Vector2(52.0, 52.0)
-	visuals.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	visuals.auto_play = false
-	hbox.add_child(visuals)
-	visuals.init(ch)
-
-	var text_col: VBoxContainer = VBoxContainer.new()
-	text_col.add_theme_constant_override("separation", 0)
-	hbox.add_child(text_col)
-
-	var rarity_lbl: Label = Label.new()
-	rarity_lbl.name = "RecruitRarityLabel"
-	rarity_lbl.text = ch.rarity.get_display_name() if ch.rarity != null else ""
-	rarity_lbl.add_theme_color_override("font_color", r_color)
-	rarity_lbl.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
-	rarity_lbl.add_theme_constant_override("outline_size", 3)
-	rarity_lbl.add_theme_font_size_override("font_size", 28)
-	text_col.add_child(rarity_lbl)
-
-	var name_lbl: Label = Label.new()
-	name_lbl.name = "RecruitNameLabel"
-	name_lbl.text = ch.display_name
-	name_lbl.add_theme_color_override("font_color", r_color)
-	name_lbl.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
-	name_lbl.add_theme_constant_override("outline_size", 3)
-	text_col.add_child(name_lbl)
-
-	var class_lbl: Label = Label.new()
-	class_lbl.name = "RecruitClassLabel"
-	class_lbl.text = ch.job.get_display_name() if ch.job != null else ch.base_class_id.capitalize()
-	class_lbl.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 1.0))
-	class_lbl.add_theme_font_size_override("font_size", 32)
-	text_col.add_child(class_lbl)
-
-	if ch.job != null:
-		var crest_tex: Texture2D = ch.job.get_crest_icon_texture()
-		if crest_tex != null:
-			var crest_rect: TextureRect = TextureRect.new()
-			crest_rect.custom_minimum_size = Vector2(36.0, 36.0)
-			crest_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			crest_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			crest_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			crest_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			crest_rect.texture = crest_tex
-			hbox.add_child(crest_rect)
-
-	return panel
-
-
-func _clear_recruit_rows() -> void:
-	_recruit_rows.clear()
-	if _recruits_list != null:
-		for child: Node in _recruits_list.get_children():
-			_recruits_list.remove_child(child)
-			child.queue_free()
-	if _recruits_section != null:
-		_recruits_section.visible = false
 
 
 func _outcome_subtitle_set(stage_sub: String, extra_sub: String) -> void:
@@ -380,21 +272,27 @@ func _outcome_subtitle_set(stage_sub: String, extra_sub: String) -> void:
 	_stage_subtitle_label.visible = not _stage_subtitle_label.text.is_empty()
 
 
-func _apply_loot_stacks(stacks: Array[ItemStack]) -> void:
-	if stacks.is_empty():
+func _apply_loot_stacks(stacks: Array[ItemStack], recruits: Array[Character] = []) -> void:
+	var valid_recruits: Array[Character] = []
+	for r_ch: Character in recruits:
+		if r_ch != null:
+			valid_recruits.append(r_ch)
+	var total_count: int = stacks.size() + valid_recruits.size()
+	if total_count <= 0:
 		_clear_loot_section()
 		return
 	_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
 	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
-	var row_count: int = clampi(int(ceili(float(stacks.size()) / 5.0)), 1, 3)
+	var row_count: int = clampi(int(ceili(float(total_count) / 5.0)), 1, 3)
 	var grid_height: float = float(row_count) * 148.0 + float(maxi(0, row_count - 1)) * 14.0 + 8.0
 	_outcome_loot_grid.set_grid_min_height(grid_height)
 	_outcome_loot_grid.init(
 		stacks,
-		stacks.size(),
+		total_count,
 		"",
 		null,
-		false
+		false,
+		valid_recruits
 	)
 	_loot_section.visible = true
 
@@ -530,7 +428,8 @@ func _clear_hero_rows() -> void:
 func _clear_loot_section() -> void:
 	_loot_section.visible = false
 	var empty_stacks: Array[ItemStack] = []
-	_outcome_loot_grid.init(empty_stacks, 0)
+	var empty_chars: Array[Character] = []
+	_outcome_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars)
 
 
 func _update_auto_close_ui() -> void:

@@ -17,6 +17,14 @@ ITEM_EQ_VIKING_SWORD_NAME,Viking Sword,Wikingerschwert
 ITEM_EQ_VIKING_SWORD_DESC,"Broad iron blade balanced for fierce strikes.","Breite Eisenklinge für wuchtige Hiebe."
 ITEM_EQ_VIKING_SHIELD_NAME,Viking Shield,Wikingerschild
 ITEM_EQ_VIKING_SHIELD_DESC,"Round timber shield bound with painted iron.","Runder Holzschild mit bemaltem Eisenbeschlag."
+ITEM_EQ_MAGE_HELM_NAME,Mage Hood,Magierkapuze
+ITEM_EQ_MAGE_HELM_DESC,"Embroidered arcane hood trimmed with silver runes.","Bestickte arkane Kapuze mit silbernen Runen."
+ITEM_EQ_MAGE_CHEST_NAME,Mage Robe,Magierrobe
+ITEM_EQ_MAGE_CHEST_DESC,"Deep blue spellweaver robe stitched with silver filigree.","Tiefblaue Zaubererrobe mit silberner Stickerei."
+ITEM_EQ_MAGE_HANDS_NAME,Mage Gloves,Magierhandschuhe
+ITEM_EQ_MAGE_HANDS_DESC,"Silver-plated caster gloves for channeling arcane focus.","Silberbeschlagene Zauberhandschuhe für arkane Fokussierung."
+ITEM_EQ_MAGE_FEET_NAME,Mage Boots,Magierstiefel
+ITEM_EQ_MAGE_FEET_DESC,"Supple leather boots worn by traveling mages.","Geschmeidige Lederstiefel reisender Magier."
 ITEM_CON_CAKE_NAME,Cake,Kuchen
 ITEM_CON_CAKE_DESC,"A hearty baked cake that boosts the team's Intelligence and Endurance.","Ein kräftiger Kuchen, der Intelligenz und Ausdauer des Teams stärkt."
 RARITY_COMMON,Common,Gewöhnlich

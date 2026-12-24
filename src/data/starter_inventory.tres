@@ -12,6 +12,10 @@
 [ext_resource type="Resource" path="res://data/items/eq_viking_sword.tres" id="10_viking_sword"]
 [ext_resource type="Resource" path="res://data/items/eq_viking_shield.tres" id="11_viking_shield"]
 [ext_resource type="Resource" path="res://data/items/con_cake.tres" id="12_cake"]
+[ext_resource type="Resource" path="res://data/items/eq_mage_helm.tres" id="13_mage_helm"]
+[ext_resource type="Resource" path="res://data/items/eq_mage_chest.tres" id="14_mage_chest"]
+[ext_resource type="Resource" path="res://data/items/eq_mage_hands.tres" id="15_mage_hands"]
+[ext_resource type="Resource" path="res://data/items/eq_mage_feet.tres" id="16_mage_feet"]
 
 [sub_resource type="Resource" id="Resource_starter_apple"]
 script = ExtResource("2_entry")
@@ -64,7 +68,27 @@ definition = ExtResource("12_cake")
 quantity = 5
 rarity_type = 1
 
+[sub_resource type="Resource" id="Resource_starter_mage_helm"]
+script = ExtResource("2_entry")
+definition = ExtResource("13_mage_helm")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_mage_chest"]
+script = ExtResource("2_entry")
+definition = ExtResource("14_mage_chest")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_mage_hands"]
+script = ExtResource("2_entry")
+definition = ExtResource("15_mage_hands")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_mage_feet"]
+script = ExtResource("2_entry")
+definition = ExtResource("16_mage_feet")
+rarity_type = 3
+
 [resource]
 script = ExtResource("1_starter")
 starting_aurum = 500
-items = Array[ExtResource("2_entry")]([SubResource("Resource_starter_apple"), SubResource("Resource_starter_iron_scrap"), SubResource("Resource_starter_helm"), SubResource("Resource_starter_viking_helm"), SubResource("Resource_starter_viking_chest"), SubResource("Resource_starter_viking_hands"), SubResource("Resource_starter_viking_feet"), SubResource("Resource_starter_viking_sword"), SubResource("Resource_starter_viking_shield"), SubResource("Resource_starter_cake")])
+items = Array[ExtResource("2_entry")]([SubResource("Resource_starter_apple"), SubResource("Resource_starter_iron_scrap"), SubResource("Resource_starter_helm"), SubResource("Resource_starter_viking_helm"), SubResource("Resource_starter_viking_chest"), SubResource("Resource_starter_viking_hands"), SubResource("Resource_starter_viking_feet"), SubResource("Resource_starter_viking_sword"), SubResource("Resource_starter_viking_shield"), SubResource("Resource_starter_cake"), SubResource("Resource_starter_mage_helm"), SubResource("Resource_starter_mage_chest"), SubResource("Resource_starter_mage_hands"), SubResource("Resource_starter_mage_feet")])

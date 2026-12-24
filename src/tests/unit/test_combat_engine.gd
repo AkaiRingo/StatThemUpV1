@@ -75,8 +75,9 @@ func test_attack_speed_basic_attack_multi_hit_and_triple_mana_regen() -> void:
 	assert_eq(evt.kind, CombatActionEvent.Kind.BASIC_ATTACK)
 	assert_eq(evt.hit_count, 3)
 
-	# Actor mana = Turn Regen (10) + Basic Attack (12) + 2 extra hits * 4 (8) = 30
-	assert_eq(hero_unit.current_mana, 30)
+	assert_eq(hero_unit.get_effective_stat(StatEnums.Type.MANA_REGENERATION), 1)
+	# Actor mana = Turn Regen (10 base + 1 from Wisdom*0.2) + Basic Attack (12) + 2 extra hits * 4 (8) = 31
+	assert_eq(hero_unit.current_mana, 31)
 	# Target received damage -> On-Hit Mana Gain (+6)
 	if enemy_unit.is_alive():
 		assert_eq(enemy_unit.current_mana, CombatEngine.ON_HIT_MANA_GAIN)

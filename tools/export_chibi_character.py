@@ -30,6 +30,10 @@ SPRITE_EXPORTS: List[Tuple[str, str]] = [
     ("viking_feet", "src/assets/sprites/equipment/chibi/viking_feet.png"),
     ("sword", "src/assets/sprites/equipment/chibi/viking_sword.png"),
     ("shield", "src/assets/sprites/equipment/chibi/viking_shield.png"),
+    ("mage_helm", "src/assets/sprites/equipment/chibi/mage_helm.png"),
+    ("mage_chest", "src/assets/sprites/equipment/chibi/mage_chest.png"),
+    ("mage_hands", "src/assets/sprites/equipment/chibi/mage_hands.png"),
+    ("mage_feet", "src/assets/sprites/equipment/chibi/mage_feet.png"),
 ]
 
 ICON_EXPORTS: List[Tuple[str, str]] = [
@@ -39,6 +43,10 @@ ICON_EXPORTS: List[Tuple[str, str]] = [
     ("src/assets/sprites/equipment/chibi/viking_feet.png", "src/assets/icons/icon_viking_feet.png"),
     ("src/assets/sprites/equipment/chibi/viking_sword.png", "src/assets/icons/icon_viking_sword.png"),
     ("src/assets/sprites/equipment/chibi/viking_shield.png", "src/assets/icons/icon_viking_shield.png"),
+    ("src/assets/sprites/equipment/chibi/mage_helm.png", "src/assets/icons/icon_mage_helm.png"),
+    ("src/assets/sprites/equipment/chibi/mage_chest.png", "src/assets/icons/icon_mage_chest.png"),
+    ("src/assets/sprites/equipment/chibi/mage_hands.png", "src/assets/icons/icon_mage_hands.png"),
+    ("src/assets/sprites/equipment/chibi/mage_feet.png", "src/assets/icons/icon_mage_feet.png"),
 ]
 
 
@@ -247,6 +255,8 @@ def main() -> int:
             "--all-layers",
             "--layer",
             layer_name,
+            "--crop",
+            "0,0,64,64",
             "--save-as",
             out_abs,
         ]

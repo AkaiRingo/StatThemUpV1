@@ -10,18 +10,18 @@ const LAYER_ORDER: Array[String] = [
 	"body_eyes",
 	"body_cloth",
 	"hair",
+	"legs",
 	"hands",
 	"chest",
-	"legs",
 	"head",
 	"off_hand",
 ]
 
 const _LAYER_TO_SLOT: Dictionary = {
 	"main_hand": ItemEnums.EquipmentSlot.MAIN_HAND,
+	"legs": ItemEnums.EquipmentSlot.LEGS,
 	"hands": ItemEnums.EquipmentSlot.HANDS,
 	"chest": ItemEnums.EquipmentSlot.CHEST,
-	"legs": ItemEnums.EquipmentSlot.LEGS,
 	"head": ItemEnums.EquipmentSlot.HEAD,
 	"off_hand": ItemEnums.EquipmentSlot.OFF_HAND,
 }
