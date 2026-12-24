@@ -1304,7 +1304,15 @@ func _dispatch_melee_action(
 	var cast_speed: float = float(spec.get("cast_speed_scale", 1.0))
 	var cast_tint: Color = spec.get("cast_tint", Color.WHITE) as Color
 	var cast_add: bool = bool(spec.get("cast_additive", false))
+	var cast_accent: Color = spec.get("cast_accent_color", Color(1.0, 0.90, 0.58, 1.0)) as Color
+	var launch_vfx: String = str(spec.get("muzzle_vfx", "spark_burst"))
+	var launch_scale: float = float(spec.get("muzzle_scale", 1.15))
+	var launch_pos: Vector2 = actor_token.get_impact_center()
 	var flip_slash: bool = not actor_is_hero
+
+	var launch_cb: Callable = func() -> void:
+		if not launch_vfx.is_empty():
+			_spawn_oneshot_vfx(launch_vfx, launch_pos, launch_scale, flip_slash, true, cast_accent, 2.2)
 
 	var impact_cb: Callable = func() -> void:
 		if not cast_vfx.is_empty():
@@ -1320,9 +1328,9 @@ func _dispatch_melee_action(
 			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 1.25, not actor_is_hero, false, Color.WHITE, 1.2)
 
 	if is_choreographed:
-		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb)
+		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb, Callable(), cast_accent, launch_cb)
 	else:
-		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier())
+		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), Callable(), Callable(), Callable(), cast_accent)
 		if not cast_vfx.is_empty():
 			_spawn_oneshot_vfx(cast_vfx, slash_pos, cast_scale, flip_slash, cast_add, cast_tint, cast_speed)
 		_apply_all_targets_impact(event, spec, true)
@@ -1335,19 +1343,26 @@ func _dispatch_projectile_action(
 	is_volley: bool,
 	is_choreographed: bool
 ) -> void:
-	actor_token.start_ranged_cast(get_speed_multiplier())
 	var proj_vfx: String = str(spec.get("projectile_vfx", "vfx_proj_arrow"))
 	var proj_scale: float = float(spec.get("projectile_scale", 1.35))
 	var proj_arc: float = float(spec.get("projectile_arc", 0.0))
+	var proj_duration: float = float(spec.get("projectile_duration", 0.34))
 	var proj_tint: Color = spec.get("projectile_tint", Color.WHITE) as Color
 	var proj_add: bool = bool(spec.get("projectile_additive", false))
 	var proj_speed_mult: float = float(spec.get("projectile_speed_mult", 1.0))
+	var trail_color: Color = spec.get("trail_color", Color(1.0, 0.95, 0.80, 1.0)) as Color
+	var trail_width: float = float(spec.get("trail_width", 14.0))
+	var cast_accent: Color = spec.get("cast_accent_color", trail_color) as Color
+	var muzzle_vfx: String = str(spec.get("muzzle_vfx", "spark_burst"))
+	var muzzle_scale: float = float(spec.get("muzzle_scale", 1.3))
 	var impact_vfx: String = str(spec.get("impact_vfx", "vfx_impact_hit"))
 	var impact_scale: float = float(spec.get("impact_scale", 1.3))
 	var impact_speed: float = float(spec.get("impact_speed_scale", 1.0))
 	var impact_tint: Color = spec.get("impact_tint", Color.WHITE) as Color
 	var impact_add: bool = bool(spec.get("impact_additive", false))
 	var actor_is_hero: bool = (actor_token.get_unit() == null or actor_token.get_unit().is_hero)
+
+	actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent)
 
 	var valid_entries: Array[Dictionary] = []
 	for t_info: Dictionary in event.targets:
@@ -1364,6 +1379,7 @@ func _dispatch_projectile_action(
 
 	var remaining_primary: Array[int] = [valid_entries.size()]
 	var multi_bolts: int = 1 if (is_volley or valid_entries.size() > 1) else clampi(event.hit_count, 1, 3)
+	var windup_sec: float = BattleUnitToken.RANGED_WINDUP_DURATION if is_choreographed else 0.0
 
 	for idx: int in range(valid_entries.size()):
 		var entry: Dictionary = valid_entries[idx]
@@ -1375,7 +1391,13 @@ func _dispatch_projectile_action(
 		var kb_dir: float = 1.0 if actor_is_hero else -1.0
 
 		for b_idx: int in range(multi_bolts):
-			var delay_sec: float = float(idx) * 0.045 if is_volley else float(b_idx) * 0.065
+			var stagger_sec: float = float(idx) * 0.05 if is_volley else float(b_idx) * 0.075
+			var delay_sec: float = windup_sec + stagger_sec
+			var flash_scale: float = muzzle_scale if (b_idx == 0 and (not is_volley or idx == 0)) else (muzzle_scale * 0.78)
+			var launch_cb: Callable = func() -> void:
+				if not muzzle_vfx.is_empty():
+					_spawn_oneshot_vfx(muzzle_vfx, start_pos, flash_scale, not actor_is_hero, true, cast_accent, 2.0)
+
 			var cb: Callable = Callable()
 			if is_choreographed:
 				if b_idx == 0:
@@ -1396,7 +1418,7 @@ func _dispatch_projectile_action(
 			proj.launch(
 				start_pos,
 				end_pos,
-				0.24,
+				proj_duration,
 				proj_arc,
 				proj_vfx,
 				proj_scale,
@@ -1406,7 +1428,10 @@ func _dispatch_projectile_action(
 				get_speed_multiplier(),
 				t_uid,
 				cb,
-				proj_speed_mult
+				proj_speed_mult,
+				trail_color,
+				trail_width,
+				launch_cb
 			)
 			_active_projectiles.append(proj)
 
@@ -1421,35 +1446,49 @@ func _dispatch_vfx_cast_action(
 	delivery: CombatVisualProfile.DeliveryMode,
 	is_choreographed: bool
 ) -> void:
-	actor_token.start_ranged_cast(get_speed_multiplier())
 	var target_tokens: Array[BattleUnitToken] = _collect_target_tokens(event)
 	var aoe_vfx: String = str(spec.get("aoe_vfx", ""))
-	if not aoe_vfx.is_empty():
-		var center_pos: Vector2 = (
-			actor_token.get_feet_anchor()
-			if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
-			else _compute_centroid_feet(target_tokens, actor_token)
-		)
-		_spawn_oneshot_vfx(
-			aoe_vfx,
-			center_pos,
-			float(spec.get("aoe_scale", 1.5)),
-			false,
-			bool(spec.get("aoe_additive", false)),
-			spec.get("aoe_tint", Color.WHITE) as Color,
-			float(spec.get("aoe_speed_scale", 1.0))
-		)
+	var cast_accent: Color = spec.get("cast_accent_color", Color(1.0, 0.94, 0.72, 1.0)) as Color
+	var muzzle_vfx: String = str(spec.get("muzzle_vfx", "spark_burst"))
+	var muzzle_scale: float = float(spec.get("muzzle_scale", 1.4))
+	var actor_is_hero: bool = (actor_token.get_unit() == null or actor_token.get_unit().is_hero)
+	var muzzle_pos: Vector2 = (
+		actor_token.get_impact_center()
+		if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
+		else actor_token.get_projectile_origin()
+	)
+	var center_pos: Vector2 = (
+		actor_token.get_feet_anchor()
+		if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
+		else _compute_centroid_feet(target_tokens, actor_token)
+	)
+	var spawn_release_vfx: Callable = func() -> void:
+		if not muzzle_vfx.is_empty():
+			_spawn_oneshot_vfx(muzzle_vfx, muzzle_pos, muzzle_scale, not actor_is_hero, true, cast_accent, 1.8)
+		if not aoe_vfx.is_empty():
+			_spawn_oneshot_vfx(
+				aoe_vfx,
+				center_pos,
+				float(spec.get("aoe_scale", 1.5)),
+				false,
+				bool(spec.get("aoe_additive", false)),
+				spec.get("aoe_tint", Color.WHITE) as Color,
+				float(spec.get("aoe_speed_scale", 1.0))
+			)
 
 	if is_choreographed:
-		_schedule_delayed_callback(0.14, true, true, func() -> void:
+		actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent, spawn_release_vfx)
+		_schedule_delayed_callback(BattleUnitToken.RANGED_WINDUP_DURATION + 0.14, true, true, func() -> void:
 			_apply_all_targets_impact(event, spec, true)
 			_defer_state_sync_for_impact = false
 			_sync_all_ui(false)
 		)
-		_schedule_delayed_callback(0.32, true, true, func() -> void:
+		_schedule_delayed_callback(BattleUnitToken.RANGED_WINDUP_DURATION + 0.30, true, true, func() -> void:
 			pass
 		)
 	else:
+		actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent)
+		spawn_release_vfx.call()
 		_apply_all_targets_impact(event, spec, true)
 
 

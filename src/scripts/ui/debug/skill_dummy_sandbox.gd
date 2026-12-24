@@ -526,6 +526,14 @@ func _dispatch_melee_action(
 	var cast_speed: float = float(spec.get("cast_speed_scale", 1.0))
 	var cast_tint: Color = spec.get("cast_tint", Color.WHITE) as Color
 	var cast_add: bool = bool(spec.get("cast_additive", false))
+	var cast_accent: Color = spec.get("cast_accent_color", Color(1.0, 0.90, 0.58, 1.0)) as Color
+	var launch_vfx: String = str(spec.get("muzzle_vfx", "spark_burst"))
+	var launch_scale: float = float(spec.get("muzzle_scale", 1.15))
+	var launch_pos: Vector2 = actor_token.get_impact_center()
+
+	var launch_cb: Callable = func() -> void:
+		if not launch_vfx.is_empty():
+			_spawn_oneshot_vfx(launch_vfx, launch_pos, launch_scale, false, true, cast_accent, 2.2)
 
 	var impact_cb: Callable = func() -> void:
 		if not cast_vfx.is_empty():
@@ -539,7 +547,7 @@ func _dispatch_melee_action(
 			primary_target.play_hit_anim(1.0)
 			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 1.25, false, false, Color.WHITE, 1.2)
 
-	actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb)
+	actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb, Callable(), cast_accent, launch_cb)
 
 
 func _dispatch_projectile_action(
@@ -548,13 +556,21 @@ func _dispatch_projectile_action(
 	spec: Dictionary,
 	is_volley: bool
 ) -> void:
-	actor_token.start_ranged_cast(get_speed_multiplier())
 	var proj_vfx: String = str(spec.get("projectile_vfx", "vfx_proj_arrow"))
 	var proj_scale: float = float(spec.get("projectile_scale", 1.35))
 	var proj_arc: float = float(spec.get("projectile_arc", 0.0))
+	var proj_duration: float = float(spec.get("projectile_duration", 0.34))
 	var proj_tint: Color = spec.get("projectile_tint", Color.WHITE) as Color
 	var proj_add: bool = bool(spec.get("projectile_additive", false))
 	var proj_speed_mult: float = float(spec.get("projectile_speed_mult", 1.0))
+	var trail_color: Color = spec.get("trail_color", Color(1.0, 0.95, 0.80, 1.0)) as Color
+	var trail_width: float = float(spec.get("trail_width", 14.0))
+	var cast_accent: Color = spec.get("cast_accent_color", trail_color) as Color
+	var muzzle_vfx: String = str(spec.get("muzzle_vfx", "spark_burst"))
+	var muzzle_scale: float = float(spec.get("muzzle_scale", 1.3))
+	var windup_sec: float = BattleUnitToken.RANGED_WINDUP_DURATION
+
+	actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent)
 
 	for idx: int in range(event.targets.size()):
 		var t_info: Dictionary = event.targets[idx]
@@ -562,7 +578,13 @@ func _dispatch_projectile_action(
 		var t_token: BattleUnitToken = _tokens_by_uid.get(t_uid, null) as BattleUnitToken
 		if t_token == null:
 			continue
-		var delay_sec: float = float(idx) * 0.045 if is_volley else 0.0
+		var start_pos: Vector2 = actor_token.get_projectile_origin()
+		var stagger_sec: float = float(idx) * 0.05 if is_volley else 0.0
+		var delay_sec: float = windup_sec + stagger_sec
+		var flash_scale: float = muzzle_scale if (not is_volley or idx == 0) else (muzzle_scale * 0.78)
+		var launch_cb: Callable = func() -> void:
+			if not muzzle_vfx.is_empty():
+				_spawn_oneshot_vfx(muzzle_vfx, start_pos, flash_scale, false, true, cast_accent, 2.0)
 		var cb: Callable = func() -> void:
 			_apply_single_target_impact(event, t_info, spec)
 			_maybe_refill_dummies()
@@ -571,9 +593,9 @@ func _dispatch_projectile_action(
 		var proj: BattleProjectile = BattleProjectile.new()
 		_vfx_layer.add_child(proj)
 		proj.launch(
-			actor_token.get_projectile_origin(),
+			start_pos,
 			t_token.get_impact_center(),
-			0.24,
+			proj_duration,
 			proj_arc,
 			proj_vfx,
 			proj_scale,
@@ -583,7 +605,10 @@ func _dispatch_projectile_action(
 			get_speed_multiplier(),
 			t_uid,
 			cb,
-			proj_speed_mult
+			proj_speed_mult,
+			trail_color,
+			trail_width,
+			launch_cb
 		)
 		_active_projectiles.append(proj)
 
@@ -594,26 +619,37 @@ func _dispatch_vfx_cast_action(
 	spec: Dictionary,
 	delivery: CombatVisualProfile.DeliveryMode
 ) -> void:
-	actor_token.start_ranged_cast(get_speed_multiplier())
 	var target_tokens: Array[BattleUnitToken] = _collect_target_tokens(event)
 	var aoe_vfx: String = str(spec.get("aoe_vfx", ""))
-	if not aoe_vfx.is_empty():
-		var center_pos: Vector2 = (
-			actor_token.get_feet_anchor()
-			if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
-			else _compute_centroid_feet(target_tokens, actor_token)
-		)
-		_spawn_oneshot_vfx(
-			aoe_vfx,
-			center_pos,
-			float(spec.get("aoe_scale", 1.5)),
-			false,
-			bool(spec.get("aoe_additive", false)),
-			spec.get("aoe_tint", Color.WHITE) as Color,
-			float(spec.get("aoe_speed_scale", 1.0))
-		)
+	var cast_accent: Color = spec.get("cast_accent_color", Color(1.0, 0.94, 0.72, 1.0)) as Color
+	var muzzle_vfx: String = str(spec.get("muzzle_vfx", "spark_burst"))
+	var muzzle_scale: float = float(spec.get("muzzle_scale", 1.4))
+	var muzzle_pos: Vector2 = (
+		actor_token.get_impact_center()
+		if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
+		else actor_token.get_projectile_origin()
+	)
+	var center_pos: Vector2 = (
+		actor_token.get_feet_anchor()
+		if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
+		else _compute_centroid_feet(target_tokens, actor_token)
+	)
+	var spawn_release_vfx: Callable = func() -> void:
+		if not muzzle_vfx.is_empty():
+			_spawn_oneshot_vfx(muzzle_vfx, muzzle_pos, muzzle_scale, false, true, cast_accent, 1.8)
+		if not aoe_vfx.is_empty():
+			_spawn_oneshot_vfx(
+				aoe_vfx,
+				center_pos,
+				float(spec.get("aoe_scale", 1.5)),
+				false,
+				bool(spec.get("aoe_additive", false)),
+				spec.get("aoe_tint", Color.WHITE) as Color,
+				float(spec.get("aoe_speed_scale", 1.0))
+			)
 
-	_schedule_delayed_callback(0.14, true, func() -> void:
+	actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent, spawn_release_vfx)
+	_schedule_delayed_callback(BattleUnitToken.RANGED_WINDUP_DURATION + 0.14, true, func() -> void:
 		_apply_all_targets_impact(event, spec)
 		_maybe_refill_dummies()
 		_sync_tokens_and_readout(false)

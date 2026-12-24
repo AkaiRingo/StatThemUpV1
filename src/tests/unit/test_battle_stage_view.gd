@@ -885,30 +885,79 @@ func test_melee_leap_moves_only_visual_pivot_and_defers_impact_while_running() -
 	assert_true(battle_stage.is_action_in_progress())
 	assert_true(hero_token.is_leaping())
 
-	battle_stage._process(0.06)
+	# Windup phase: pullback crouch, cast ring, anchored HUD, and no impact yet
+	battle_stage._process(0.05)
 	var pivot: Control = hero_token.get_node("%VisualPivot") as Control
 	assert_eq(hero_token.position, initial_token_pos, "Token HUD/bounds must stay anchored at formation spot.")
-	assert_gt(hero_token.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x)
-	assert_lt(hero_token.get_visual_pivot_position().y, BattleUnitToken.BASE_VISUAL_PIVOT_POS.y)
+	assert_true(hero_token.is_leaping())
+	assert_true(hero_token.is_cast_ring_visible())
+	assert_lt(hero_token.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x, "Melee windup should pull back.")
 	assert_eq(pivot.z_index, 10)
 	assert_true(battle_stage.get_active_floating_numbers().is_empty(), "Impact damage numbers must wait until landing.")
 
+	# Complete windup -> takeoff burst spawns and hero launches into parabolic leap
+	battle_stage._process(0.06)
+	battle_stage._process(0.06)
+	assert_gte(battle_stage.get_active_oneshot_vfx_count(), 1, "Takeoff burst VFX should spawn after melee windup.")
+	assert_gt(hero_token.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x)
+	assert_lt(hero_token.get_visual_pivot_position().y, BattleUnitToken.BASE_VISUAL_PIVOT_POS.y)
+	assert_true(battle_stage.get_active_floating_numbers().is_empty(), "Impact damage numbers must wait until landing.")
+
 	# Tick through landing -> impact fires
-	for _i: int in range(5):
+	for _i: int in range(6):
 		battle_stage._process(0.04)
 		if not battle_stage.get_active_floating_numbers().is_empty():
 			break
 	assert_false(battle_stage.get_active_floating_numbers().is_empty(), "Landing should trigger floating number impact.")
 
-	# Tick through strike + leap back
+	# Tick through strike + leap back -> full reset
 	for _i: int in range(15):
 		battle_stage._process(0.04)
 		if not battle_stage.is_action_in_progress():
 			break
 	assert_false(battle_stage.is_action_in_progress())
 	assert_false(hero_token.is_leaping())
+	assert_false(hero_token.is_cast_ring_visible())
 	assert_eq(hero_token.get_visual_pivot_position(), BattleUnitToken.BASE_VISUAL_PIVOT_POS)
+	assert_eq(pivot.scale, Vector2.ONE)
+	assert_almost_eq(pivot.rotation, 0.0, 0.001)
 	assert_eq(pivot.z_index, 0)
+
+	# Enemy melee windup preserves negative X scale, pulls back right, fires release once, leaps left, restores base scale
+	var enemy_tok: BattleUnitToken = battle_stage.get_enemy_tokens()[0]
+	var enemy_pivot: Control = enemy_tok.get_node("%VisualPivot") as Control
+	var enemy_base_scale: Vector2 = enemy_pivot.scale
+	assert_lt(enemy_base_scale.x, 0.0)
+	var enemy_releases: Array[int] = [0]
+	enemy_tok.start_melee_leap(
+		hero_token.get_melee_landing_center(false),
+		1,
+		1.0,
+		Callable(),
+		Callable(),
+		Callable(),
+		Color(1.0, 0.45, 0.38, 1.0),
+		func() -> void: enemy_releases[0] += 1
+	)
+	enemy_tok.tick_motion(0.05)
+	assert_true(enemy_tok.is_cast_ring_visible())
+	assert_gt(enemy_tok.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x, "Enemy windup should pull back right.")
+	assert_lt(enemy_pivot.scale.x, 0.0, "Enemy horizontal flip must be preserved during windup.")
+	assert_eq(enemy_releases[0], 0)
+	enemy_tok.tick_motion(0.06)
+	assert_eq(enemy_releases[0], 1, "Enemy melee on_windup_release must fire once.")
+	enemy_tok.tick_motion(0.06)
+	assert_lt(enemy_tok.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x, "Enemy leap should travel left.")
+	assert_lt(enemy_pivot.scale.x, 0.0, "Enemy horizontal flip must be preserved during leap.")
+	for _i: int in range(18):
+		enemy_tok.tick_motion(0.04)
+		if not enemy_tok.is_leaping():
+			break
+	assert_false(enemy_tok.is_leaping())
+	assert_false(enemy_tok.is_cast_ring_visible())
+	assert_eq(enemy_pivot.scale, enemy_base_scale)
+	assert_almost_eq(enemy_pivot.rotation, 0.0, 0.001)
+	assert_eq(enemy_pivot.z_index, 0)
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
 
 
@@ -1779,9 +1828,14 @@ func test_arena_ground_shadow_lighting_and_atmosphere_layers() -> void:
 	assert_gt(boss_tok.get_ground_shadow().scale.x, 1.1)
 	assert_gt(boss_tok.get_ground_shadow().position.y, BattleUnitToken.BASE_SHADOW_POS.y)
 
-	# Melee leap keeps shadow on the ground plane while tracking X and shrinking with altitude
+	# Melee windup tracks pullback on ground plane with cast ring; leap tracks forward X and shrinks with altitude
 	var target_landing: Vector2 = hero_tok.get_impact_center() + Vector2(180.0, 0.0)
 	hero_tok.start_melee_leap(target_landing, 1, 1.0)
+	hero_tok.tick_motion(0.05)
+	assert_lt(hero_shadow.position.x, BattleUnitToken.BASE_SHADOW_POS.x)
+	assert_almost_eq(hero_shadow.position.y, BattleUnitToken.BASE_SHADOW_POS.y, 0.01)
+	assert_true(hero_tok.is_cast_ring_visible())
+	hero_tok.tick_motion(0.06)
 	hero_tok.tick_motion(0.09)
 	assert_gt(hero_shadow.position.x, BattleUnitToken.BASE_SHADOW_POS.x)
 	assert_almost_eq(hero_shadow.position.y, BattleUnitToken.BASE_SHADOW_POS.y, 0.01)
@@ -1789,6 +1843,7 @@ func test_arena_ground_shadow_lighting_and_atmosphere_layers() -> void:
 	hero_tok.reset_motion_immediate()
 	assert_eq(hero_shadow.position, BattleUnitToken.BASE_SHADOW_POS)
 	assert_eq(hero_shadow.scale, Vector2.ONE)
+	assert_false(hero_tok.is_cast_ring_visible())
 
 	# Fallback map disables atmosphere & unit arena lighting while keeping ground shadow visible
 	battle_stage.load_stage_preview("map_ashen_crypt", 1)
@@ -1797,6 +1852,162 @@ func test_arena_ground_shadow_lighting_and_atmosphere_layers() -> void:
 	assert_false(fg_atmo.visible)
 	assert_true(battle_stage.get_hero_tokens()[0].get_ground_shadow().visible)
 	assert_false((battle_stage.get_hero_tokens()[0].get_node("%CharacterVisuals") as CharacterVisuals).is_arena_lighting_enabled())
+
+
+func test_ranged_attack_windup_step_in_cast_ring_muzzle_and_projectile_trail() -> void:
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 900.0)
+	host.size = Vector2(1040.0, 900.0)
+	add_child_autofree(host)
+
+	var team: Team = Team.new([
+		Member.new(Character.new("ra0", "Felix", 2500, "", 0, "ranger"), true, 0),
+		Member.new(Character.new("ra1", "Aria", 2500, "", 0, "mage"), true, 1),
+	])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
+	(battle_stage.get_node("%AutoButton") as Button).button_pressed = false
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	# 1. Hero & enemy BattleUnitToken 3-phase ranged cast choreography + cast ring + preserved scale
+	var hero_tok: BattleUnitToken = battle_stage.get_hero_tokens()[0]
+	var hero_pivot: Control = hero_tok.get_node("%VisualPivot") as Control
+	var hero_shadow: ColorRect = hero_tok.get_ground_shadow()
+	var hero_releases: Array[int] = [0]
+	hero_tok.start_ranged_cast(1.0, Color(1.0, 0.9, 0.4, 1.0), func() -> void: hero_releases[0] += 1)
+	assert_true(hero_tok.is_ranged_casting())
+	assert_eq(hero_pivot.z_index, 10)
+	assert_true(hero_tok.is_cast_ring_visible())
+
+	hero_tok.tick_motion(0.05)
+	assert_lt(hero_tok.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x, "Hero windup should pull back.")
+	assert_eq(hero_releases[0], 0)
+
+	hero_tok.tick_motion(0.06)
+	assert_eq(hero_releases[0], 1, "on_release must fire once when windup completes.")
+	hero_tok.tick_motion(0.06)
+	assert_gt(hero_tok.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x, "Hero release should step forward.")
+	assert_lt(hero_tok.get_visual_pivot_position().y, BattleUnitToken.BASE_VISUAL_PIVOT_POS.y, "Hero release should hop.")
+	assert_gt(hero_shadow.position.x, BattleUnitToken.BASE_SHADOW_POS.x)
+	assert_lt(hero_shadow.scale.x, 1.0)
+
+	for _i: int in range(10):
+		hero_tok.tick_motion(0.05)
+		if not hero_tok.is_ranged_casting():
+			break
+	assert_false(hero_tok.is_ranged_casting())
+	assert_false(hero_tok.is_cast_ring_visible())
+	assert_eq(hero_tok.get_visual_pivot_position(), BattleUnitToken.BASE_VISUAL_PIVOT_POS)
+	assert_eq(hero_pivot.scale, Vector2.ONE)
+	assert_almost_eq(hero_pivot.rotation, 0.0, 0.001)
+	assert_eq(hero_pivot.z_index, 0)
+
+	var enemy_tok: BattleUnitToken = battle_stage.get_enemy_tokens()[0]
+	var enemy_pivot: Control = enemy_tok.get_node("%VisualPivot") as Control
+	var enemy_base_scale: Vector2 = enemy_pivot.scale
+	assert_lt(enemy_base_scale.x, 0.0)
+	var enemy_releases: Array[int] = [0]
+	enemy_tok.start_ranged_cast(1.0, Color(0.4, 0.96, 0.5, 1.0), func() -> void: enemy_releases[0] += 1)
+	enemy_tok.tick_motion(0.05)
+	assert_gt(enemy_tok.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x, "Enemy windup should pull back right.")
+	assert_lt(enemy_pivot.scale.x, 0.0, "Enemy horizontal flip must be preserved during windup.")
+	enemy_tok.tick_motion(0.06)
+	assert_eq(enemy_releases[0], 1)
+	enemy_tok.tick_motion(0.06)
+	assert_lt(enemy_tok.get_visual_pivot_position().x, BattleUnitToken.BASE_VISUAL_PIVOT_POS.x, "Enemy release should step forward left.")
+	assert_lt(enemy_pivot.scale.x, 0.0)
+	for _i: int in range(10):
+		enemy_tok.tick_motion(0.05)
+		if not enemy_tok.is_ranged_casting():
+			break
+	assert_false(enemy_tok.is_ranged_casting())
+	assert_false(enemy_tok.is_cast_ring_visible())
+	assert_eq(enemy_pivot.scale, enemy_base_scale)
+	assert_almost_eq(enemy_pivot.rotation, 0.0, 0.001)
+	assert_eq(enemy_pivot.z_index, 0)
+
+	# 2. BattleProjectile windup delay stays invisible, fires on_launch once, populates trails, and cleans up
+	var test_proj: BattleProjectile = BattleProjectile.new()
+	host.add_child(test_proj)
+	var launches: Array[int] = [0]
+	var impacts: Array[int] = [0]
+	test_proj.launch(
+		Vector2(100.0, 200.0),
+		Vector2(500.0, 200.0),
+		0.34,
+		24.0,
+		"vfx_proj_arrow",
+		2.15,
+		Color.WHITE,
+		false,
+		BattleUnitToken.RANGED_WINDUP_DURATION,
+		1.0,
+		"dummy_uid",
+		func() -> void: impacts[0] += 1,
+		1.25,
+		Color(1.0, 0.9, 0.4, 1.0),
+		14.0,
+		func() -> void: launches[0] += 1
+	)
+	assert_false(test_proj.visible)
+	assert_eq(launches[0], 0)
+	assert_false(test_proj.tick(0.06))
+	assert_false(test_proj.visible, "Windup delay must not be accelerated by projectile_speed_mult.")
+	assert_eq(launches[0], 0)
+	assert_false(test_proj.tick(0.06))
+	assert_true(test_proj.visible)
+	assert_eq(launches[0], 1)
+	assert_true(test_proj.has_trail())
+	assert_false(test_proj.tick(0.10))
+	assert_gt(test_proj.get_trail_point_count(), 2)
+	assert_eq(impacts[0], 0)
+	test_proj.cancel_and_free()
+	assert_false(test_proj.has_trail())
+	await get_tree().process_frame
+
+	# 3. End-to-end BattleStageView ranger & mage basic attacks: enlarged projectiles, muzzle VFX, deferred impact, clean reset
+	for hero_idx: int in range(2):
+		battle_stage.load_stage_preview("map_whispering_woods", 1)
+		await get_tree().process_frame
+		for h_unit: CombatUnit in battle_stage.get_engine().heroes:
+			h_unit.action_gauge = 0.0
+		for e_unit: CombatUnit in battle_stage.get_engine().enemies:
+			e_unit.action_gauge = 0.0
+		battle_stage.get_engine().heroes[hero_idx].action_gauge = CombatEngine.ACTION_GAUGE_THRESHOLD
+		battle_stage.start_battle()
+		for _s: int in range(6):
+			battle_stage._process(0.05)
+			if battle_stage.is_action_in_progress():
+				break
+		var projs: Array[BattleProjectile] = battle_stage.get_active_projectiles()
+		assert_gte(projs.size(), 1)
+		assert_gte(projs[0].get_scale_magnitude(), 1.8)
+		assert_gte(projs[0].get_duration(), 0.30)
+		assert_eq(battle_stage.get_active_oneshot_vfx_count(), 0, "Muzzle flash waits for windup release.")
+
+		# Step past windup -> muzzle VFX spawned while projectile is mid-flight with trail & no floating damage yet
+		battle_stage._process(0.14)
+		assert_gte(battle_stage.get_active_oneshot_vfx_count(), 1, "Muzzle VFX should spawn on release.")
+		assert_gte(battle_stage.get_active_projectiles().size(), 1)
+		assert_gt(battle_stage.get_active_projectiles()[0].get_trail_point_count(), 2)
+		assert_true(battle_stage.get_active_floating_numbers().is_empty())
+
+		# Stage reload cleans up projectiles, muzzle VFX, and token motions
+		battle_stage.load_stage_preview("map_whispering_woods", 1)
+		await get_tree().process_frame
+		assert_true(battle_stage.get_active_projectiles().is_empty())
+		assert_eq(battle_stage.get_active_oneshot_vfx_count(), 0)
+		assert_false(battle_stage.is_action_in_progress())
+
 
 
 
