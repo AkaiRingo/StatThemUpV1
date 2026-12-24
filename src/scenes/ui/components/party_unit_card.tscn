@@ -4,18 +4,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
 [ext_resource type="Script" path="res://scripts/ui/components/delta_progress_bar.gd" id="3_delta_bar"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_frame"]
-bg_color = Color(0.14, 0.15, 0.22, 0.96)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.32, 0.35, 0.48, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_left = 8
-corner_radius_bottom_right = 8
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait_bg"]
 bg_color = Color(0.10, 0.11, 0.16, 1)
 border_width_left = 2
@@ -123,7 +111,7 @@ corner_radius_top_right = 3
 
 [node name="PartyUnitCard" type="Control"]
 clip_contents = false
-custom_minimum_size = Vector2(0, 276)
+custom_minimum_size = Vector2(0, 266)
 layout_mode = 3
 anchors_preset = 0
 size_flags_horizontal = 3
@@ -139,7 +127,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card_frame")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_transparent")
 
 [node name="CardClickButton" type="Button" parent="."]
 unique_name_in_owner = true
@@ -162,10 +150,10 @@ unique_name_in_owner = true
 clip_contents = false
 layout_mode = 1
 anchors_preset = 0
-offset_left = 6.0
-offset_top = 4.0
-offset_right = 88.0
-offset_bottom = 110.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 82.0
+offset_bottom = 106.0
 mouse_filter = 1
 
 [node name="PortraitBg" type="Panel" parent="PortraitArea"]
@@ -230,10 +218,10 @@ flat = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 94.0
-offset_top = 4.0
-offset_right = -6.0
-offset_bottom = 110.0
+offset_left = 88.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 106.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
@@ -384,10 +372,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = 114.0
-offset_right = -6.0
-offset_bottom = -6.0
+offset_left = 0.0
+offset_top = 110.0
+offset_right = 0.0
+offset_bottom = 0.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2

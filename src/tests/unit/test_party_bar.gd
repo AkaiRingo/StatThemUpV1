@@ -80,7 +80,15 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 		assert_true((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).visible)
 		assert_not_null((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).texture)
 
-	# Continuous blue ManaBar sits directly above continuous green HpBar
+	# CardFrame has no outline/frame and children sit flush with card edges (no outer padding)
+	assert_true(card.get_card_frame().get_theme_stylebox(&"panel") is StyleBoxEmpty)
+	var portrait_area: Control = card.get_node("%PortraitArea") as Control
+	assert_almost_eq(portrait_area.global_position.x, card.global_position.x, 0.5)
+	assert_almost_eq(portrait_area.global_position.y, card.global_position.y, 0.5)
+
+	# Continuous blue ManaBar sits directly above continuous green HpBar and spans full card width
+	assert_almost_eq(mana_bar.global_position.x, card.global_position.x, 0.5)
+	assert_almost_eq(mana_bar.size.x, card.size.x, 0.5)
 	assert_lt(mana_bar.global_position.y, hp_bar.global_position.y)
 
 	var mana_fill: StyleBoxFlat = mana_bar.get_theme_stylebox("fill") as StyleBoxFlat

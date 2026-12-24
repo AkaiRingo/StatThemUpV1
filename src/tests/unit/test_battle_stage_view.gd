@@ -411,7 +411,11 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_not_null(hud_row)
 	assert_true(meter.visible)
 	assert_null(battle_stage.get_node_or_null("%BossHpContainer"))
+	assert_true(battle_stage.get_theme_stylebox(&"panel") is StyleBoxEmpty)
 	assert_eq(arena_panel.get_index(), 0)
+	assert_almost_eq(arena_panel.global_position.x, battle_stage.global_position.x, 0.5)
+	assert_almost_eq(arena_panel.global_position.y, battle_stage.global_position.y, 0.5)
+	assert_almost_eq(arena_panel.size.x, battle_stage.size.x, 0.5)
 	assert_true(arena_panel.is_ancestor_of(stage_header))
 	assert_true(arena_panel.is_ancestor_of(stage_title))
 	assert_true(arena_panel.is_ancestor_of(battle_timer))
@@ -421,6 +425,8 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_gt(meter.global_position.y, arena_panel.global_position.y)
 	assert_gt(hud_row.global_position.y, meter.global_position.y)
 	assert_lt(hud_row.global_position.y, party_bar.global_position.y)
+	assert_almost_eq(hud_row.global_position.y - (meter.global_position.y + meter.size.y), 24.0, 1.0)
+	assert_almost_eq(party_bar.global_position.y - (hud_row.global_position.y + hud_row.size.y), 24.0, 1.0)
 
 	# Opening WorldMap -> selecting Map -> clicking "Go to" closes dialogs and loads stage preview WITHOUT auto-starting
 	var map_dlg: DialogView = bottom_nav.open_map()
