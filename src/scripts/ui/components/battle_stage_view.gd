@@ -1325,7 +1325,7 @@ func _dispatch_melee_action(
 		if primary_target != null and is_instance_valid(primary_target):
 			var kb_dir: float = 1.0 if actor_is_hero else -1.0
 			primary_target.play_hit_anim(kb_dir)
-			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 1.25, not actor_is_hero, false, Color.WHITE, 1.2)
+			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 2.2 * primary_target.get_visual_scale_magnitude(), not actor_is_hero, false, Color.WHITE, 1.0)
 
 	if is_choreographed:
 		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb, Callable(), cast_accent, launch_cb)
@@ -1566,11 +1566,11 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 				_spawn_oneshot_vfx(
 					heal_vfx,
 					_resolve_vfx_anchor(t_token, heal_vfx),
-					float(spec.get("impact_scale", 1.7)),
+					float(spec.get("impact_scale", 2.5)) * t_token.get_visual_scale_magnitude(),
 					false,
-					bool(spec.get("impact_additive", true)),
+					bool(spec.get("impact_additive", false)),
 					spec.get("impact_tint", Color.WHITE) as Color,
-					float(spec.get("impact_speed_scale", 1.5))
+					float(spec.get("impact_speed_scale", 1.0))
 				)
 	elif total_dmg == 0 and play_vfx:
 		var buff_vfx: String = str(spec.get("impact_vfx", ""))
@@ -1578,7 +1578,7 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 			_spawn_oneshot_vfx(
 				buff_vfx,
 				_resolve_vfx_anchor(t_token, buff_vfx),
-				float(spec.get("impact_scale", 1.5)),
+				float(spec.get("impact_scale", 2.5)) * t_token.get_visual_scale_magnitude(),
 				false,
 				bool(spec.get("impact_additive", false)),
 				spec.get("impact_tint", Color.WHITE) as Color,
@@ -1594,21 +1594,22 @@ func _spawn_damage_impact_vfx(
 	is_hero_target: bool,
 	actor_is_hero: bool
 ) -> void:
+	var unit_scale: float = t_token.get_visual_scale_magnitude()
 	if is_blocked:
-		_spawn_oneshot_vfx("vfx_impact_block", _resolve_vfx_anchor(t_token, "vfx_impact_block"), 1.35, not is_hero_target, false, Color.WHITE, 1.2)
+		_spawn_oneshot_vfx("vfx_impact_block", _resolve_vfx_anchor(t_token, "vfx_impact_block"), 2.5 * unit_scale, not is_hero_target, false, Color.WHITE, 1.0)
 		return
 	var vfx_name: String = "vfx_impact_crit" if is_crit else str(spec.get("impact_vfx", "vfx_impact_hit"))
 	if vfx_name.is_empty():
 		return
-	var p_scale: float = 1.45 if is_crit else float(spec.get("impact_scale", 1.35))
-	var p_add: bool = true if is_crit else bool(spec.get("impact_additive", false))
+	var p_scale: float = (2.5 if is_crit else float(spec.get("impact_scale", 2.5))) * unit_scale
+	var p_add: bool = false if is_crit else bool(spec.get("impact_additive", false))
 	var p_tint: Color = Color.WHITE if is_crit else (spec.get("impact_tint", Color.WHITE) as Color)
-	var p_spd: float = 1.2 if is_crit else float(spec.get("impact_speed_scale", 1.0))
+	var p_spd: float = 1.0 if is_crit else float(spec.get("impact_speed_scale", 1.0))
 	_spawn_oneshot_vfx(vfx_name, _resolve_vfx_anchor(t_token, vfx_name), p_scale, not actor_is_hero, p_add, p_tint, p_spd)
 
 
 func _resolve_vfx_anchor(token: BattleUnitToken, vfx_name: String) -> Vector2:
-	if vfx_name == "spark_burst":
+	if CombatVisualProfile.uses_impact_center_anchor(vfx_name):
 		return token.get_impact_center()
 	return token.get_feet_anchor()
 

@@ -91,8 +91,8 @@
   {
    "filename": "spark-burst 4",
    "frame": {
-    "x": 256,
-    "y": 0,
+    "x": 0,
+    "y": 64,
     "w": 64,
     "h": 64
    },
@@ -113,7 +113,7 @@
   {
    "filename": "spark-burst 5",
    "frame": {
-    "x": 0,
+    "x": 64,
     "y": 64,
     "w": 64,
     "h": 64
@@ -135,7 +135,7 @@
   {
    "filename": "spark-burst 6",
    "frame": {
-    "x": 64,
+    "x": 128,
     "y": 64,
     "w": 64,
     "h": 64
@@ -157,7 +157,7 @@
   {
    "filename": "spark-burst 7",
    "frame": {
-    "x": 128,
+    "x": 192,
     "y": 64,
     "w": 64,
     "h": 64
@@ -179,50 +179,6 @@
   {
    "filename": "spark-burst 8",
    "frame": {
-    "x": 192,
-    "y": 64,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 42
-  },
-  {
-   "filename": "spark-burst 9",
-   "frame": {
-    "x": 256,
-    "y": 64,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 42
-  },
-  {
-   "filename": "spark-burst 10",
-   "frame": {
     "x": 0,
     "y": 128,
     "w": 64,
@@ -243,7 +199,7 @@
    "duration": 42
   },
   {
-   "filename": "spark-burst 11",
+   "filename": "spark-burst 9",
    "frame": {
     "x": 64,
     "y": 128,
@@ -265,7 +221,7 @@
    "duration": 42
   },
   {
-   "filename": "spark-burst 12",
+   "filename": "spark-burst 10",
    "frame": {
     "x": 128,
     "y": 128,
@@ -287,76 +243,10 @@
    "duration": 42
   },
   {
-   "filename": "spark-burst 13",
+   "filename": "spark-burst 11",
    "frame": {
     "x": 192,
     "y": 128,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 42
-  },
-  {
-   "filename": "spark-burst 14",
-   "frame": {
-    "x": 256,
-    "y": 128,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 42
-  },
-  {
-   "filename": "spark-burst 15",
-   "frame": {
-    "x": 0,
-    "y": 192,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 42
-  },
-  {
-   "filename": "spark-burst 16",
-   "frame": {
-    "x": 64,
-    "y": 192,
     "w": 64,
     "h": 64
    },
@@ -381,15 +271,15 @@
   "image": "spark_burst.png",
   "format": "RGBA8888",
   "size": {
-   "w": 320,
-   "h": 256
+   "w": 256,
+   "h": 192
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "spark-burst",
     "from": 0,
-    "to": 16,
+    "to": 11,
     "direction": "forward"
    }
   ],
@@ -398,7 +288,7 @@
    "name": "Spark burst",
    "fps": 24,
    "loop": false,
-   "frames": 17,
+   "frames": 12,
    "frameSize": [
     64,
     64
@@ -407,7 +297,7 @@
     32,
     36
    ],
-   "columns": 5
+   "columns": 4
   }
  }
 }

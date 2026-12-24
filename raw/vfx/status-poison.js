@@ -1,47 +1,46 @@
-import { fit, at, cycle, band, TAU, WHITE } from "../../core/index.js";
+import { fit, cycle, TAU } from "../../core/index.js";
+import { pixelEllipseRim, pixelBubble } from "./_pixel_helpers.js";
 
 export const meta = {
   name: "Status poison",
-  desc: "Rising toxic green bubbles, popping pixel droplets, and subtle floor mist.",
+  desc: "Stepped toxic-green foot ring with chunky pixel bubbles rising full unit height.",
   tags: ["custom", "status", "poison", "toxic", "loop"],
-  size: [64, 64],
-  origin: [32, 48],
-  duration: 1.2,
+  size: [64, 72],
+  origin: [32, 62],
+  duration: 1.0,
   loop: true,
-  fps: 20,
+  fps: 12,
   bg: "dark",
   options: {
-    palette: ["#0c1f12", "#174221", "#266e30", "#3da336", "#74d642", "#c8ff6b", "#f4ffc9"],
+    palette: ["#102a14", "#247028", "#4cc43a", "#b4ff5c", "#f2ffc8"],
     seed: 5,
   },
 };
 
 export function draw(p, t, o) {
-  const C = fit(o.palette, 7);
+  const C = fit(o.palette, 5);
   const ph = (t % meta.duration) / meta.duration;
-  const pulse = 0.5 + 0.5 * Math.sin(ph * TAU);
+  const pulse = Math.round(Math.sin(ph * TAU) * 1);
 
-  // Light toxic mist band near feet
-  band(p, 0, 1, 13 + pulse * 1.2, 0.32, 1.8, 0.55, C.slice(1, 5), () => true, false);
+  pixelEllipseRim(p, 0, 0, 19 + pulse, 5, C[1], 1, 1);
+  pixelEllipseRim(p, 0, -1, 17 + pulse, 4, C[2], 0.85, 1);
 
-  // Rising toxic bubbles that pop into tiny pixel droplets
-  cycle(t, meta.duration, 10, o.seed, 0.72, (age, life, r) => {
+  cycle(t, meta.duration, 6, o.seed, 0.75, (age, life, r) => {
     const k = age / life;
-    const x0 = r.range(-15, 15);
-    const x = x0 + Math.sin(k * TAU + r.range(0, TAU)) * 1.8;
-    const y = r.range(-2, 2) - k * r.range(22, 32);
-    if (k < 0.78) {
-      const col = at(C.slice(2), 1 - k * 0.5);
-      p.circle(x, y, 1.3, col, 0.9);
-      p.px(Math.round(x), Math.round(y), C[5]);
-      p.light(x, y, C[4], 0.22 * (1 - k));
+    const x0 = r.range(-19, 19);
+    const x = Math.round(x0 + Math.sin(k * TAU + x0) * 1.4);
+    const y = Math.round(-2 - k * r.range(36, 46));
+    if (k < 0.76) {
+      const rad = r.next() < 0.5 ? 2 : 1;
+      pixelBubble(p, x, y, rad, C[0], C[2], C[4], 1);
     } else {
-      const pk = (k - 0.78) / 0.22;
-      const spread = 1.5 + pk * 3.0;
-      const a = (1 - pk) * 0.9;
-      p.dot(x - spread, y, C[5], a);
-      p.dot(x + spread, y, C[5], a);
-      p.dot(x, y - spread * 0.8, WHITE, a * 0.8);
+      const pk = (k - 0.76) / 0.24;
+      const spread = 1 + Math.round(pk * 3);
+      const a = 1 - pk;
+      p.dot(x - spread, y, C[3], a);
+      p.dot(x + spread, y, C[3], a);
+      p.dot(x, y - spread, C[4], a);
+      p.dot(x, y + spread, C[2], a);
     }
   });
 }

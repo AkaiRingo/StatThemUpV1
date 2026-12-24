@@ -18,185 +18,232 @@
     },
     {
       "name": "vfx_melee_slash",
-      "effect": "melee/sword-slash",
-      "fps": 24,
+      "effect": "custom/pixel-melee-slash",
+      "fps": 16,
       "seed": 2,
       "no_actor": true
     },
     {
+      "name": "vfx_shield_bash",
+      "effect": "custom/pixel-shield-bash",
+      "fps": 14,
+      "seed": 5,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_iron_bastion",
+      "effect": "custom/pixel-iron-bastion",
+      "fps": 12,
+      "seed": 6,
+      "no_actor": true
+    },
+    {
       "name": "vfx_melee_cleave",
-      "effect": "melee/heavy-cleave",
-      "fps": 20,
+      "effect": "custom/pixel-melee-cleave",
+      "fps": 14,
       "seed": 5,
       "no_actor": true
     },
     {
       "name": "vfx_proj_arrow",
-      "effect": "projectiles/arrow",
-      "fps": 24,
+      "effect": "custom/pixel-proj-arrow",
+      "fps": 12,
       "seed": 3,
       "no_actor": true
     },
     {
+      "name": "vfx_proj_pierce",
+      "effect": "custom/pixel-proj-pierce",
+      "fps": 14,
+      "seed": 4,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_proj_venom_arrow",
+      "effect": "custom/pixel-proj-venom-arrow",
+      "fps": 12,
+      "seed": 5,
+      "no_actor": true
+    },
+    {
       "name": "vfx_proj_fireball",
-      "effect": "fire/fireball",
-      "fps": 24,
+      "effect": "custom/pixel-proj-fireball",
+      "fps": 12,
       "seed": 5,
       "no_actor": true
     },
     {
       "name": "vfx_proj_poison",
-      "effect": "projectiles/plasma-shot",
-      "fps": 24,
+      "effect": "custom/pixel-proj-poison",
+      "fps": 12,
       "seed": 3,
       "no_actor": true
     },
     {
       "name": "vfx_proj_arcane",
-      "effect": "projectiles/plasma-shot",
-      "fps": 24,
+      "effect": "custom/pixel-proj-arcane",
+      "fps": 12,
       "seed": 4,
-      "palette": ["#0c0824", "#1f1854", "#3d2f99", "#6a54e8", "#9e8cff", "#d6ccff", "#f2eeff", "#ffffff"],
       "no_actor": true
     },
     {
       "name": "vfx_proj_holy",
-      "effect": "projectiles/plasma-shot",
-      "fps": 24,
+      "effect": "custom/pixel-proj-holy",
+      "fps": 12,
       "seed": 6,
-      "palette": ["#2b1a08", "#613a10", "#9c6218", "#d69422", "#f5c542", "#ffe484", "#fff5c4", "#ffffff"],
       "no_actor": true
     },
     {
       "name": "vfx_impact_hit",
-      "effect": "impacts/hit-spark",
-      "fps": 24,
+      "effect": "custom/pixel-impact-hit",
+      "fps": 16,
       "seed": 4,
       "no_actor": true
     },
     {
       "name": "vfx_impact_crit",
-      "effect": "impacts/crit-hit",
-      "fps": 24,
+      "effect": "custom/pixel-impact-crit",
+      "fps": 16,
       "seed": 3,
       "no_actor": true
     },
     {
       "name": "vfx_impact_block",
-      "effect": "impacts/shield-block",
-      "fps": 24,
+      "effect": "custom/pixel-impact-block",
+      "fps": 16,
       "seed": 12,
       "no_actor": true
     },
     {
       "name": "vfx_holy_heal",
-      "effect": "holy/heal",
-      "fps": 20,
+      "effect": "custom/pixel-holy-heal",
+      "fps": 14,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_wind_stride",
+      "effect": "custom/pixel-wind-stride",
+      "fps": 14,
+      "seed": 7,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_radiant_aegis",
+      "effect": "custom/pixel-radiant-aegis",
+      "fps": 14,
       "seed": 2,
       "no_actor": true
     },
     {
       "name": "vfx_heal_aoe",
-      "effect": "holy/heal-aoe",
-      "fps": 18,
+      "effect": "custom/pixel-sanctuary-light",
+      "fps": 14,
       "seed": 2,
       "no_actor": true
     },
     {
       "name": "vfx_frost_nova",
-      "effect": "ice/frost-nova",
-      "fps": 16,
+      "effect": "custom/pixel-frost-nova",
+      "fps": 14,
       "seed": 2,
       "no_actor": true
     },
     {
       "name": "vfx_arcane_burst",
-      "effect": "arcane/mana-burst",
-      "fps": 20,
-      "seed": 2,
-      "no_actor": true
-    },
-    {
-      "name": "vfx_poison_splash",
-      "effect": "nature/acid-splash",
-      "fps": 18,
-      "seed": 2,
-      "no_actor": true
-    },
-    {
-      "name": "vfx_fire_burst",
-      "effect": "fire/fire-ring",
+      "effect": "custom/pixel-arcane-meteor",
       "fps": 16,
       "seed": 2,
       "no_actor": true
     },
     {
+      "name": "vfx_poison_splash",
+      "effect": "custom/pixel-poison-splash",
+      "fps": 14,
+      "seed": 2,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_fire_burst",
+      "effect": "custom/pixel-fire-burst",
+      "fps": 14,
+      "seed": 5,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_boss_cataclysm",
+      "effect": "custom/pixel-boss-cataclysm",
+      "fps": 14,
+      "seed": 9,
+      "no_actor": true
+    },
+    {
       "name": "vfx_status_stunned",
-      "effect": "status/stunned",
-      "fps": 20,
+      "effect": "custom/status-stunned",
+      "fps": 12,
       "seed": 2,
       "no_actor": true
     },
     {
       "name": "vfx_status_shield",
-      "effect": "holy/divine-shield",
-      "fps": 20,
+      "effect": "custom/status-shield",
+      "fps": 12,
       "seed": 8,
       "no_actor": true
     },
     {
       "name": "vfx_status_burn",
       "effect": "custom/status-burn",
-      "fps": 20,
+      "fps": 12,
       "seed": 3,
       "no_actor": true
     },
     {
       "name": "vfx_status_poison",
       "effect": "custom/status-poison",
-      "fps": 20,
+      "fps": 12,
       "seed": 5,
       "no_actor": true
     },
     {
       "name": "vfx_status_haste",
       "effect": "custom/status-haste",
-      "fps": 20,
+      "fps": 14,
       "seed": 4,
       "no_actor": true
     },
     {
       "name": "vfx_status_slow",
       "effect": "custom/status-slow",
-      "fps": 20,
+      "fps": 10,
       "seed": 7,
       "no_actor": true
     },
     {
       "name": "vfx_status_regen",
       "effect": "custom/status-regen",
-      "fps": 20,
+      "fps": 12,
       "seed": 2,
       "no_actor": true
     },
     {
       "name": "vfx_status_taunt",
       "effect": "custom/status-taunt",
-      "fps": 20,
+      "fps": 12,
       "seed": 6,
       "no_actor": true
     },
     {
       "name": "vfx_status_buff",
       "effect": "custom/status-buff",
-      "fps": 20,
+      "fps": 12,
       "seed": 8,
       "no_actor": true
     },
     {
       "name": "vfx_status_debuff",
       "effect": "custom/status-debuff",
-      "fps": 20,
+      "fps": 12,
       "seed": 9,
       "no_actor": true
     }

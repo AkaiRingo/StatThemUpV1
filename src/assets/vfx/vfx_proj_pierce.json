@@ -1,0 +1,171 @@
+{
+ "frames": [
+  {
+   "filename": "pixel-proj-pierce 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 20
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-proj-pierce 1",
+   "frame": {
+    "x": 48,
+    "y": 0,
+    "w": 48,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 20
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-proj-pierce 2",
+   "frame": {
+    "x": 0,
+    "y": 20,
+    "w": 48,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 20
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-proj-pierce 3",
+   "frame": {
+    "x": 48,
+    "y": 20,
+    "w": 48,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 20
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-proj-pierce 4",
+   "frame": {
+    "x": 0,
+    "y": 40,
+    "w": 48,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 20
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-proj-pierce 5",
+   "frame": {
+    "x": 48,
+    "y": 40,
+    "w": 48,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 20
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_proj_pierce.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 96,
+   "h": 60
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "pixel-proj-pierce",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/pixel-proj-pierce",
+   "name": "Pixel piercing shot",
+   "fps": 14,
+   "loop": true,
+   "frames": 6,
+   "frameSize": [
+    48,
+    20
+   ],
+   "pivot": [
+    38,
+    10
+   ],
+   "columns": 2
+  }
+ }
+}

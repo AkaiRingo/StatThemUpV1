@@ -1,8 +1,9 @@
-import { fit, at, cycle, band, sparkle, TAU, WHITE } from "../../core/index.js";
+import { fit, cycle, TAU, WHITE } from "../../core/index.js";
+import { pixelEllipseRim, pixelStar4 } from "./_pixel_helpers.js";
 
 export const meta = {
   name: "Pulse ring",
-  desc: "Seamless looping ground energy ring with orbiting glints and softly rising pixel motes.",
+  desc: "Seamless looping crisp pixel ground ring with orbiting glints and rising dots.",
   tags: ["custom", "aura", "ring", "magic", "loop"],
   size: [64, 64],
   origin: [32, 42],
@@ -11,46 +12,41 @@ export const meta = {
   fps: 24,
   bg: "dark",
   options: {
-    palette: ["#071224", "#0e2d54", "#1b5a8a", "#2ea4c8", "#6ee4f0", "#c8fbff", "#ffffff"],
+    palette: ["#0e2d54", "#1b6a9a", "#3ec4dc", "#b2f5ff", "#ffffff"],
     seed: 3,
   },
 };
 
 export function draw(p, t, o) {
-  const C = fit(o.palette, 7);
+  const C = fit(o.palette, 5);
   const ph = (t % meta.duration) / meta.duration;
   const pulse = 0.5 + 0.5 * Math.sin(ph * TAU);
 
-  // Inner steady ground aura band + outward expanding pulse band
-  const baseR = 14 + pulse * 1.5;
-  band(p, 0, 0, baseR, 0.34, 2.5, 0.85, C.slice(2), () => true, false);
+  const rx = 14 + Math.round(pulse * 1.5);
+  const ry = Math.round(rx * 0.35);
+  pixelEllipseRim(p, 0, 0, rx, ry, C[1], 1, 2);
+  pixelEllipseRim(p, 0, -1, rx - 1, Math.max(2, ry - 1), C[2], 1, 1);
 
-  const rippleR = 8 + ph * 14;
-  const rippleAlpha = Math.sin(ph * Math.PI) * 0.85;
-  if (rippleAlpha > 0.05) {
-    band(p, 0, 0, rippleR, 0.34, 1.5, rippleAlpha, C.slice(3), () => true, false);
+  const rippleR = 7 + ph * 14;
+  const rippleA = Math.sin(ph * Math.PI) * 0.85;
+  if (rippleA > 0.1) {
+    pixelEllipseRim(p, 0, 0, rippleR, rippleR * 0.35, C[3], rippleA, 1);
   }
 
-  // Two orbiting glints cycling cleanly across the period
   for (let i = 0; i < 2; i++) {
     const a = ph * TAU + i * Math.PI;
-    const gx = Math.cos(a) * baseR;
-    const gy = Math.sin(a) * baseR * 0.34;
-    const arm = 2 + (Math.sin(ph * TAU * 2 + i) > 0.3 ? 1 : 0);
-    sparkle(p, gx, gy - 1, arm, WHITE, C[5], 0.45);
+    const gx = Math.cos(a) * rx;
+    const gy = Math.sin(a) * ry - 1;
+    pixelStar4(p, gx, gy, 2, WHITE, C[3], 0, 1);
   }
 
-  // Seamlessly repeating rising pixel motes
-  cycle(t, meta.duration, 10, o.seed, 0.55, (age, life, r) => {
+  cycle(t, meta.duration, 6, o.seed, 0.55, (age, life, r) => {
     const k = age / life;
     const a = r.range(0, TAU);
-    const rad = r.range(6, 17);
-    const mx = Math.cos(a) * rad + Math.sin(k * TAU + a) * 1.2;
-    const my = Math.sin(a) * rad * 0.34 - k * 20;
-    const color = at(C.slice(3), 1 - k);
-    p.dot(mx, my, k < 0.2 ? WHITE : color, 1 - k * 0.8);
-    p.light(mx, my, C[4], 0.3 * (1 - k));
+    const rad = r.range(6, 16);
+    const mx = Math.round(Math.cos(a) * rad);
+    const my = Math.round(Math.sin(a) * rad * 0.35 - k * 18);
+    const col = k < 0.25 ? WHITE : k < 0.65 ? C[3] : C[2];
+    p.dot(mx, my, col, Math.sin(k * Math.PI));
   });
-
-  p.glow(0, -4, 18, C[4], 0.22 + 0.1 * pulse);
 }

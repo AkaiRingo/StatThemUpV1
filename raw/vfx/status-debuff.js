@@ -1,34 +1,31 @@
-import { fit, at, cycle, TAU } from "../../core/index.js";
+import { fit, cycle } from "../../core/index.js";
+import { pixelChevron } from "./_pixel_helpers.js";
 
 export const meta = {
   name: "Status debuff",
-  desc: "Subtle violet-red downward particles drifting down around the unit.",
+  desc: "Crisp crimson-magenta pixel downward chevrons drifting down on both flanks.",
   tags: ["custom", "status", "debuff", "down", "loop"],
-  size: [64, 64],
-  origin: [32, 48],
-  duration: 1.2,
+  size: [64, 72],
+  origin: [32, 62],
+  duration: 1.0,
   loop: true,
-  fps: 20,
+  fps: 12,
   bg: "dark",
   options: {
-    palette: ["#1e0918", "#471436", "#7a1f52", "#b32d62", "#e04f75", "#ff8aa8", "#ffd4e0"],
+    palette: ["#380a20", "#8a1c42", "#d83c66", "#ff8aa8", "#ffd8e4"],
     seed: 9,
   },
 };
 
 export function draw(p, t, o) {
-  const C = fit(o.palette, 7);
+  const C = fit(o.palette, 5);
 
-  cycle(t, meta.duration, 8, o.seed, 0.72, (age, life, r) => {
+  cycle(t, meta.duration, 6, o.seed, 0.8, (age, life, r) => {
     const k = age / life;
     const side = r.next() < 0.5 ? -1 : 1;
-    const x = side * r.range(10, 17);
-    const y = r.range(-36, -24) + k * r.range(24, 34);
-    const fade = Math.sin(k * Math.PI);
-    const col = at(C.slice(2), 1 - k * 0.5);
-
-    p.dot(x, y, col, fade * 0.9);
-    p.dot(x, y - 1.5, C[2], fade * 0.6);
-    p.light(x, y, C[3], 0.18 * fade);
+    const x = Math.round(side * r.range(16, 22));
+    const y = Math.round(-46 + k * r.range(34, 42));
+    const a = Math.sin(k * Math.PI);
+    pixelChevron(p, x, y, 1, C[3], C[1], a);
   });
 }

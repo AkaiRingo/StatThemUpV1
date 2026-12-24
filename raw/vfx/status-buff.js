@@ -1,39 +1,31 @@
-import { fit, at, cycle, sparkle, TAU, WHITE } from "../../core/index.js";
+import { fit, cycle, WHITE } from "../../core/index.js";
+import { pixelChevron } from "./_pixel_helpers.js";
 
 export const meta = {
   name: "Status buff",
-  desc: "Subtle warm golden upward glints rising smoothly around the unit.",
+  desc: "Crisp golden pixel upward chevrons rising cleanly along both flanks of the unit.",
   tags: ["custom", "status", "buff", "up", "loop"],
-  size: [64, 64],
-  origin: [32, 48],
-  duration: 1.2,
+  size: [64, 72],
+  origin: [32, 62],
+  duration: 1.0,
   loop: true,
-  fps: 20,
+  fps: 12,
   bg: "dark",
   options: {
-    palette: ["#2e1d05", "#69450d", "#a87419", "#dfa628", "#ffd452", "#ffefb0", "#ffffff"],
+    palette: ["#4a2c08", "#a87018", "#f0ba30", "#fff099", "#ffffff"],
     seed: 8,
   },
 };
 
 export function draw(p, t, o) {
-  const C = fit(o.palette, 7);
+  const C = fit(o.palette, 5);
 
-  cycle(t, meta.duration, 8, o.seed, 0.72, (age, life, r) => {
+  cycle(t, meta.duration, 6, o.seed, 0.8, (age, life, r) => {
     const k = age / life;
     const side = r.next() < 0.5 ? -1 : 1;
-    const x = side * r.range(10, 17);
-    const y = r.range(-2, 2) - k * r.range(24, 34);
-    const fade = Math.sin(k * Math.PI);
-    const col = k < 0.25 ? WHITE : at(C.slice(2), 1 - k * 0.6);
-
-    if (r.next() < 0.35) {
-      sparkle(p, x, y, 2, col, C[4], 0.25 * fade);
-    } else {
-      // Tiny upward chevron / vertical glint
-      p.dot(x, y, col, fade * 0.9);
-      p.dot(x, y + 1.5, C[3], fade * 0.6);
-    }
-    p.light(x, y, C[4], 0.2 * fade);
+    const x = Math.round(side * r.range(16, 22));
+    const y = Math.round(-4 - k * r.range(34, 42));
+    const a = Math.sin(k * Math.PI);
+    pixelChevron(p, x, y, -1, k < 0.3 ? WHITE : C[2], C[1], a);
   });
 }

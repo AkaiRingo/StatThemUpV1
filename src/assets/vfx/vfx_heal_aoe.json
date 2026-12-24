@@ -1,1170 +1,290 @@
 {
  "frames": [
   {
-   "filename": "heal-aoe 0",
+   "filename": "pixel-sanctuary-light 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 1",
+   "filename": "pixel-sanctuary-light 1",
    "frame": {
-    "x": 256,
+    "x": 108,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 2",
+   "filename": "pixel-sanctuary-light 2",
    "frame": {
-    "x": 512,
+    "x": 216,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 3",
+   "filename": "pixel-sanctuary-light 3",
    "frame": {
-    "x": 768,
+    "x": 324,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 4",
+   "filename": "pixel-sanctuary-light 4",
    "frame": {
-    "x": 1024,
-    "y": 0,
-    "w": 256,
-    "h": 136
+    "x": 0,
+    "y": 76,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 5",
+   "filename": "pixel-sanctuary-light 5",
    "frame": {
-    "x": 1280,
-    "y": 0,
-    "w": 256,
-    "h": 136
+    "x": 108,
+    "y": 76,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 6",
+   "filename": "pixel-sanctuary-light 6",
    "frame": {
-    "x": 0,
-    "y": 136,
-    "w": 256,
-    "h": 136
+    "x": 216,
+    "y": 76,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 7",
+   "filename": "pixel-sanctuary-light 7",
    "frame": {
-    "x": 256,
-    "y": 136,
-    "w": 256,
-    "h": 136
+    "x": 324,
+    "y": 76,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 8",
+   "filename": "pixel-sanctuary-light 8",
    "frame": {
-    "x": 512,
-    "y": 136,
-    "w": 256,
-    "h": 136
+    "x": 0,
+    "y": 152,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 9",
+   "filename": "pixel-sanctuary-light 9",
    "frame": {
-    "x": 768,
-    "y": 136,
-    "w": 256,
-    "h": 136
+    "x": 108,
+    "y": 152,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 10",
+   "filename": "pixel-sanctuary-light 10",
    "frame": {
-    "x": 1024,
-    "y": 136,
-    "w": 256,
-    "h": 136
+    "x": 216,
+    "y": 152,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 11",
+   "filename": "pixel-sanctuary-light 11",
    "frame": {
-    "x": 1280,
-    "y": 136,
-    "w": 256,
-    "h": 136
+    "x": 324,
+    "y": 152,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
+   "duration": 71
   },
   {
-   "filename": "heal-aoe 12",
+   "filename": "pixel-sanctuary-light 12",
    "frame": {
     "x": 0,
-    "y": 272,
-    "w": 256,
-    "h": 136
+    "y": 228,
+    "w": 108,
+    "h": 76
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
    "sourceSize": {
-    "w": 256,
-    "h": 136
+    "w": 108,
+    "h": 76
    },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 13",
-   "frame": {
-    "x": 256,
-    "y": 272,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 14",
-   "frame": {
-    "x": 512,
-    "y": 272,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 15",
-   "frame": {
-    "x": 768,
-    "y": 272,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 16",
-   "frame": {
-    "x": 1024,
-    "y": 272,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 17",
-   "frame": {
-    "x": 1280,
-    "y": 272,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 18",
-   "frame": {
-    "x": 0,
-    "y": 408,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 19",
-   "frame": {
-    "x": 256,
-    "y": 408,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 20",
-   "frame": {
-    "x": 512,
-    "y": 408,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 21",
-   "frame": {
-    "x": 768,
-    "y": 408,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 22",
-   "frame": {
-    "x": 1024,
-    "y": 408,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 23",
-   "frame": {
-    "x": 1280,
-    "y": 408,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 24",
-   "frame": {
-    "x": 0,
-    "y": 544,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 25",
-   "frame": {
-    "x": 256,
-    "y": 544,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 26",
-   "frame": {
-    "x": 512,
-    "y": 544,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 27",
-   "frame": {
-    "x": 768,
-    "y": 544,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 28",
-   "frame": {
-    "x": 1024,
-    "y": 544,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 29",
-   "frame": {
-    "x": 1280,
-    "y": 544,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 30",
-   "frame": {
-    "x": 0,
-    "y": 680,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 31",
-   "frame": {
-    "x": 256,
-    "y": 680,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 32",
-   "frame": {
-    "x": 512,
-    "y": 680,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 33",
-   "frame": {
-    "x": 768,
-    "y": 680,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 34",
-   "frame": {
-    "x": 1024,
-    "y": 680,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 35",
-   "frame": {
-    "x": 1280,
-    "y": 680,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 36",
-   "frame": {
-    "x": 0,
-    "y": 816,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 37",
-   "frame": {
-    "x": 256,
-    "y": 816,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 38",
-   "frame": {
-    "x": 512,
-    "y": 816,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 39",
-   "frame": {
-    "x": 768,
-    "y": 816,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 40",
-   "frame": {
-    "x": 1024,
-    "y": 816,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 41",
-   "frame": {
-    "x": 1280,
-    "y": 816,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 42",
-   "frame": {
-    "x": 0,
-    "y": 952,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 43",
-   "frame": {
-    "x": 256,
-    "y": 952,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 44",
-   "frame": {
-    "x": 512,
-    "y": 952,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 45",
-   "frame": {
-    "x": 768,
-    "y": 952,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 46",
-   "frame": {
-    "x": 1024,
-    "y": 952,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 47",
-   "frame": {
-    "x": 1280,
-    "y": 952,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 48",
-   "frame": {
-    "x": 0,
-    "y": 1088,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 49",
-   "frame": {
-    "x": 256,
-    "y": 1088,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 50",
-   "frame": {
-    "x": 512,
-    "y": 1088,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 51",
-   "frame": {
-    "x": 768,
-    "y": 1088,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
-  },
-  {
-   "filename": "heal-aoe 52",
-   "frame": {
-    "x": 1024,
-    "y": 1088,
-    "w": 256,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 136
-   },
-   "duration": 56
+   "duration": 71
   }
  ],
  "meta": {
@@ -1173,33 +293,33 @@
   "image": "vfx_heal_aoe.png",
   "format": "RGBA8888",
   "size": {
-   "w": 1536,
-   "h": 1224
+   "w": 432,
+   "h": 304
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "heal-aoe",
+    "name": "pixel-sanctuary-light",
     "from": 0,
-    "to": 52,
+    "to": 12,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "holy/heal-aoe",
-   "name": "Healing ring",
-   "fps": 18,
+   "id": "custom/pixel-sanctuary-light",
+   "name": "Pixel sanctuary light",
+   "fps": 14,
    "loop": false,
-   "frames": 53,
+   "frames": 13,
    "frameSize": [
-    256,
-    136
+    108,
+    76
    ],
    "pivot": [
-    128,
-    104
+    54,
+    64
    ],
-   "columns": 6
+   "columns": 4
   }
  }
 }

@@ -1,510 +1,224 @@
 {
  "frames": [
   {
-   "filename": "crit-hit 0",
+   "filename": "pixel-impact-crit 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 1",
+   "filename": "pixel-impact-crit 1",
    "frame": {
-    "x": 216,
+    "x": 64,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 2",
+   "filename": "pixel-impact-crit 2",
    "frame": {
-    "x": 432,
+    "x": 128,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 3",
+   "filename": "pixel-impact-crit 3",
    "frame": {
-    "x": 648,
+    "x": 192,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 4",
+   "filename": "pixel-impact-crit 4",
    "frame": {
     "x": 0,
-    "y": 136,
-    "w": 216,
-    "h": 136
+    "y": 64,
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 5",
+   "filename": "pixel-impact-crit 5",
    "frame": {
-    "x": 216,
-    "y": 136,
-    "w": 216,
-    "h": 136
+    "x": 64,
+    "y": 64,
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 6",
+   "filename": "pixel-impact-crit 6",
    "frame": {
-    "x": 432,
-    "y": 136,
-    "w": 216,
-    "h": 136
+    "x": 128,
+    "y": 64,
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 7",
+   "filename": "pixel-impact-crit 7",
    "frame": {
-    "x": 648,
-    "y": 136,
-    "w": 216,
-    "h": 136
+    "x": 192,
+    "y": 64,
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 8",
+   "filename": "pixel-impact-crit 8",
    "frame": {
     "x": 0,
-    "y": 272,
-    "w": 216,
-    "h": 136
+    "y": 128,
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "crit-hit 9",
+   "filename": "pixel-impact-crit 9",
    "frame": {
-    "x": 216,
-    "y": 272,
-    "w": 216,
-    "h": 136
+    "x": 64,
+    "y": 128,
+    "w": 64,
+    "h": 64
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
    "sourceSize": {
-    "w": 216,
-    "h": 136
+    "w": 64,
+    "h": 64
    },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 10",
-   "frame": {
-    "x": 432,
-    "y": 272,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 11",
-   "frame": {
-    "x": 648,
-    "y": 272,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 12",
-   "frame": {
-    "x": 0,
-    "y": 408,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 13",
-   "frame": {
-    "x": 216,
-    "y": 408,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 14",
-   "frame": {
-    "x": 432,
-    "y": 408,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 15",
-   "frame": {
-    "x": 648,
-    "y": 408,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 16",
-   "frame": {
-    "x": 0,
-    "y": 544,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 17",
-   "frame": {
-    "x": 216,
-    "y": 544,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 18",
-   "frame": {
-    "x": 432,
-    "y": 544,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 19",
-   "frame": {
-    "x": 648,
-    "y": 544,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 20",
-   "frame": {
-    "x": 0,
-    "y": 680,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 21",
-   "frame": {
-    "x": 216,
-    "y": 680,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
-  },
-  {
-   "filename": "crit-hit 22",
-   "frame": {
-    "x": 432,
-    "y": 680,
-    "w": 216,
-    "h": 136
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 216,
-    "h": 136
-   },
-   "sourceSize": {
-    "w": 216,
-    "h": 136
-   },
-   "duration": 42
+   "duration": 63
   }
  ],
  "meta": {
@@ -513,31 +227,31 @@
   "image": "vfx_impact_crit.png",
   "format": "RGBA8888",
   "size": {
-   "w": 864,
-   "h": 816
+   "w": 256,
+   "h": 192
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "crit-hit",
+    "name": "pixel-impact-crit",
     "from": 0,
-    "to": 22,
+    "to": 9,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "impacts/crit-hit",
-   "name": "Critical hit",
-   "fps": 24,
+   "id": "custom/pixel-impact-crit",
+   "name": "Pixel impact crit",
+   "fps": 16,
    "loop": false,
-   "frames": 23,
+   "frames": 10,
    "frameSize": [
-    216,
-    136
+    64,
+    64
    ],
    "pivot": [
-    84,
-    106
+    32,
+    32
    ],
    "columns": 4
   }

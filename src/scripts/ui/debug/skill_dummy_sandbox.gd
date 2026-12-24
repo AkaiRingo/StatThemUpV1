@@ -545,7 +545,7 @@ func _dispatch_melee_action(
 	var extra_cb: Callable = func() -> void:
 		if primary_target != null and is_instance_valid(primary_target):
 			primary_target.play_hit_anim(1.0)
-			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 1.25, false, false, Color.WHITE, 1.2)
+			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 2.2 * primary_target.get_visual_scale_magnitude(), false, false, Color.WHITE, 1.0)
 
 	actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb, Callable(), cast_accent, launch_cb)
 
@@ -684,16 +684,17 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 			var dt: CombatEnums.DamageType = int(t_info.get("damage_type", CombatEnums.DamageType.FIRE)) as CombatEnums.DamageType
 			icon_tex = ICON_STATUS_BURN if dt == CombatEnums.DamageType.FIRE else ICON_STATUS_POISON
 		_spawn_floating_number(anchor, txt, col, is_crit, icon_tex, Color.WHITE)
+		var unit_scale: float = t_token.get_visual_scale_magnitude()
 		var impact_vfx: String = "vfx_impact_block" if is_blocked else ("vfx_impact_crit" if is_crit else str(spec.get("impact_vfx", "vfx_impact_hit")))
 		if not impact_vfx.is_empty():
 			_spawn_oneshot_vfx(
 				impact_vfx,
 				_resolve_vfx_anchor(t_token, impact_vfx),
-				1.45 if is_crit else float(spec.get("impact_scale", 1.35)),
+				(2.5 if is_crit else float(spec.get("impact_scale", 2.5))) * unit_scale,
 				false,
-				is_crit or bool(spec.get("impact_additive", false)),
+				false if is_crit else bool(spec.get("impact_additive", false)),
 				Color.WHITE if is_crit else (spec.get("impact_tint", Color.WHITE) as Color),
-				1.2 if is_crit else float(spec.get("impact_speed_scale", 1.0))
+				1.0 if is_crit else float(spec.get("impact_speed_scale", 1.0))
 			)
 
 	var heal_amt: int = int(t_info.get("heal", 0))
@@ -702,14 +703,22 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 		_spawn_floating_number(heal_anchor, "+%d" % heal_amt, Color(0.32, 0.98, 0.50, 1.0), false, ICON_COMBAT_HEAL, Color.WHITE)
 		var heal_vfx: String = str(spec.get("impact_vfx", "vfx_holy_heal"))
 		if not heal_vfx.is_empty():
-			_spawn_oneshot_vfx(heal_vfx, _resolve_vfx_anchor(t_token, heal_vfx), float(spec.get("impact_scale", 1.7)), false, true, Color.WHITE, 1.5)
+			_spawn_oneshot_vfx(
+				heal_vfx,
+				_resolve_vfx_anchor(t_token, heal_vfx),
+				float(spec.get("impact_scale", 2.5)) * t_token.get_visual_scale_magnitude(),
+				false,
+				bool(spec.get("impact_additive", false)),
+				spec.get("impact_tint", Color.WHITE) as Color,
+				float(spec.get("impact_speed_scale", 1.0))
+			)
 	elif total_dmg == 0:
 		var buff_vfx: String = str(spec.get("impact_vfx", ""))
 		if not buff_vfx.is_empty():
 			_spawn_oneshot_vfx(
 				buff_vfx,
 				_resolve_vfx_anchor(t_token, buff_vfx),
-				float(spec.get("impact_scale", 1.5)),
+				float(spec.get("impact_scale", 2.5)) * t_token.get_visual_scale_magnitude(),
 				false,
 				bool(spec.get("impact_additive", false)),
 				spec.get("impact_tint", Color.WHITE) as Color,
@@ -718,7 +727,7 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 
 
 func _resolve_vfx_anchor(token: BattleUnitToken, vfx_name: String) -> Vector2:
-	if vfx_name == "spark_burst":
+	if CombatVisualProfile.uses_impact_center_anchor(vfx_name):
 		return token.get_impact_center()
 	return token.get_feet_anchor()
 

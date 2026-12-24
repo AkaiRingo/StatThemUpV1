@@ -1,44 +1,32 @@
-import { fit, at, cycle, TAU, WHITE } from "../../core/index.js";
+import { fit, cycle, WHITE } from "../../core/index.js";
+import { pixelPlus } from "./_pixel_helpers.js";
 
 export const meta = {
   name: "Status regen",
-  desc: "Gently rising emerald-green healing sparks and tiny 3x3 pixel plus signs.",
+  desc: "Six crisp emerald-white pixel plus signs rising smoothly along both sides of the unit.",
   tags: ["custom", "status", "regen", "heal", "loop"],
-  size: [64, 64],
-  origin: [32, 48],
-  duration: 1.2,
+  size: [64, 72],
+  origin: [32, 62],
+  duration: 1.0,
   loop: true,
-  fps: 20,
+  fps: 12,
   bg: "dark",
   options: {
-    palette: ["#0b2616", "#15542b", "#248742", "#3ec25c", "#7ee887", "#c4ffbf", "#ffffff"],
+    palette: ["#0f3f26", "#228c46", "#4ce06e", "#b8ffc0", "#ffffff"],
     seed: 2,
   },
 };
 
 export function draw(p, t, o) {
-  const C = fit(o.palette, 7);
+  const C = fit(o.palette, 5);
 
-  // Rising tiny 3x3 healing plus signs & glowing motes
-  cycle(t, meta.duration, 10, o.seed, 0.78, (age, life, r) => {
+  cycle(t, meta.duration, 6, o.seed, 0.82, (age, life, r) => {
     const k = age / life;
-    const x = r.range(-16, 16) + Math.sin(k * TAU + r.range(0, TAU)) * 1.4;
-    const y = r.range(-2, 2) - k * r.range(24, 34);
-    const fade = Math.sin(k * Math.PI);
-    const col = k < 0.25 ? WHITE : at(C.slice(2), 1 - k * 0.6);
-
-    if (r.next() < 0.45) {
-      // Tiny 3x3 pixel plus sign
-      const ix = Math.round(x);
-      const iy = Math.round(y);
-      p.dot(ix, iy, col, fade);
-      p.dot(ix - 1, iy, C[4], fade * 0.85);
-      p.dot(ix + 1, iy, C[4], fade * 0.85);
-      p.dot(ix, iy - 1, C[4], fade * 0.85);
-      p.dot(ix, iy + 1, C[4], fade * 0.85);
-    } else {
-      p.dot(x, y, col, fade * 0.9);
-    }
-    p.light(x, y, C[3], 0.22 * fade);
+    const side = r.next() < 0.5 ? -1 : 1;
+    const x = Math.round(side * r.range(12, 20));
+    const y = Math.round(-4 - k * r.range(36, 44));
+    const a = Math.sin(k * Math.PI);
+    const big = r.next() < 0.45;
+    pixelPlus(p, x, y, big ? 2 : 1, WHITE, k < 0.35 ? C[3] : C[2], a);
   });
 }

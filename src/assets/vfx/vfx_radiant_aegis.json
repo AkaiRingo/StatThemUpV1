@@ -1,0 +1,303 @@
+{
+ "frames": [
+  {
+   "filename": "pixel-radiant-aegis 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 1",
+   "frame": {
+    "x": 104,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 2",
+   "frame": {
+    "x": 208,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 3",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 4",
+   "frame": {
+    "x": 104,
+    "y": 72,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 5",
+   "frame": {
+    "x": 208,
+    "y": 72,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 6",
+   "frame": {
+    "x": 0,
+    "y": 144,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 7",
+   "frame": {
+    "x": 104,
+    "y": 144,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 8",
+   "frame": {
+    "x": 208,
+    "y": 144,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 9",
+   "frame": {
+    "x": 0,
+    "y": 216,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 10",
+   "frame": {
+    "x": 104,
+    "y": 216,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-radiant-aegis 11",
+   "frame": {
+    "x": 208,
+    "y": 216,
+    "w": 104,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 72
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_radiant_aegis.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 312,
+   "h": 288
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "pixel-radiant-aegis",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/pixel-radiant-aegis",
+   "name": "Pixel radiant aegis",
+   "fps": 14,
+   "loop": false,
+   "frames": 12,
+   "frameSize": [
+    104,
+    72
+   ],
+   "pivot": [
+    52,
+    60
+   ],
+   "columns": 3
+  }
+ }
+}

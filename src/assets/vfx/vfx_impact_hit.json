@@ -1,290 +1,180 @@
 {
  "frames": [
   {
-   "filename": "hit-spark 0",
+   "filename": "pixel-impact-hit 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "sourceSize": {
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "hit-spark 1",
+   "filename": "pixel-impact-hit 1",
    "frame": {
-    "x": 136,
+    "x": 48,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "sourceSize": {
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "hit-spark 2",
+   "filename": "pixel-impact-hit 2",
    "frame": {
-    "x": 272,
+    "x": 96,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "sourceSize": {
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "hit-spark 3",
+   "filename": "pixel-impact-hit 3",
    "frame": {
     "x": 0,
-    "y": 80,
-    "w": 136,
-    "h": 80
+    "y": 48,
+    "w": 48,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "sourceSize": {
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "hit-spark 4",
+   "filename": "pixel-impact-hit 4",
    "frame": {
-    "x": 136,
-    "y": 80,
-    "w": 136,
-    "h": 80
+    "x": 48,
+    "y": 48,
+    "w": 48,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "sourceSize": {
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "hit-spark 5",
+   "filename": "pixel-impact-hit 5",
    "frame": {
-    "x": 272,
-    "y": 80,
-    "w": 136,
-    "h": 80
+    "x": 96,
+    "y": 48,
+    "w": 48,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "sourceSize": {
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "hit-spark 6",
+   "filename": "pixel-impact-hit 6",
    "frame": {
     "x": 0,
-    "y": 160,
-    "w": 136,
-    "h": 80
+    "y": 96,
+    "w": 48,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "sourceSize": {
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
-   "duration": 42
+   "duration": 63
   },
   {
-   "filename": "hit-spark 7",
+   "filename": "pixel-impact-hit 7",
    "frame": {
-    "x": 136,
-    "y": 160,
-    "w": 136,
-    "h": 80
+    "x": 48,
+    "y": 96,
+    "w": 48,
+    "h": 48
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
    "sourceSize": {
-    "w": 136,
-    "h": 80
+    "w": 48,
+    "h": 48
    },
-   "duration": 42
-  },
-  {
-   "filename": "hit-spark 8",
-   "frame": {
-    "x": 272,
-    "y": 160,
-    "w": 136,
-    "h": 80
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 80
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 80
-   },
-   "duration": 42
-  },
-  {
-   "filename": "hit-spark 9",
-   "frame": {
-    "x": 0,
-    "y": 240,
-    "w": 136,
-    "h": 80
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 80
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 80
-   },
-   "duration": 42
-  },
-  {
-   "filename": "hit-spark 10",
-   "frame": {
-    "x": 136,
-    "y": 240,
-    "w": 136,
-    "h": 80
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 80
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 80
-   },
-   "duration": 42
-  },
-  {
-   "filename": "hit-spark 11",
-   "frame": {
-    "x": 272,
-    "y": 240,
-    "w": 136,
-    "h": 80
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 80
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 80
-   },
-   "duration": 42
-  },
-  {
-   "filename": "hit-spark 12",
-   "frame": {
-    "x": 0,
-    "y": 320,
-    "w": 136,
-    "h": 80
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 80
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 80
-   },
-   "duration": 42
+   "duration": 63
   }
  ],
  "meta": {
@@ -293,31 +183,31 @@
   "image": "vfx_impact_hit.png",
   "format": "RGBA8888",
   "size": {
-   "w": 408,
-   "h": 400
+   "w": 144,
+   "h": 144
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "hit-spark",
+    "name": "pixel-impact-hit",
     "from": 0,
-    "to": 12,
+    "to": 7,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "impacts/hit-spark",
-   "name": "Hit spark",
-   "fps": 24,
+   "id": "custom/pixel-impact-hit",
+   "name": "Pixel impact hit",
+   "fps": 16,
    "loop": false,
-   "frames": 13,
+   "frames": 8,
    "frameSize": [
-    136,
-    80
+    48,
+    48
    ],
    "pivot": [
-    44,
-    64
+    24,
+    24
    ],
    "columns": 3
   }

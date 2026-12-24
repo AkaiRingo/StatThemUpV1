@@ -1,0 +1,171 @@
+{
+ "frames": [
+  {
+   "filename": "pixel-proj-venom-arrow 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 16
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-venom-arrow 1",
+   "frame": {
+    "x": 40,
+    "y": 0,
+    "w": 40,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 16
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-venom-arrow 2",
+   "frame": {
+    "x": 0,
+    "y": 16,
+    "w": 40,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 16
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-venom-arrow 3",
+   "frame": {
+    "x": 40,
+    "y": 16,
+    "w": 40,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 16
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-venom-arrow 4",
+   "frame": {
+    "x": 0,
+    "y": 32,
+    "w": 40,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 16
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-venom-arrow 5",
+   "frame": {
+    "x": 40,
+    "y": 32,
+    "w": 40,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 16
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_proj_venom_arrow.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 80,
+   "h": 48
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "pixel-proj-venom-arrow",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/pixel-proj-venom-arrow",
+   "name": "Pixel venom arrow",
+   "fps": 12,
+   "loop": true,
+   "frames": 6,
+   "frameSize": [
+    40,
+    16
+   ],
+   "pivot": [
+    32,
+    8
+   ],
+   "columns": 2
+  }
+ }
+}

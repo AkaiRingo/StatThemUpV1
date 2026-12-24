@@ -25,7 +25,7 @@ const RANGED_RECOVER_DURATION: float = 0.16
 const RANGED_PULLBACK_PX: float = 14.0
 const RANGED_STEP_IN_PX: float = 26.0
 const RANGED_HOP_HEIGHT_PX: float = 18.0
-const CAST_RING_SEGMENTS: int = 24
+const CAST_RING_SEGMENTS: int = 12
 
 enum MotionState {
 	NONE = 0,
@@ -166,7 +166,7 @@ func start_melee_leap(
 	_visual_pivot.z_as_relative = false
 	_visual_pivot.z_index = 10
 	_character_visuals.play_animation(CharacterRigData.AnimState.ATTACK, true)
-	_update_cast_ring(0.0, 24.0, 10.0, 0.25)
+	_update_cast_ring(0.0, 32.0, 11.0, 0.25)
 
 
 func start_ranged_cast(
@@ -191,7 +191,7 @@ func start_ranged_cast(
 	_visual_pivot.z_as_relative = false
 	_visual_pivot.z_index = 10
 	_character_visuals.play_animation(CharacterRigData.AnimState.ATTACK, true)
-	_update_cast_ring(0.0, 24.0, 10.0, 0.25)
+	_update_cast_ring(0.0, 32.0, 11.0, 0.25)
 
 
 func tick_motion(delta: float) -> void:
@@ -210,7 +210,7 @@ func tick_motion(delta: float) -> void:
 			_visual_pivot.rotation = -0.10 * ease_u * _strike_lunge_dir
 			_update_ground_shadow(Vector2(pos_offset.x, 0.0), 0.0)
 			_apply_cast_highlight(0.45 * ease_u)
-			_update_cast_ring(pos_offset.x, lerpf(24.0, 42.0, ease_u), lerpf(10.0, 17.0, ease_u), lerpf(0.25, 0.95, ease_u))
+			_update_cast_ring(pos_offset.x, lerpf(32.0, 48.0, ease_u), lerpf(11.0, 16.0, ease_u), lerpf(0.25, 0.75, ease_u))
 			if u >= 1.0:
 				var launch_cb: Callable = _on_melee_launch
 				_on_melee_launch = Callable()
@@ -249,7 +249,7 @@ func tick_motion(delta: float) -> void:
 				_visual_pivot.rotation = lerpf(-0.10, 0.12, minf(1.0, u * 1.4)) * (1.0 - u * 0.6) * _strike_lunge_dir
 				if u < 0.45:
 					var ring_u: float = clampf(u / 0.45, 0.0, 1.0)
-					_update_cast_ring(-MELEE_PULLBACK_PX * _strike_lunge_dir, lerpf(42.0, 64.0, ring_u), lerpf(17.0, 26.0, ring_u), lerpf(0.95, 0.0, ring_u))
+					_update_cast_ring(-MELEE_PULLBACK_PX * _strike_lunge_dir, lerpf(48.0, 64.0, ring_u), lerpf(16.0, 22.0, ring_u), lerpf(0.75, 0.0, ring_u))
 				else:
 					_hide_cast_ring()
 				_apply_cast_highlight(lerpf(0.50, 0.20, u))
@@ -297,7 +297,7 @@ func tick_motion(delta: float) -> void:
 			_visual_pivot.rotation = -0.09 * ease_u * _strike_lunge_dir
 			_update_ground_shadow(Vector2(pos_offset.x, 0.0), 0.0)
 			_apply_cast_highlight(0.42 * ease_u)
-			_update_cast_ring(pos_offset.x, lerpf(24.0, 42.0, ease_u), lerpf(10.0, 17.0, ease_u), lerpf(0.25, 0.95, ease_u))
+			_update_cast_ring(pos_offset.x, lerpf(32.0, 48.0, ease_u), lerpf(11.0, 16.0, ease_u), lerpf(0.25, 0.75, ease_u))
 			if u >= 1.0:
 				var release_cb: Callable = _on_ranged_release
 				_on_ranged_release = Callable()
@@ -319,7 +319,7 @@ func tick_motion(delta: float) -> void:
 			_visual_pivot.rotation = lerpf(-0.09, 0.11, snap_u) * _strike_lunge_dir
 			_update_ground_shadow(Vector2(x_off, 0.0), -hop_y)
 			_apply_cast_highlight(lerpf(0.55, 0.22, u))
-			_update_cast_ring(x_off, lerpf(42.0, 64.0, u), lerpf(17.0, 26.0, u), lerpf(0.95, 0.0, u))
+			_update_cast_ring(x_off, lerpf(48.0, 64.0, u), lerpf(16.0, 22.0, u), lerpf(0.75, 0.0, u))
 			if u >= 1.0:
 				_motion_state = MotionState.RANGED_RECOVER
 				_motion_elapsed = 0.0
@@ -451,6 +451,10 @@ func get_visual_pivot_position() -> Vector2:
 	return _visual_pivot.position if _visual_pivot != null else BASE_VISUAL_PIVOT_POS
 
 
+func get_visual_scale_magnitude() -> float:
+	return absf(_base_visual_scale.x)
+
+
 func get_ground_shadow() -> ColorRect:
 	return _ground_shadow
 
@@ -553,11 +557,9 @@ func _finish_ranged_motion() -> void:
 func _create_cast_ring() -> Line2D:
 	var ring: Line2D = Line2D.new()
 	ring.closed = true
-	ring.width = 4.0
-	ring.joint_mode = Line2D.LINE_JOINT_ROUND
-	var ring_mat: CanvasItemMaterial = CanvasItemMaterial.new()
-	ring_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	ring.material = ring_mat
+	ring.width = 3.0
+	ring.joint_mode = Line2D.LINE_JOINT_SHARP
+	ring.antialiased = false
 	ring.visible = false
 	return ring
 

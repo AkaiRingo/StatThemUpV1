@@ -1,46 +1,62 @@
-import { fit, at, cycle, TAU, WHITE } from "../../core/index.js";
+import { fit, cycle, TAU, WHITE } from "../../core/index.js";
 
 export const meta = {
   name: "Status burn",
-  desc: "Crackling pixel flames and rising ember sparks licking around the unit.",
+  desc: "Chunky 3-tone pixel flank flames and rising 2x2 embers across full unit height.",
   tags: ["custom", "status", "burn", "fire", "loop"],
-  size: [64, 64],
-  origin: [32, 48],
-  duration: 1.0,
+  size: [64, 72],
+  origin: [32, 62],
+  duration: 0.833,
   loop: true,
-  fps: 20,
+  fps: 12,
   bg: "dark",
   options: {
-    palette: ["#3a0d08", "#8a1f17", "#d9381e", "#ff7722", "#ffb833", "#fff099", "#ffffff"],
+    palette: ["#4d100a", "#c83018", "#ff7820", "#ffd448", "#ffffff"],
     seed: 3,
   },
 };
 
+function drawFlame(p, fx, baseY, h, sway, C) {
+  const ih = Math.max(6, Math.round(h));
+  const ix = Math.round(fx);
+  for (let row = 0; row < ih; row++) {
+    const u = row / ih;
+    const halfW = Math.max(0, Math.round((1 - u) * 3.4 + (u < 0.3 ? 0.6 : 0)));
+    const ox = Math.round(sway * u * u);
+    const py = baseY - row;
+    for (let dx = -halfW; dx <= halfW; dx++) {
+      const adx = Math.abs(dx);
+      let col = C[2];
+      if (adx === halfW || row === 0) col = C[0];
+      else if (row >= 1 && row <= ih * 0.45 && adx <= 1) col = row <= 3 ? C[3] : C[2];
+      else if (u > 0.72) col = C[1];
+      p.dot(ix + ox + dx, py, col, 1);
+    }
+  }
+}
+
 export function draw(p, t, o) {
-  const C = fit(o.palette, 7);
+  const C = fit(o.palette, 5);
   const ph = (t % meta.duration) / meta.duration;
 
-  // Two small flickering flame tongues on left and right flanks
   for (let side = -1; side <= 1; side += 2) {
-    const fx = side * 12;
-    const sway = Math.sin(ph * TAU * 2 + side) * 1.4;
-    const h = 8 + 2.5 * Math.sin(ph * TAU * 3 + side * 1.7);
-    p.ellipse(fx, -4, 3.2, 4.2, C[2], 0.8);
-    p.line(fx, -2, fx + sway, -2 - h, C[3], 0.9);
-    p.dot(fx + sway * 0.6, -5, C[4], 0.95);
-    p.px(Math.round(fx + sway * 0.3), -4, C[5]);
-    p.glow(fx, -6, 8, C[3], 0.25);
+    const fx = side * 17;
+    const sway = Math.sin(ph * TAU * 2 + side * 1.4) * 1.8;
+    const h = 11 + Math.sin(ph * TAU * 2 + side * 0.5) * 2.5;
+    drawFlame(p, fx, -4, h, sway, C);
   }
 
-  // Seamlessly repeating rising embers & sparks
-  cycle(t, meta.duration, 12, o.seed, 0.55, (age, life, r) => {
+  cycle(t, meta.duration, 6, o.seed, 0.58, (age, life, r) => {
     const k = age / life;
     const side = r.next() < 0.5 ? -1 : 1;
-    const x0 = side * r.range(7, 16);
-    const x = x0 + Math.sin(k * TAU + r.range(0, TAU)) * 2.2;
-    const y = r.range(-6, 0) - k * r.range(18, 28);
-    const col = k < 0.2 ? WHITE : at(C.slice(2), 1 - k);
-    p.dot(x, y, col, (1 - k) * 0.95);
-    p.light(x, y, C[3], 0.28 * (1 - k));
+    const x = Math.round(side * r.range(12, 21) + Math.sin(k * TAU) * 1.5);
+    const y = Math.round(-6 - k * r.range(30, 42));
+    const col = k < 0.25 ? WHITE : k < 0.6 ? C[3] : k < 0.85 ? C[2] : C[1];
+    const alpha = k < 0.75 ? 1 : (1 - k) / 0.25;
+    if (k < 0.5) {
+      p.rect(x, y, 2, 2, col, alpha);
+    } else {
+      p.dot(x, y, col, alpha);
+    }
   });
 }

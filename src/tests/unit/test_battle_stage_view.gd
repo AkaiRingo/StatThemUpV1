@@ -850,6 +850,20 @@ func test_combat_visual_profile_attack_styles_and_skill_overrides() -> void:
 	assert_eq(int(CombatVisualProfile.get_skill_spec("mage_fireball", mage_unit)["delivery"]), CombatVisualProfile.DeliveryMode.PROJECTILE)
 	assert_eq(int(CombatVisualProfile.get_skill_spec("cleric_holy_mend", cleric_unit)["delivery"]), CombatVisualProfile.DeliveryMode.TARGET_VFX)
 
+	# Distinct pixel-art skill VFX mappings & rescaled status shield
+	assert_eq(str(CombatVisualProfile.get_skill_spec("knight_shield_bash", knight_unit)["cast_vfx"]), "vfx_shield_bash")
+	assert_eq(str(CombatVisualProfile.get_skill_spec("knight_iron_bastion", knight_unit)["impact_vfx"]), "vfx_iron_bastion")
+	assert_eq(str(CombatVisualProfile.get_skill_spec("ranger_piercing_shot", ranger_unit)["projectile_vfx"]), "vfx_proj_pierce")
+	assert_eq(str(CombatVisualProfile.get_skill_spec("ranger_venom_volley", ranger_unit)["projectile_vfx"]), "vfx_proj_venom_arrow")
+	assert_eq(str(CombatVisualProfile.get_skill_spec("ranger_wind_stride", ranger_unit)["impact_vfx"]), "vfx_wind_stride")
+	assert_eq(str(CombatVisualProfile.get_skill_spec("cleric_radiant_aegis", cleric_unit)["aoe_vfx"]), "vfx_radiant_aegis")
+	assert_eq(str(CombatVisualProfile.get_skill_spec("cleric_sanctuary_light", cleric_unit)["aoe_vfx"]), "vfx_heal_aoe")
+	assert_eq(str(CombatVisualProfile.get_skill_spec("enemy_boss_cataclysm", goblin)["aoe_vfx"]), "vfx_boss_cataclysm")
+	assert_almost_eq(float(CombatVisualProfile.get_status_loop_spec(CombatEnums.StatusKind.SHIELD)["scale"]), 2.5, 0.001)
+	assert_true(CombatVisualProfile.uses_impact_center_anchor("vfx_impact_hit"))
+	assert_true(CombatVisualProfile.uses_impact_center_anchor("vfx_fire_burst"))
+	assert_false(CombatVisualProfile.uses_impact_center_anchor("vfx_holy_heal"))
+
 
 func test_melee_leap_moves_only_visual_pivot_and_defers_impact_while_running() -> void:
 	var team: Team = Team.new([Member.new(Character.new("ml0", "Mona", 2500, "", 0, "knight"), true, 0)])

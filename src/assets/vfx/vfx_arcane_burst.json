@@ -1,818 +1,312 @@
 {
  "frames": [
   {
-   "filename": "mana-burst 0",
+   "filename": "pixel-arcane-meteor 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 1",
+   "filename": "pixel-arcane-meteor 1",
+   "frame": {
+    "x": 104,
+    "y": 0,
+    "w": 104,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 84
+   },
+   "duration": 63
+  },
+  {
+   "filename": "pixel-arcane-meteor 2",
    "frame": {
     "x": 208,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 2",
+   "filename": "pixel-arcane-meteor 3",
    "frame": {
-    "x": 416,
+    "x": 312,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 3",
-   "frame": {
-    "x": 624,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 4",
-   "frame": {
-    "x": 832,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 5",
-   "frame": {
-    "x": 1040,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 6",
+   "filename": "pixel-arcane-meteor 4",
    "frame": {
     "x": 0,
-    "y": 150,
-    "w": 208,
-    "h": 150
+    "y": 84,
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 7",
+   "filename": "pixel-arcane-meteor 5",
+   "frame": {
+    "x": 104,
+    "y": 84,
+    "w": 104,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 84
+   },
+   "duration": 63
+  },
+  {
+   "filename": "pixel-arcane-meteor 6",
    "frame": {
     "x": 208,
-    "y": 150,
-    "w": 208,
-    "h": 150
+    "y": 84,
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 8",
+   "filename": "pixel-arcane-meteor 7",
    "frame": {
-    "x": 416,
-    "y": 150,
-    "w": 208,
-    "h": 150
+    "x": 312,
+    "y": 84,
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 9",
-   "frame": {
-    "x": 624,
-    "y": 150,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 10",
-   "frame": {
-    "x": 832,
-    "y": 150,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 11",
-   "frame": {
-    "x": 1040,
-    "y": 150,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 12",
+   "filename": "pixel-arcane-meteor 8",
    "frame": {
     "x": 0,
-    "y": 300,
-    "w": 208,
-    "h": 150
+    "y": 168,
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 13",
+   "filename": "pixel-arcane-meteor 9",
+   "frame": {
+    "x": 104,
+    "y": 168,
+    "w": 104,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 84
+   },
+   "duration": 63
+  },
+  {
+   "filename": "pixel-arcane-meteor 10",
    "frame": {
     "x": 208,
-    "y": 300,
-    "w": 208,
-    "h": 150
+    "y": 168,
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 14",
+   "filename": "pixel-arcane-meteor 11",
    "frame": {
-    "x": 416,
-    "y": 300,
-    "w": 208,
-    "h": 150
+    "x": 312,
+    "y": 168,
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 15",
+   "filename": "pixel-arcane-meteor 12",
    "frame": {
-    "x": 624,
-    "y": 300,
-    "w": 208,
-    "h": 150
+    "x": 0,
+    "y": 252,
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
+   "duration": 63
   },
   {
-   "filename": "mana-burst 16",
+   "filename": "pixel-arcane-meteor 13",
    "frame": {
-    "x": 832,
-    "y": 300,
-    "w": 208,
-    "h": 150
+    "x": 104,
+    "y": 252,
+    "w": 104,
+    "h": 84
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
    "sourceSize": {
-    "w": 208,
-    "h": 150
+    "w": 104,
+    "h": 84
    },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 17",
-   "frame": {
-    "x": 1040,
-    "y": 300,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 18",
-   "frame": {
-    "x": 0,
-    "y": 450,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 19",
-   "frame": {
-    "x": 208,
-    "y": 450,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 20",
-   "frame": {
-    "x": 416,
-    "y": 450,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 21",
-   "frame": {
-    "x": 624,
-    "y": 450,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 22",
-   "frame": {
-    "x": 832,
-    "y": 450,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 23",
-   "frame": {
-    "x": 1040,
-    "y": 450,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 24",
-   "frame": {
-    "x": 0,
-    "y": 600,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 25",
-   "frame": {
-    "x": 208,
-    "y": 600,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 26",
-   "frame": {
-    "x": 416,
-    "y": 600,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 27",
-   "frame": {
-    "x": 624,
-    "y": 600,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 28",
-   "frame": {
-    "x": 832,
-    "y": 600,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 29",
-   "frame": {
-    "x": 1040,
-    "y": 600,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 30",
-   "frame": {
-    "x": 0,
-    "y": 750,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 31",
-   "frame": {
-    "x": 208,
-    "y": 750,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 32",
-   "frame": {
-    "x": 416,
-    "y": 750,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 33",
-   "frame": {
-    "x": 624,
-    "y": 750,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 34",
-   "frame": {
-    "x": 832,
-    "y": 750,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 35",
-   "frame": {
-    "x": 1040,
-    "y": 750,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
-  },
-  {
-   "filename": "mana-burst 36",
-   "frame": {
-    "x": 0,
-    "y": 900,
-    "w": 208,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 208,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 208,
-    "h": 150
-   },
-   "duration": 50
+   "duration": 63
   }
  ],
  "meta": {
@@ -821,33 +315,33 @@
   "image": "vfx_arcane_burst.png",
   "format": "RGBA8888",
   "size": {
-   "w": 1248,
-   "h": 1050
+   "w": 416,
+   "h": 336
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "mana-burst",
+    "name": "pixel-arcane-meteor",
     "from": 0,
-    "to": 36,
+    "to": 13,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "arcane/mana-burst",
-   "name": "Mana burst",
-   "fps": 20,
+   "id": "custom/pixel-arcane-meteor",
+   "name": "Pixel arcane meteor",
+   "fps": 16,
    "loop": false,
-   "frames": 37,
+   "frames": 14,
    "frameSize": [
-    208,
-    150
+    104,
+    84
    ],
    "pivot": [
-    104,
-    124
+    52,
+    72
    ],
-   "columns": 6
+   "columns": 4
   }
  }
 }

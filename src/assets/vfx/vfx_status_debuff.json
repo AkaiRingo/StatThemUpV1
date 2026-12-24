@@ -6,7 +6,7 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -14,13 +14,13 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 1",
@@ -28,7 +28,7 @@
     "x": 64,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -36,13 +36,13 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 2",
@@ -50,7 +50,7 @@
     "x": 128,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -58,13 +58,13 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 3",
@@ -72,7 +72,7 @@
     "x": 192,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -80,21 +80,21 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 4",
    "frame": {
-    "x": 256,
-    "y": 0,
+    "x": 0,
+    "y": 72,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -102,21 +102,21 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 5",
    "frame": {
-    "x": 0,
-    "y": 64,
+    "x": 64,
+    "y": 72,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -124,21 +124,21 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 6",
    "frame": {
-    "x": 64,
-    "y": 64,
+    "x": 128,
+    "y": 72,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -146,21 +146,21 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 7",
    "frame": {
-    "x": 128,
-    "y": 64,
+    "x": 192,
+    "y": 72,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -168,21 +168,21 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 8",
    "frame": {
-    "x": 192,
-    "y": 64,
+    "x": 0,
+    "y": 144,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -190,21 +190,21 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 9",
    "frame": {
-    "x": 256,
-    "y": 64,
+    "x": 64,
+    "y": 144,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -212,21 +212,21 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 10",
    "frame": {
-    "x": 0,
-    "y": 128,
+    "x": 128,
+    "y": 144,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -234,65 +234,21 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
+   "duration": 83
   },
   {
    "filename": "status-debuff 11",
    "frame": {
-    "x": 64,
-    "y": 128,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 12",
-   "frame": {
-    "x": 128,
-    "y": 128,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 13",
-   "frame": {
     "x": 192,
-    "y": 128,
+    "y": 144,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "rotated": false,
    "trimmed": false,
@@ -300,233 +256,13 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 64
+    "h": 72
    },
    "sourceSize": {
     "w": 64,
-    "h": 64
+    "h": 72
    },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 14",
-   "frame": {
-    "x": 256,
-    "y": 128,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 15",
-   "frame": {
-    "x": 0,
-    "y": 192,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 16",
-   "frame": {
-    "x": 64,
-    "y": 192,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 17",
-   "frame": {
-    "x": 128,
-    "y": 192,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 18",
-   "frame": {
-    "x": 192,
-    "y": 192,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 19",
-   "frame": {
-    "x": 256,
-    "y": 192,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 20",
-   "frame": {
-    "x": 0,
-    "y": 256,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 21",
-   "frame": {
-    "x": 64,
-    "y": 256,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 22",
-   "frame": {
-    "x": 128,
-    "y": 256,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
-  },
-  {
-   "filename": "status-debuff 23",
-   "frame": {
-    "x": 192,
-    "y": 256,
-    "w": 64,
-    "h": 64
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 64,
-    "h": 64
-   },
-   "sourceSize": {
-    "w": 64,
-    "h": 64
-   },
-   "duration": 50
+   "duration": 83
   }
  ],
  "meta": {
@@ -535,33 +271,33 @@
   "image": "vfx_status_debuff.png",
   "format": "RGBA8888",
   "size": {
-   "w": 320,
-   "h": 320
+   "w": 256,
+   "h": 216
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "status-debuff",
     "from": 0,
-    "to": 23,
+    "to": 11,
     "direction": "forward"
    }
   ],
   "pixelfx": {
    "id": "custom/status-debuff",
    "name": "Status debuff",
-   "fps": 20,
+   "fps": 12,
    "loop": true,
-   "frames": 24,
+   "frames": 12,
    "frameSize": [
     64,
-    64
+    72
    ],
    "pivot": [
     32,
-    48
+    62
    ],
-   "columns": 5
+   "columns": 4
   }
  }
 }

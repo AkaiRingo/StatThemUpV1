@@ -1,0 +1,325 @@
+{
+ "frames": [
+  {
+   "filename": "pixel-boss-cataclysm 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 1",
+   "frame": {
+    "x": 112,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 2",
+   "frame": {
+    "x": 224,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 3",
+   "frame": {
+    "x": 0,
+    "y": 76,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 4",
+   "frame": {
+    "x": 112,
+    "y": 76,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 5",
+   "frame": {
+    "x": 224,
+    "y": 76,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 6",
+   "frame": {
+    "x": 0,
+    "y": 152,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 7",
+   "frame": {
+    "x": 112,
+    "y": 152,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 8",
+   "frame": {
+    "x": 224,
+    "y": 152,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 9",
+   "frame": {
+    "x": 0,
+    "y": 228,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 10",
+   "frame": {
+    "x": 112,
+    "y": 228,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 11",
+   "frame": {
+    "x": 224,
+    "y": 228,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  },
+  {
+   "filename": "pixel-boss-cataclysm 12",
+   "frame": {
+    "x": 0,
+    "y": 304,
+    "w": 112,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 76
+   },
+   "duration": 71
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_boss_cataclysm.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 336,
+   "h": 380
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "pixel-boss-cataclysm",
+    "from": 0,
+    "to": 12,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/pixel-boss-cataclysm",
+   "name": "Pixel boss cataclysm",
+   "fps": 14,
+   "loop": false,
+   "frames": 13,
+   "frameSize": [
+    112,
+    76
+   ],
+   "pivot": [
+    56,
+    64
+   ],
+   "columns": 3
+  }
+ }
+}

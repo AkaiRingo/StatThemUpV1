@@ -233,16 +233,21 @@ func test_vfx_player_speed_scale_modulate_and_rotation() -> void:
 func test_combat_and_status_pixelfx_sheets_load_cleanly() -> void:
 	var one_shot_names: Array[String] = [
 		"vfx_melee_slash",
+		"vfx_shield_bash",
+		"vfx_iron_bastion",
 		"vfx_melee_cleave",
 		"vfx_impact_hit",
 		"vfx_impact_crit",
 		"vfx_impact_block",
 		"vfx_holy_heal",
+		"vfx_wind_stride",
+		"vfx_radiant_aegis",
 		"vfx_heal_aoe",
 		"vfx_frost_nova",
 		"vfx_arcane_burst",
 		"vfx_poison_splash",
 		"vfx_fire_burst",
+		"vfx_boss_cataclysm",
 	]
 	for effect_name: String in one_shot_names:
 		var def: VfxDefinition = VfxSheetLoader.load_by_name(effect_name)
@@ -254,6 +259,8 @@ func test_combat_and_status_pixelfx_sheets_load_cleanly() -> void:
 
 	var loop_names: Array[String] = [
 		"vfx_proj_arrow",
+		"vfx_proj_pierce",
+		"vfx_proj_venom_arrow",
 		"vfx_proj_fireball",
 		"vfx_proj_poison",
 		"vfx_proj_arcane",
@@ -276,3 +283,6 @@ func test_combat_and_status_pixelfx_sheets_load_cleanly() -> void:
 			assert_true(def.loop, "Projectile/status VFX '%s' should loop." % effect_name)
 			assert_gt(def.frame_count, 0)
 			assert_true(def.sprite_frames.get_frame_texture(def.animation_name, 0) is AtlasTexture)
+			if effect_name.begins_with("vfx_status_"):
+				assert_eq(def.frame_size, Vector2i(64, 72), "Status VFX '%s' should match 64x72 chibi overlay size." % effect_name)
+				assert_eq(def.pivot, Vector2(32.0, 62.0), "Status VFX '%s' should pivot at feet (32, 62)." % effect_name)
