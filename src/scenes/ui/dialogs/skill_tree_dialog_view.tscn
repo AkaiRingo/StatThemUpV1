@@ -1,0 +1,211 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/skill_tree_dialog_view.gd" id="1_tree_view"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_header_bg"]
+bg_color = Color(0.1, 0.12, 0.18, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.38, 0.52, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inspector_bg"]
+bg_color = Color(0.09, 0.11, 0.16, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.52, 0.72, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+
+[node name="SkillTreeDialogView" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 1180)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_tree_view")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_header_bg")
+
+[node name="HeaderHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ClassCrestIcon" type="TextureRect" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleCol" type="VBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="HeaderTitleLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/TitleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 44
+text = ""
+clip_text = true
+
+[node name="SpecializationLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/TitleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.88, 1, 1)
+text = ""
+clip_text = true
+
+[node name="PointsCol" type="VBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="AvailablePointsLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/PointsCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.48, 1)
+text = ""
+horizontal_alignment = 2
+
+[node name="NextPointLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/PointsCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.88, 1)
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 2
+
+[node name="TreeScroll" type="ScrollContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 680)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="TreeCenter" type="CenterContainer" parent="MarginContainer/RootVBox/TreeScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TreeCanvas" type="Control" parent="MarginContainer/RootVBox/TreeScroll/TreeCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(920, 1460)
+layout_mode = 2
+
+[node name="TreeEdgesLayer" type="Control" parent="MarginContainer/RootVBox/TreeScroll/TreeCenter/TreeCanvas"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="NodesLayer" type="Control" parent="MarginContainer/RootVBox/TreeScroll/TreeCenter/TreeCanvas"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="InspectorPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inspector_bg")
+
+[node name="InspectorVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/InspectorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopRow" type="HBoxContainer" parent="MarginContainer/RootVBox/InspectorPanel/InspectorVBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="InspectorIcon" type="TextureRect" parent="MarginContainer/RootVBox/InspectorPanel/InspectorVBox/TopRow"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InspectorMeta" type="VBoxContainer" parent="MarginContainer/RootVBox/InspectorPanel/InspectorVBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="InspectorTypeLabel" type="Label" parent="MarginContainer/RootVBox/InspectorPanel/InspectorVBox/TopRow/InspectorMeta"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 30
+text = ""
+
+[node name="InspectorTitleLabel" type="Label" parent="MarginContainer/RootVBox/InspectorPanel/InspectorVBox/TopRow/InspectorMeta"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 42
+text = ""
+clip_text = true
+
+[node name="InspectorDescLabel" type="Label" parent="MarginContainer/RootVBox/InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="InspectorStatusLabel" type="Label" parent="MarginContainer/RootVBox/InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.82, 0.92, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="UnlockNodeButton" type="Button" parent="MarginContainer/RootVBox/InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"AccentButton"
+text = ""

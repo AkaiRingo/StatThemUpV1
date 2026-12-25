@@ -217,7 +217,7 @@ func test_sqlite_v13_to_v14_migration_autosave_roundtrip_and_reset() -> void:
 
 	assert_true(db.open(14), "Upgrading DB to v14 failed: %s" % db.last_error)
 	assert_eq(db.get_schema_version(), 14)
-	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 14)
+	assert_gte(DatabaseMigrations.LATEST_SCHEMA_VERSION, 14)
 	assert_eq(db.fetch_all("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'account_state';").size(), 1)
 	db.close()
 
@@ -254,7 +254,10 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	host.size = Vector2(1040.0, 1800.0)
 	add_child_autofree(host)
 
-	var mage: Character = Character.new("ui_m3_mage", "Aria", 0, "", 0, "mage", null, null, {}, [], {}, null, {"mage_fireball": 3000}) # Lv 5
+	var mage: Character = Character.new(
+		"ui_m3_mage", "Aria", 0, "", 0, "mage", null, null, {}, [], {}, null,
+		{"mage_fireball": 3000}, {}, [], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
+	) # Lv 5
 	var team: Team = Team.new([Member.new(mage, true, 0)], "ui_m3_team")
 	var inv: Inventory = Inventory.new(12, Wallet.new(5000), [], "ui_m3_inv")
 	var acct: AccountState = AccountState.new(0, "ui_m3_acct")

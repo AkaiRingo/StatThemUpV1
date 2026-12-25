@@ -50,6 +50,26 @@ func create_team(
 		if resolved_rarity == null:
 			resolved_rarity = Rarity.get_default(entry.rarity_type)
 
+		var eq_active: Array[String] = entry.starter_equipped_active_skill_ids.duplicate()
+		var eq_passive: Array[String] = entry.starter_equipped_passive_skill_ids.duplicate()
+		if not entry.starter_unlocked_skill_node_ids.is_empty():
+			var st_tree: SkillTreeDefinition = SkillTreeDefinition.get_for_class_id(resolved_class)
+			if st_tree != null:
+				if eq_active.is_empty():
+					for nid: String in entry.starter_unlocked_skill_node_ids:
+						if eq_active.size() >= Character.MAX_EQUIPPED_ACTIVE_SKILLS:
+							break
+						var s_node: SkillTreeNodeDefinition = st_tree.get_node_by_id(nid)
+						if s_node != null and s_node.node_type == SkillTreeNodeDefinition.NodeType.ACTIVE_SKILL and not s_node.skill_id.is_empty() and not eq_active.has(s_node.skill_id):
+							eq_active.append(s_node.skill_id)
+				if eq_passive.is_empty():
+					for nid: String in entry.starter_unlocked_skill_node_ids:
+						if eq_passive.size() >= Character.MAX_EQUIPPED_PASSIVE_SKILLS:
+							break
+						var p_node: SkillTreeNodeDefinition = st_tree.get_node_by_id(nid)
+						if p_node != null and p_node.node_type == SkillTreeNodeDefinition.NodeType.PASSIVE_SKILL and not p_node.passive_id.is_empty() and not eq_passive.has(p_node.passive_id):
+							eq_passive.append(p_node.passive_id)
+
 		var character: Character = Character.new(
 			char_id,
 			entry.display_name,
@@ -62,7 +82,12 @@ func create_team(
 			{},
 			[],
 			{},
-			resolved_rarity
+			resolved_rarity,
+			{},
+			{},
+			entry.starter_unlocked_skill_node_ids,
+			eq_active,
+			eq_passive
 		)
 
 		var resolved_active: bool = false

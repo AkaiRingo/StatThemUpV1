@@ -84,7 +84,10 @@ func test_attack_speed_basic_attack_multi_hit_and_triple_mana_regen() -> void:
 
 
 func test_manual_and_auto_reserved_skill_behavior() -> void:
-	var mona: Character = Character.new("k1", "Mona", 100, "", 0, "knight")
+	var mona: Character = Character.new(
+		"k1", "Mona", 100, "", 0, "knight", null, null, {}, [], {}, null, {}, {},
+		[], ["knight_shield_bash", "knight_iron_bastion", "knight_valiant_cleave"]
+	)
 	var member: Member = Member.new(mona, true, 0)
 	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1)
 
@@ -242,7 +245,7 @@ func test_combat_unit_damage_healing_and_taken_metrics_and_conservation() -> voi
 		Member.new(Character.new("cm0", "Mona", 1200, "", -1, "knight"), true, 0),
 		Member.new(Character.new("cm1", "Aria", 1200, "", -1, "mage"), true, 1),
 		Member.new(Character.new("cm2", "Felix", 1200, "", -1, "ranger"), true, 2),
-		Member.new(Character.new("cm3", "Clara", 1200, "", -1, "cleric"), true, 3),
+		Member.new(Character.new("cm3", "Clara", 1200, "", -1, "cleric", null, null, {}, [], {}, null, {}, {}, [], ["cleric_holy_mend", "cleric_radiant_aegis"]), true, 3),
 	]
 	var boss_enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(10)
 	var engine: CombatEngine = CombatEngine.new()
@@ -407,7 +410,10 @@ func test_hero_skill_damage_and_healing_breakdown_conservation() -> void:
 
 
 func test_auto_battle_follows_configured_skill_priority_order() -> void:
-	var mage: Character = Character.new("prio_mage", "Aria", 1200, "", 0, "mage")
+	var mage: Character = Character.new(
+		"prio_mage", "Aria", 1200, "", 0, "mage", null, null, {}, [], {}, null, {}, {},
+		[], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
+	)
 	assert_true(mage.set_skill_order(["mage_arcane_meteor", "mage_frost_nova", "mage_fireball"]))
 	var member: Member = Member.new(mage, true, 0)
 	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(5)

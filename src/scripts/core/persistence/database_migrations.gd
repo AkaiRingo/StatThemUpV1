@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 14
+const LATEST_SCHEMA_VERSION: int = 15
 
 
 static func get_default_migrations() -> Dictionary:
@@ -22,6 +22,7 @@ static func get_default_migrations() -> Dictionary:
 		12: _v12_statements(),
 		13: _v13_statements(),
 		14: _v14_statements(),
+		15: _v15_statements(),
 	}
 
 
@@ -296,4 +297,26 @@ static func _v14_statements() -> Array[String]:
 			mastery_exp_pool INTEGER NOT NULL DEFAULT 0,
 			updated_at_utc INTEGER NOT NULL
 		);""",
+	]
+
+
+static func _v15_statements() -> Array[String]:
+	return [
+		"""CREATE TABLE IF NOT EXISTS character_skill_tree_nodes (
+			character_id TEXT NOT NULL,
+			node_id TEXT NOT NULL,
+			unlocked_at_utc INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (character_id, node_id),
+			FOREIGN KEY (character_id) REFERENCES team_members(character_id) ON DELETE CASCADE
+		);""",
+		"CREATE INDEX IF NOT EXISTS idx_character_skill_tree_nodes_char ON character_skill_tree_nodes (character_id);",
+		"""CREATE TABLE IF NOT EXISTS character_equipped_skills (
+			character_id TEXT NOT NULL,
+			kind TEXT NOT NULL,
+			slot_index INTEGER NOT NULL,
+			target_id TEXT NOT NULL,
+			PRIMARY KEY (character_id, kind, slot_index),
+			FOREIGN KEY (character_id) REFERENCES team_members(character_id) ON DELETE CASCADE
+		);""",
+		"CREATE INDEX IF NOT EXISTS idx_character_equipped_skills_char ON character_equipped_skills (character_id);",
 	]

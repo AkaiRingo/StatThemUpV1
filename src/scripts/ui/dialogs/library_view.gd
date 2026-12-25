@@ -11,8 +11,10 @@ const MASTERY_INVEST_SCENE: PackedScene = preload("res://scenes/ui/dialogs/maste
 @onready var _aurum_label: Label = %AurumLabel
 @onready var _skill_reset_tab_button: Button = %SkillResetTabButton
 @onready var _rune_fusion_tab_button: Button = %RuneFusionTabButton
+@onready var _skill_tree_reset_tab_button: Button = %SkillTreeResetTabButton
 @onready var _skill_reset_tab: VBoxContainer = %SkillResetTab
 @onready var _rune_fusion_tab: VBoxContainer = %RuneFusionTab
+@onready var _skill_tree_reset_tab: VBoxContainer = %SkillTreeResetTab
 @onready var _character_label: Label = %CharacterLabel
 @onready var _character_option: OptionButton = %CharacterOptionButton
 @onready var _skill_empty_label: Label = %SkillEmptyLabel
@@ -21,6 +23,18 @@ const MASTERY_INVEST_SCENE: PackedScene = preload("res://scenes/ui/dialogs/maste
 @onready var _fusion_empty_label: Label = %FusionEmptyLabel
 @onready var _fusion_scroll: ScrollContainer = %FusionScroll
 @onready var _fusion_list: VBoxContainer = %FusionList
+@onready var _tree_reset_char_label: Label = %TreeResetCharLabel
+@onready var _tree_reset_char_option: OptionButton = %TreeResetCharacterOptionButton
+@onready var _tree_reset_empty_label: Label = %TreeResetEmptyLabel
+@onready var _tree_reset_summary_card: PanelContainer = %TreeResetSummaryCard
+@onready var _tree_reset_hero_label: Label = %TreeResetHeroLabel
+@onready var _tree_reset_points_label: Label = %TreeResetPointsLabel
+@onready var _tree_reset_spec_label: Label = %TreeResetSpecLabel
+@onready var _tree_reset_runes_label: Label = %TreeResetRunesLabel
+@onready var _tree_reset_frozen_note_label: Label = %TreeResetFrozenNoteLabel
+@onready var _tree_reset_cost_label: Label = %TreeResetCostLabel
+@onready var _tree_reset_hint_label: Label = %TreeResetHintLabel
+@onready var _tree_reset_confirm_button: Button = %TreeResetConfirmButton
 
 var _dialogs_override: DialogService = null
 var _team_override: Team = null
@@ -87,7 +101,7 @@ func init_data(data: Variant) -> void:
 
 
 func select_tab(tab_idx: int) -> void:
-	_active_tab = clampi(tab_idx, 0, 1)
+	_active_tab = clampi(tab_idx, 0, 2)
 	if is_node_ready():
 		_sync_tabs()
 
@@ -102,6 +116,18 @@ func get_skill_reset_tab_button() -> Button:
 
 func get_rune_fusion_tab_button() -> Button:
 	return _rune_fusion_tab_button
+
+
+func get_skill_tree_reset_tab_button() -> Button:
+	return _skill_tree_reset_tab_button
+
+
+func get_tree_reset_button() -> Button:
+	return _tree_reset_confirm_button
+
+
+func get_tree_reset_character_option_button() -> OptionButton:
+	return _tree_reset_char_option
 
 
 func get_character_option_button() -> OptionButton:
@@ -119,12 +145,20 @@ func get_fusion_card_nodes() -> Array[PanelContainer]:
 func _ready() -> void:
 	ButtonFeedback.attach(_skill_reset_tab_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_rune_fusion_tab_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_skill_tree_reset_tab_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_tree_reset_confirm_button, "ui_click", HapticsService.Preset.WARNING)
 	if not _skill_reset_tab_button.pressed.is_connected(_on_skill_reset_tab_pressed):
 		_skill_reset_tab_button.pressed.connect(_on_skill_reset_tab_pressed)
 	if not _rune_fusion_tab_button.pressed.is_connected(_on_rune_fusion_tab_pressed):
 		_rune_fusion_tab_button.pressed.connect(_on_rune_fusion_tab_pressed)
+	if not _skill_tree_reset_tab_button.pressed.is_connected(_on_skill_tree_reset_tab_pressed):
+		_skill_tree_reset_tab_button.pressed.connect(_on_skill_tree_reset_tab_pressed)
 	if not _character_option.item_selected.is_connected(_on_character_selected):
 		_character_option.item_selected.connect(_on_character_selected)
+	if not _tree_reset_char_option.item_selected.is_connected(_on_character_selected):
+		_tree_reset_char_option.item_selected.connect(_on_character_selected)
+	if not _tree_reset_confirm_button.pressed.is_connected(_on_tree_reset_pressed):
+		_tree_reset_confirm_button.pressed.connect(_on_tree_reset_pressed)
 	_connect_domain_signals()
 	_refresh_all()
 
@@ -136,8 +170,14 @@ func _exit_tree() -> void:
 		_skill_reset_tab_button.pressed.disconnect(_on_skill_reset_tab_pressed)
 	if _rune_fusion_tab_button != null and is_instance_valid(_rune_fusion_tab_button) and _rune_fusion_tab_button.pressed.is_connected(_on_rune_fusion_tab_pressed):
 		_rune_fusion_tab_button.pressed.disconnect(_on_rune_fusion_tab_pressed)
+	if _skill_tree_reset_tab_button != null and is_instance_valid(_skill_tree_reset_tab_button) and _skill_tree_reset_tab_button.pressed.is_connected(_on_skill_tree_reset_tab_pressed):
+		_skill_tree_reset_tab_button.pressed.disconnect(_on_skill_tree_reset_tab_pressed)
 	if _character_option != null and is_instance_valid(_character_option) and _character_option.item_selected.is_connected(_on_character_selected):
 		_character_option.item_selected.disconnect(_on_character_selected)
+	if _tree_reset_char_option != null and is_instance_valid(_tree_reset_char_option) and _tree_reset_char_option.item_selected.is_connected(_on_character_selected):
+		_tree_reset_char_option.item_selected.disconnect(_on_character_selected)
+	if _tree_reset_confirm_button != null and is_instance_valid(_tree_reset_confirm_button) and _tree_reset_confirm_button.pressed.is_connected(_on_tree_reset_pressed):
+		_tree_reset_confirm_button.pressed.disconnect(_on_tree_reset_pressed)
 
 
 func _notification(what: int) -> void:
@@ -158,14 +198,19 @@ func _refresh_all() -> void:
 		return
 	_skill_reset_tab_button.text = tr("LIBRARY_TAB_SKILL_RESET")
 	_rune_fusion_tab_button.text = tr("LIBRARY_TAB_RUNE_FUSION")
+	_skill_tree_reset_tab_button.text = tr("LIBRARY_TAB_SKILLTREE_RESET")
 	_character_label.text = tr("LIBRARY_CHARACTER_LABEL")
+	_tree_reset_char_label.text = tr("LIBRARY_CHARACTER_LABEL")
 	_skill_empty_label.text = tr("LIBRARY_NO_CHARACTERS")
+	_tree_reset_empty_label.text = tr("LIBRARY_NO_CHARACTERS")
 	_fusion_empty_label.text = tr("LIBRARY_FUSION_EMPTY")
+	_tree_reset_confirm_button.text = tr("LIBRARY_TREE_RESET_BTN")
 	_refresh_resources()
 	_sync_tabs()
 	_clear_dynamic_callbacks()
 	_rebuild_skill_reset_tab()
 	_rebuild_rune_fusion_tab()
+	_rebuild_skill_tree_reset_tab()
 
 
 func _refresh_resources() -> void:
@@ -180,10 +225,14 @@ func _refresh_resources() -> void:
 
 func _sync_tabs() -> void:
 	var on_reset: bool = (_active_tab == 0)
+	var on_fusion: bool = (_active_tab == 1)
+	var on_tree_reset: bool = (_active_tab == 2)
 	_skill_reset_tab.visible = on_reset
-	_rune_fusion_tab.visible = not on_reset
+	_rune_fusion_tab.visible = on_fusion
+	_skill_tree_reset_tab.visible = on_tree_reset
 	_skill_reset_tab_button.theme_type_variation = &"AccentButton" if on_reset else &""
-	_rune_fusion_tab_button.theme_type_variation = &"AccentButton" if not on_reset else &""
+	_rune_fusion_tab_button.theme_type_variation = &"AccentButton" if on_fusion else &""
+	_skill_tree_reset_tab_button.theme_type_variation = &"AccentButton" if on_tree_reset else &""
 
 
 func _rebuild_skill_reset_tab() -> void:
@@ -229,10 +278,40 @@ func _rebuild_skill_reset_tab() -> void:
 	var reg: ItemRegistry = _resolve_registry()
 	var pool_val: int = acct.mastery_exp_pool if acct != null else 0
 
+	var display_skills: Array[SkillDefinition] = []
+	var frozen_flags: Dictionary = {}
+	var seen_ids: Dictionary = {}
 	for sk: SkillDefinition in selected_char.get_skills():
-		if sk == null:
-			continue
-		var card: PanelContainer = _build_skill_card(selected_char, sk, inv, pool_val, reg)
+		if sk != null and not seen_ids.has(sk.id):
+			seen_ids[sk.id] = true
+			display_skills.append(sk)
+	for sk: SkillDefinition in selected_char.get_unlocked_active_skills():
+		if sk != null and not seen_ids.has(sk.id):
+			seen_ids[sk.id] = true
+			display_skills.append(sk)
+	var all_exp: Dictionary = selected_char.get_all_skill_experience()
+	var frozen_ids: Array[String] = []
+	for raw_sid: Variant in all_exp.keys():
+		var f_sid: String = str(raw_sid).strip_edges()
+		if not f_sid.is_empty() and int(all_exp[raw_sid]) > 0 and not seen_ids.has(f_sid):
+			frozen_ids.append(f_sid)
+	frozen_ids.sort()
+	for f_sid: String in frozen_ids:
+		var f_sk: SkillDefinition = SkillDefinition.get_by_id(f_sid)
+		if f_sk != null:
+			seen_ids[f_sid] = true
+			frozen_flags[f_sid] = true
+			display_skills.append(f_sk)
+
+	if display_skills.is_empty():
+		_skill_empty_label.text = tr("LIBRARY_NO_SKILLS_FOR_CHAR")
+		_skill_empty_label.visible = true
+		_skill_scroll.visible = false
+		return
+
+	for sk: SkillDefinition in display_skills:
+		var is_frozen: bool = bool(frozen_flags.get(sk.id, false))
+		var card: PanelContainer = _build_skill_card(selected_char, sk, inv, pool_val, reg, is_frozen)
 		_skill_cards_list.add_child(card)
 		_skill_card_nodes.append(card)
 
@@ -242,7 +321,8 @@ func _build_skill_card(
 	skill: SkillDefinition,
 	inv: Inventory,
 	pool_val: int,
-	reg: ItemRegistry
+	reg: ItemRegistry,
+	is_frozen: bool = false
 ) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "SkillCard_%s" % skill.id
@@ -279,8 +359,15 @@ func _build_skill_card(
 
 	var name_lbl: Label = Label.new()
 	name_lbl.name = "SkillNameLabel"
-	name_lbl.text = skill.get_localized_name()
-	name_lbl.add_theme_color_override(&"font_color", Color(0.98, 0.84, 0.38, 1.0))
+	name_lbl.text = (
+		"%s (%s)" % [skill.get_localized_name(), tr("LIBRARY_SKILL_FROZEN_TAG")]
+		if is_frozen
+		else skill.get_localized_name()
+	)
+	name_lbl.add_theme_color_override(
+		&"font_color",
+		Color(0.68, 0.80, 0.96, 1.0) if is_frozen else Color(0.98, 0.84, 0.38, 1.0)
+	)
 	meta_vbox.add_child(name_lbl)
 
 	var info: Dictionary = character.get_skill_progress_info(skill.id)
@@ -351,7 +438,7 @@ func _build_skill_card(
 	invest_btn.custom_minimum_size = Vector2(0.0, 68.0)
 	invest_btn.focus_mode = Control.FOCUS_NONE
 	invest_btn.theme_type_variation = &"AccentButton"
-	invest_btn.disabled = (is_max or pool_val <= 0)
+	invest_btn.disabled = (is_max or pool_val <= 0 or is_frozen)
 	ButtonFeedback.attach(invest_btn, "ui_click", HapticsService.Preset.TAP)
 	var invest_cb: Callable = _on_invest_skill_pressed.bind(character, skill)
 	invest_btn.pressed.connect(invest_cb)
@@ -544,12 +631,73 @@ func _build_fusion_card(group: Dictionary, inv: Inventory, reg: ItemRegistry) ->
 	return card
 
 
+func _rebuild_skill_tree_reset_tab() -> void:
+	var team: Team = _resolve_team()
+	var chars: Array[Character] = []
+	if team != null:
+		for m: Member in team.members:
+			if m != null and m.character != null:
+				chars.append(m.character)
+
+	_syncing_char_option = true
+	_tree_reset_char_option.clear()
+	var selected_idx: int = 0
+	for i: int in range(chars.size()):
+		var ch: Character = chars[i]
+		var cls_name: String = ch.job.get_display_name() if ch.job != null else ch.base_class_id.capitalize()
+		var lvl: int = ch.progression.level if ch.progression != null else 1
+		var ch_name: String = ch.display_name if not ch.display_name.is_empty() else cls_name
+		_tree_reset_char_option.add_item("%s (%s · Lv.%d)" % [ch_name, cls_name, lvl], i)
+		if ch.id == _selected_character_id:
+			selected_idx = i
+	if not chars.is_empty():
+		_tree_reset_char_option.select(selected_idx)
+	_syncing_char_option = false
+
+	_tree_reset_char_option.disabled = chars.is_empty()
+	_tree_reset_empty_label.visible = chars.is_empty()
+	_tree_reset_summary_card.visible = not chars.is_empty()
+	if chars.is_empty():
+		return
+
+	var selected_char: Character = chars[selected_idx]
+	var inv: Inventory = _resolve_inventory()
+	var reg: ItemRegistry = _resolve_registry()
+	var preview: Dictionary = SkillTreeService.preview_tree_reset(selected_char, inv, reg)
+	var cls_display: String = selected_char.job.get_display_name() if selected_char.job != null else selected_char.base_class_id.capitalize()
+	var hero_name: String = selected_char.display_name if not selected_char.display_name.is_empty() else cls_display
+
+	_tree_reset_hero_label.text = "%s · %s" % [hero_name, cls_display]
+	_tree_reset_points_label.text = tr("LIBRARY_TREE_RESET_POINTS_FMT") % [
+		int(preview["spent_points"]),
+		selected_char.get_total_skill_points(),
+	]
+	var spec_name: String = str(preview["specialization_name"])
+	_tree_reset_spec_label.text = (
+		tr("LIBRARY_TREE_RESET_SPEC_FMT") % spec_name
+		if not spec_name.is_empty()
+		else tr("LIBRARY_TREE_RESET_SPEC_NONE")
+	)
+	_tree_reset_runes_label.text = tr("LIBRARY_TREE_RESET_RUNES_FMT") % int(preview["socketed_rune_count"])
+	_tree_reset_frozen_note_label.text = tr("LIBRARY_TREE_RESET_FROZEN_NOTE")
+	_tree_reset_cost_label.text = tr("LIBRARY_TREE_RESET_COST_FMT") % GameConfig.format_number(int(preview["aurum_cost"]))
+
+	var err_msg: String = str(preview["error_message"])
+	_tree_reset_hint_label.visible = not bool(preview["can_reset"]) and not err_msg.is_empty()
+	_tree_reset_hint_label.text = err_msg
+	_tree_reset_confirm_button.disabled = not bool(preview["can_reset"])
+
+
 func _on_skill_reset_tab_pressed() -> void:
 	select_tab(0)
 
 
 func _on_rune_fusion_tab_pressed() -> void:
 	select_tab(1)
+
+
+func _on_skill_tree_reset_tab_pressed() -> void:
+	select_tab(2)
 
 
 func _on_character_selected(idx: int) -> void:
@@ -559,6 +707,60 @@ func _on_character_selected(idx: int) -> void:
 	_clear_dynamic_callbacks()
 	_rebuild_skill_reset_tab()
 	_rebuild_rune_fusion_tab()
+	_rebuild_skill_tree_reset_tab()
+
+
+func _on_tree_reset_pressed() -> void:
+	var team: Team = _resolve_team()
+	var inv: Inventory = _resolve_inventory()
+	var reg: ItemRegistry = _resolve_registry()
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if team == null or inv == null or dialogs_svc == null:
+		return
+	var selected_char: Character = null
+	for m: Member in team.members:
+		if m != null and m.character != null and m.character.id == _selected_character_id:
+			selected_char = m.character
+			break
+	if selected_char == null:
+		return
+
+	var preview: Dictionary = SkillTreeService.preview_tree_reset(selected_char, inv, reg)
+	if not bool(preview["can_reset"]):
+		_show_warning_toast(str(preview["error_message"]))
+		return
+
+	var body_text: String = tr("LIBRARY_TREE_RESET_CONFIRM_BODY_FMT") % [
+		selected_char.display_name,
+		int(preview["spent_points"]),
+		GameConfig.format_number(int(preview["aurum_cost"])),
+	]
+	if int(preview["socketed_rune_count"]) > 0:
+		body_text += "\n" + (tr("LIBRARY_RESET_CONFIRM_RUNES_FMT") % int(preview["socketed_rune_count"]))
+
+	var confirm_view: ConfirmDialogView = CONFIRM_DIALOG_SCENE.instantiate() as ConfirmDialogView
+	confirm_view.set_dialog_service(dialogs_svc)
+	confirm_view.init_data({
+		"title": tr("LIBRARY_TREE_RESET_CONFIRM_TITLE"),
+		"body": body_text,
+		"confirm_text": tr("LIBRARY_TREE_RESET_BTN"),
+		"cancel_text": tr("BTN_CANCEL"),
+		"destructive": true,
+	})
+	var confirmed: bool = bool(await dialogs_svc.open_and_wait(confirm_view, false, Callable(), false))
+	if not confirmed or not is_instance_valid(self):
+		return
+
+	var res: DomainResult = SkillTreeService.try_reset_tree(selected_char, inv, reg)
+	if res.is_failure():
+		_show_warning_toast(res.error_message)
+		return
+	var payload: Dictionary = res.value as Dictionary
+	_show_success_toast(tr("TOAST_LIBRARY_TREE_RESET_DONE_FMT") % [
+		selected_char.display_name,
+		int(payload["refunded_points"]),
+	])
+	_schedule_refresh()
 
 
 func _on_reset_skill_pressed(character: Character, skill: SkillDefinition) -> void:

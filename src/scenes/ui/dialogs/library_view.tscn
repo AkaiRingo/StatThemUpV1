@@ -66,6 +66,14 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "LIBRARY_TAB_RUNE_FUSION"
 
+[node name="SkillTreeResetTabButton" type="Button" parent="MarginContainer/VBoxContainer/TabRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "LIBRARY_TAB_SKILLTREE_RESET"
+
 [node name="SkillResetTab" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -140,3 +148,108 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
+
+[node name="SkillTreeResetTab" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="TreeResetCharRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TreeResetCharLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetCharRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "LIBRARY_CHARACTER_LABEL"
+
+[node name="TreeResetCharacterOptionButton" type="OptionButton" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetCharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="TreeResetEmptyLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+text = "LIBRARY_NO_CHARACTERS"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="TreeResetSummaryCard" type="PanelContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="SummaryMargin" type="MarginContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="SummaryVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TreeResetHeroLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 44
+text = ""
+
+[node name="TreeResetPointsLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetSpecLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.88, 1, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetRunesLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetFrozenNoteLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.84, 0.74, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetCostLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetHintLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.48, 0.44, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetConfirmButton" type="Button" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"AccentButton"
+text = "LIBRARY_TREE_RESET_BTN"

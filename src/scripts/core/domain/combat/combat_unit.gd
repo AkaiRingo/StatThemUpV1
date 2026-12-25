@@ -22,6 +22,8 @@ var current_mana: int = 0
 var action_gauge: float = 0.0
 var skills: Array[SkillDefinition] = []
 var skill_cooldowns: Array[int] = []
+var passives: Array[PassiveDefinition] = []
+var passive_triggers_used: Dictionary = {}
 var status_effects: Array[StatusEffectInstance] = []
 var reserved_skill_slot: int = -1
 var reserved_is_manual: bool = false
@@ -58,6 +60,8 @@ static func from_member(member: Member, p_slot_idx: int) -> CombatUnit:
 	unit.skills = ch.get_skills() if ch != null else []
 	unit.skill_cooldowns.resize(unit.skills.size())
 	unit.skill_cooldowns.fill(0)
+	unit.passives = ch.get_equipped_passives() if ch != null else []
+	unit.passive_triggers_used.clear()
 	return unit
 
 
@@ -89,6 +93,8 @@ static func from_enemy(
 	unit.skills = enemy.get_skills() if enemy != null else []
 	unit.skill_cooldowns.resize(unit.skills.size())
 	unit.skill_cooldowns.fill(0)
+	unit.passives.clear()
+	unit.passive_triggers_used.clear()
 	return unit
 
 
@@ -500,3 +506,82 @@ func get_skill_slot_dicts() -> Array[Dictionary]:
 		var is_reserved: bool = alive and (reserved_skill_slot == i)
 		out.append(skill.to_card_slot_dict(cd, is_reserved, not alive))
 	return out
+
+
+func get_passive_damage_multiplier(
+	damage_type: CombatEnums.DamageType,
+	target: CombatUnit = null,
+	is_single_target_skill: bool = false
+) -> float:
+	var bonus: float = 0.0
+	var dmg_key: int = int(damage_type)
+	var target_cc: bool = (target != null and (target.has_status("slow") or target.has_status("stun")))
+	for p: PassiveDefinition in passives:
+		if p == null or p.combat_effects.is_empty():
+			continue
+		var raw_by_type: Variant = p.combat_effects.get("damage_bonus_pct_by_type", null)
+		if raw_by_type is Dictionary:
+			var by_type: Dictionary = raw_by_type as Dictionary
+			if by_type.has(dmg_key):
+				bonus += float(by_type[dmg_key])
+			elif by_type.has(str(dmg_key)):
+				bonus += float(by_type[str(dmg_key)])
+		if is_single_target_skill:
+			bonus += float(p.combat_effects.get("single_target_damage_bonus_pct", 0.0))
+		if target_cc:
+			bonus += float(p.combat_effects.get("bonus_damage_vs_cc_pct", 0.0))
+	return maxf(0.1, 1.0 + bonus)
+
+
+func get_passive_heal_multiplier() -> float:
+	var bonus: float = 0.0
+	for p: PassiveDefinition in passives:
+		if p != null and not p.combat_effects.is_empty():
+			bonus += float(p.combat_effects.get("heal_bonus_pct", 0.0))
+	return maxf(0.1, 1.0 + bonus)
+
+
+func get_passive_shield_multiplier() -> float:
+	var bonus: float = 0.0
+	for p: PassiveDefinition in passives:
+		if p != null and not p.combat_effects.is_empty():
+			bonus += float(p.combat_effects.get("shield_bonus_pct", 0.0))
+	return maxf(0.1, 1.0 + bonus)
+
+
+func get_passive_dot_potency_multiplier(status_id: String) -> float:
+	var bonus: float = 0.0
+	for p: PassiveDefinition in passives:
+		if p == null or p.combat_effects.is_empty():
+			continue
+		var raw_dots: Variant = p.combat_effects.get("dot_potency_bonus_pct_by_status", null)
+		if raw_dots is Dictionary:
+			var dots: Dictionary = raw_dots as Dictionary
+			if dots.has(status_id):
+				bonus += float(dots[status_id])
+	return maxf(0.1, 1.0 + bonus)
+
+
+func get_passive_action_bonus_mana() -> int:
+	var total: int = 0
+	for p: PassiveDefinition in passives:
+		if p != null and not p.combat_effects.is_empty():
+			total += maxi(0, int(p.combat_effects.get("on_action_bonus_mana", 0)))
+	return total
+
+
+func get_passive_crit_bonus_mana() -> int:
+	var total: int = 0
+	for p: PassiveDefinition in passives:
+		if p != null and not p.combat_effects.is_empty():
+			total += maxi(0, int(p.combat_effects.get("on_crit_bonus_mana", 0)))
+	return total
+
+
+func has_passive_trigger_used(passive_id: String) -> bool:
+	return bool(passive_triggers_used.get(passive_id, false))
+
+
+func mark_passive_trigger_used(passive_id: String) -> void:
+	if not passive_id.is_empty():
+		passive_triggers_used[passive_id] = true

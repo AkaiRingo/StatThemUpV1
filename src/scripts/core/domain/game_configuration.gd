@@ -56,6 +56,12 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(0, 1000000, 100) var rune_fusion_cost_epic_to_legendary: int = 2500
 @export_range(0, 1000000, 100) var rune_fusion_cost_legendary_to_mythic: int = 7500
 
+@export_group("Skill Tree")
+@export_range(1, 20, 1) var skill_point_level_interval: int = 3
+@export_range(1, 100, 1) var skill_tree_specialization_min_level: int = 25
+@export_range(0, 100000, 10) var skill_tree_reset_base_aurum: int = 100
+@export_range(0, 100000, 10) var skill_tree_reset_aurum_per_point: int = 150
+
 static var _active: GameConfiguration = null
 
 
@@ -82,6 +88,7 @@ static func set_active(config: GameConfiguration) -> void:
 	else:
 		EnemyDefinition.clear_catalog_cache()
 		MapDefinition.clear_catalog_cache()
+		SkillTreeDefinition.clear_catalog_cache()
 
 
 static func get_offline_exp_multiplier(extra_bonus: float = 0.0) -> float:
@@ -224,10 +231,31 @@ static func get_rune_fusion_aurum_cost(source_rarity: ItemEnums.RarityType) -> i
 	return -1
 
 
+static func get_skill_point_level_interval() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.skill_point_level_interval if cfg != null else 3)
+
+
+static func get_skill_tree_specialization_min_level() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.skill_tree_specialization_min_level if cfg != null else 25)
+
+
+static func get_skill_tree_reset_base_aurum() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(0, cfg.skill_tree_reset_base_aurum if cfg != null else 100)
+
+
+static func get_skill_tree_reset_aurum_per_point() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(0, cfg.skill_tree_reset_aurum_per_point if cfg != null else 150)
+
+
 static func reset_active() -> void:
 	_active = null
 	EnemyDefinition.clear_catalog_cache()
 	MapDefinition.clear_catalog_cache()
+	SkillTreeDefinition.clear_catalog_cache()
 
 
 func apply_catalogs() -> void:

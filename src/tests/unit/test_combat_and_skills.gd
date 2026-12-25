@@ -6,21 +6,20 @@ const STATUS_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/status
 
 
 func test_all_4_classes_have_3_active_skills_with_icons_and_localization() -> void:
-	assert_eq(SkillDefinition.all_hero_skills().size(), 12)
+	assert_eq(SkillDefinition.all_hero_skills().size(), 24)
 	assert_eq(SkillDefinition.all_enemy_skills().size(), 4)
 
 	var prev_locale: String = TranslationServer.get_locale()
 	for cid: String in ClassVisualProfile.KNOWN_CLASSES:
 		var skills: Array[SkillDefinition] = SkillDefinition.get_skills_for_class(cid)
-		assert_eq(skills.size(), 3, "Class '%s' should define 3 active skills." % cid)
+		assert_eq(skills.size(), 6, "Class '%s' should define 6 active skills." % cid)
 
 		var ch: Character = Character.new("c_%s" % cid, cid.capitalize(), 100, "", 0, cid)
 		var char_skills: Array[SkillDefinition] = ch.get_skills()
-		assert_eq(char_skills.size(), 3)
+		assert_eq(char_skills.size(), 0, "Fresh Lv. 1 character should start with 0 equipped skills.")
 
-		for i: int in range(3):
+		for i: int in range(skills.size()):
 			var sk: SkillDefinition = skills[i]
-			assert_eq(sk, char_skills[i])
 			assert_eq(sk.class_id, cid)
 			assert_eq(sk.slot_index, i)
 			assert_gt(sk.mana_cost, 0)

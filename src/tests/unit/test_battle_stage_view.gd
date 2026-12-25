@@ -33,7 +33,10 @@ func _remove_test_db() -> void:
 
 
 func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> void:
-	var m0: Member = Member.new(Character.new("b0", "Mona", 800, "", 0, "knight"), true, 0)
+	var m0: Member = Member.new(Character.new(
+		"b0", "Mona", 800, "", 0, "knight", null, null, {}, [], {}, null, {}, {},
+		[], ["knight_shield_bash", "knight_iron_bastion", "knight_valiant_cleave"]
+	), true, 0)
 	var m1: Member = Member.new(Character.new("b1", "Aria", 800, "", 0, "mage"), true, 1)
 	var m2: Member = Member.new(Character.new("b2", "Felix", 800, "", 0, "ranger"), true, 2)
 	var team: Team = Team.new([m0, m1, m2])
@@ -528,10 +531,15 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_null(battle_stage.get_node_or_null("%AutoButton"))
 	assert_true(battle_stage.get_engine().auto_battle)
 	var card0: PartyUnitCard = party_bar.get_card_at(0)
-	card0.get_skill_button(1).pressed.emit()
 	var unit0: CombatUnit = battle_stage.get_engine().get_hero_unit_for_character(card0.get_character())
+	if unit0.skills.is_empty():
+		var test_sk: SkillDefinition = SkillDefinition.get_by_id("knight_guard_strike")
+		unit0.skills = [test_sk]
+		unit0.skill_cooldowns = [0]
+		card0.set_skill_slot(0, test_sk.to_card_slot_dict())
+	card0.get_skill_button(0).pressed.emit()
 	assert_true(unit0.reserved_is_manual)
-	assert_eq(unit0.reserved_skill_slot, 1)
+	assert_eq(unit0.reserved_skill_slot, 0)
 
 
 func test_main_hud_damage_meter_and_party_card_font_sizes_match_button_scale() -> void:

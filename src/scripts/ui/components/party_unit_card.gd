@@ -651,7 +651,7 @@ func _update_skills_ui() -> void:
 
 		if click_button != null:
 			var explicitly_disabled: bool = bool(slot_data.get("disabled", false))
-			click_button.disabled = (not has_char) or explicitly_disabled
+			click_button.disabled = (not has_char) or explicitly_disabled or slot_data.is_empty()
 			var name_key: String = str(slot_data.get("name_key", ""))
 			click_button.tooltip_text = tr(name_key) if not name_key.is_empty() else str(slot_data.get("name", ""))
 			if has_content and click_button.tooltip_text.is_empty():

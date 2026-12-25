@@ -1,0 +1,199 @@
+[gd_resource type="Resource" script_class="SkillTreeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/skill_tree_definition.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/core/domain/combat/skill_tree_node_definition.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Node_mage_base_active_1"]
+script = ExtResource("2_node")
+id = "mage_base_active_1"
+node_type = 0
+skill_id = "mage_arcane_bolt"
+min_character_level = 3
+grid_row = 0
+grid_col = 1
+
+[sub_resource type="Resource" id="Node_mage_base_stat_1"]
+script = ExtResource("2_node")
+id = "mage_base_stat_1"
+node_type = 2
+title_key = "TREE_NODE_MAGE_STAT_1"
+stat_bonuses = {
+1: 45,
+18: 12
+}
+prerequisite_node_ids = Array[String](["mage_base_active_1"])
+grid_row = 1
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_mage_base_passive_1"]
+script = ExtResource("2_node")
+id = "mage_base_passive_1"
+node_type = 1
+passive_id = "passive_mage_mana_flow"
+prerequisite_node_ids = Array[String](["mage_base_active_1"])
+grid_row = 1
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_mage_base_active_2"]
+script = ExtResource("2_node")
+id = "mage_base_active_2"
+node_type = 0
+skill_id = "mage_arcane_barrier"
+prerequisite_node_ids = Array[String](["mage_base_stat_1"])
+grid_row = 2
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_mage_base_passive_2"]
+script = ExtResource("2_node")
+id = "mage_base_passive_2"
+node_type = 1
+passive_id = "passive_mage_arcane_focus"
+prerequisite_node_ids = Array[String](["mage_base_passive_1"])
+grid_row = 2
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_mage_base_stat_2"]
+script = ExtResource("2_node")
+id = "mage_base_stat_2"
+node_type = 2
+title_key = "TREE_NODE_MAGE_STAT_2"
+stat_bonuses = {
+11: 18,
+19: 12
+}
+prerequisite_node_ids = Array[String](["mage_base_active_2", "mage_base_passive_2"])
+grid_row = 3
+grid_col = 1
+
+[sub_resource type="Resource" id="Node_mage_fire_active_1"]
+script = ExtResource("2_node")
+id = "mage_fire_active_1"
+node_type = 0
+skill_id = "mage_fireball"
+prerequisite_node_ids = Array[String](["mage_base_stat_2"])
+min_character_level = 25
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "fire"
+grid_row = 4
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_mage_fire_stat_1"]
+script = ExtResource("2_node")
+id = "mage_fire_stat_1"
+node_type = 2
+title_key = "TREE_NODE_MAGE_FIRE_STAT"
+stat_bonuses = {
+18: 15,
+21: 20
+}
+prerequisite_node_ids = Array[String](["mage_fire_active_1"])
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "fire"
+grid_row = 5
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_mage_fire_passive_1"]
+script = ExtResource("2_node")
+id = "mage_fire_passive_1"
+node_type = 1
+passive_id = "passive_mage_wildfire"
+prerequisite_node_ids = Array[String](["mage_fire_stat_1"])
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "fire"
+grid_row = 6
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_mage_fire_active_2"]
+script = ExtResource("2_node")
+id = "mage_fire_active_2"
+node_type = 0
+skill_id = "mage_arcane_meteor"
+prerequisite_node_ids = Array[String](["mage_fire_passive_1"])
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "fire"
+grid_row = 7
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_mage_fire_passive_2"]
+script = ExtResource("2_node")
+id = "mage_fire_passive_2"
+node_type = 1
+passive_id = "passive_mage_critical_heat"
+prerequisite_node_ids = Array[String](["mage_fire_active_2"])
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "fire"
+grid_row = 8
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_mage_ice_active_1"]
+script = ExtResource("2_node")
+id = "mage_ice_active_1"
+node_type = 0
+skill_id = "mage_frost_nova"
+prerequisite_node_ids = Array[String](["mage_base_stat_2"])
+min_character_level = 25
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "ice"
+grid_row = 4
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_mage_ice_stat_1"]
+script = ExtResource("2_node")
+id = "mage_ice_stat_1"
+node_type = 2
+title_key = "TREE_NODE_MAGE_ICE_STAT"
+stat_bonuses = {
+15: 20,
+18: 15
+}
+prerequisite_node_ids = Array[String](["mage_ice_active_1"])
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "ice"
+grid_row = 5
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_mage_ice_passive_1"]
+script = ExtResource("2_node")
+id = "mage_ice_passive_1"
+node_type = 1
+passive_id = "passive_mage_frostbite"
+prerequisite_node_ids = Array[String](["mage_ice_stat_1"])
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "ice"
+grid_row = 6
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_mage_ice_active_2"]
+script = ExtResource("2_node")
+id = "mage_ice_active_2"
+node_type = 0
+skill_id = "mage_ice_lance"
+prerequisite_node_ids = Array[String](["mage_ice_passive_1"])
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "ice"
+grid_row = 7
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_mage_ice_passive_2"]
+script = ExtResource("2_node")
+id = "mage_ice_passive_2"
+node_type = 1
+passive_id = "passive_mage_ice_barrier"
+prerequisite_node_ids = Array[String](["mage_ice_active_2"])
+exclusive_group_id = "mage_spec"
+exclusive_branch_id = "ice"
+grid_row = 8
+grid_col = 2
+
+[resource]
+script = ExtResource("1_tree")
+class_id = "mage"
+nodes = Array[ExtResource("2_node")]([SubResource("Node_mage_base_active_1"), SubResource("Node_mage_base_stat_1"), SubResource("Node_mage_base_passive_1"), SubResource("Node_mage_base_active_2"), SubResource("Node_mage_base_passive_2"), SubResource("Node_mage_base_stat_2"), SubResource("Node_mage_fire_active_1"), SubResource("Node_mage_fire_stat_1"), SubResource("Node_mage_fire_passive_1"), SubResource("Node_mage_fire_active_2"), SubResource("Node_mage_fire_passive_2"), SubResource("Node_mage_ice_active_1"), SubResource("Node_mage_ice_stat_1"), SubResource("Node_mage_ice_passive_1"), SubResource("Node_mage_ice_active_2"), SubResource("Node_mage_ice_passive_2")])
+branch_name_keys = {
+"fire": "SPEC_MAGE_FIRE_NAME",
+"ice": "SPEC_MAGE_ICE_NAME"
+}
+branch_desc_keys = {
+"fire": "SPEC_MAGE_FIRE_DESC",
+"ice": "SPEC_MAGE_ICE_DESC"
+}

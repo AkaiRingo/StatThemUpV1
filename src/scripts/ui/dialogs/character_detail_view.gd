@@ -8,6 +8,9 @@ const ITEM_GRID_SCENE: PackedScene = preload("res://scenes/ui/components/item_gr
 const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
 const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_detail_view.tscn")
+const SKILL_TREE_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_tree_dialog_view.tscn")
+const ABILITY_PICKER_SCENE: PackedScene = preload("res://scenes/ui/dialogs/ability_picker_dialog_view.tscn")
+const PASSIVE_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/passive_detail_dialog_view.tscn")
 
 @onready var _character_preview: PanelContainer = %CharacterPreview
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
@@ -19,7 +22,11 @@ const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_d
 @onready var _all_stats_button: Button = %AllStatsButton
 @onready var _available_stat_points_badge: Control = %AvailableStatPointsBadge
 @onready var _available_stat_points_label: Label = %AvailableStatPointsLabel
+@onready var _skill_tree_button: Button = %SkillTreeButton
+@onready var _available_skill_points_badge: Control = %AvailableSkillPointsBadge
+@onready var _available_skill_points_label: Label = %AvailableSkillPointsLabel
 @onready var _skills_container: HBoxContainer = %SkillsContainer
+@onready var _passives_container: HBoxContainer = %PassivesContainer
 @onready var _equipment_container: EquipmentGroupView = %EquipmentContainer
 
 var _character: Character = null
@@ -31,6 +38,7 @@ var _connected_inventory: Inventory = null
 var _skill_slot_callbacks: Array[Callable] = []
 var _skill_move_left_callbacks: Array[Callable] = []
 var _skill_move_right_callbacks: Array[Callable] = []
+var _passive_slot_callbacks: Array[Callable] = []
 
 
 func init(character: Character) -> void:
@@ -79,6 +87,28 @@ func get_equipment_container() -> EquipmentGroupView:
 
 func get_job_crest_icon() -> TextureRect:
 	return _job_crest_icon
+
+
+func get_skill_tree_button() -> Button:
+	return _skill_tree_button
+
+
+func get_available_skill_points_badge() -> Control:
+	return _available_skill_points_badge
+
+
+func get_available_skill_points_label() -> Label:
+	return _available_skill_points_label
+
+
+func get_passive_slot_buttons() -> Array[SlotButtonView]:
+	var out: Array[SlotButtonView] = []
+	if _passives_container == null:
+		return out
+	for child: Node in _passives_container.get_children():
+		if child is SlotButtonView:
+			out.append(child as SlotButtonView)
+	return out
 
 
 func get_skill_slot_buttons() -> Array[SlotButtonView]:
@@ -149,11 +179,22 @@ func _ready() -> void:
 	ButtonFeedback.attach(_all_stats_button, "ui_click", HapticsService.Preset.TAP)
 	if not _all_stats_button.pressed.is_connected(_on_all_stats_button_pressed):
 		_all_stats_button.pressed.connect(_on_all_stats_button_pressed)
+	ButtonFeedback.attach(_skill_tree_button, "ui_click", HapticsService.Preset.TAP)
+	if not _skill_tree_button.pressed.is_connected(_on_skill_tree_button_pressed):
+		_skill_tree_button.pressed.connect(_on_skill_tree_button_pressed)
 	if not _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
 		_equipment_container.equipment_slot_clicked.connect(_on_equipment_slot_clicked)
 	_skill_slot_callbacks.clear()
 	_skill_move_left_callbacks.clear()
 	_skill_move_right_callbacks.clear()
+	_passive_slot_callbacks.clear()
+	var passive_buttons: Array[SlotButtonView] = get_passive_slot_buttons()
+	for pi: int in range(passive_buttons.size()):
+		var p_btn: SlotButtonView = passive_buttons[pi]
+		var p_cb: Callable = _on_passive_slot_pressed.bind(pi)
+		_passive_slot_callbacks.append(p_cb)
+		if p_btn != null and not p_btn.pressed.is_connected(p_cb):
+			p_btn.pressed.connect(p_cb)
 	var skill_buttons: Array[SlotButtonView] = get_skill_slot_buttons()
 	for i: int in range(skill_buttons.size()):
 		var slot_btn: SlotButtonView = skill_buttons[i]
@@ -183,6 +224,16 @@ func _exit_tree() -> void:
 	_disconnect_inventory_signal()
 	if _all_stats_button != null and is_instance_valid(_all_stats_button) and _all_stats_button.pressed.is_connected(_on_all_stats_button_pressed):
 		_all_stats_button.pressed.disconnect(_on_all_stats_button_pressed)
+	if _skill_tree_button != null and is_instance_valid(_skill_tree_button) and _skill_tree_button.pressed.is_connected(_on_skill_tree_button_pressed):
+		_skill_tree_button.pressed.disconnect(_on_skill_tree_button_pressed)
+	var passive_buttons: Array[SlotButtonView] = get_passive_slot_buttons()
+	for pi: int in range(passive_buttons.size()):
+		if pi < _passive_slot_callbacks.size():
+			var p_btn: SlotButtonView = passive_buttons[pi]
+			var p_cb: Callable = _passive_slot_callbacks[pi]
+			if p_btn != null and is_instance_valid(p_btn) and p_btn.pressed.is_connected(p_cb):
+				p_btn.pressed.disconnect(p_cb)
+	_passive_slot_callbacks.clear()
 	if _equipment_container != null and is_instance_valid(_equipment_container) and _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
 		_equipment_container.equipment_slot_clicked.disconnect(_on_equipment_slot_clicked)
 	var skill_buttons: Array[SlotButtonView] = get_skill_slot_buttons()
@@ -223,8 +274,10 @@ func _apply_data() -> void:
 		_job_crest_icon.visible = false
 		_job_crest_icon.tooltip_text = ""
 		_available_stat_points_badge.visible = false
+		_available_skill_points_badge.visible = false
 		_equipment_container.set_empty_slot_hints({})
 		_clear_skill_slots()
+		_clear_passive_slots()
 		return
 
 	_rarity_label.visible = true
@@ -245,7 +298,9 @@ func _apply_data() -> void:
 	_equipment_container.init(_character.equipment_group)
 	_update_equipment_slot_hints()
 	_populate_skill_slots()
+	_populate_passive_slots()
 	_update_stat_points_badge()
+	_update_skill_points_badge()
 
 
 func _refresh_localized_texts() -> void:
@@ -255,7 +310,9 @@ func _refresh_localized_texts() -> void:
 	if _character.display_name.is_empty():
 		_name_label.text = tr("CHARACTER_DETAIL_TITLE")
 	_job_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""
+	_skill_tree_button.text = tr("CHARACTER_SKILL_TREE")
 	_populate_skill_slots()
+	_populate_passive_slots()
 
 
 func _clear_skill_slots() -> void:
@@ -264,6 +321,7 @@ func _clear_skill_slots() -> void:
 		var slot_btn: SlotButtonView = buttons[i]
 		slot_btn.init(null)
 		slot_btn.set_placeholder_icon(null)
+		slot_btn.set_empty_slot_hint(false, 0)
 		var tex_btn: TextureButton = slot_btn.get_node_or_null("%TextureButton") as TextureButton
 		if tex_btn != null:
 			tex_btn.tooltip_text = ""
@@ -283,9 +341,20 @@ func _clear_skill_slots() -> void:
 			right_btn.tooltip_text = tr("SKILL_MOVE_RIGHT_TOOLTIP")
 
 
+func _clear_passive_slots() -> void:
+	for slot_btn: SlotButtonView in get_passive_slot_buttons():
+		slot_btn.init(null)
+		slot_btn.set_placeholder_icon(null)
+		slot_btn.set_empty_slot_hint(false, 0)
+		var tex_btn: TextureButton = slot_btn.get_node_or_null("%TextureButton") as TextureButton
+		if tex_btn != null:
+			tex_btn.tooltip_text = ""
+
+
 func _populate_skill_slots() -> void:
 	var buttons: Array[SlotButtonView] = get_skill_slot_buttons()
 	var skills: Array[SkillDefinition] = _character.get_skills() if _character != null else []
+	var unequipped_count: int = _character.get_unequipped_unlocked_active_skills().size() if _character != null else 0
 	for i: int in range(buttons.size()):
 		var slot_btn: SlotButtonView = buttons[i]
 		slot_btn.init(null)
@@ -294,6 +363,7 @@ func _populate_skill_slots() -> void:
 		if skill != null:
 			var sk_lvl: int = _character.get_skill_level(skill.id) if _character != null else 1
 			slot_btn.set_placeholder_icon(skill.get_icon_texture())
+			slot_btn.set_empty_slot_hint(false, 0)
 			if tex_btn != null:
 				var resolved_sk: Dictionary = SkillModifierResolver.resolve_skill(skill, _character)
 				var meta_line: String = tr("SKILL_MANA_CD_FMT") % [int(resolved_sk["mana_cost"]), int(resolved_sk["cooldown_turns"])]
@@ -311,8 +381,9 @@ func _populate_skill_slots() -> void:
 				lv_lbl.text = tr("SKILL_LEVEL_SHORT_FMT") % sk_lvl
 		else:
 			slot_btn.set_placeholder_icon(null)
+			slot_btn.set_empty_slot_hint(unequipped_count > 0, unequipped_count)
 			if tex_btn != null:
-				tex_btn.tooltip_text = ""
+				tex_btn.tooltip_text = tr("CHARACTER_EMPTY_SKILL_SLOT_HINT") if unequipped_count > 0 else ""
 			var lv_badge: Control = _get_skill_level_badge(i)
 			if lv_badge != null:
 				lv_badge.visible = false
@@ -327,6 +398,41 @@ func _populate_skill_slots() -> void:
 		if right_btn != null:
 			right_btn.disabled = (_character == null or i < 0 or i + 1 >= skills.size())
 			right_btn.tooltip_text = tr("SKILL_MOVE_RIGHT_TOOLTIP")
+
+
+func _populate_passive_slots() -> void:
+	var buttons: Array[SlotButtonView] = get_passive_slot_buttons()
+	var passives: Array[PassiveDefinition] = _character.get_equipped_passives() if _character != null else []
+	var unequipped_count: int = _character.get_unequipped_unlocked_passive_skills().size() if _character != null else 0
+	for i: int in range(buttons.size()):
+		var slot_btn: SlotButtonView = buttons[i]
+		slot_btn.init(null)
+		var p: PassiveDefinition = passives[i] if i < passives.size() else null
+		var tex_btn: TextureButton = slot_btn.get_node_or_null("%TextureButton") as TextureButton
+		if p != null:
+			slot_btn.set_placeholder_icon(p.get_icon_texture())
+			slot_btn.set_empty_slot_hint(false, 0)
+			if tex_btn != null:
+				var stat_line: String = p.format_stat_bonuses_summary()
+				tex_btn.tooltip_text = (
+					"%s\n%s\n%s" % [p.get_localized_name(), stat_line, p.get_localized_description()]
+					if not stat_line.is_empty()
+					else "%s\n%s" % [p.get_localized_name(), p.get_localized_description()]
+				)
+		else:
+			slot_btn.set_placeholder_icon(null)
+			slot_btn.set_empty_slot_hint(unequipped_count > 0, unequipped_count)
+			if tex_btn != null:
+				tex_btn.tooltip_text = tr("CHARACTER_EMPTY_PASSIVE_SLOT_HINT") if unequipped_count > 0 else ""
+
+
+func _update_skill_points_badge() -> void:
+	if _character == null:
+		_available_skill_points_badge.visible = false
+		return
+	var pts: int = _character.get_available_skill_points()
+	_available_skill_points_label.text = str(pts)
+	_available_skill_points_badge.visible = (pts > 0)
 
 
 func _update_stat_points_badge() -> void:
@@ -349,22 +455,139 @@ func _on_all_stats_button_pressed() -> void:
 	dialogs_svc.open(content, true)
 
 
+func _on_skill_tree_button_pressed() -> void:
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null or _character == null:
+		return
+	var tree_view: SkillTreeDialogView = SKILL_TREE_SCENE.instantiate() as SkillTreeDialogView
+	tree_view.set_services(dialogs_svc, _get_toasts())
+	tree_view.init(_character)
+	dialogs_svc.open(tree_view, false)
+
+
 func _on_skill_slot_pressed(slot_index: int) -> void:
 	if _character == null:
 		return
 	var skills: Array[SkillDefinition] = _character.get_skills()
 	if slot_index < 0 or slot_index >= skills.size():
+		await _pick_and_equip_active_skill(slot_index)
 		return
 	var skill: SkillDefinition = skills[slot_index]
 	if skill == null:
+		await _pick_and_equip_active_skill(slot_index)
 		return
 	var dialogs_svc: DialogService = _get_dialogs()
 	if dialogs_svc == null:
 		return
+	var available_unequipped: Array[SkillDefinition] = _character.get_unequipped_unlocked_active_skills()
 	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
 	skill_view.set_services(dialogs_svc, _equipment_controller.get_inventory(), _get_toasts())
+	skill_view.configure_slot_actions(
+		_on_unequip_active_skill_confirmed.bind(slot_index, dialogs_svc),
+		_on_replace_active_skill_pressed.bind(slot_index, dialogs_svc),
+		not available_unequipped.is_empty()
+	)
 	skill_view.init(skill, _character)
 	dialogs_svc.open(skill_view, false)
+
+
+func _on_unequip_active_skill_confirmed(slot_index: int, dialogs_svc: DialogService) -> void:
+	if _character == null:
+		return
+	_character.unequip_active_skill(slot_index)
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+
+
+func _on_replace_active_skill_pressed(slot_index: int, dialogs_svc: DialogService) -> void:
+	if _character == null:
+		return
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+	await _pick_and_equip_active_skill(slot_index)
+
+
+func _pick_and_equip_active_skill(slot_index: int) -> void:
+	if _character == null:
+		return
+	var available: Array[SkillDefinition] = _character.get_unequipped_unlocked_active_skills()
+	if available.is_empty():
+		_show_info_toast(tr("CHARACTER_NO_UNLOCKED_ACTIVES"))
+		return
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return
+	var picker: AbilityPickerDialogView = ABILITY_PICKER_SCENE.instantiate() as AbilityPickerDialogView
+	picker.set_dialog_service(dialogs_svc)
+	picker.init_active_skills(available, _character, tr("CHARACTER_SELECT_ACTIVE_SKILL"))
+	var selected: Variant = await dialogs_svc.open_and_wait(picker, false, Callable(), "")
+	if not is_instance_valid(self) or _character == null:
+		return
+	var sid: String = str(selected).strip_edges()
+	if not sid.is_empty():
+		_character.equip_active_skill(sid, slot_index)
+
+
+func _on_passive_slot_pressed(slot_index: int) -> void:
+	if _character == null:
+		return
+	var passives: Array[PassiveDefinition] = _character.get_equipped_passives()
+	if slot_index < 0 or slot_index >= passives.size():
+		await _pick_and_equip_passive(slot_index)
+		return
+	var p: PassiveDefinition = passives[slot_index]
+	if p == null:
+		await _pick_and_equip_passive(slot_index)
+		return
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return
+	var available_unequipped: Array[PassiveDefinition] = _character.get_unequipped_unlocked_passive_skills()
+	var detail_view: PassiveDetailDialogView = PASSIVE_DETAIL_SCENE.instantiate() as PassiveDetailDialogView
+	detail_view.configure_slot_actions(
+		_on_unequip_passive_confirmed.bind(slot_index, dialogs_svc),
+		_on_replace_passive_pressed.bind(slot_index, dialogs_svc),
+		not available_unequipped.is_empty()
+	)
+	detail_view.init(p)
+	dialogs_svc.open(detail_view, false)
+
+
+func _on_unequip_passive_confirmed(slot_index: int, dialogs_svc: DialogService) -> void:
+	if _character == null:
+		return
+	_character.unequip_passive_skill(slot_index)
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+
+
+func _on_replace_passive_pressed(slot_index: int, dialogs_svc: DialogService) -> void:
+	if _character == null:
+		return
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+	await _pick_and_equip_passive(slot_index)
+
+
+func _pick_and_equip_passive(slot_index: int) -> void:
+	if _character == null:
+		return
+	var available: Array[PassiveDefinition] = _character.get_unequipped_unlocked_passive_skills()
+	if available.is_empty():
+		_show_info_toast(tr("CHARACTER_NO_UNLOCKED_PASSIVES"))
+		return
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return
+	var picker: AbilityPickerDialogView = ABILITY_PICKER_SCENE.instantiate() as AbilityPickerDialogView
+	picker.set_dialog_service(dialogs_svc)
+	picker.init_passives(available, tr("CHARACTER_SELECT_PASSIVE"))
+	var selected: Variant = await dialogs_svc.open_and_wait(picker, false, Callable(), "")
+	if not is_instance_valid(self) or _character == null:
+		return
+	var pid: String = str(selected).strip_edges()
+	if not pid.is_empty():
+		_character.equip_passive_skill(pid, slot_index)
 
 
 func _on_skill_move_left_pressed(slot_index: int) -> void:
@@ -523,7 +746,9 @@ func _disconnect_inventory_signal() -> void:
 
 func _on_character_changed() -> void:
 	_populate_skill_slots()
+	_populate_passive_slots()
 	_update_stat_points_badge()
+	_update_skill_points_badge()
 	_update_equipment_slot_hints()
 
 
@@ -533,7 +758,9 @@ func _on_inventory_changed() -> void:
 
 func _on_points_changed() -> void:
 	_populate_skill_slots()
+	_populate_passive_slots()
 	_update_stat_points_badge()
+	_update_skill_points_badge()
 
 
 func _show_info_toast(msg: String) -> void:

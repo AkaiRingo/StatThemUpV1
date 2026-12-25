@@ -1,0 +1,199 @@
+[gd_resource type="Resource" script_class="SkillTreeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/skill_tree_definition.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/core/domain/combat/skill_tree_node_definition.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Node_cleric_base_active_1"]
+script = ExtResource("2_node")
+id = "cleric_base_active_1"
+node_type = 0
+skill_id = "cleric_smite_light"
+min_character_level = 3
+grid_row = 0
+grid_col = 1
+
+[sub_resource type="Resource" id="Node_cleric_base_stat_1"]
+script = ExtResource("2_node")
+id = "cleric_base_stat_1"
+node_type = 2
+title_key = "TREE_NODE_CLERIC_STAT_1"
+stat_bonuses = {
+1: 45,
+19: 12
+}
+prerequisite_node_ids = Array[String](["cleric_base_active_1"])
+grid_row = 1
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_cleric_base_passive_1"]
+script = ExtResource("2_node")
+id = "cleric_base_passive_1"
+node_type = 1
+passive_id = "passive_cleric_devotion"
+prerequisite_node_ids = Array[String](["cleric_base_active_1"])
+grid_row = 1
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_cleric_base_active_2"]
+script = ExtResource("2_node")
+id = "cleric_base_active_2"
+node_type = 0
+skill_id = "cleric_holy_mend"
+prerequisite_node_ids = Array[String](["cleric_base_stat_1"])
+grid_row = 2
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_cleric_base_passive_2"]
+script = ExtResource("2_node")
+id = "cleric_base_passive_2"
+node_type = 1
+passive_id = "passive_cleric_blessed_mending"
+prerequisite_node_ids = Array[String](["cleric_base_passive_1"])
+grid_row = 2
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_cleric_base_stat_2"]
+script = ExtResource("2_node")
+id = "cleric_base_stat_2"
+node_type = 2
+title_key = "TREE_NODE_CLERIC_STAT_2"
+stat_bonuses = {
+11: 18,
+17: 12
+}
+prerequisite_node_ids = Array[String](["cleric_base_active_2", "cleric_base_passive_2"])
+grid_row = 3
+grid_col = 1
+
+[sub_resource type="Resource" id="Node_cleric_light_active_1"]
+script = ExtResource("2_node")
+id = "cleric_light_active_1"
+node_type = 0
+skill_id = "cleric_sanctuary_light"
+prerequisite_node_ids = Array[String](["cleric_base_stat_2"])
+min_character_level = 25
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "light"
+grid_row = 4
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_cleric_light_stat_1"]
+script = ExtResource("2_node")
+id = "cleric_light_stat_1"
+node_type = 2
+title_key = "TREE_NODE_CLERIC_LIGHT_STAT"
+stat_bonuses = {
+5: 18,
+19: 15
+}
+prerequisite_node_ids = Array[String](["cleric_light_active_1"])
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "light"
+grid_row = 5
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_cleric_light_passive_1"]
+script = ExtResource("2_node")
+id = "cleric_light_passive_1"
+node_type = 1
+passive_id = "passive_cleric_radiant_grace"
+prerequisite_node_ids = Array[String](["cleric_light_stat_1"])
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "light"
+grid_row = 6
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_cleric_light_active_2"]
+script = ExtResource("2_node")
+id = "cleric_light_active_2"
+node_type = 0
+skill_id = "cleric_divine_burst"
+prerequisite_node_ids = Array[String](["cleric_light_passive_1"])
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "light"
+grid_row = 7
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_cleric_light_passive_2"]
+script = ExtResource("2_node")
+id = "cleric_light_passive_2"
+node_type = 1
+passive_id = "passive_cleric_miracle_rescue"
+prerequisite_node_ids = Array[String](["cleric_light_active_2"])
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "light"
+grid_row = 8
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_cleric_ward_active_1"]
+script = ExtResource("2_node")
+id = "cleric_ward_active_1"
+node_type = 0
+skill_id = "cleric_radiant_aegis"
+prerequisite_node_ids = Array[String](["cleric_base_stat_2"])
+min_character_level = 25
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "ward"
+grid_row = 4
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_cleric_ward_stat_1"]
+script = ExtResource("2_node")
+id = "cleric_ward_stat_1"
+node_type = 2
+title_key = "TREE_NODE_CLERIC_WARD_STAT"
+stat_bonuses = {
+0: 100,
+17: 15
+}
+prerequisite_node_ids = Array[String](["cleric_ward_active_1"])
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "ward"
+grid_row = 5
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_cleric_ward_passive_1"]
+script = ExtResource("2_node")
+id = "cleric_ward_passive_1"
+node_type = 1
+passive_id = "passive_cleric_sacred_ward"
+prerequisite_node_ids = Array[String](["cleric_ward_stat_1"])
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "ward"
+grid_row = 6
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_cleric_ward_active_2"]
+script = ExtResource("2_node")
+id = "cleric_ward_active_2"
+node_type = 0
+skill_id = "cleric_guardian_ward"
+prerequisite_node_ids = Array[String](["cleric_ward_passive_1"])
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "ward"
+grid_row = 7
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_cleric_ward_passive_2"]
+script = ExtResource("2_node")
+id = "cleric_ward_passive_2"
+node_type = 1
+passive_id = "passive_cleric_aegis_oath"
+prerequisite_node_ids = Array[String](["cleric_ward_active_2"])
+exclusive_group_id = "cleric_spec"
+exclusive_branch_id = "ward"
+grid_row = 8
+grid_col = 2
+
+[resource]
+script = ExtResource("1_tree")
+class_id = "cleric"
+nodes = Array[ExtResource("2_node")]([SubResource("Node_cleric_base_active_1"), SubResource("Node_cleric_base_stat_1"), SubResource("Node_cleric_base_passive_1"), SubResource("Node_cleric_base_active_2"), SubResource("Node_cleric_base_passive_2"), SubResource("Node_cleric_base_stat_2"), SubResource("Node_cleric_light_active_1"), SubResource("Node_cleric_light_stat_1"), SubResource("Node_cleric_light_passive_1"), SubResource("Node_cleric_light_active_2"), SubResource("Node_cleric_light_passive_2"), SubResource("Node_cleric_ward_active_1"), SubResource("Node_cleric_ward_stat_1"), SubResource("Node_cleric_ward_passive_1"), SubResource("Node_cleric_ward_active_2"), SubResource("Node_cleric_ward_passive_2")])
+branch_name_keys = {
+"light": "SPEC_CLERIC_LIGHT_NAME",
+"ward": "SPEC_CLERIC_WARD_NAME"
+}
+branch_desc_keys = {
+"light": "SPEC_CLERIC_LIGHT_DESC",
+"ward": "SPEC_CLERIC_WARD_DESC"
+}

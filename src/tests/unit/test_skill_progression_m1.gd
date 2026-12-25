@@ -103,9 +103,18 @@ func test_skill_progression_thresholds_slots_diminishing_returns_and_config_over
 
 func test_victory_defeat_dead_hero_and_afk_skill_exp_settlement() -> void:
 	var registry: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
-	var hero_alive: Character = Character.new("sk_alive", "Mona", 0, "", 0, "knight")
-	var hero_ko: Character = Character.new("sk_ko", "Aria", 0, "", 0, "mage")
-	var hero_reserve: Character = Character.new("sk_res", "Felix", 0, "", 0, "ranger")
+	var hero_alive: Character = Character.new(
+		"sk_alive", "Mona", 0, "", 0, "knight", null, null, {}, [], {}, null, {}, {},
+		[], ["knight_shield_bash", "knight_iron_bastion", "knight_valiant_cleave"]
+	)
+	var hero_ko: Character = Character.new(
+		"sk_ko", "Aria", 0, "", 0, "mage", null, null, {}, [], {}, null, {}, {},
+		[], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
+	)
+	var hero_reserve: Character = Character.new(
+		"sk_res", "Felix", 0, "", 0, "ranger", null, null, {}, [], {}, null, {}, {},
+		[], ["ranger_piercing_shot", "ranger_venom_volley", "ranger_wind_stride"]
+	)
 	var team: Team = Team.new([
 		Member.new(hero_alive, true, 0),
 		Member.new(hero_ko, true, 1),
@@ -302,7 +311,10 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 	add_child_autofree(host)
 
 	# 1. CharacterDetailView skill level badges update live
-	var aria: Character = Character.new("ui_aria", "Aria", 100, "", 0, "mage")
+	var aria: Character = Character.new(
+		"ui_aria", "Aria", 100, "", 0, "mage", null, null, {}, [], {}, null, {}, {},
+		[], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
+	)
 	var char_detail: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
 	char_detail.set_services(local_dialogs)
 	char_detail.init(aria)

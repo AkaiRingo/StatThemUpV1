@@ -430,3 +430,152 @@ LIBRARY_FUSION_BTN_FMT,"Fuse · %s Aurum","Verschmelzen · %s Aurum"
 LIBRARY_FUSION_MAX,Max,Max
 LIBRARY_FUSION_INVENTORY_FULL_HINT,"Not enough inventory space for fused rune.","Nicht genug Inventarplatz für die verschmolzene Rune."
 TOAST_RUNE_FUSED_FMT,"Fused %dx %s (%s)!","%dx %s (%s) verschmolzen!"
+SKILL_GUARD_STRIKE_NAME,Guard Strike,Wachschlag
+SKILL_GUARD_STRIKE_DESC,"Deals {val_0}. {chance_1} chance to inflict {status:atk_down} ({dur_1}).","Verursacht {val_0}. {chance_1} Chance auf {status:atk_down} ({dur_1})."
+SKILL_AEGIS_WALL_NAME,Aegis Wall,Ägiswall
+SKILL_AEGIS_WALL_DESC,"Grants all allies {abs_0}{status:shield} ({scale_0}, {dur_0}) and {status:def_up} ({dur_1}).","Gewährt allen Verbündeten {abs_0}{status:shield} ({scale_0}, {dur_0}) und {status:def_up} ({dur_1})."
+SKILL_CRUSHING_BLOW_NAME,Crushing Blow,Zerschmetternder Schlag
+SKILL_CRUSHING_BLOW_DESC,"Deals {val_0} and inflicts {status:def_down} ({dur_1}).","Verursacht {val_0} und bewirkt {status:def_down} ({dur_1})."
+SKILL_ARCANE_BOLT_NAME,Arcane Bolt,Arkaner Blitz
+SKILL_ARCANE_BOLT_DESC,"Deals {elmdmg_0}.","Verursacht {elmdmg_0}."
+SKILL_ARCANE_BARRIER_NAME,Arcane Barrier,Arkaner Schild
+SKILL_ARCANE_BARRIER_DESC,"Gains {abs_0}{status:shield} ({scale_0}, {dur_0}) and {status:atk_up} ({dur_1}).","Gewährt {abs_0}{status:shield} ({scale_0}, {dur_0}) und {status:atk_up} ({dur_1})."
+SKILL_ICE_LANCE_NAME,Ice Lance,Eislanze
+SKILL_ICE_LANCE_DESC,"Deals {elmdmg_0} with {crit_0} Crit. {chance_1} chance to inflict {status:stun} ({dur_1}).","Verursacht {elmdmg_0} mit {crit_0} Krit. {chance_1} Chance auf {status:stun} ({dur_1})."
+SKILL_QUICK_SHOT_NAME,Quick Shot,Schnellschuss
+SKILL_QUICK_SHOT_DESC,"Deals {val_0} with {crit_0} Crit.","Verursacht {val_0} mit {crit_0} Krit."
+SKILL_SNIPE_NAME,Snipe,Meisterschuss
+SKILL_SNIPE_DESC,"Deals {val_0} with {crit_0} Crit.","Verursacht {val_0} mit {crit_0} Krit."
+SKILL_TOXIC_TRAP_NAME,Toxic Trap,Giftfalle
+SKILL_TOXIC_TRAP_DESC,"Deals {elmdmg_0} to all enemies and inflicts {status:poison} ({dur_1}) and {status:slow} ({dur_2}).","Verursacht {elmdmg_0} an allen Gegnern und bewirkt {status:poison} ({dur_1}) und {status:slow} ({dur_2})."
+SKILL_SMITE_LIGHT_NAME,Smite of Light,Lichtschlag
+SKILL_SMITE_LIGHT_DESC,"Deals {elmdmg_0}. {chance_1} chance to inflict {status:atk_down} ({dur_1}).","Verursacht {elmdmg_0}. {chance_1} Chance auf {status:atk_down} ({dur_1})."
+SKILL_DIVINE_BURST_NAME,Divine Burst,Göttliche Welle
+SKILL_DIVINE_BURST_DESC,"Heals all allies for {val_0} and cleanses {cleanse_1}.","Heilt alle Verbündeten um {val_0} und entfernt {cleanse_1}."
+SKILL_GUARDIAN_WARD_NAME,Guardian Ward,Wächtersegen
+SKILL_GUARDIAN_WARD_DESC,"Grants all allies {abs_0}{status:shield} ({scale_0}, {dur_0}), {status:regen} ({dur_1}), and {status:def_up} ({dur_2}).","Gewährt allen Verbündeten {abs_0}{status:shield} ({scale_0}, {dur_0}), {status:regen} ({dur_1}) und {status:def_up} ({dur_2})."
+PASSIVE_KNIGHT_BULWARK_NAME,Bulwark,Bollwerk
+PASSIVE_KNIGHT_BULWARK_DESC,"Raises Physical and Magic Defense permanently while equipped.","Erhöht Physische und Magische Abwehr dauerhaft im Slot."
+PASSIVE_KNIGHT_BATTLE_VIGOR_NAME,Battle Vigor,Kampfeskraft
+PASSIVE_KNIGHT_BATTLE_VIGOR_DESC,"Grants Strength and Block Chance while equipped.","Gewährt Stärke und Blockchance im Slot."
+PASSIVE_KNIGHT_FORTRESS_NAME,Living Fortress,Lebende Festung
+PASSIVE_KNIGHT_FORTRESS_DESC,"Starts every battle with a self Shield equal to 15% of Max HP for 2 turns.","Startet jeden Kampf mit einem Selbstschild (15% max. LP, 2 Runden)."
+PASSIVE_KNIGHT_UNYIELDING_NAME,Unyielding Will,Unbeugsamer Wille
+PASSIVE_KNIGHT_UNYIELDING_DESC,"Once per battle below 35% HP, heals 20% Max HP and gains Defense Up (2 turns).","Einmal pro Kampf unter 35% LP: heilt 20% max. LP und gewährt Abwehr + (2 Runden)."
+PASSIVE_KNIGHT_CRUSHING_MOMENTUM_NAME,Crushing Momentum,Wuchtiger Ansturm
+PASSIVE_KNIGHT_CRUSHING_MOMENTUM_DESC,"Deals +15% Physical damage while equipped.","Verursacht +15% Physischen Schaden."
+PASSIVE_KNIGHT_WARLORD_RUSH_NAME,Warlord's Rush,Sturm des Kriegsherrn
+PASSIVE_KNIGHT_WARLORD_RUSH_DESC,"Gains +5 bonus Mana after every action.","Gewährt +5 Bonus-Mana nach jeder Aktion."
+PASSIVE_MAGE_MANA_FLOW_NAME,Mana Flow,Manafluss
+PASSIVE_MAGE_MANA_FLOW_DESC,"Increases Mana Regeneration and Max Mana while equipped.","Erhöht Manaregeneration und max. Mana im Slot."
+PASSIVE_MAGE_ARCANE_FOCUS_NAME,Arcane Focus,Arkaner Fokus
+PASSIVE_MAGE_ARCANE_FOCUS_DESC,"Boosts Magic Damage and Crit Chance while equipped.","Erhöht Magieschaden und Krit.-Chance im Slot."
+PASSIVE_MAGE_WILDFIRE_NAME,Wildfire,Flächenbrand
+PASSIVE_MAGE_WILDFIRE_DESC,"Deals +20% Fire damage and increases Burn DoT potency by +20%.","Verursacht +20% Feuerschaden und verstärkt Brennen-Schaden um +20%."
+PASSIVE_MAGE_CRITICAL_HEAT_NAME,Critical Heat,Kritische Hitze
+PASSIVE_MAGE_CRITICAL_HEAT_DESC,"Greatly raises Crit Chance and Crit Damage while equipped.","Erhöht Krit.-Chance und Krit.-Schaden stark im Slot."
+PASSIVE_MAGE_FROSTBITE_NAME,Frostbite,Kälteschock
+PASSIVE_MAGE_FROSTBITE_DESC,"Deals +20% Ice damage and +15% damage against Slowed or Stunned foes.","Verursacht +20% Eisschaden und +15% Schaden gegen verlangsamte oder betäubte Gegner."
+PASSIVE_MAGE_ICE_BARRIER_NAME,Ice Barrier,Eisbarriere
+PASSIVE_MAGE_ICE_BARRIER_DESC,"Starts every battle with a Shield equal to 120% Magic Damage (2 turns).","Startet jeden Kampf mit einem Schild (120% M.Sch, 2 Runden)."
+PASSIVE_RANGER_KEEN_EYE_NAME,Keen Eye,Scharfblick
+PASSIVE_RANGER_KEEN_EYE_DESC,"Boosts Aim and Crit Chance while equipped.","Erhöht Zielgenauigkeit und Krit.-Chance im Slot."
+PASSIVE_RANGER_NIMBLE_STEP_NAME,Nimble Step,Flinker Schritt
+PASSIVE_RANGER_NIMBLE_STEP_DESC,"Boosts Evasion and Attack Speed while equipped.","Erhöht Ausweichen und Angriffstempo im Slot."
+PASSIVE_RANGER_DEADEYE_NAME,Deadeye,Todsicherer Blick
+PASSIVE_RANGER_DEADEYE_DESC,"Single-target attacks deal +15% bonus damage.","Einzelziel-Angriffe verursachen +15% Bonusschaden."
+PASSIVE_RANGER_HAWKEYE_FOCUS_NAME,Hawkeye Focus,Falkenauge
+PASSIVE_RANGER_HAWKEYE_FOCUS_DESC,"Landing a critical hit restores +8 bonus Mana.","Ein kritischer Treffer stellt +8 Bonus-Mana wieder her."
+PASSIVE_RANGER_VIRULENT_TOXINS_NAME,Virulent Toxins,Virulentes Gift
+PASSIVE_RANGER_VIRULENT_TOXINS_DESC,"Deals +25% Poison damage and increases Poison DoT potency by +25%.","Verursacht +25% Giftschaden und verstärkt Giftschaden über Zeit um +25%."
+PASSIVE_RANGER_PACK_HUNTER_NAME,Pack Hunter,Rudeljäger
+PASSIVE_RANGER_PACK_HUNTER_DESC,"Boosts Initiative and Attack Speed while equipped.","Erhöht Initiative und Angriffstempo im Slot."
+PASSIVE_CLERIC_DEVOTION_NAME,Devotion,Hingabe
+PASSIVE_CLERIC_DEVOTION_DESC,"Increases Mana Regeneration and Wisdom while equipped.","Erhöht Manaregeneration und Weisheit im Slot."
+PASSIVE_CLERIC_BLESSED_MENDING_NAME,Blessed Mending,Gesegnete Heilung
+PASSIVE_CLERIC_BLESSED_MENDING_DESC,"All healing effects are +15% stronger.","Alle Heilungseffekte sind +15% stärker."
+PASSIVE_CLERIC_RADIANT_GRACE_NAME,Radiant Grace,Strahlende Gnade
+PASSIVE_CLERIC_RADIANT_GRACE_DESC,"All healing effects are +20% stronger.","Alle Heilungseffekte sind +20% stärker."
+PASSIVE_CLERIC_MIRACLE_RESCUE_NAME,Miracle Rescue,Notfallheilung
+PASSIVE_CLERIC_MIRACLE_RESCUE_DESC,"Once per battle, heals an ally below 30% HP for 22% Max HP.","Einmal pro Kampf: heilt einen Verbündeten unter 30% LP um 22% max. LP."
+PASSIVE_CLERIC_SACRED_WARD_NAME,Sacred Ward,Heiliger Schutz
+PASSIVE_CLERIC_SACRED_WARD_DESC,"All granted Shields are +25% stronger.","Alle gewährten Schilde sind +25% stärker."
+PASSIVE_CLERIC_AEGIS_OATH_NAME,Aegis Oath,Ägis-Eid
+PASSIVE_CLERIC_AEGIS_OATH_DESC,"Starts every battle by shielding all allies for 12% of Max HP (2 turns).","Startet jeden Kampf mit einem Teamschild (12% max. LP, 2 Runden)."
+SPEC_KNIGHT_BASTION_NAME,Bastion,Bastion
+SPEC_KNIGHT_BASTION_DESC,"Defensive protector focused on shields and mitigation.","Defensiver Beschützer mit Fokus auf Schilde und Abwehr."
+SPEC_KNIGHT_VANGUARD_NAME,Vanguard,Vorhut
+SPEC_KNIGHT_VANGUARD_DESC,"Aggressive bruiser focused on cleave and physical bursts.","Offensiver Kämpfer mit Fokus auf Flächenhiebe und Wucht."
+SPEC_MAGE_FIRE_NAME,Fire Mage,Feuermagier
+SPEC_MAGE_FIRE_DESC,"Burst damage and burning DoT specialist.","Spezialist für Explosivschaden und Brennen-Effekte."
+SPEC_MAGE_ICE_NAME,Ice Mage,Eismagier
+SPEC_MAGE_ICE_DESC,"Frost control, slow synergy, and icy shields.","Frostkontrolle, Verlangsamungssynergien und Eisschilde."
+SPEC_RANGER_MARKSMAN_NAME,Marksman,Scharfschütze
+SPEC_RANGER_MARKSMAN_DESC,"Precision single-target critical striker.","Präziser Einzelziel-Schütze mit hoher Krit.-Kraft."
+SPEC_RANGER_WARDEN_NAME,Warden,Waldläufer
+SPEC_RANGER_WARDEN_DESC,"Poison AoE specialist and nimble skirmisher.","Gift-Flächenspezialist und flinker Plänkler."
+SPEC_CLERIC_LIGHT_NAME,Light Priest,Lichtpriester
+SPEC_CLERIC_LIGHT_DESC,"Direct healing, cleansing, and emergency saves.","Direktheilung, Reinigung und Notfallrettungen."
+SPEC_CLERIC_WARD_NAME,Ward Priest,Schutzpriester
+SPEC_CLERIC_WARD_DESC,"Preventive team shields, regen, and defense buffs.","Schilde, Regeneration und Verteidigungs-Buffs fürs Team."
+TREE_NODE_KNIGHT_STAT_1,Iron Discipline,Eiserne Disziplin
+TREE_NODE_KNIGHT_STAT_2,Titan Frame,Titanen-Statur
+TREE_NODE_KNIGHT_BASTION_STAT,Citadel Plates,Zitadellenplatten
+TREE_NODE_KNIGHT_VANGUARD_STAT,Warblade Training,Kriegsklingen-Training
+TREE_NODE_MAGE_STAT_1,Arcane Reservoir,Arkanes Reservoir
+TREE_NODE_MAGE_STAT_2,Astral Ward,Astralschutz
+TREE_NODE_MAGE_FIRE_STAT,Scorching Focus,Glühender Fokus
+TREE_NODE_MAGE_ICE_STAT,Glacial Tempo,Gletschertempo
+TREE_NODE_RANGER_STAT_1,Eagle Sight,Adlerblick
+TREE_NODE_RANGER_STAT_2,Wild Reflexes,Wilde Reflexe
+TREE_NODE_RANGER_MARKSMAN_STAT,Steady Hand,Ruhige Hand
+TREE_NODE_RANGER_WARDEN_STAT,Venom Alchemy,Giftalchemie
+TREE_NODE_CLERIC_STAT_1,Sacred Vessel,Heiliges Gefäß
+TREE_NODE_CLERIC_STAT_2,Calm Resolve,Fester Glaube
+TREE_NODE_CLERIC_LIGHT_STAT,Sunlit Grace,Sonnengnade
+TREE_NODE_CLERIC_WARD_STAT,Blessed Armor,Gesegnete Rüstung
+CHARACTER_SKILL_TREE,Skill Tree,Skilltree
+CHARACTER_EMPTY_SKILL_SLOT_HINT,Unlocked active skill available.,Freigeschalteter aktiver Skill verfügbar.
+CHARACTER_EMPTY_PASSIVE_SLOT_HINT,Unlocked passive skill available.,Freigeschalteter passiver Skill verfügbar.
+CHARACTER_SELECT_ACTIVE_SKILL,Select Active Skill,Aktiven Skill wählen
+CHARACTER_SELECT_PASSIVE,Select Passive,Passiv wählen
+CHARACTER_NO_UNLOCKED_ACTIVES,No unlocked active skills available.,Keine freigeschalteten aktiven Skills verfügbar.
+CHARACTER_NO_UNLOCKED_PASSIVES,No unlocked passive skills available.,Keine freigeschalteten passiven Skills verfügbar.
+SKILLTREE_POINTS_FMT,"Points: %d","Punkte: %d"
+SKILLTREE_NEXT_POINT_FMT,"Next: Lv. %d","Nächster: Lv. %d"
+SKILLTREE_SPEC_NONE_FMT,"Specialization at Lv. %d","Spezialisierung ab Lv. %d"
+SKILLTREE_SPEC_ACTIVE_FMT,"Specialization: %s","Spezialisierung: %s"
+SKILLTREE_SPEC_DIVIDER_FMT,"── Specialization (Lv. %d+) ──","── Spezialisierung (ab Lv. %d) ──"
+SKILLTREE_TYPE_ACTIVE,Active Skill,Aktiver Skill
+SKILLTREE_TYPE_PASSIVE,Passive Skill,Passiver Skill
+SKILLTREE_TYPE_STAT,Stat Bonus,Stat-Bonus
+SKILLTREE_TYPE_ACTIVE_SHORT,Active,Aktiv
+SKILLTREE_TYPE_PASSIVE_SHORT,Passive,Passiv
+SKILLTREE_TYPE_STAT_SHORT,Stat,Stat
+SKILLTREE_STATE_UNLOCKED,Unlocked,Freigeschaltet
+SKILLTREE_STATE_AVAILABLE,Ready to unlock,Freischaltbar
+SKILLTREE_STATE_EXCLUDED,Locked Path,Gesperrter Pfad
+SKILLTREE_REASON_EXCLUDED,"Excluded by your chosen specialization. Reset in the Library to switch.","Durch deine gewählte Spezialisierung gesperrt. Reset in der Bibliothek möglich."
+SKILLTREE_REASON_LEVEL_FMT,"Requires hero Lv. %d.","Benötigt Charakter-Lv. %d."
+SKILLTREE_REASON_PREREQ,"Unlock a connected predecessor node first.","Schalte zuerst einen verbundenen Vorgängerknoten frei."
+SKILLTREE_REASON_NO_POINTS,"No skill points available.","Keine Skillpunkte verfügbar."
+SKILLTREE_UNLOCK_BTN,Unlock · 1 Point,Freischalten · 1 Punkt
+SKILLTREE_SPEC_CONFIRM_TITLE,Choose Specialization?,Spezialisierung wählen?
+SKILLTREE_SPEC_CONFIRM_BODY_FMT,"Choose %s?\n\nThis locks %s until you reset your skill tree in the Library.","%s wählen?\n\nDadurch wird %s gesperrt, bis du den Skilltree in der Bibliothek zurücksetzt."
+SKILLTREE_SPEC_CONFIRM_BTN,Lock Path,Pfad wählen
+TOAST_SKILLTREE_UNLOCKED_FMT,"Unlocked %s!","%s freigeschaltet!"
+LIBRARY_TAB_SKILLTREE_RESET,Tree Reset,Tree-Reset
+LIBRARY_NO_SKILLS_FOR_CHAR,"No unlocked or leveled skills yet.","Noch keine freigeschalteten oder gelevelten Skills."
+LIBRARY_SKILL_FROZEN_TAG,Frozen,Eingefroren
+LIBRARY_TREE_RESET_POINTS_FMT,"Invested Points: %d / %d","Investierte Punkte: %d / %d"
+LIBRARY_TREE_RESET_SPEC_FMT,"Active Specialization: %s","Aktive Spezialisierung: %s"
+LIBRARY_TREE_RESET_SPEC_NONE,"Specialization: None","Spezialisierung: Keine"
+LIBRARY_TREE_RESET_RUNES_FMT,"Socketed runes returned: %d","Gesockelte Runen zurück: %d"
+LIBRARY_TREE_RESET_FROZEN_NOTE,"Skill EXP stays frozen on the hero and can be extracted in Skill Reset.","Skill-EP bleiben eingefroren erhalten und können im Skill-Reset extrahiert werden."
+LIBRARY_TREE_RESET_COST_FMT,"Cost: %s Aurum","Kosten: %s Aurum"
+LIBRARY_TREE_RESET_BTN,Reset Skill Tree,Skilltree zurücksetzen
+LIBRARY_TREE_RESET_NONE_HINT,"No skill points invested yet.","Noch keine Skillpunkte investiert."
+LIBRARY_TREE_RESET_CONFIRM_TITLE,Reset Skill Tree?,Skilltree zurücksetzen?
+LIBRARY_TREE_RESET_CONFIRM_BODY_FMT,"Reset %s's skill tree?\nRefunded points: %d\nCost: %s Aurum\nSkill EXP remains frozen.","Skilltree von %s zurücksetzen?\nErstattete Punkte: %d\nKosten: %s Aurum\nSkill-EP bleiben eingefroren."
+TOAST_LIBRARY_TREE_RESET_DONE_FMT,"Reset %s's skill tree! +%d point(s).","Skilltree von %s zurückgesetzt! +%d Punkt(e)."
+TOAST_LIBRARY_TREE_RESET_INV_FULL,"Not enough inventory space to return all socketed runes.","Nicht genug Inventarplatz für die Rückgabe aller gesockelten Runen."

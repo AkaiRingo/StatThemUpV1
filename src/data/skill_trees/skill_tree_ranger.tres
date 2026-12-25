@@ -1,0 +1,199 @@
+[gd_resource type="Resource" script_class="SkillTreeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/skill_tree_definition.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/core/domain/combat/skill_tree_node_definition.gd" id="2_node"]
+
+[sub_resource type="Resource" id="Node_ranger_base_active_1"]
+script = ExtResource("2_node")
+id = "ranger_base_active_1"
+node_type = 0
+skill_id = "ranger_quick_shot"
+min_character_level = 3
+grid_row = 0
+grid_col = 1
+
+[sub_resource type="Resource" id="Node_ranger_base_stat_1"]
+script = ExtResource("2_node")
+id = "ranger_base_stat_1"
+node_type = 2
+title_key = "TREE_NODE_RANGER_STAT_1"
+stat_bonuses = {
+9: 20,
+20: 12
+}
+prerequisite_node_ids = Array[String](["ranger_base_active_1"])
+grid_row = 1
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_ranger_base_passive_1"]
+script = ExtResource("2_node")
+id = "ranger_base_passive_1"
+node_type = 1
+passive_id = "passive_ranger_keen_eye"
+prerequisite_node_ids = Array[String](["ranger_base_active_1"])
+grid_row = 1
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_ranger_base_active_2"]
+script = ExtResource("2_node")
+id = "ranger_base_active_2"
+node_type = 0
+skill_id = "ranger_wind_stride"
+prerequisite_node_ids = Array[String](["ranger_base_stat_1"])
+grid_row = 2
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_ranger_base_passive_2"]
+script = ExtResource("2_node")
+id = "ranger_base_passive_2"
+node_type = 1
+passive_id = "passive_ranger_nimble_step"
+prerequisite_node_ids = Array[String](["ranger_base_passive_1"])
+grid_row = 2
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_ranger_base_stat_2"]
+script = ExtResource("2_node")
+id = "ranger_base_stat_2"
+node_type = 2
+title_key = "TREE_NODE_RANGER_STAT_2"
+stat_bonuses = {
+15: 18,
+20: 12
+}
+prerequisite_node_ids = Array[String](["ranger_base_active_2", "ranger_base_passive_2"])
+grid_row = 3
+grid_col = 1
+
+[sub_resource type="Resource" id="Node_ranger_marksman_active_1"]
+script = ExtResource("2_node")
+id = "ranger_marksman_active_1"
+node_type = 0
+skill_id = "ranger_piercing_shot"
+prerequisite_node_ids = Array[String](["ranger_base_stat_2"])
+min_character_level = 25
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "marksman"
+grid_row = 4
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_ranger_marksman_stat_1"]
+script = ExtResource("2_node")
+id = "ranger_marksman_stat_1"
+node_type = 2
+title_key = "TREE_NODE_RANGER_MARKSMAN_STAT"
+stat_bonuses = {
+6: 22,
+20: 15
+}
+prerequisite_node_ids = Array[String](["ranger_marksman_active_1"])
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "marksman"
+grid_row = 5
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_ranger_marksman_passive_1"]
+script = ExtResource("2_node")
+id = "ranger_marksman_passive_1"
+node_type = 1
+passive_id = "passive_ranger_deadeye"
+prerequisite_node_ids = Array[String](["ranger_marksman_stat_1"])
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "marksman"
+grid_row = 6
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_ranger_marksman_active_2"]
+script = ExtResource("2_node")
+id = "ranger_marksman_active_2"
+node_type = 0
+skill_id = "ranger_snipe"
+prerequisite_node_ids = Array[String](["ranger_marksman_passive_1"])
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "marksman"
+grid_row = 7
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_ranger_marksman_passive_2"]
+script = ExtResource("2_node")
+id = "ranger_marksman_passive_2"
+node_type = 1
+passive_id = "passive_ranger_hawkeye_focus"
+prerequisite_node_ids = Array[String](["ranger_marksman_active_2"])
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "marksman"
+grid_row = 8
+grid_col = 0
+
+[sub_resource type="Resource" id="Node_ranger_warden_active_1"]
+script = ExtResource("2_node")
+id = "ranger_warden_active_1"
+node_type = 0
+skill_id = "ranger_venom_volley"
+prerequisite_node_ids = Array[String](["ranger_base_stat_2"])
+min_character_level = 25
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "warden"
+grid_row = 4
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_ranger_warden_stat_1"]
+script = ExtResource("2_node")
+id = "ranger_warden_stat_1"
+node_type = 2
+title_key = "TREE_NODE_RANGER_WARDEN_STAT"
+stat_bonuses = {
+20: 15,
+23: 20
+}
+prerequisite_node_ids = Array[String](["ranger_warden_active_1"])
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "warden"
+grid_row = 5
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_ranger_warden_passive_1"]
+script = ExtResource("2_node")
+id = "ranger_warden_passive_1"
+node_type = 1
+passive_id = "passive_ranger_virulent_toxins"
+prerequisite_node_ids = Array[String](["ranger_warden_stat_1"])
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "warden"
+grid_row = 6
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_ranger_warden_active_2"]
+script = ExtResource("2_node")
+id = "ranger_warden_active_2"
+node_type = 0
+skill_id = "ranger_toxic_trap"
+prerequisite_node_ids = Array[String](["ranger_warden_passive_1"])
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "warden"
+grid_row = 7
+grid_col = 2
+
+[sub_resource type="Resource" id="Node_ranger_warden_passive_2"]
+script = ExtResource("2_node")
+id = "ranger_warden_passive_2"
+node_type = 1
+passive_id = "passive_ranger_pack_hunter"
+prerequisite_node_ids = Array[String](["ranger_warden_active_2"])
+exclusive_group_id = "ranger_spec"
+exclusive_branch_id = "warden"
+grid_row = 8
+grid_col = 2
+
+[resource]
+script = ExtResource("1_tree")
+class_id = "ranger"
+nodes = Array[ExtResource("2_node")]([SubResource("Node_ranger_base_active_1"), SubResource("Node_ranger_base_stat_1"), SubResource("Node_ranger_base_passive_1"), SubResource("Node_ranger_base_active_2"), SubResource("Node_ranger_base_passive_2"), SubResource("Node_ranger_base_stat_2"), SubResource("Node_ranger_marksman_active_1"), SubResource("Node_ranger_marksman_stat_1"), SubResource("Node_ranger_marksman_passive_1"), SubResource("Node_ranger_marksman_active_2"), SubResource("Node_ranger_marksman_passive_2"), SubResource("Node_ranger_warden_active_1"), SubResource("Node_ranger_warden_stat_1"), SubResource("Node_ranger_warden_passive_1"), SubResource("Node_ranger_warden_active_2"), SubResource("Node_ranger_warden_passive_2")])
+branch_name_keys = {
+"marksman": "SPEC_RANGER_MARKSMAN_NAME",
+"warden": "SPEC_RANGER_WARDEN_NAME"
+}
+branch_desc_keys = {
+"marksman": "SPEC_RANGER_MARKSMAN_DESC",
+"warden": "SPEC_RANGER_WARDEN_DESC"
+}

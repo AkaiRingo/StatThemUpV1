@@ -38,7 +38,10 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	host.add_child(card)
 	await get_tree().process_frame
 
-	var mona: Character = Character.new("c_mona", "Mona", 100, "", 2, "knight")
+	var mona: Character = Character.new(
+		"c_mona", "Mona", 100, "", 2, "knight", null, null, {}, [], {}, null, {}, {},
+		[], ["knight_shield_bash", "knight_iron_bastion", "knight_valiant_cleave"]
+	)
 	card.init(mona)
 	await get_tree().process_frame
 
@@ -474,9 +477,15 @@ func test_party_unit_card_skill_long_press_opens_skill_detail_without_reserving(
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 
-	var aria: Character = Character.new("h_aria", "Aria", 100, "", 1, "mage")
+	var aria: Character = Character.new(
+		"h_aria", "Aria", 100, "", 1, "mage", null, null, {}, [], {}, null, {}, {},
+		[], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
+	)
 	var mona: Character = Character.new("h_mona", "Mona", 100, "", 1, "knight")
-	var lisa: Character = Character.new("h_lisa", "Lisa", 100, "", 1, "cleric")
+	var lisa: Character = Character.new(
+		"h_lisa", "Lisa", 100, "", 1, "cleric", null, null, {}, [], {}, null, {}, {},
+		[], ["cleric_holy_mend", "cleric_radiant_aegis", "cleric_sanctuary_light"]
+	)
 	var team: Team = Team.new([
 		Member.new(aria, true, 0),
 		Member.new(mona, true, 1),

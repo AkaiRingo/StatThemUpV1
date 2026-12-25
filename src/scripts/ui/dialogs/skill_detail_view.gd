@@ -32,6 +32,9 @@ const MASTERY_INVEST_SCENE: PackedScene = preload("res://scenes/ui/dialogs/maste
 	%RuneSlot1,
 	%RuneSlot2,
 ]
+@onready var _slot_action_row: HBoxContainer = %SlotActionRow
+@onready var _unequip_skill_button: Button = %UnequipSkillButton
+@onready var _replace_skill_button: Button = %ReplaceSkillButton
 
 var _skill: SkillDefinition = null
 var _owner_character: Character = null
@@ -43,6 +46,10 @@ var _account_state_override: AccountState = null
 var _connected_account_state: AccountState = null
 var _rune_controller: CharacterRuneController = CharacterRuneController.new()
 var _rune_slot_callbacks: Array[Dictionary] = []
+var _slot_actions_visible: bool = false
+var _on_unequip_skill: Callable = Callable()
+var _on_replace_skill: Callable = Callable()
+var _can_replace_skill: bool = false
 
 
 func init(skill: SkillDefinition, owner_character: Character = null) -> void:
@@ -93,6 +100,23 @@ func set_services(
 
 func get_invest_mastery_button() -> Button:
 	return _invest_mastery_button
+
+
+func configure_slot_actions(on_unequip: Callable, on_replace: Callable, can_replace: bool) -> void:
+	_on_unequip_skill = on_unequip
+	_on_replace_skill = on_replace
+	_can_replace_skill = can_replace
+	_slot_actions_visible = true
+	if is_node_ready():
+		_apply_slot_action_ui()
+
+
+func get_unequip_skill_button() -> Button:
+	return _unequip_skill_button
+
+
+func get_replace_skill_button() -> Button:
+	return _replace_skill_button
 
 
 func get_rune_slot_button(slot_index: int) -> Button:
@@ -155,6 +179,12 @@ func _ready() -> void:
 	ButtonFeedback.attach(_invest_mastery_button, "ui_click", HapticsService.Preset.TAP)
 	if not _invest_mastery_button.pressed.is_connected(_on_invest_mastery_button_pressed):
 		_invest_mastery_button.pressed.connect(_on_invest_mastery_button_pressed)
+	ButtonFeedback.attach(_unequip_skill_button, "ui_click", HapticsService.Preset.WARNING)
+	ButtonFeedback.attach(_replace_skill_button, "ui_click", HapticsService.Preset.TAP)
+	if not _unequip_skill_button.pressed.is_connected(_on_unequip_skill_pressed):
+		_unequip_skill_button.pressed.connect(_on_unequip_skill_pressed)
+	if not _replace_skill_button.pressed.is_connected(_on_replace_skill_pressed):
+		_replace_skill_button.pressed.connect(_on_replace_skill_pressed)
 	_connect_account_signals()
 	_connect_rune_slot_buttons()
 	_apply_data()
@@ -164,6 +194,10 @@ func _exit_tree() -> void:
 	_disconnect_owner_signals()
 	_disconnect_account_signals()
 	_disconnect_rune_slot_buttons()
+	if _unequip_skill_button != null and is_instance_valid(_unequip_skill_button) and _unequip_skill_button.pressed.is_connected(_on_unequip_skill_pressed):
+		_unequip_skill_button.pressed.disconnect(_on_unequip_skill_pressed)
+	if _replace_skill_button != null and is_instance_valid(_replace_skill_button) and _replace_skill_button.pressed.is_connected(_on_replace_skill_pressed):
+		_replace_skill_button.pressed.disconnect(_on_replace_skill_pressed)
 	if _invest_mastery_button != null and is_instance_valid(_invest_mastery_button) and _invest_mastery_button.pressed.is_connected(_on_invest_mastery_button_pressed):
 		_invest_mastery_button.pressed.disconnect(_on_invest_mastery_button_pressed)
 	if _description_rich_text != null and is_instance_valid(_description_rich_text) and _description_rich_text.meta_clicked.is_connected(_on_description_meta_clicked):
@@ -219,6 +253,24 @@ func _apply_data() -> void:
 	_description_rich_text.text = bbcode_desc
 	_description_rich_text.visible = not bbcode_desc.is_empty()
 	_apply_skill_progress_ui()
+	_apply_slot_action_ui()
+
+
+func _apply_slot_action_ui() -> void:
+	_slot_action_row.visible = _slot_actions_visible and (_owner_character != null and _skill != null)
+	_unequip_skill_button.text = tr("BTN_DEQUIP")
+	_replace_skill_button.text = tr("BTN_REPLACE")
+	_replace_skill_button.disabled = not _can_replace_skill
+
+
+func _on_unequip_skill_pressed() -> void:
+	if _on_unequip_skill.is_valid():
+		_on_unequip_skill.call()
+
+
+func _on_replace_skill_pressed() -> void:
+	if _on_replace_skill.is_valid():
+		_on_replace_skill.call()
 
 
 func _apply_skill_progress_ui() -> void:

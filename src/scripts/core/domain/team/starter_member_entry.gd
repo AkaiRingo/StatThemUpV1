@@ -16,6 +16,9 @@ extends Resource
 @export var hair_color: CharacterAppearance.HairColor = CharacterAppearance.HairColor.BLONDE
 @export var starter_equipment_ids: Array[String] = []
 @export var rarity_type: ItemEnums.RarityType = ItemEnums.RarityType.COMMON
+@export var starter_unlocked_skill_node_ids: Array[String] = []
+@export var starter_equipped_active_skill_ids: Array[String] = []
+@export var starter_equipped_passive_skill_ids: Array[String] = []
 
 
 func _init(

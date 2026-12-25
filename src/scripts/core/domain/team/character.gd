@@ -7,6 +7,8 @@ signal visuals_changed()
 signal changed()
 
 const DEFAULT_SPRITE_PATH: String = "res://assets/sprites/hero_knight.png"
+const MAX_EQUIPPED_ACTIVE_SKILLS: int = 3
+const MAX_EQUIPPED_PASSIVE_SKILLS: int = 3
 const RARITY_EXEMPT_BASE_STATS: Array[StatEnums.Type] = [
 	StatEnums.Type.INITIATIVE,
 	StatEnums.Type.CRIT_DAMAGE,
@@ -28,11 +30,15 @@ var progression: ProgressionComponent = null
 var _total_stats: StatGroup = null
 var _buff_stats: StatGroup = null
 var _rarity_stats: StatGroup = null
+var _passive_stats: StatGroup = null
 var _spent_stats: Dictionary = {}
 var _skill_order: Array[String] = []
 var _stat_rolls: Dictionary = {}
 var _skill_experience: Dictionary = {}
 var _skill_runes: Dictionary = {}
+var _unlocked_skill_node_ids: Array[String] = []
+var _equipped_active_skill_ids: Array[String] = []
+var _equipped_passive_skill_ids: Array[String] = []
 
 
 func _init(
@@ -49,7 +55,10 @@ func _init(
 	p_stat_rolls: Dictionary = {},
 	p_rarity: Variant = null,
 	p_skill_experience: Dictionary = {},
-	p_skill_runes: Dictionary = {}
+	p_skill_runes: Dictionary = {},
+	p_unlocked_skill_nodes: Array[String] = [],
+	p_equipped_active_skills: Array[String] = [],
+	p_equipped_passive_skills: Array[String] = []
 ) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
 	display_name = p_display_name
@@ -94,8 +103,10 @@ func _init(
 				stat_obj.add(amt, StatEnums.ModifierCategory.STAT_SPENDING)
 
 	_rarity_stats = StatGroup.new(StatEnums.ModifierCategory.RARITY)
+	_passive_stats = StatGroup.new(StatEnums.ModifierCategory.PASSIVE)
 	_sync_rarity_stats()
-	_set_skill_order_internal(p_skill_order)
+	_init_skill_tree_state(p_unlocked_skill_nodes, p_equipped_active_skills, p_equipped_passive_skills, p_skill_order)
+	_sync_passive_stats()
 	for raw_skill_key: Variant in p_skill_experience.keys():
 		var sid: String = str(raw_skill_key).strip_edges()
 		var clamped_skill_exp: int = SkillProgression.clamp_experience(int(p_skill_experience[raw_skill_key]))
@@ -206,28 +217,282 @@ func get_default_skills() -> Array[SkillDefinition]:
 
 
 func get_skills() -> Array[SkillDefinition]:
-	var defaults: Array[SkillDefinition] = get_default_skills()
-	if _skill_order.is_empty():
-		return defaults
-	var by_id: Dictionary = {}
-	for sk: SkillDefinition in defaults:
-		if sk != null and not sk.id.is_empty():
-			by_id[sk.id] = sk
-	var ordered: Array[SkillDefinition] = []
+	var out: Array[SkillDefinition] = []
+	for skill_id: String in _equipped_active_skill_ids:
+		var sk: SkillDefinition = SkillDefinition.get_by_id(skill_id)
+		if sk != null:
+			out.append(sk)
+	return out
+
+
+func get_skill_tree() -> SkillTreeDefinition:
+	return SkillTreeDefinition.get_for_class_id(base_class_id)
+
+
+func get_total_skill_points() -> int:
+	var lvl: int = progression.level if progression != null else 1
+	var interval: int = GameConfiguration.get_skill_point_level_interval()
+	return maxi(0, int(floor(float(lvl) / float(interval))))
+
+
+func get_spent_skill_points() -> int:
+	return _unlocked_skill_node_ids.size()
+
+
+func get_available_skill_points() -> int:
+	return maxi(0, get_total_skill_points() - get_spent_skill_points())
+
+
+func get_next_skill_point_level() -> int:
+	var lvl: int = progression.level if progression != null else 1
+	var interval: int = GameConfiguration.get_skill_point_level_interval()
+	var next_milestone: int = (int(floor(float(lvl) / float(interval))) + 1) * interval
+	return mini(ExpTable.MAX_LEVEL, maxi(interval, next_milestone))
+
+
+func get_unlocked_skill_node_ids() -> Array[String]:
+	return _unlocked_skill_node_ids.duplicate()
+
+
+func is_skill_node_unlocked(node_id: String) -> bool:
+	return _unlocked_skill_node_ids.has(node_id.strip_edges())
+
+
+func get_chosen_specialization_branch_id(exclusive_group_id: String = "") -> String:
+	var tree: SkillTreeDefinition = get_skill_tree()
+	if tree == null:
+		return ""
+	for nid: String in _unlocked_skill_node_ids:
+		var node: SkillTreeNodeDefinition = tree.get_node_by_id(nid)
+		if node == null or not node.is_exclusive():
+			continue
+		if exclusive_group_id.is_empty() or node.exclusive_group_id == exclusive_group_id:
+			return node.exclusive_branch_id
+	return ""
+
+
+func get_chosen_specialization_name() -> String:
+	var branch_id: String = get_chosen_specialization_branch_id()
+	if branch_id.is_empty():
+		return ""
+	var tree: SkillTreeDefinition = get_skill_tree()
+	return tree.get_branch_display_name(branch_id) if tree != null else branch_id.capitalize()
+
+
+func get_unlocked_active_skills() -> Array[SkillDefinition]:
+	var out: Array[SkillDefinition] = []
 	var seen: Dictionary = {}
-	for skill_id: String in _skill_order:
-		if by_id.has(skill_id) and not seen.has(skill_id):
-			ordered.append(by_id[skill_id] as SkillDefinition)
-			seen[skill_id] = true
-	for sk: SkillDefinition in defaults:
-		if sk != null and not sk.id.is_empty() and not seen.has(sk.id):
-			ordered.append(sk)
-			seen[sk.id] = true
-	return ordered
+	var tree: SkillTreeDefinition = get_skill_tree()
+	if tree != null:
+		for nid: String in _unlocked_skill_node_ids:
+			var node: SkillTreeNodeDefinition = tree.get_node_by_id(nid)
+			if node != null and node.node_type == SkillTreeNodeDefinition.NodeType.ACTIVE_SKILL:
+				var sk: SkillDefinition = node.get_skill()
+				if sk != null and not seen.has(sk.id):
+					seen[sk.id] = true
+					out.append(sk)
+	for sid: String in _equipped_active_skill_ids:
+		if not seen.has(sid):
+			var eq_sk: SkillDefinition = SkillDefinition.get_by_id(sid)
+			if eq_sk != null:
+				seen[sid] = true
+				out.append(eq_sk)
+	return out
+
+
+func get_unlocked_passive_skills() -> Array[PassiveDefinition]:
+	var out: Array[PassiveDefinition] = []
+	var seen: Dictionary = {}
+	var tree: SkillTreeDefinition = get_skill_tree()
+	if tree != null:
+		for nid: String in _unlocked_skill_node_ids:
+			var node: SkillTreeNodeDefinition = tree.get_node_by_id(nid)
+			if node != null and node.node_type == SkillTreeNodeDefinition.NodeType.PASSIVE_SKILL:
+				var p: PassiveDefinition = node.get_passive()
+				if p != null and not seen.has(p.id):
+					seen[p.id] = true
+					out.append(p)
+	for pid: String in _equipped_passive_skill_ids:
+		if not seen.has(pid):
+			var eq_p: PassiveDefinition = PassiveDefinition.get_by_id(pid)
+			if eq_p != null:
+				seen[pid] = true
+				out.append(eq_p)
+	return out
+
+
+func is_active_skill_unlocked(skill_id: String) -> bool:
+	var sid: String = skill_id.strip_edges()
+	if sid.is_empty():
+		return false
+	if _equipped_active_skill_ids.has(sid):
+		return true
+	var tree: SkillTreeDefinition = get_skill_tree()
+	if tree != null:
+		var node: SkillTreeNodeDefinition = tree.find_node_for_skill(sid)
+		if node != null and _unlocked_skill_node_ids.has(node.id):
+			return true
+	return false
+
+
+func is_passive_skill_unlocked(passive_id: String) -> bool:
+	var pid: String = passive_id.strip_edges()
+	if pid.is_empty():
+		return false
+	if _equipped_passive_skill_ids.has(pid):
+		return true
+	var tree: SkillTreeDefinition = get_skill_tree()
+	if tree != null:
+		var node: SkillTreeNodeDefinition = tree.find_node_for_passive(pid)
+		if node != null and _unlocked_skill_node_ids.has(node.id):
+			return true
+	return false
+
+
+func get_unequipped_unlocked_active_skills() -> Array[SkillDefinition]:
+	var out: Array[SkillDefinition] = []
+	for sk: SkillDefinition in get_unlocked_active_skills():
+		if sk != null and not _equipped_active_skill_ids.has(sk.id):
+			out.append(sk)
+	return out
+
+
+func get_unequipped_unlocked_passive_skills() -> Array[PassiveDefinition]:
+	var out: Array[PassiveDefinition] = []
+	for p: PassiveDefinition in get_unlocked_passive_skills():
+		if p != null and not _equipped_passive_skill_ids.has(p.id):
+			out.append(p)
+	return out
+
+
+func get_equipped_active_skill_ids() -> Array[String]:
+	return _equipped_active_skill_ids.duplicate()
+
+
+func get_equipped_passive_skill_ids() -> Array[String]:
+	return _equipped_passive_skill_ids.duplicate()
+
+
+func get_equipped_passives() -> Array[PassiveDefinition]:
+	var out: Array[PassiveDefinition] = []
+	for pid: String in _equipped_passive_skill_ids:
+		var p: PassiveDefinition = PassiveDefinition.get_by_id(pid)
+		if p != null:
+			out.append(p)
+	return out
+
+
+func equip_active_skill(skill_id: String, slot_index: int = -1, emit_change: bool = true) -> bool:
+	var sid: String = skill_id.strip_edges()
+	if sid.is_empty() or not is_active_skill_unlocked(sid):
+		return false
+	var sk: SkillDefinition = SkillDefinition.get_by_id(sid)
+	if sk == null:
+		return false
+	var existing_idx: int = _equipped_active_skill_ids.find(sid)
+	if existing_idx >= 0:
+		return false
+	if slot_index >= 0 and slot_index < _equipped_active_skill_ids.size():
+		_equipped_active_skill_ids[slot_index] = sid
+	elif _equipped_active_skill_ids.size() < MAX_EQUIPPED_ACTIVE_SKILLS:
+		_equipped_active_skill_ids.append(sid)
+	else:
+		return false
+	_skill_order = _equipped_active_skill_ids.duplicate()
+	if emit_change:
+		changed.emit()
+	return true
+
+
+func unequip_active_skill(slot_index: int, emit_change: bool = true) -> bool:
+	if slot_index < 0 or slot_index >= _equipped_active_skill_ids.size():
+		return false
+	_equipped_active_skill_ids.remove_at(slot_index)
+	_skill_order = _equipped_active_skill_ids.duplicate()
+	if emit_change:
+		changed.emit()
+	return true
+
+
+func equip_passive_skill(passive_id: String, slot_index: int = -1, emit_change: bool = true) -> bool:
+	var pid: String = passive_id.strip_edges()
+	if pid.is_empty() or not is_passive_skill_unlocked(pid):
+		return false
+	var p: PassiveDefinition = PassiveDefinition.get_by_id(pid)
+	if p == null:
+		return false
+	if _equipped_passive_skill_ids.has(pid):
+		return false
+	if slot_index >= 0 and slot_index < _equipped_passive_skill_ids.size():
+		_equipped_passive_skill_ids[slot_index] = pid
+	elif _equipped_passive_skill_ids.size() < MAX_EQUIPPED_PASSIVE_SKILLS:
+		_equipped_passive_skill_ids.append(pid)
+	else:
+		return false
+	_sync_passive_stats()
+	if emit_change:
+		changed.emit()
+	return true
+
+
+func unequip_passive_skill(slot_index: int, emit_change: bool = true) -> bool:
+	if slot_index < 0 or slot_index >= _equipped_passive_skill_ids.size():
+		return false
+	_equipped_passive_skill_ids.remove_at(slot_index)
+	_sync_passive_stats()
+	if emit_change:
+		changed.emit()
+	return true
+
+
+func unlock_skill_node_internal(node_id: String, auto_equip: bool = true, emit_change: bool = true) -> Dictionary:
+	var nid: String = node_id.strip_edges()
+	var tree: SkillTreeDefinition = get_skill_tree()
+	var node: SkillTreeNodeDefinition = tree.get_node_by_id(nid) if tree != null else null
+	if node == null or _unlocked_skill_node_ids.has(nid):
+		return {"ok": false, "auto_equipped_active": "", "auto_equipped_passive": ""}
+	_unlocked_skill_node_ids.append(nid)
+	var auto_active: String = ""
+	var auto_passive: String = ""
+	if auto_equip:
+		if node.node_type == SkillTreeNodeDefinition.NodeType.ACTIVE_SKILL and not node.skill_id.is_empty():
+			if _equipped_active_skill_ids.size() < MAX_EQUIPPED_ACTIVE_SKILLS and not _equipped_active_skill_ids.has(node.skill_id):
+				if SkillDefinition.get_by_id(node.skill_id) != null:
+					_equipped_active_skill_ids.append(node.skill_id)
+					_skill_order = _equipped_active_skill_ids.duplicate()
+					auto_active = node.skill_id
+		elif node.node_type == SkillTreeNodeDefinition.NodeType.PASSIVE_SKILL and not node.passive_id.is_empty():
+			if _equipped_passive_skill_ids.size() < MAX_EQUIPPED_PASSIVE_SKILLS and not _equipped_passive_skill_ids.has(node.passive_id):
+				if PassiveDefinition.get_by_id(node.passive_id) != null:
+					_equipped_passive_skill_ids.append(node.passive_id)
+					auto_passive = node.passive_id
+	_sync_passive_stats()
+	if emit_change:
+		changed.emit()
+	return {"ok": true, "auto_equipped_active": auto_active, "auto_equipped_passive": auto_passive}
+
+
+func reset_skill_tree_internal(emit_change: bool = true) -> void:
+	_unlocked_skill_node_ids.clear()
+	_equipped_active_skill_ids.clear()
+	_equipped_passive_skill_ids.clear()
+	_skill_order.clear()
+	_sync_passive_stats()
+	if emit_change:
+		changed.emit()
+
+
+func get_total_socketed_rune_count() -> int:
+	var total: int = 0
+	for raw_sid: Variant in _skill_runes.keys():
+		var slots: Variant = _skill_runes[raw_sid]
+		if slots is Dictionary:
+			total += (slots as Dictionary).size()
+	return total
 
 
 func get_skill_order() -> Array[String]:
-	return _skill_order.duplicate()
+	return _equipped_active_skill_ids.duplicate()
 
 
 func get_skill_experience(skill_id: String) -> int:
@@ -396,32 +661,37 @@ func remove_socketed_rune(skill_id: String, slot_index: int, emit_change: bool =
 
 
 func has_custom_skill_order() -> bool:
-	return not _skill_order.is_empty()
+	return not _equipped_active_skill_ids.is_empty()
 
 
 func set_skill_order(order: Array[String]) -> bool:
 	if order.is_empty():
-		if _skill_order.is_empty():
-			return false
-		_skill_order.clear()
-		changed.emit()
-		return true
-	var normalized: Array[String] = _normalize_skill_order(order)
-	var default_ids: Array[String] = _get_skill_ids(get_default_skills())
-	var current_ids: Array[String] = _get_skill_ids(get_skills())
-	var matches_default: bool = (normalized == default_ids)
-	if normalized == current_ids and (_skill_order.is_empty() == matches_default):
 		return false
-	if matches_default:
-		_skill_order.clear()
-	else:
-		_skill_order = normalized
+	var current_ids: Array[String] = _equipped_active_skill_ids.duplicate()
+	var valid: Dictionary = {}
+	for sid: String in current_ids:
+		valid[sid] = true
+	var normalized: Array[String] = []
+	var seen: Dictionary = {}
+	for raw_sid: String in order:
+		var sid: String = raw_sid.strip_edges()
+		if valid.has(sid) and not seen.has(sid):
+			normalized.append(sid)
+			seen[sid] = true
+	for sid: String in current_ids:
+		if not seen.has(sid):
+			normalized.append(sid)
+			seen[sid] = true
+	if normalized == current_ids:
+		return false
+	_equipped_active_skill_ids = normalized
+	_skill_order = _equipped_active_skill_ids.duplicate()
 	changed.emit()
 	return true
 
 
 func swap_skills(index_a: int, index_b: int) -> bool:
-	var ids: Array[String] = _get_skill_ids(get_skills())
+	var ids: Array[String] = _equipped_active_skill_ids.duplicate()
 	if index_a < 0 or index_a >= ids.size() or index_b < 0 or index_b >= ids.size() or index_a == index_b:
 		return false
 	var tmp: String = ids[index_a]
@@ -431,7 +701,7 @@ func swap_skills(index_a: int, index_b: int) -> bool:
 
 
 func move_skill(from_index: int, to_index: int) -> bool:
-	var ids: Array[String] = _get_skill_ids(get_skills())
+	var ids: Array[String] = _equipped_active_skill_ids.duplicate()
 	if from_index < 0 or from_index >= ids.size() or to_index < 0 or to_index >= ids.size() or from_index == to_index:
 		return false
 	var moved_id: String = ids[from_index]
@@ -440,34 +710,62 @@ func move_skill(from_index: int, to_index: int) -> bool:
 	return set_skill_order(ids)
 
 
-func _set_skill_order_internal(order: Array[String]) -> void:
-	if order.is_empty():
-		_skill_order.clear()
-		return
-	var normalized: Array[String] = _normalize_skill_order(order)
-	var default_ids: Array[String] = _get_skill_ids(get_default_skills())
-	if normalized == default_ids:
-		_skill_order.clear()
-	else:
-		_skill_order = normalized
+func _init_skill_tree_state(
+	p_unlocked_nodes: Array[String],
+	p_equipped_active: Array[String],
+	p_equipped_passive: Array[String],
+	p_skill_order: Array[String]
+) -> void:
+	_unlocked_skill_node_ids.clear()
+	_equipped_active_skill_ids.clear()
+	_equipped_passive_skill_ids.clear()
 
+	var tree: SkillTreeDefinition = get_skill_tree()
+	var seen_nodes: Dictionary = {}
+	for raw_nid: String in p_unlocked_nodes:
+		var nid: String = raw_nid.strip_edges()
+		if nid.is_empty() or seen_nodes.has(nid):
+			continue
+		if tree != null and tree.get_node_by_id(nid) == null:
+			continue
+		seen_nodes[nid] = true
+		_unlocked_skill_node_ids.append(nid)
 
-func _normalize_skill_order(order: Array[String]) -> Array[String]:
-	var default_ids: Array[String] = _get_skill_ids(get_default_skills())
-	var valid: Dictionary = {}
-	for sid: String in default_ids:
-		valid[sid] = true
-	var out: Array[String] = []
-	var seen: Dictionary = {}
-	for sid: String in order:
-		if valid.has(sid) and not seen.has(sid):
-			out.append(sid)
-			seen[sid] = true
-	for sid: String in default_ids:
-		if not seen.has(sid):
-			out.append(sid)
-			seen[sid] = true
-	return out
+	var seen_active: Dictionary = {}
+	var active_source: Array[String] = p_equipped_active if not p_equipped_active.is_empty() else p_skill_order
+	for raw_sid: String in active_source:
+		if _equipped_active_skill_ids.size() >= MAX_EQUIPPED_ACTIVE_SKILLS:
+			break
+		var sid: String = raw_sid.strip_edges()
+		if sid.is_empty() or seen_active.has(sid):
+			continue
+		var sk: SkillDefinition = SkillDefinition.get_by_id(sid)
+		if sk == null or sk.class_id != base_class_id:
+			continue
+		# Legacy saves or tests providing p_skill_order alone must NOT auto-equip locked skills on Lv 1 characters.
+		if p_equipped_active.is_empty():
+			if tree == null:
+				continue
+			var sk_node: SkillTreeNodeDefinition = tree.find_node_for_skill(sid)
+			if sk_node == null or not _unlocked_skill_node_ids.has(sk_node.id):
+				continue
+		seen_active[sid] = true
+		_equipped_active_skill_ids.append(sid)
+
+	var seen_passive: Dictionary = {}
+	for raw_pid: String in p_equipped_passive:
+		if _equipped_passive_skill_ids.size() >= MAX_EQUIPPED_PASSIVE_SKILLS:
+			break
+		var pid: String = raw_pid.strip_edges()
+		if pid.is_empty() or seen_passive.has(pid):
+			continue
+		var p: PassiveDefinition = PassiveDefinition.get_by_id(pid)
+		if p == null or p.class_id != base_class_id:
+			continue
+		seen_passive[pid] = true
+		_equipped_passive_skill_ids.append(pid)
+
+	_skill_order = _equipped_active_skill_ids.duplicate()
 
 
 func _get_skill_ids(skills: Array[SkillDefinition]) -> Array[String]:
@@ -607,11 +905,47 @@ func _sync_rarity_stats() -> void:
 			target_stat.subtract(cur_val - target_val, StatEnums.ModifierCategory.RARITY)
 
 
+func _sync_passive_stats() -> void:
+	if _passive_stats == null:
+		_passive_stats = StatGroup.new(StatEnums.ModifierCategory.PASSIVE)
+	var totals: Dictionary = {}
+	var tree: SkillTreeDefinition = get_skill_tree()
+	if tree != null:
+		for nid: String in _unlocked_skill_node_ids:
+			var node: SkillTreeNodeDefinition = tree.get_node_by_id(nid)
+			if node == null or node.node_type != SkillTreeNodeDefinition.NodeType.STAT_BONUS:
+				continue
+			var bonuses: Dictionary = node.get_stat_bonuses_typed()
+			for raw_type: Variant in bonuses.keys():
+				var st: StatEnums.Type = int(raw_type) as StatEnums.Type
+				totals[st] = int(totals.get(st, 0)) + int(bonuses[raw_type])
+	for pid: String in _equipped_passive_skill_ids:
+		var p: PassiveDefinition = PassiveDefinition.get_by_id(pid)
+		if p == null:
+			continue
+		var p_bonuses: Dictionary = p.get_stat_bonuses_typed()
+		for raw_p_type: Variant in p_bonuses.keys():
+			var p_st: StatEnums.Type = int(raw_p_type) as StatEnums.Type
+			totals[p_st] = int(totals.get(p_st, 0)) + int(p_bonuses[raw_p_type])
+
+	for stat_type: StatEnums.Type in StatEnums.all_types():
+		var target_stat: Stat = _passive_stats.get_by_type(stat_type)
+		if target_stat == null:
+			continue
+		var target_val: int = int(totals.get(stat_type, 0))
+		var cur_val: int = target_stat.get_value()
+		if target_val > cur_val:
+			target_stat.add(target_val - cur_val, StatEnums.ModifierCategory.PASSIVE)
+		elif target_val < cur_val:
+			target_stat.subtract(cur_val - target_val, StatEnums.ModifierCategory.PASSIVE)
+
+
 func _initialize_total_stats() -> void:
 	if _total_stats == null:
 		return
 	_total_stats.reset()
 	_sync_rarity_stats()
+	_sync_passive_stats()
 	if job != null and job.definition != null and job.definition.scaling != null:
 		job.definition.scaling.register_bindings(_total_stats)
 	_total_stats.add_stat_group(base_stats, StatEnums.ModifierCategory.BASE)
@@ -621,6 +955,8 @@ func _initialize_total_stats() -> void:
 		_total_stats.add_stat_group(_rarity_stats, StatEnums.ModifierCategory.RARITY)
 	if equipment_group != null:
 		_total_stats.add_stat_group(equipment_group.get_total_stats(), StatEnums.ModifierCategory.EQUIPMENT)
+	if _passive_stats != null:
+		_total_stats.add_stat_group(_passive_stats, StatEnums.ModifierCategory.PASSIVE)
 	if _buff_stats != null:
 		_total_stats.add_stat_group(_buff_stats, StatEnums.ModifierCategory.BUFF)
 

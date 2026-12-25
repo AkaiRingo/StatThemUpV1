@@ -256,7 +256,10 @@ func test_character_detail_view_ui_visuals_stats_equipment_dialogs_and_cleanup()
 		EquipmentStack.new(helm_common),
 		EquipmentStack.new(helm_rare),
 	])
-	var hero: Character = Character.new("c_ui", "Aria", 250, "", -1, "mage")
+	var hero: Character = Character.new(
+		"c_ui", "Aria", 250, "", -1, "mage", null, null, {}, [], {}, null, {}, {},
+		[], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
+	)
 
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
@@ -577,7 +580,10 @@ func test_character_detail_view_skill_slot_click_opens_skill_detail() -> void:
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 
-	var aria: Character = Character.new("mage_aria", "Aria", 100, "", 1, "mage")
+	var aria: Character = Character.new(
+		"mage_aria", "Aria", 100, "", 1, "mage", null, null, {}, [], {}, null, {}, {},
+		[], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
+	)
 	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
 	detail_view.set_services(local_dialogs)
 	detail_view.init(aria)
@@ -1111,7 +1117,10 @@ func test_skill_order_controls_party_card_sync_and_sqlite_v8_persistence() -> vo
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 
-	var aria: Character = Character.new("c_ord_aria", "Aria", 100, "", 0, "mage")
+	var aria: Character = Character.new(
+		"c_ord_aria", "Aria", 100, "", 0, "mage", null, null, {}, [], {}, null, {}, {},
+		[], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
+	)
 	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
 	detail_view.set_services(local_dialogs)
 	detail_view.init(aria)

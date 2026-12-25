@@ -31,6 +31,7 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 	var has_rarity_col: bool = db.get_schema_version() >= 11
 	var has_skill_progress_table: bool = db.get_schema_version() >= 12
 	var has_skill_runes_table: bool = db.get_schema_version() >= 13
+	var has_skill_tree_tables: bool = db.get_schema_version() >= 15
 	var insert_skill_progress_sql: String = (
 		"INSERT INTO character_skill_progress "
 		+ "(character_id, skill_id, experience) "
@@ -40,6 +41,16 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 		"INSERT INTO character_skill_runes "
 		+ "(character_id, skill_id, slot_index, rune_definition_id, rarity_type) "
 		+ "VALUES (?, ?, ?, ?, ?);"
+	)
+	var insert_tree_node_sql: String = (
+		"INSERT INTO character_skill_tree_nodes "
+		+ "(character_id, node_id, unlocked_at_utc) "
+		+ "VALUES (?, ?, ?);"
+	)
+	var insert_equipped_skill_sql: String = (
+		"INSERT INTO character_equipped_skills "
+		+ "(character_id, kind, slot_index, target_id) "
+		+ "VALUES (?, ?, ?, ?);"
 	)
 	var insert_member_sql: String = (
 		(
@@ -154,6 +165,30 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 						db.rollback()
 						return false
 
+		if has_skill_tree_tables:
+			for node_id: String in character.get_unlocked_skill_node_ids():
+				if node_id.is_empty():
+					continue
+				if not db.execute(insert_tree_node_sql, [char_id, node_id, now_utc]):
+					db.rollback()
+					return false
+			var active_ids: Array[String] = character.get_equipped_active_skill_ids()
+			for a_idx: int in range(active_ids.size()):
+				var a_sid: String = active_ids[a_idx]
+				if a_sid.is_empty():
+					continue
+				if not db.execute(insert_equipped_skill_sql, [char_id, "active", a_idx, a_sid]):
+					db.rollback()
+					return false
+			var passive_ids: Array[String] = character.get_equipped_passive_skill_ids()
+			for p_idx: int in range(passive_ids.size()):
+				var p_id: String = passive_ids[p_idx]
+				if p_id.is_empty():
+					continue
+				if not db.execute(insert_equipped_skill_sql, [char_id, "passive", p_idx, p_id]):
+					db.rollback()
+					return false
+
 	if db.get_schema_version() >= 10 and not _save_team_buff_rows(db, team_id, team):
 		db.rollback()
 		return false
@@ -254,6 +289,7 @@ static func load_team(
 	var has_rarity_col: bool = db.get_schema_version() >= 11
 	var has_skill_progress_table: bool = db.get_schema_version() >= 12
 	var has_skill_runes_table: bool = db.get_schema_version() >= 13
+	var has_skill_tree_tables: bool = db.get_schema_version() >= 15
 	var select_cols: String = (
 		"character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json, rarity_type"
 		if has_rarity_col
@@ -345,6 +381,32 @@ static func load_team(
 					"definition": sr_def,
 				}
 
+		var unlocked_nodes: Array[String] = []
+		var equipped_active: Array[String] = []
+		var equipped_passive: Array[String] = []
+		if has_skill_tree_tables:
+			var node_rows: Array[Dictionary] = db.fetch_all(
+				"SELECT node_id FROM character_skill_tree_nodes WHERE character_id = ?;",
+				[char_id]
+			)
+			for n_row: Dictionary in node_rows:
+				var nid: String = str(n_row.get("node_id", "")).strip_edges()
+				if not nid.is_empty():
+					unlocked_nodes.append(nid)
+			var eq_skill_rows: Array[Dictionary] = db.fetch_all(
+				"SELECT kind, slot_index, target_id FROM character_equipped_skills WHERE character_id = ? ORDER BY kind ASC, slot_index ASC;",
+				[char_id]
+			)
+			for es_row: Dictionary in eq_skill_rows:
+				var kind_str: String = str(es_row.get("kind", "")).strip_edges()
+				var target_id: String = str(es_row.get("target_id", "")).strip_edges()
+				if target_id.is_empty():
+					continue
+				if kind_str == "active":
+					equipped_active.append(target_id)
+				elif kind_str == "passive":
+					equipped_passive.append(target_id)
+
 		var eq_group: EquipmentGroup = EquipmentGroup.new(eq_list)
 		var character: Character = Character.new(
 			char_id,
@@ -360,7 +422,10 @@ static func load_team(
 			stat_rolls,
 			char_rarity,
 			skill_exp_map,
-			skill_runes_map
+			skill_runes_map,
+			unlocked_nodes,
+			equipped_active,
+			equipped_passive
 		)
 		loaded_members.append(Member.new(character, active_flag, pos_val, form_pos))
 
@@ -422,6 +487,17 @@ static func delete_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -
 static func _delete_team_children(db: DatabaseService, team_id: String) -> bool:
 	if db.get_schema_version() >= 10:
 		if not db.execute("DELETE FROM team_buffs WHERE team_id = ?;", [team_id]):
+			return false
+	if db.get_schema_version() >= 15:
+		if not db.execute(
+			"DELETE FROM character_equipped_skills WHERE character_id IN (SELECT character_id FROM team_members WHERE team_id = ?);",
+			[team_id]
+		):
+			return false
+		if not db.execute(
+			"DELETE FROM character_skill_tree_nodes WHERE character_id IN (SELECT character_id FROM team_members WHERE team_id = ?);",
+			[team_id]
+		):
 			return false
 	if db.get_schema_version() >= 13:
 		if not db.execute(

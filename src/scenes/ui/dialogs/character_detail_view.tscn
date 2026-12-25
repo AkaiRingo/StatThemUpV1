@@ -153,14 +153,19 @@ theme_override_constants/separation = 14
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="AllStatsButton" type="Button" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer"]
+[node name="ActionButtonsRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AllStatsButton" type="Button" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/ActionButtonsRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
+size_flags_horizontal = 3
 offset_transform_enabled = true
 text = "CHARACTER_ALL_STATS"
 
-[node name="AvailableStatPointsBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/AllStatsButton"]
+[node name="AvailableStatPointsBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/ActionButtonsRow/AllStatsButton"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -178,7 +183,43 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_points_badge")
 
-[node name="AvailableStatPointsLabel" type="Label" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/AllStatsButton/AvailableStatPointsBadge"]
+[node name="AvailableStatPointsLabel" type="Label" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/ActionButtonsRow/AllStatsButton/AvailableStatPointsBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.11, 0.1, 0.14, 1)
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SkillTreeButton" type="Button" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/ActionButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+offset_transform_enabled = true
+theme_type_variation = &"AccentButton"
+text = "CHARACTER_SKILL_TREE"
+
+[node name="AvailableSkillPointsBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/ActionButtonsRow/SkillTreeButton"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -84.0
+offset_top = -24.0
+offset_right = -16.0
+offset_bottom = 24.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_points_badge")
+
+[node name="AvailableSkillPointsLabel" type="Label" parent="MarginContainer/VBoxContainer/StatsSectionPanel/MarginContainer/VBoxContainer/ActionButtonsRow/SkillTreeButton/AvailableSkillPointsBadge"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2

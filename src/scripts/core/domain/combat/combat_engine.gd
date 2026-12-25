@@ -78,6 +78,7 @@ func setup(
 			if enemy_def != null:
 				enemies.append(CombatUnit.from_enemy(enemy_def, encounter.map_tier, encounter.stage_number, e_idx, encounter.recommended_level))
 
+	_apply_battle_start_passives()
 	update_auto_reservations()
 	state_changed.emit()
 
@@ -602,6 +603,10 @@ func _execute_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 
 	var mana_gained: int = BASIC_ATTACK_MANA_GAIN + maxi(0, hits - 1) * BASIC_MULTI_HIT_BONUS_MANA
 	actor.gain_mana(mana_gained)
+	if actor.is_alive():
+		actor.gain_mana(actor.get_passive_action_bonus_mana())
+		if any_crit:
+			actor.gain_mana(actor.get_passive_crit_bonus_mana())
 	if landed_hits > 0 and target.is_alive():
 		target.gain_mana(ON_HIT_MANA_GAIN)
 
@@ -668,8 +673,10 @@ func _execute_skill_cast(
 	actor.record_ability_cast(skill.id)
 
 	var resolved_targets: Array[CombatUnit] = _resolve_skill_targets(actor, skill.target_type)
+	var is_single_target_skill: bool = (skill.target_type == CombatEnums.TargetType.SINGLE_ENEMY)
 	var target_records: Array[Dictionary] = []
 	var total_dealt_damage: int = 0
+	var any_skill_crit: bool = false
 
 	for tgt: CombatUnit in resolved_targets:
 		var t_dmg: int = 0
@@ -700,7 +707,8 @@ func _execute_skill_cast(
 						fx.multiplier,
 						fx.flat_value,
 						fx.bonus_crit_chance,
-						skill.id
+						skill.id,
+						is_single_target_skill
 					)
 					if bool(strike["is_dodged"]):
 						t_dodged = true
@@ -709,6 +717,7 @@ func _execute_skill_cast(
 						t_shield_abs += int(strike["shield_absorbed"])
 						last_hit_damage = int(strike["raw_post_mitigation"])
 						t_crit = t_crit or bool(strike["is_crit"])
+						any_skill_crit = any_skill_crit or bool(strike["is_crit"])
 						t_blocked = t_blocked or bool(strike["is_blocked"])
 						if bool(strike["killed"]):
 							t_killed = true
@@ -718,12 +727,13 @@ func _execute_skill_cast(
 					if not tgt.is_alive():
 						continue
 					var actor_stat: int = actor.get_effective_stat(fx.scaling_stat)
-					var heal_amt: int = maxi(
+					var base_heal_amt: int = maxi(
 						1,
 						int(round(float(actor_stat) * fx.multiplier))
 						+ fx.flat_value
 						+ int(round(float(tgt.max_hp) * fx.target_max_hp_ratio))
 					)
+					var heal_amt: int = maxi(1, int(round(float(base_heal_amt) * actor.get_passive_heal_multiplier())))
 					var healed_amt: int = tgt.apply_heal(heal_amt)
 					t_heal += healed_amt
 					if actor != null and healed_amt > 0:
@@ -744,7 +754,8 @@ func _execute_skill_cast(
 					var sh_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("shield")
 					if sh_def != null:
 						var base_val: int = actor.max_hp if fx.scaling_stat == StatEnums.Type.MAX_HEALTH else actor.get_effective_stat(fx.scaling_stat)
-						var sh_pot: int = maxi(1, int(round(float(base_val) * fx.multiplier)) + fx.flat_value)
+						var raw_sh_pot: int = maxi(1, int(round(float(base_val) * fx.multiplier)) + fx.flat_value)
+						var sh_pot: int = maxi(1, int(round(float(raw_sh_pot) * actor.get_passive_shield_multiplier())))
 						tgt.apply_status(sh_def, fx.status_duration, sh_pot, actor.uid, skill.id)
 						t_statuses.append(sh_def.id)
 				CombatEnums.SkillEffectKind.CLEANSE:
@@ -822,6 +833,7 @@ func _execute_skill_cast(
 					s_shield_abs += int(s_strike["shield_absorbed"])
 					s_last_hit = int(s_strike["raw_post_mitigation"])
 					s_crit = s_crit or bool(s_strike["is_crit"])
+					any_skill_crit = any_skill_crit or bool(s_strike["is_crit"])
 					s_blocked = s_blocked or bool(s_strike["is_blocked"])
 					if bool(s_strike["killed"]):
 						s_killed = true
@@ -880,6 +892,11 @@ func _execute_skill_cast(
 					"killed": false,
 				})
 
+	if actor.is_alive():
+		actor.gain_mana(actor.get_passive_action_bonus_mana())
+		if any_skill_crit:
+			actor.gain_mana(actor.get_passive_crit_bonus_mana())
+
 	var skill_label: String = skill.get_localized_name()
 	return CombatActionEvent.new({
 		"kind": CombatActionEvent.Kind.SKILL_CAST,
@@ -933,7 +950,8 @@ func _resolve_damage_hit(
 	multiplier: float,
 	flat_value: int,
 	bonus_crit_chance: int,
-	source_id: String = ""
+	source_id: String = "",
+	is_single_target_skill: bool = false
 ) -> Dictionary:
 	var evasion: int = target.get_effective_stat(StatEnums.Type.EVASION)
 	var aim: int = actor.get_effective_stat(StatEnums.Type.AIM)
@@ -958,6 +976,8 @@ func _resolve_damage_hit(
 
 	var mitigation: float = 100.0 / (100.0 + float(maxi(0, def_val)) * 2.0)
 	var dmg_float: float = raw_offense * mitigation
+	if actor != null:
+		dmg_float *= actor.get_passive_damage_multiplier(damage_type, target, is_single_target_skill)
 
 	var is_crit: bool = false
 	var crit_rating: int = actor.get_effective_stat(StatEnums.Type.CRIT_CHANCE)
@@ -988,6 +1008,8 @@ func _resolve_damage_hit(
 		if actor != null:
 			actor.record_damage_done(total_dealt, source_id)
 		target.record_damage_taken(total_dealt)
+		if target.is_alive() and not bool(dmg_res["killed"]):
+			_check_low_hp_passive_triggers(target)
 	return {
 		"is_dodged": false,
 		"is_crit": is_crit,
@@ -1009,13 +1031,83 @@ func _compute_status_potency(
 		var actor_m: int = actor.get_effective_stat(StatEnums.Type.M_DAMAGE)
 		return maxi(6, int(round(float(target.max_hp) * 0.08)) + int(round(float(actor_m) * 0.25)))
 	if st_def.kind == CombatEnums.StatusKind.BURN or st_def.kind == CombatEnums.StatusKind.POISON:
+		var dot_mult: float = actor.get_passive_dot_potency_multiplier(st_def.id) if actor != null else 1.0
 		if last_hit_damage > 0:
-			return maxi(4, int(round(float(last_hit_damage) * 0.30)))
+			return maxi(4, int(round(float(last_hit_damage) * 0.30 * dot_mult)))
 		var dot_stat: int = actor.get_effective_stat(
 			StatEnums.Type.M_DAMAGE if st_def.dot_damage_type == CombatEnums.DamageType.FIRE else StatEnums.Type.P_DAMAGE
 		)
-		return maxi(4, int(round(float(dot_stat) * 0.35)))
+		return maxi(4, int(round(float(dot_stat) * 0.35 * dot_mult)))
 	return 0
+
+
+func _apply_battle_start_passives() -> void:
+	var shield_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("shield")
+	if shield_def == null:
+		return
+	for unit: CombatUnit in heroes:
+		if unit == null or not unit.is_alive() or unit.passives.is_empty():
+			continue
+		var shield_mult: float = unit.get_passive_shield_multiplier()
+		for p: PassiveDefinition in unit.passives:
+			if p == null or p.combat_effects.is_empty():
+				continue
+			var dur: int = maxi(1, int(p.combat_effects.get("battle_start_shield_duration", 2)))
+			var self_hp_ratio: float = float(p.combat_effects.get("battle_start_self_shield_hp_ratio", 0.0))
+			if self_hp_ratio > 0.0:
+				var self_hp_pot: int = maxi(1, int(round(float(unit.max_hp) * self_hp_ratio * shield_mult)))
+				unit.apply_status(shield_def, dur, self_hp_pot, unit.uid, p.id)
+			var self_mdmg_ratio: float = float(p.combat_effects.get("battle_start_self_shield_mdmg_ratio", 0.0))
+			if self_mdmg_ratio > 0.0:
+				var m_dmg: int = unit.get_effective_stat(StatEnums.Type.M_DAMAGE)
+				var self_m_pot: int = maxi(1, int(round(float(m_dmg) * self_mdmg_ratio * shield_mult)))
+				unit.apply_status(shield_def, dur, self_m_pot, unit.uid, p.id)
+			var team_hp_ratio: float = float(p.combat_effects.get("battle_start_team_shield_hp_ratio", 0.0))
+			if team_hp_ratio > 0.0:
+				var team_pot: int = maxi(1, int(round(float(unit.max_hp) * team_hp_ratio * shield_mult)))
+				for ally: CombatUnit in _alive_units(heroes):
+					ally.apply_status(shield_def, dur, team_pot, unit.uid, p.id)
+
+
+func _check_low_hp_passive_triggers(damaged_unit: CombatUnit) -> void:
+	if damaged_unit == null or not damaged_unit.is_alive():
+		return
+	var hp_ratio: float = damaged_unit.get_hp_ratio()
+	for p: PassiveDefinition in damaged_unit.passives:
+		if p == null or p.combat_effects.is_empty() or damaged_unit.has_passive_trigger_used(p.id):
+			continue
+		var self_thresh: float = float(p.combat_effects.get("low_hp_self_rescue_threshold", 0.0))
+		if self_thresh > 0.0 and hp_ratio <= self_thresh:
+			damaged_unit.mark_passive_trigger_used(p.id)
+			var heal_ratio: float = float(p.combat_effects.get("low_hp_self_rescue_heal_ratio", 0.0))
+			if heal_ratio > 0.0:
+				var heal_amt: int = maxi(1, int(round(float(damaged_unit.max_hp) * heal_ratio * damaged_unit.get_passive_heal_multiplier())))
+				var healed: int = damaged_unit.apply_heal(heal_amt)
+				if healed > 0:
+					damaged_unit.record_healing_done(healed, p.id)
+			var rescue_st_id: String = str(p.combat_effects.get("low_hp_self_rescue_status", "")).strip_edges()
+			if not rescue_st_id.is_empty():
+				var st_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id(rescue_st_id)
+				if st_def != null:
+					var st_dur: int = maxi(1, int(p.combat_effects.get("low_hp_self_rescue_duration", 2)))
+					damaged_unit.apply_status(st_def, st_dur, 0, damaged_unit.uid, p.id)
+			hp_ratio = damaged_unit.get_hp_ratio()
+
+	var allies: Array[CombatUnit] = heroes if damaged_unit.is_hero else enemies
+	for ally: CombatUnit in _alive_units(allies):
+		for p: PassiveDefinition in ally.passives:
+			if p == null or p.combat_effects.is_empty() or ally.has_passive_trigger_used(p.id):
+				continue
+			var ally_thresh: float = float(p.combat_effects.get("low_hp_ally_rescue_threshold", 0.0))
+			if ally_thresh > 0.0 and hp_ratio <= ally_thresh:
+				ally.mark_passive_trigger_used(p.id)
+				var ally_heal_ratio: float = float(p.combat_effects.get("low_hp_ally_rescue_heal_ratio", 0.0))
+				if ally_heal_ratio > 0.0:
+					var ally_heal_amt: int = maxi(1, int(round(float(damaged_unit.max_hp) * ally_heal_ratio * ally.get_passive_heal_multiplier())))
+					var ally_healed: int = damaged_unit.apply_heal(ally_heal_amt)
+					if ally_healed > 0:
+						ally.record_healing_done(ally_healed, p.id)
+				hp_ratio = damaged_unit.get_hp_ratio()
 
 
 func _check_battle_end() -> CombatResult.Outcome:
