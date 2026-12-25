@@ -15,6 +15,7 @@ const CHECKBOX_UNCHECKED_TEX: Texture2D = preload("res://assets/sprites/ui_check
 @onready var _quantity_label: Label = %QuantityLabel
 @onready var _selection_highlight: Panel = %SelectionHighlight
 @onready var _selection_badge: TextureRect = %SelectionBadge
+@onready var _empty_slot_hint_icon: TextureRect = %EmptySlotHintIcon
 
 var _data: ItemStack = null
 var _character: Character = null
@@ -25,6 +26,8 @@ var _placeholder_texture: Texture2D = null
 var _selection_mode: bool = false
 var _is_selected: bool = false
 var _is_selection_eligible: bool = true
+var _empty_slot_hint_enabled: bool = false
+var _empty_slot_hint_count: int = 0
 
 
 func init(data: ItemStack) -> void:
@@ -112,6 +115,24 @@ func is_selected() -> bool:
 
 func is_selection_eligible() -> bool:
 	return _is_selection_eligible
+
+
+func set_empty_slot_hint(enabled: bool, available_count: int = 0) -> void:
+	_empty_slot_hint_enabled = enabled
+	_empty_slot_hint_count = maxi(0, available_count) if enabled else 0
+	_apply_empty_slot_hint_visuals()
+
+
+func is_empty_slot_hint_visible() -> bool:
+	return _empty_slot_hint_icon != null and _empty_slot_hint_icon.visible
+
+
+func get_empty_slot_hint_count() -> int:
+	return _empty_slot_hint_count if is_empty_slot_hint_visible() else 0
+
+
+func get_empty_slot_hint_icon() -> TextureRect:
+	return _empty_slot_hint_icon
 
 
 func _ready() -> void:
@@ -269,6 +290,7 @@ func _apply_selection_visuals() -> void:
 		_texture_button.disabled = false
 		_background.modulate = Color.WHITE
 		_texture_button.modulate = Color.WHITE
+		_apply_empty_slot_hint_visuals()
 		return
 
 	if _is_selection_eligible:
@@ -284,6 +306,21 @@ func _apply_selection_visuals() -> void:
 		_selection_badge.visible = false
 		_background.modulate = Color(0.55, 0.55, 0.62, 0.72)
 		_texture_button.modulate = Color(0.5, 0.5, 0.55, 0.5)
+	_apply_empty_slot_hint_visuals()
+
+
+func _apply_empty_slot_hint_visuals() -> void:
+	if not is_node_ready():
+		return
+	var is_empty: bool = (
+		(_data == null or _data.item == null or _data.item.definition == null)
+		and _character == null
+		and _neutral_definition == null
+		and _neutral_icon_texture == null
+	)
+	var show_hint: bool = _empty_slot_hint_enabled and is_empty and not _selection_mode
+	if _empty_slot_hint_icon != null:
+		_empty_slot_hint_icon.visible = show_hint
 
 
 func _apply_placeholder_visuals() -> void:

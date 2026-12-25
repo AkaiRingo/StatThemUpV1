@@ -21,8 +21,6 @@ enum DeltaMode {
 @export var trail_decay_sec: float = 0.30
 @export var heal_hold_sec: float = 0.22
 @export var heal_fill_sec: float = 0.26
-@export var gain_hold_sec: float = 0.28
-@export var gain_fill_sec: float = 0.42
 @export var shield_color: Color = Color(0.32, 0.39, 0.49, 1.0)
 @export var shield_border_color: Color = Color(0.72, 0.80, 0.88, 1.0)
 @export var shield_border_width: int = 2
@@ -44,7 +42,6 @@ var _target_value: float = 0.0
 var _delta_from: float = 0.0
 var _delta_to: float = 0.0
 var _shield_value: float = 0.0
-var _pending_gain_tween: bool = false
 
 
 func _ready() -> void:
@@ -52,8 +49,6 @@ func _ready() -> void:
 	_ensure_shield_panel()
 	_update_delta_visual()
 	_update_shield_visual()
-	if _pending_gain_tween and _mode == DeltaMode.GAIN_HIGHLIGHT:
-		_start_gain_fill_tween()
 
 
 func _exit_tree() -> void:
@@ -115,34 +110,28 @@ func set_combat_value(new_value: float, new_max: float = -1.0) -> void:
 		_update_shield_visual()
 
 
-func set_gain_highlight(prev_value: float, current_value: float, new_min: float = NAN, new_max: float = -1.0, animate: bool = true) -> void:
+func set_gain_highlight(prev_value: float, current_value: float, new_min: float = NAN, new_max: float = -1.0) -> void:
 	_kill_trail_tween()
 	if not is_nan(new_min):
 		min_value = new_min
 	if new_max >= 0.0:
 		max_value = maxf(min_value + 0.001, new_max)
-	var clamped_curr: float = clampf(current_value, min_value, max_value)
-	var clamped_prev: float = clampf(prev_value, min_value, clamped_curr)
+	value = clampf(current_value, min_value, max_value)
 	_has_initialized_value = true
-	_trail_value = clamped_curr
-	_target_value = clamped_curr
+	_trail_value = value
+	_target_value = value
 
-	if clamped_curr - clamped_prev > 0.001:
+	var clamped_prev: float = clampf(prev_value, min_value, value)
+	if value - clamped_prev > 0.001:
 		_mode = DeltaMode.GAIN_HIGHLIGHT
-		value = clamped_prev if animate else clamped_curr
 		_delta_from = clamped_prev
-		_delta_to = clamped_curr
-		_update_delta_visual()
-		_update_shield_visual()
-		if animate:
-			_start_gain_fill_tween()
+		_delta_to = value
 	else:
-		value = clamped_curr
 		_mode = DeltaMode.NONE
-		_delta_from = clamped_curr
-		_delta_to = clamped_curr
-		_update_delta_visual()
-		_update_shield_visual()
+		_delta_from = value
+		_delta_to = value
+	_update_delta_visual()
+	_update_shield_visual()
 
 
 func set_shield_value(shield_amount: float) -> void:
@@ -387,45 +376,7 @@ func _on_heal_tween_finished() -> void:
 		_update_shield_visual()
 
 
-func _start_gain_fill_tween() -> void:
-	_kill_trail_tween()
-	if not is_inside_tree():
-		_pending_gain_tween = true
-		return
-	_trail_tween = create_tween()
-	if gain_hold_sec > 0.0:
-		_trail_tween.tween_interval(gain_hold_sec)
-	_trail_tween.tween_method(
-		_on_gain_tween_step,
-		value,
-		_target_value,
-		maxf(0.01, gain_fill_sec)
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_trail_tween.tween_callback(_on_gain_tween_finished)
-
-
-func _on_gain_tween_step(v: float) -> void:
-	value = clampf(v, min_value, _target_value)
-	_delta_from = value
-	_delta_to = _target_value
-	_update_delta_visual()
-	_update_shield_visual()
-
-
-func _on_gain_tween_finished() -> void:
-	_trail_tween = null
-	value = _target_value
-	if _mode == DeltaMode.GAIN_HIGHLIGHT:
-		_mode = DeltaMode.NONE
-		_trail_value = value
-		_delta_from = value
-		_delta_to = value
-		_update_delta_visual()
-		_update_shield_visual()
-
-
 func _kill_trail_tween() -> void:
-	_pending_gain_tween = false
 	if _trail_tween != null and _trail_tween.is_valid():
 		_trail_tween.kill()
 	_trail_tween = null

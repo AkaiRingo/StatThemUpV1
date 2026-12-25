@@ -652,10 +652,8 @@ func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highli
 
 	exp_view.init(ch)
 	var exp_bar: DeltaProgressBar = exp_view.get_exp_progress_bar()
-	exp_bar.gain_hold_sec = 0.03
-	exp_bar.gain_fill_sec = 0.05
 	exp_view.set_exp_gain_highlight(exp_before, lvl_before)
-	assert_almost_eq(exp_bar.value, float(ch.progression.current_level_min_xp), 0.01)
+	assert_almost_eq(exp_bar.value, float(ch.progression.experience), 0.01)
 	assert_true(exp_bar.is_delta_visible())
 	assert_eq(exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
 	assert_almost_eq(exp_bar.get_delta_from(), float(ch.progression.current_level_min_xp), 0.01)
@@ -663,10 +661,12 @@ func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highli
 
 	await get_tree().create_timer(0.16).timeout
 	assert_almost_eq(exp_bar.value, float(ch.progression.experience), 0.01)
-	assert_false(exp_bar.is_delta_visible())
-	assert_eq(exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.NONE)
+	assert_true(exp_bar.is_delta_visible())
+	assert_eq(exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
+	assert_almost_eq(exp_bar.get_delta_from(), float(ch.progression.current_level_min_xp), 0.01)
+	assert_almost_eq(exp_bar.get_delta_to(), float(ch.progression.experience), 0.01)
 
-	# Same-level EXP gain animates smoothly on real BattleOutcomeDialogView open -> hold -> fill -> settle
+	# Same-level EXP gain highlight stays statically visible on real BattleOutcomeDialogView
 	var ch2: Character = Character.new("exp1", "Mona", 100, "", 1, "knight")
 	var ch2_lvl_before: int = ch2.progression.level
 	var ch2_exp_before: int = ch2.progression.experience
@@ -693,16 +693,18 @@ func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highli
 	await get_tree().process_frame
 	var dlg_exp_view: ExpProgressView = outcome_view.get_hero_rows()[0].find_child("HeroExpProgress", true, false) as ExpProgressView
 	var dlg_exp_bar: DeltaProgressBar = dlg_exp_view.get_exp_progress_bar()
-	assert_almost_eq(dlg_exp_bar.value, float(ch2_exp_before), 0.01)
+	assert_almost_eq(dlg_exp_bar.value, float(ch2_exp_after), 0.01)
 	assert_true(dlg_exp_bar.is_delta_visible())
 	assert_eq(dlg_exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
 	assert_almost_eq(dlg_exp_bar.get_delta_from(), float(ch2_exp_before), 0.01)
 	assert_almost_eq(dlg_exp_bar.get_delta_to(), float(ch2_exp_after), 0.01)
 
-	await get_tree().create_timer(0.85).timeout
+	await get_tree().create_timer(0.25).timeout
 	assert_almost_eq(dlg_exp_bar.value, float(ch2_exp_after), 0.01)
-	assert_false(dlg_exp_bar.is_delta_visible())
-	assert_eq(dlg_exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.NONE)
+	assert_true(dlg_exp_bar.is_delta_visible())
+	assert_eq(dlg_exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
+	assert_almost_eq(dlg_exp_bar.get_delta_from(), float(ch2_exp_before), 0.01)
+	assert_almost_eq(dlg_exp_bar.get_delta_to(), float(ch2_exp_after), 0.01)
 
 
 func test_battle_outcome_dialog_hides_exp_section_on_defeat() -> void:

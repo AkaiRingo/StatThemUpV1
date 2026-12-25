@@ -27,6 +27,7 @@ var _equipment_controller: CharacterEquipmentController = CharacterEquipmentCont
 var _dialogs_override: DialogService = null
 var _toasts_override: ToastService = null
 var _world_progress_override: WorldMapProgress = null
+var _connected_inventory: Inventory = null
 var _skill_slot_callbacks: Array[Callable] = []
 var _skill_move_left_callbacks: Array[Callable] = []
 var _skill_move_right_callbacks: Array[Callable] = []
@@ -51,8 +52,11 @@ func set_services(
 	_dialogs_override = dialogs_svc
 	_toasts_override = toasts_svc
 	_equipment_controller.set_inventory(inventory)
-	if is_node_ready() and _simple_stat_container != null:
-		_simple_stat_container.set_dialog_service(dialogs_svc)
+	if is_node_ready():
+		_connect_inventory_signal()
+		if _simple_stat_container != null:
+			_simple_stat_container.set_dialog_service(dialogs_svc)
+		_update_equipment_slot_hints()
 
 
 func set_world_progress(progress: WorldMapProgress) -> void:
@@ -164,6 +168,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_disconnect_character_signals()
+	_disconnect_inventory_signal()
 	if _all_stats_button != null and is_instance_valid(_all_stats_button) and _all_stats_button.pressed.is_connected(_on_all_stats_button_pressed):
 		_all_stats_button.pressed.disconnect(_on_all_stats_button_pressed)
 	if _equipment_container != null and is_instance_valid(_equipment_container) and _equipment_container.equipment_slot_clicked.is_connected(_on_equipment_slot_clicked):
@@ -206,6 +211,7 @@ func _apply_data() -> void:
 		_job_crest_icon.visible = false
 		_job_crest_icon.tooltip_text = ""
 		_available_stat_points_badge.visible = false
+		_equipment_container.set_empty_slot_hints({})
 		_clear_skill_slots()
 		return
 
@@ -223,7 +229,9 @@ func _apply_data() -> void:
 	_simple_stat_container.set_owner_character(_character)
 	_simple_stat_container.set_world_progress(_world_progress_override)
 	_simple_stat_container.init(get_simple_stats())
+	_connect_inventory_signal()
 	_equipment_container.init(_character.equipment_group)
+	_update_equipment_slot_hints()
 	_populate_skill_slots()
 	_update_stat_points_badge()
 
@@ -457,9 +465,43 @@ func _disconnect_character_signals() -> void:
 			_character.progression.stat_points_changed.disconnect(_on_points_changed)
 
 
+func _update_equipment_slot_hints() -> void:
+	if not is_node_ready() or _equipment_container == null:
+		return
+	if _character == null:
+		_equipment_container.set_empty_slot_hints({})
+		return
+	var counts: Dictionary = _equipment_controller.get_equippable_empty_slot_counts_for(_character)
+	_equipment_container.set_empty_slot_hints(counts)
+
+
+func _connect_inventory_signal() -> void:
+	var inv: Inventory = _equipment_controller.get_inventory()
+	if inv == _connected_inventory:
+		if _connected_inventory != null and is_instance_valid(_connected_inventory) and not _connected_inventory.changed.is_connected(_on_inventory_changed):
+			_connected_inventory.changed.connect(_on_inventory_changed)
+		return
+	_disconnect_inventory_signal()
+	_connected_inventory = inv
+	if _connected_inventory != null and is_instance_valid(_connected_inventory) and not _connected_inventory.changed.is_connected(_on_inventory_changed):
+		_connected_inventory.changed.connect(_on_inventory_changed)
+
+
+func _disconnect_inventory_signal() -> void:
+	if _connected_inventory != null and is_instance_valid(_connected_inventory):
+		if _connected_inventory.changed.is_connected(_on_inventory_changed):
+			_connected_inventory.changed.disconnect(_on_inventory_changed)
+	_connected_inventory = null
+
+
 func _on_character_changed() -> void:
 	_populate_skill_slots()
 	_update_stat_points_badge()
+	_update_equipment_slot_hints()
+
+
+func _on_inventory_changed() -> void:
+	_update_equipment_slot_hints()
 
 
 func _on_points_changed() -> void:

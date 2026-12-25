@@ -169,6 +169,20 @@ static func get_sort_direction_key(direction: SortDirection) -> String:
 	return str(_SORT_DIRECTION_KEYS.get(direction, "SORT_ASC"))
 
 
+static func all_equipment_slots() -> Array[EquipmentSlot]:
+	return [
+		EquipmentSlot.HEAD,
+		EquipmentSlot.CHEST,
+		EquipmentSlot.LEGS,
+		EquipmentSlot.MAIN_HAND,
+		EquipmentSlot.HANDS,
+		EquipmentSlot.OFF_HAND,
+		EquipmentSlot.RING_LEFT,
+		EquipmentSlot.NECKLACE,
+		EquipmentSlot.RING_RIGHT,
+	]
+
+
 static func all_rarity_types() -> Array[RarityType]:
 	return [
 		RarityType.COMMON,

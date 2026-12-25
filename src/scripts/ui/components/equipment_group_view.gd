@@ -22,6 +22,7 @@ const DISPLAYED_SLOTS: Array[ItemEnums.EquipmentSlot] = [
 var _data: EquipmentGroup = null
 var _slot_buttons: Dictionary = {} # EquipmentSlot -> SlotButtonView
 var _slot_callbacks: Array[Dictionary] = []
+var _empty_slot_hint_counts: Dictionary = {} # ItemEnums.EquipmentSlot -> int
 
 
 func init(data: EquipmentGroup) -> void:
@@ -37,6 +38,20 @@ func init_data(data: Variant) -> void:
 
 func get_slot_button(slot: ItemEnums.EquipmentSlot) -> SlotButtonView:
 	return _slot_buttons.get(slot, null) as SlotButtonView
+
+
+func set_empty_slot_hints(available_counts_by_slot: Dictionary) -> void:
+	_empty_slot_hint_counts = available_counts_by_slot.duplicate()
+	_apply_empty_slot_hints()
+
+
+func get_hinted_empty_slots() -> Array[ItemEnums.EquipmentSlot]:
+	var out: Array[ItemEnums.EquipmentSlot] = []
+	for slot: ItemEnums.EquipmentSlot in DISPLAYED_SLOTS:
+		var btn: SlotButtonView = get_slot_button(slot)
+		if btn != null and btn.is_empty_slot_hint_visible():
+			out.append(slot)
+	return out
 
 
 func _ready() -> void:
@@ -87,6 +102,18 @@ func _rebuild_slot_views() -> void:
 		view.pressed.connect(cb)
 		_slot_callbacks.append({"button": view, "cb": cb})
 		_slot_buttons[slot] = view
+
+	_apply_empty_slot_hints()
+
+
+func _apply_empty_slot_hints() -> void:
+	for slot: ItemEnums.EquipmentSlot in DISPLAYED_SLOTS:
+		var btn: SlotButtonView = _slot_buttons.get(slot, null) as SlotButtonView
+		if btn == null:
+			continue
+		var is_occupied: bool = (_data != null and _data.get_by_slot(slot) != null)
+		var avail_count: int = int(_empty_slot_hint_counts.get(slot, 0))
+		btn.set_empty_slot_hint((not is_occupied) and avail_count > 0, avail_count)
 
 
 func _refresh_slot_tooltips() -> void:

@@ -26,11 +26,16 @@ const INACTIVE_CREST_MODULATE: Color = Color(0.75, 0.78, 0.85, 1.0)
 @onready var _character_container: PanelContainer = %CharacterContainer
 @onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
+@onready var _hint_icon: TextureRect = %HintIcon
 @onready var _name_bar: PanelContainer = %NameBar
 @onready var _name_label: Label = %Name
 @onready var _texture_button: TextureButton = %TextureButton
 
 var _data: Member = null
+var _inventory_override: Inventory = null
+var _connected_inventory: Inventory = null
+var _has_stat_points_hint: bool = false
+var _equippable_empty_slot_count: int = 0
 var _wobble_tween: Tween = null
 
 var is_active: bool:
@@ -69,6 +74,37 @@ func get_class_crest_icon() -> TextureRect:
 	return _class_crest_icon
 
 
+func set_inventory(inventory: Inventory) -> void:
+	_inventory_override = inventory
+	if is_node_ready():
+		_connect_inventory_signal()
+	_update_hint_badges()
+
+
+func refresh_hints() -> void:
+	_update_hint_badges()
+
+
+func has_stat_points_hint() -> bool:
+	return _has_stat_points_hint
+
+
+func has_equipment_hint() -> bool:
+	return _equippable_empty_slot_count > 0
+
+
+func has_any_hint() -> bool:
+	return _hint_icon != null and _hint_icon.visible
+
+
+func get_hint_icon() -> TextureRect:
+	return _hint_icon
+
+
+func get_equippable_empty_slot_count() -> int:
+	return _equippable_empty_slot_count
+
+
 func play_wobble() -> void:
 	if not is_node_ready():
 		return
@@ -93,6 +129,7 @@ func _ready() -> void:
 	ButtonFeedback.attach(_texture_button, "ui_click", HapticsService.Preset.TAP)
 	if not _texture_button.pressed.is_connected(_on_pressed):
 		_texture_button.pressed.connect(_on_pressed)
+	_connect_inventory_signal()
 	_apply_data()
 
 
@@ -103,6 +140,7 @@ func _exit_tree() -> void:
 	if _texture_button != null and is_instance_valid(_texture_button) and _texture_button.pressed.is_connected(_on_pressed):
 		_texture_button.pressed.disconnect(_on_pressed)
 	_disconnect_member_signals()
+	_disconnect_inventory_signal()
 
 
 func _apply_data() -> void:
@@ -111,6 +149,7 @@ func _apply_data() -> void:
 	if _data == null or _data.character == null:
 		_class_crest_icon.texture = null
 		_class_crest_icon.visible = false
+		_update_hint_badges()
 		return
 	var character: Character = _data.character
 	_update_level_text()
@@ -120,6 +159,8 @@ func _apply_data() -> void:
 	_class_crest_icon.visible = (crest_tex != null)
 	_character_visuals.init(character)
 	_apply_active_state_visuals()
+	_connect_inventory_signal()
+	_update_hint_badges()
 
 
 func _resolve_crest_texture(character: Character) -> Texture2D:
@@ -184,24 +225,84 @@ func _apply_active_state_visuals() -> void:
 	_class_crest_icon.modulate = ACTIVE_CREST_MODULATE if active else INACTIVE_CREST_MODULATE
 
 
+func _update_hint_badges() -> void:
+	if not is_node_ready():
+		return
+	if _data == null or _data.character == null:
+		_has_stat_points_hint = false
+		_equippable_empty_slot_count = 0
+		if _hint_icon != null:
+			_hint_icon.visible = false
+		return
+	var character: Character = _data.character
+	var pts: int = character.progression.available_stat_points if character.progression != null else 0
+	_has_stat_points_hint = (pts > 0)
+
+	var empty_slot_counts: Dictionary = CharacterEquipmentController.get_equippable_empty_slot_counts(
+		character,
+		_resolve_inventory()
+	)
+	_equippable_empty_slot_count = empty_slot_counts.size()
+	if _hint_icon != null:
+		_hint_icon.visible = _has_stat_points_hint or (_equippable_empty_slot_count > 0)
+
+
+func _resolve_inventory() -> Inventory:
+	if _inventory_override != null:
+		return _inventory_override
+	var gs: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
+	if gs == null:
+		gs = GameStateService.instance
+	return gs.get_inventory() if gs != null else null
+
+
+func _connect_inventory_signal() -> void:
+	var inv: Inventory = _resolve_inventory()
+	if inv == _connected_inventory:
+		if _connected_inventory != null and is_instance_valid(_connected_inventory) and not _connected_inventory.changed.is_connected(_on_inventory_changed):
+			_connected_inventory.changed.connect(_on_inventory_changed)
+		return
+	_disconnect_inventory_signal()
+	_connected_inventory = inv
+	if _connected_inventory != null and is_instance_valid(_connected_inventory) and not _connected_inventory.changed.is_connected(_on_inventory_changed):
+		_connected_inventory.changed.connect(_on_inventory_changed)
+
+
+func _disconnect_inventory_signal() -> void:
+	if _connected_inventory != null and is_instance_valid(_connected_inventory):
+		if _connected_inventory.changed.is_connected(_on_inventory_changed):
+			_connected_inventory.changed.disconnect(_on_inventory_changed)
+	_connected_inventory = null
+
+
 func _connect_member_signals() -> void:
 	if _data == null:
 		return
 	if not _data.active_state_changed.is_connected(_on_active_state_changed):
 		_data.active_state_changed.connect(_on_active_state_changed)
-	if _data.character != null and _data.character.progression != null:
-		if not _data.character.progression.level_up.is_connected(_on_level_up):
-			_data.character.progression.level_up.connect(_on_level_up)
+	if _data.character != null and is_instance_valid(_data.character):
+		if not _data.character.changed.is_connected(_on_character_changed):
+			_data.character.changed.connect(_on_character_changed)
+		if _data.character.progression != null:
+			if not _data.character.progression.level_up.is_connected(_on_level_up):
+				_data.character.progression.level_up.connect(_on_level_up)
+			if not _data.character.progression.stat_points_changed.is_connected(_on_stat_points_changed):
+				_data.character.progression.stat_points_changed.connect(_on_stat_points_changed)
 
 
 func _disconnect_member_signals() -> void:
-	if _data == null:
+	if _data == null or not is_instance_valid(_data):
 		return
 	if _data.active_state_changed.is_connected(_on_active_state_changed):
 		_data.active_state_changed.disconnect(_on_active_state_changed)
-	if _data.character != null and _data.character.progression != null:
-		if _data.character.progression.level_up.is_connected(_on_level_up):
-			_data.character.progression.level_up.disconnect(_on_level_up)
+	if _data.character != null and is_instance_valid(_data.character):
+		if _data.character.changed.is_connected(_on_character_changed):
+			_data.character.changed.disconnect(_on_character_changed)
+		if _data.character.progression != null:
+			if _data.character.progression.level_up.is_connected(_on_level_up):
+				_data.character.progression.level_up.disconnect(_on_level_up)
+			if _data.character.progression.stat_points_changed.is_connected(_on_stat_points_changed):
+				_data.character.progression.stat_points_changed.disconnect(_on_stat_points_changed)
 
 
 func _on_pressed() -> void:
@@ -216,3 +317,16 @@ func _on_active_state_changed(_active_state: bool) -> void:
 
 func _on_level_up() -> void:
 	_update_level_text()
+	_update_hint_badges()
+
+
+func _on_stat_points_changed() -> void:
+	_update_hint_badges()
+
+
+func _on_character_changed() -> void:
+	_update_hint_badges()
+
+
+func _on_inventory_changed() -> void:
+	_update_hint_badges()

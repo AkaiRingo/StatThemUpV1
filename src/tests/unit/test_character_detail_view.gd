@@ -1364,3 +1364,145 @@ func test_character_detail_view_skill_boxes_do_not_overlap_and_use_arrow_icons()
 	var min_size: Vector2 = detail_view.get_combined_minimum_size()
 	assert_lte(min_size.x, 1050.0)
 	assert_lte(min_size.y, 1550.0)
+
+
+func test_character_detail_empty_equipment_slot_hints_and_live_updates() -> void:
+	var gear: Dictionary = _make_test_gear_bundle()
+	var registry: ItemRegistry = gear["registry"] as ItemRegistry
+	var rarity_profile: RarityProfile = registry.get_all_rarities_profile()
+	var common: Rarity = gear["common"] as Rarity
+	var rare: Rarity = gear["rare"] as Rarity
+	var helm_def: ArmorDefinition = gear["helm_def"] as ArmorDefinition
+	var chest_def: ArmorDefinition = gear["chest_def"] as ArmorDefinition
+
+	var sword_def: EquipmentDefinition = EquipmentDefinition.new(
+		"test_hint_sword",
+		"Hint Sword",
+		"",
+		1,
+		ItemEnums.ItemCategory.WEAPON,
+		15,
+		30,
+		null,
+		{StatEnums.Type.P_DAMAGE: 12},
+		ItemEnums.EquipmentSlot.MAIN_HAND,
+		"",
+		rarity_profile
+	)
+	var legs_def: ArmorDefinition = ArmorDefinition.new(
+		"test_hint_legs",
+		"Hint Greaves",
+		"",
+		1,
+		12,
+		24,
+		null,
+		{StatEnums.Type.P_DEFENSE: 6},
+		ItemEnums.EquipmentSlot.LEGS,
+		"",
+		rarity_profile
+	)
+	var misc_def: ItemDefinition = ItemDefinition.new(
+		"test_hint_misc",
+		"Hint Pebble",
+		"",
+		99,
+		ItemEnums.ItemCategory.MATERIAL,
+		1,
+		2,
+		null,
+		rarity_profile
+	)
+
+	var helm_a: Armor = Armor.new(helm_def, common, null, "cd_helm_a")
+	var helm_b: Armor = Armor.new(helm_def, rare, null, "cd_helm_b")
+	var chest_inv: Armor = Armor.new(chest_def, common, null, "cd_chest_inv")
+	var chest_eq: Armor = Armor.new(chest_def, rare, null, "cd_chest_eq")
+	var sword_a: Equipment = Equipment.new(sword_def, common, null, "cd_sword_a")
+	var legs_a: Armor = Armor.new(legs_def, common, null, "cd_legs_a")
+	var misc_item: Item = Item.new(misc_def, common)
+
+	var inv: Inventory = Inventory.new(12, Wallet.new(0), [
+		EquipmentStack.new(helm_a),
+		EquipmentStack.new(helm_b),
+		EquipmentStack.new(chest_inv),
+		EquipmentStack.new(sword_a),
+		ItemStack.new(misc_item, 3),
+	])
+	var hero: Character = Character.new("cd_hint_hero", "Aria", 250, "", 1, "mage")
+	hero.equipment_group.swap_or_add_equipment(chest_eq)
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+	var local_toasts: ToastService = ToastService.new()
+	add_child_autofree(local_toasts)
+
+	var detail: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	detail.set_services(local_dialogs, inv, local_toasts)
+	detail.init(hero)
+	add_child_autofree(detail)
+	await get_tree().process_frame
+
+	var equip_group: EquipmentGroupView = detail.get_equipment_container()
+	assert_eq(
+		equip_group.get_hinted_empty_slots(),
+		[ItemEnums.EquipmentSlot.HEAD, ItemEnums.EquipmentSlot.MAIN_HAND]
+	)
+
+	var head_slot: SlotButtonView = equip_group.get_slot_button(ItemEnums.EquipmentSlot.HEAD)
+	var main_hand_slot: SlotButtonView = equip_group.get_slot_button(ItemEnums.EquipmentSlot.MAIN_HAND)
+	var chest_slot: SlotButtonView = equip_group.get_slot_button(ItemEnums.EquipmentSlot.CHEST)
+	var legs_slot: SlotButtonView = equip_group.get_slot_button(ItemEnums.EquipmentSlot.LEGS)
+
+	assert_null(head_slot.get_node_or_null("%EmptySlotHintHighlight"))
+	assert_null(head_slot.get_node_or_null("%EmptySlotHintBadge"))
+	assert_true(head_slot.is_empty_slot_hint_visible())
+	assert_eq(head_slot.get_empty_slot_hint_count(), 2)
+	var head_hint_icon: TextureRect = head_slot.get_empty_slot_hint_icon()
+	assert_not_null(head_hint_icon)
+	assert_true(head_hint_icon.visible)
+	assert_not_null(head_hint_icon.texture)
+	assert_eq(head_hint_icon.texture.resource_path, "res://assets/icons/icon_hint_exclamation.png")
+	assert_eq(head_hint_icon.texture.get_size(), Vector2(24.0, 24.0))
+	assert_eq(head_hint_icon.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_eq(head_hint_icon.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_true(head_slot.is_placeholder_visible())
+
+	assert_true(main_hand_slot.is_empty_slot_hint_visible())
+	assert_true(main_hand_slot.get_empty_slot_hint_icon().visible)
+	assert_eq(main_hand_slot.get_empty_slot_hint_count(), 1)
+	assert_false(chest_slot.is_empty_slot_hint_visible())
+	assert_false(legs_slot.is_empty_slot_hint_visible())
+
+	for sk_btn: SlotButtonView in detail.get_skill_slot_buttons():
+		assert_false(sk_btn.is_empty_slot_hint_visible())
+
+	# Live reactivity: equipping sword removes MAIN_HAND hint
+	var eq_ctrl: CharacterEquipmentController = detail.get_equipment_controller()
+	assert_true(eq_ctrl.equip(hero, sword_a))
+	await get_tree().process_frame
+	assert_eq(equip_group.get_hinted_empty_slots(), [ItemEnums.EquipmentSlot.HEAD])
+
+	# Removing both helms from inventory removes HEAD hint
+	assert_true(inv.try_remove_item(ItemQuantityPair.new(helm_a, 1)).is_success)
+	assert_true(inv.try_remove_item(ItemQuantityPair.new(helm_b, 1)).is_success)
+	await get_tree().process_frame
+	assert_eq(equip_group.get_hinted_empty_slots(), [])
+
+	# Adding legs gear adds LEGS hint
+	assert_true(inv.try_add_item(ItemQuantityPair.new(legs_a, 1)).is_success)
+	await get_tree().process_frame
+	assert_eq(equip_group.get_hinted_empty_slots(), [ItemEnums.EquipmentSlot.LEGS])
+
+	# Dequipping sword restores MAIN_HAND hint
+	assert_true(eq_ctrl.dequip(hero, EquipmentStack.new(sword_a)))
+	await get_tree().process_frame
+	assert_eq(
+		equip_group.get_hinted_empty_slots(),
+		[ItemEnums.EquipmentSlot.LEGS, ItemEnums.EquipmentSlot.MAIN_HAND]
+	)
+
+	# Clean signal disconnect when removed from tree
+	detail.get_parent().remove_child(detail)
+	assert_false(inv.changed.is_connected(Callable(detail, "_on_inventory_changed")))
+	detail.queue_free()

@@ -815,3 +815,205 @@ func test_team_view_roster_height_shows_two_and_half_rows_in_dialog_viewport() -
 
 	local_dialogs.close_all()
 	SafeAreaContainer.set_desktop_simulation(prev_sim, prev_insets, get_tree())
+
+
+func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> void:
+	var catalog: ItemCatalog = ItemRegistry.load_default_catalog()
+	var registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
+	var rarity_profile: RarityProfile = registry.get_all_rarities_profile()
+	var common: Rarity = registry.get_rarity(ItemEnums.RarityType.COMMON)
+	var rare: Rarity = registry.get_rarity(ItemEnums.RarityType.RARE)
+
+	var helm_def: ArmorDefinition = ArmorDefinition.new(
+		"hint_helm",
+		"Hint Helm",
+		"",
+		1,
+		10,
+		20,
+		null,
+		{StatEnums.Type.P_DEFENSE: 5},
+		ItemEnums.EquipmentSlot.HEAD,
+		"",
+		rarity_profile
+	)
+	var chest_def: ArmorDefinition = ArmorDefinition.new(
+		"hint_chest",
+		"Hint Chest",
+		"",
+		1,
+		10,
+		20,
+		null,
+		{StatEnums.Type.P_DEFENSE: 8},
+		ItemEnums.EquipmentSlot.CHEST,
+		"",
+		rarity_profile
+	)
+	var helm_a: Armor = Armor.new(helm_def, common, null, "h_helm_a")
+	var helm_b: Armor = Armor.new(helm_def, rare, null, "h_helm_b")
+	var chest_a: Armor = Armor.new(chest_def, common, null, "h_chest_a")
+	var chest_equipped: Armor = Armor.new(chest_def, common, null, "h_chest_eq")
+	var helm_equipped: Armor = Armor.new(helm_def, common, null, "h_helm_eq")
+
+	var inv: Inventory = Inventory.new(12, Wallet.new(0), [
+		EquipmentStack.new(helm_a),
+		EquipmentStack.new(helm_b),
+		EquipmentStack.new(chest_a),
+	])
+
+	# c_both: active, 3 stat points, all slots empty -> stat "+3", equip "2" (HEAD + CHEST, not 3 items)
+	var c_both: Character = Character.new("h_both", "Aria", 0, "", 3, "mage")
+	# c_none: active, 0 stat points, HEAD + CHEST occupied -> neither hint
+	var c_none: Character = Character.new("h_none", "Bram", 0, "", 0, "knight")
+	c_none.equipment_group.swap_or_add_equipment(helm_equipped)
+	c_none.equipment_group.swap_or_add_equipment(chest_equipped)
+	# c_stat: inactive, 2 stat points, HEAD + CHEST occupied -> stat "+2" only
+	var c_stat: Character = Character.new("h_stat", "Cora", 0, "", 2, "ranger")
+	c_stat.equipment_group.swap_or_add_equipment(Armor.new(helm_def, common, null, "h_helm_eq2"))
+	c_stat.equipment_group.swap_or_add_equipment(Armor.new(chest_def, common, null, "h_chest_eq2"))
+	# c_equip: inactive, 0 stat points, all slots empty -> equip "2" only
+	var c_equip: Character = Character.new("h_equip", "Dusk", 0, "", 0, "cleric")
+
+	var team: Team = Team.new([
+		Member.new(c_both, true, 0),
+		Member.new(c_none, true, 1),
+		Member.new(c_stat, false, -1),
+		Member.new(c_equip, false, -1),
+	], "hint_team")
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1720.0)
+	host.size = Vector2(1040.0, 1720.0)
+	add_child_autofree(host)
+
+	var team_view: TeamView = TEAM_VIEW_SCENE.instantiate() as TeamView
+	team_view.set_dialog_service(local_dialogs)
+	team_view.set_inventory(inv)
+	team_view.init(team)
+	host.add_child(team_view)
+	await get_tree().process_frame
+
+	var by_id: Dictionary = {}
+	for mv: MemberView in team_view.get_member_views():
+		by_id[mv.get_member().character.id] = mv
+		assert_almost_eq(mv.size.y, 276.0, 0.5)
+
+	var mv_both: MemberView = by_id["h_both"] as MemberView
+	var mv_none: MemberView = by_id["h_none"] as MemberView
+	var mv_stat: MemberView = by_id["h_stat"] as MemberView
+	var mv_equip: MemberView = by_id["h_equip"] as MemberView
+
+	assert_true(mv_both.has_stat_points_hint())
+	assert_true(mv_both.has_equipment_hint())
+	assert_true(mv_both.has_any_hint())
+	assert_eq(mv_both.get_equippable_empty_slot_count(), 2)
+	assert_null(mv_both.get_node_or_null("%StatPointsHintBadge"))
+	assert_null(mv_both.get_node_or_null("%EquipmentHintBadge"))
+
+	var hint_icon_both: TextureRect = mv_both.get_hint_icon()
+	assert_not_null(hint_icon_both)
+	assert_true(hint_icon_both.visible)
+	assert_not_null(hint_icon_both.texture)
+	assert_eq(hint_icon_both.texture.resource_path, "res://assets/icons/icon_hint_exclamation.png")
+	assert_eq(hint_icon_both.texture.get_size(), Vector2(24.0, 24.0))
+	assert_eq(hint_icon_both.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_eq(hint_icon_both.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+	assert_false(mv_none.has_stat_points_hint())
+	assert_false(mv_none.has_equipment_hint())
+	assert_false(mv_none.has_any_hint())
+	assert_false(mv_none.get_hint_icon().visible)
+
+	assert_true(mv_stat.has_stat_points_hint())
+	assert_false(mv_stat.has_equipment_hint())
+	assert_true(mv_stat.has_any_hint())
+	assert_true(mv_stat.get_hint_icon().visible)
+
+	assert_false(mv_equip.has_stat_points_hint())
+	assert_true(mv_equip.has_equipment_hint())
+	assert_true(mv_equip.has_any_hint())
+	assert_true(mv_equip.get_hint_icon().visible)
+	assert_eq(mv_equip.get_equippable_empty_slot_count(), 2)
+
+	# Hint icon stays in top-right quadrant without overlapping ClassCrestIcon
+	var char_container: PanelContainer = mv_both.get_node("%CharacterContainer") as PanelContainer
+	var crest: TextureRect = mv_both.get_class_crest_icon()
+	var mid_x: float = char_container.global_position.x + char_container.size.x * 0.5
+	var mid_y: float = char_container.global_position.y + char_container.size.y * 0.5
+	assert_gte(hint_icon_both.global_position.x, mid_x)
+	assert_lt(hint_icon_both.global_position.y, mid_y)
+	assert_false(crest.get_global_rect().intersects(hint_icon_both.get_global_rect()))
+
+	# Live reactivity: spending all stat points keeps icon visible because empty slots still have gear
+	assert_true(c_both.spend_stat_point(StatEnums.Type.STRENGTH, 3))
+	await get_tree().process_frame
+	assert_false(mv_both.has_stat_points_hint())
+	assert_true(mv_both.has_equipment_hint())
+	assert_true(mv_both.get_hint_icon().visible)
+
+	# Live reactivity: equipping chest updates both c_both and c_equip (inventory now has only helms)
+	var eq_ctrl: CharacterEquipmentController = CharacterEquipmentController.new(inv)
+	assert_true(eq_ctrl.equip(c_both, chest_a))
+	await get_tree().process_frame
+	assert_eq(mv_both.get_equippable_empty_slot_count(), 1)
+	assert_true(mv_both.get_hint_icon().visible)
+	assert_eq(mv_equip.get_equippable_empty_slot_count(), 1)
+	assert_true(mv_equip.get_hint_icon().visible)
+
+	# Equipping helm on c_both leaves 1 helm in inventory, so c_both hides icon while c_equip keeps it visible
+	assert_true(eq_ctrl.equip(c_both, helm_a))
+	await get_tree().process_frame
+	assert_false(mv_both.has_equipment_hint())
+	assert_false(mv_both.get_hint_icon().visible)
+	assert_eq(mv_both.get_equippable_empty_slot_count(), 0)
+	assert_true(mv_equip.has_equipment_hint())
+	assert_true(mv_equip.get_hint_icon().visible)
+	assert_eq(mv_equip.get_equippable_empty_slot_count(), 1)
+
+	# Dequipping chest restores chest hint and icon for both c_both and c_equip
+	assert_true(eq_ctrl.dequip(c_both, EquipmentStack.new(chest_a)))
+	await get_tree().process_frame
+	assert_true(mv_both.has_equipment_hint())
+	assert_true(mv_both.get_hint_icon().visible)
+	assert_eq(mv_both.get_equippable_empty_slot_count(), 1)
+	assert_eq(mv_equip.get_equippable_empty_slot_count(), 2)
+
+	# Clicking hero in TeamView passes TeamView's inventory into CharacterDetailView
+	(mv_equip.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var opened_detail: CharacterDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CharacterDetailView
+	assert_not_null(opened_detail)
+	assert_eq(opened_detail.get_equipment_controller().get_inventory(), inv)
+	assert_eq(
+		opened_detail.get_equipment_container().get_hinted_empty_slots(),
+		[ItemEnums.EquipmentSlot.HEAD, ItemEnums.EquipmentSlot.CHEST]
+	)
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# BottomNavigationView.open_team() injects Inventory into TeamView
+	var nav: BottomNavigationView = BOTTOM_NAV_SCENE.instantiate() as BottomNavigationView
+	nav.set_dialog_service(local_dialogs)
+	nav.set_team(team)
+	nav.set_inventory(inv)
+	add_child_autofree(nav)
+	nav.open_team()
+	await get_tree().process_frame
+	var nav_team_view: TeamView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as TeamView
+	assert_not_null(nav_team_view)
+	assert_eq(nav_team_view.get_inventory(), inv)
+	local_dialogs.close_all()
+
+	# init(null) hides both badges
+	mv_equip.init(null)
+	assert_false(mv_equip.has_any_hint())
+	assert_eq(mv_equip.get_equippable_empty_slot_count(), 0)
+
+	# Clean signal disconnect on _exit_tree
+	host.remove_child(team_view)
+	assert_false(inv.changed.is_connected(Callable(mv_both, "_on_inventory_changed")))
+	assert_false(c_both.changed.is_connected(Callable(mv_both, "_on_character_changed")))
+	team_view.queue_free()

@@ -61,14 +61,21 @@ func set_game_state(service: GameStateService) -> void:
 
 func open_team(team: Team = null) -> DialogView:
 	var target_team: Team = team
+	var game_state: GameStateService = _get_game_state()
 	if target_team == null:
 		target_team = _team
-	if target_team == null:
-		var game_state: GameStateService = _get_game_state()
-		if game_state != null:
-			target_team = game_state.get_team()
+	if target_team == null and game_state != null:
+		target_team = game_state.get_team()
+	var target_inventory: Inventory = _inventory
+	if target_inventory == null and game_state != null:
+		target_inventory = game_state.get_inventory()
 	team_requested.emit()
-	return _open_dialog(team_dialog_scene, target_team)
+	var dialog: DialogView = _open_dialog(team_dialog_scene, target_team)
+	if dialog != null and dialog.get_content_container().get_child_count() > 0:
+		var team_view: TeamView = dialog.get_content_container().get_child(0) as TeamView
+		if team_view != null and target_inventory != null:
+			team_view.set_inventory(target_inventory)
+	return dialog
 
 
 func open_inventory(inventory: Inventory = null) -> DialogView:

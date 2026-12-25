@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/components/member_view.gd" id="1_member_view"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_hint_exclamation.png" id="3_hint_icon"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_member_root"]
 
@@ -118,6 +119,27 @@ theme_override_constants/margin_bottom = 0
 unique_name_in_owner = true
 layout_mode = 2
 auto_play = false
+
+[node name="HintIconMargin" type="MarginContainer" parent="CardPanel/VBoxContainer/CharacterContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 0
+
+[node name="HintIcon" type="TextureRect" parent="CardPanel/VBoxContainer/CharacterContainer/HintIconMargin"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+mouse_filter = 2
+texture = ExtResource("3_hint_icon")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="NameBar" type="PanelContainer" parent="CardPanel/VBoxContainer"]
 unique_name_in_owner = true

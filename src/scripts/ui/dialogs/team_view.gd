@@ -25,6 +25,7 @@ const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/cha
 @onready var _toggle_state_button: Button = %ToggleStateButton
 
 var _dialogs_override: DialogService = null
+var _inventory_override: Inventory = null
 var _data: Team = null
 var _current_state: State = State.DEFAULT
 var _current_formation_view: FormationView = null
@@ -34,6 +35,17 @@ var _init_tween: Tween = null
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+
+
+func set_inventory(inventory: Inventory) -> void:
+	_inventory_override = inventory
+	if is_node_ready():
+		for mv: MemberView in get_member_views():
+			mv.set_inventory(inventory)
+
+
+func get_inventory() -> Inventory:
+	return _get_inventory()
 
 
 func init(data: Team) -> void:
@@ -151,12 +163,15 @@ func _initialize_member_views() -> void:
 				existing.clicked.disconnect(_on_member_clicked)
 	_clear_children(_members_container)
 
+	var inv: Inventory = _get_inventory()
 	for member: Member in _data.members:
 		if member == null or member.character == null:
 			continue
 		if _selected_class_filter != JobDefinition.FILTER_ALL and member.character.base_class_id != _selected_class_filter:
 			continue
 		var view: MemberView = MEMBER_SCENE.instantiate() as MemberView
+		if inv != null:
+			view.set_inventory(inv)
 		view.init(member)
 		view.clicked.connect(_on_member_clicked)
 		_members_container.add_child(view)
@@ -236,7 +251,7 @@ func _open_character_detail(character: Character) -> void:
 		push_warning("TeamView: DialogService not available.")
 		return
 	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
-	detail_view.set_services(dialogs_svc)
+	detail_view.set_services(dialogs_svc, _get_inventory())
 	detail_view.init(character)
 	dialogs_svc.open(detail_view, true)
 
@@ -305,6 +320,13 @@ func _get_dialogs() -> DialogService:
 		return _dialogs_override
 	var node: DialogService = get_node_or_null("/root/Dialogs") as DialogService
 	return node if node != null else DialogService.instance
+
+
+func _get_inventory() -> Inventory:
+	if _inventory_override != null:
+		return _inventory_override
+	var gs: GameStateService = _get_game_state()
+	return gs.get_inventory() if gs != null else null
 
 
 func _get_game_state() -> GameStateService:

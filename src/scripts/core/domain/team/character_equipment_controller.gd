@@ -14,6 +14,10 @@ func set_inventory(inventory: Inventory) -> void:
 	_inventory_override = inventory
 
 
+func get_inventory() -> Inventory:
+	return _get_inventory()
+
+
 func equip(character: Character, new_equipment: Equipment) -> bool:
 	var inv: Inventory = _get_inventory()
 	if character == null or character.equipment_group == null or new_equipment == null or inv == null:
@@ -74,7 +78,7 @@ func get_available_equipment_for_slot(slot: ItemEnums.EquipmentSlot) -> Array[It
 	if inv == null:
 		return result
 	for stack: ItemStack in inv.stacks:
-		if stack == null or stack.item == null or not (stack.item is Equipment):
+		if stack == null or stack.quantity <= 0 or stack.item == null or not (stack.item is Equipment):
 			continue
 		if not (stack.item.definition is EquipmentDefinition):
 			continue
@@ -93,6 +97,49 @@ func get_available_equipment_for_slot(slot: ItemEnums.EquipmentSlot) -> Array[It
 			return na.nocasecmp_to(nb) < 0
 	)
 	return result
+
+
+static func get_inventory_equipment_counts_by_slot(inv: Inventory) -> Dictionary:
+	var counts: Dictionary = {}
+	if inv == null:
+		return counts
+	for stack: ItemStack in inv.stacks:
+		if stack == null or stack.quantity <= 0 or stack.item == null or not (stack.item is Equipment):
+			continue
+		if not (stack.item.definition is EquipmentDefinition):
+			continue
+		var slot: ItemEnums.EquipmentSlot = (stack.item.definition as EquipmentDefinition).slot
+		counts[slot] = int(counts.get(slot, 0)) + 1
+	return counts
+
+
+static func get_equippable_empty_slot_counts(character: Character, inv: Inventory) -> Dictionary:
+	var out: Dictionary = {}
+	if character == null or character.equipment_group == null or inv == null:
+		return out
+	var inv_counts: Dictionary = get_inventory_equipment_counts_by_slot(inv)
+	if inv_counts.is_empty():
+		return out
+	for slot: ItemEnums.EquipmentSlot in ItemEnums.all_equipment_slots():
+		if character.equipment_group.get_by_slot(slot) != null:
+			continue
+		var avail_count: int = int(inv_counts.get(slot, 0))
+		if avail_count > 0:
+			out[slot] = avail_count
+	return out
+
+
+static func get_equippable_empty_slots(character: Character, inv: Inventory) -> Array[ItemEnums.EquipmentSlot]:
+	var out: Array[ItemEnums.EquipmentSlot] = []
+	var counts: Dictionary = get_equippable_empty_slot_counts(character, inv)
+	for slot: ItemEnums.EquipmentSlot in ItemEnums.all_equipment_slots():
+		if counts.has(slot):
+			out.append(slot)
+	return out
+
+
+func get_equippable_empty_slot_counts_for(character: Character) -> Dictionary:
+	return CharacterEquipmentController.get_equippable_empty_slot_counts(character, _get_inventory())
 
 
 static func get_equipment_slot_from(equipment_stack: EquipmentStack) -> ItemEnums.EquipmentSlot:

@@ -983,6 +983,14 @@
         { "still": "src/assets/icons/icon_battle_retry.png" },
         { "aseprite": "raw/work/icons/icon_battle_retry.aseprite" }
       ]
+    },
+    {
+      "name": "icon_hint_exclamation",
+      "file": "raw/icons/icon_hint_exclamation.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_hint_exclamation.png" },
+        { "aseprite": "raw/work/icons/icon_hint_exclamation.aseprite" }
+      ]
     }
   ]
 }

@@ -1639,6 +1639,24 @@
           }
         }
       }
+    },
+    "icon_hint_exclamation": {
+      "outputs": {
+        "still src/assets/icons/icon_hint_exclamation.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:ed5c39ffc62fb518c72ac8ca8cda228ef831d3dcbbdee33e0c98ef6fc6149b1e",
+          "files": {
+            "src/assets/icons/icon_hint_exclamation.png": "sha256:6ecb96f0b6c2e9092ca687d0e3fb2da7e6bbc591cf1d70b4ba4ff646a0583177"
+          }
+        },
+        "aseprite raw/work/icons/icon_hint_exclamation.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:ff4d5bf854a6918cbbf75df639cdc77b0954d61fedb76ea72c5202a69afeb3d0",
+          "files": {
+            "raw/work/icons/icon_hint_exclamation.aseprite": "sha256:8ccd95e03832e5ced6d267108267303fb6f3875e7e7b207bec9e945b83a9f4eb"
+          }
+        }
+      }
     }
   }
 }
