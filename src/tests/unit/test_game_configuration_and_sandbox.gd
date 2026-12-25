@@ -58,6 +58,10 @@ func test_enemy_and_map_resources_load_with_complete_catalogs() -> void:
 	assert_almost_eq(game_cfg.offline_exp_multiplier, 0.25, 0.001)
 	assert_almost_eq(game_cfg.battle_timer_seconds, 60.0, 0.001)
 	assert_almost_eq(game_cfg.cleared_stage_buff_bonus, 0.10, 0.001)
+	assert_almost_eq(game_cfg.initiative_base_speed, 100.0, 0.001)
+	assert_almost_eq(game_cfg.initiative_max_speed_bonus, 1.0, 0.001)
+	assert_almost_eq(game_cfg.initiative_rating_k, 80.0, 0.001)
+	assert_almost_eq(game_cfg.max_crit_damage_percent, 300.0, 0.001)
 
 
 func test_game_configuration_strategy_swap_controls_catalogs_and_game_state_service() -> void:

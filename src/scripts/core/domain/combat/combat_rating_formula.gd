@@ -1,10 +1,11 @@
 class_name CombatRatingFormula
 extends RefCounted
 
-## Rating-based opposed combat resolution for Crit Rating vs Crit Resistance and Aim vs Evasion.
+## Rating-based opposed combat resolution for Crit Rating vs Crit Resistance, Aim vs Evasion, and Initiative turn-speed scaling.
 
 const MAX_CRIT_PROB: float = 0.95
 const MAX_DODGE_PROB: float = 0.45
+const MIN_CRIT_DAMAGE_MULT: float = 1.2
 
 
 static func get_crit_k_for_level(defender_level: int) -> float:
@@ -36,6 +37,11 @@ static func calculate_crit_chance(
 	return clampf(rating_prob + bonus_prob, 0.0, MAX_CRIT_PROB)
 
 
+static func calculate_crit_damage_multiplier(crit_damage_percent: int) -> float:
+	var max_mult: float = maxf(MIN_CRIT_DAMAGE_MULT, GameConfiguration.get_max_crit_damage_percent() / 100.0)
+	return clampf(float(crit_damage_percent) / 100.0, MIN_CRIT_DAMAGE_MULT, max_mult)
+
+
 static func calculate_dodge_chance(
 	defender_evasion_rating: int,
 	attacker_aim_rating: int,
@@ -60,12 +66,25 @@ static func calculate_hit_chance(
 	)
 
 
+static func calculate_initiative_speed_multiplier(initiative_rating: int) -> float:
+	var eff_init: float = maxf(0.0, float(initiative_rating))
+	var max_bonus: float = GameConfiguration.get_initiative_max_speed_bonus()
+	var k_val: float = GameConfiguration.get_initiative_rating_k()
+	var bonus_ratio: float = (eff_init / (eff_init + k_val)) if eff_init > 0.0 else 0.0
+	return 1.0 + max_bonus * bonus_ratio
+
+
+static func calculate_action_gauge_rate(initiative_rating: int) -> float:
+	return GameConfiguration.get_initiative_base_speed() * calculate_initiative_speed_multiplier(initiative_rating)
+
+
 static func is_rating_stat(stat_type: StatEnums.Type) -> bool:
 	return (
 		stat_type == StatEnums.Type.CRIT_CHANCE
 		or stat_type == StatEnums.Type.CRIT_RESISTANCE
 		or stat_type == StatEnums.Type.AIM
 		or stat_type == StatEnums.Type.EVASION
+		or stat_type == StatEnums.Type.INITIATIVE
 	)
 
 
@@ -88,15 +107,21 @@ static func estimate_stage_rating_summary(
 			enemy_stat_type = StatEnums.Type.EVASION
 		StatEnums.Type.EVASION:
 			enemy_stat_type = StatEnums.Type.AIM
+		StatEnums.Type.INITIATIVE:
+			enemy_stat_type = StatEnums.Type.INITIATIVE
 
 	var sum_opp: int = 0
+	var sum_enemy_rate: float = 0.0
 	var count_opp: int = 0
 	for enemy: EnemyDefinition in encounter.enemies:
 		if enemy == null:
 			continue
 		var e_stats: StatGroup = enemy.build_scaled_stats(encounter.map_tier, encounter.stage_number)
 		var e_stat: Stat = e_stats.get_by_type(enemy_stat_type) if e_stats != null else null
-		sum_opp += e_stat.get_value() if e_stat != null else 0
+		var e_val: int = e_stat.get_value() if e_stat != null else 0
+		sum_opp += e_val
+		if stat_type == StatEnums.Type.INITIATIVE:
+			sum_enemy_rate += calculate_action_gauge_rate(e_val)
 		count_opp += 1
 
 	if count_opp <= 0:
@@ -105,6 +130,24 @@ static func estimate_stage_rating_summary(
 	var avg_opp: int = int(round(float(sum_opp) / float(count_opp)))
 	var enemy_level: int = maxi(1, encounter.recommended_level)
 	var stage_label: String = "%d-%d" % [encounter.map_tier, encounter.stage_number]
+	if stat_type == StatEnums.Type.INITIATIVE:
+		var hero_speed_mult: float = calculate_initiative_speed_multiplier(hero_rating)
+		var hero_rate: float = calculate_action_gauge_rate(hero_rating)
+		var avg_enemy_rate: float = maxf(1.0, sum_enemy_rate / float(count_opp))
+		var turn_ratio: float = hero_rate / avg_enemy_rate
+		var speed_pct: float = hero_speed_mult * 100.0
+		var ratio_str: String = "%.2fx" % turn_ratio
+		var speed_pct_str: String = "%d%%" % int(round(speed_pct))
+		return {
+			"stat_type": stat_type,
+			"stage_label": stage_label,
+			"avg_enemy_rating": avg_opp,
+			"speed_multiplier": hero_speed_mult,
+			"speed_pct": speed_pct,
+			"turn_ratio": turn_ratio,
+			"chance_pct": speed_pct,
+			"text": TranslationServer.translate("STAT_STAGE_INIT_ESTIMATE_FMT") % [stage_label, ratio_str, speed_pct_str],
+		}
 	var chance_prob: float = 0.0
 	var fmt_key: String = ""
 

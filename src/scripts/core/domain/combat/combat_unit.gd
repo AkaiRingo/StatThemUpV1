@@ -158,6 +158,10 @@ func get_effective_initiative() -> int:
 	return get_effective_stat(StatEnums.Type.INITIATIVE)
 
 
+func get_effective_action_gauge_rate() -> float:
+	return CombatRatingFormula.calculate_action_gauge_rate(get_effective_initiative())
+
+
 func get_effective_attack_speed() -> int:
 	return get_effective_stat(StatEnums.Type.ATTACK_SPEED)
 

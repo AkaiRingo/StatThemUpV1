@@ -123,8 +123,10 @@ func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
 	# Ranger Job: DEX 7 -> Felix DEX 12 -> 10 + 12 = 22 Init
 	var base_str: int = total.get_by_type(StatEnums.Type.STRENGTH).get_value()
 	var base_pdmg: int = total.get_by_type(StatEnums.Type.P_DAMAGE).get_value()
+	var base_crit_res: int = total.get_by_type(StatEnums.Type.CRIT_RESISTANCE).get_value()
 	assert_eq(base_str, 9)
 	assert_eq(base_pdmg, 19)
+	assert_eq(total.get_by_type(StatEnums.Type.CRIT_DAMAGE).get_value(), 150)
 	assert_gt(total.get_by_type(StatEnums.Type.MAX_HEALTH).get_value(), 100)
 	assert_eq(total.get_by_type(StatEnums.Type.INITIATIVE).get_value(), 15)
 	assert_eq(felix.get_total_stats().get_by_type(StatEnums.Type.INITIATIVE).get_value(), 22)
@@ -134,11 +136,13 @@ func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
 	assert_false(mona.spend_stat_point(StatEnums.Type.STRENGTH, 10))
 	assert_eq(mona.progression.available_stat_points, 4)
 
-	# Spend 2 primary STRENGTH points -> updates total STRENGTH & derived P_DAMAGE via bindings
+	# Spend 2 primary STRENGTH points -> updates total STRENGTH, P_DAMAGE, and CRIT_RESISTANCE; CRIT_DAMAGE stays 150
 	assert_true(mona.spend_stat_point(StatEnums.Type.STRENGTH, 2))
 	assert_eq(mona.progression.available_stat_points, 2)
 	assert_eq(total.get_by_type(StatEnums.Type.STRENGTH).get_value(), base_str + 2)
 	assert_eq(total.get_by_type(StatEnums.Type.P_DAMAGE).get_value(), base_pdmg + 3)
+	assert_eq(total.get_by_type(StatEnums.Type.CRIT_DAMAGE).get_value(), 150)
+	assert_eq(total.get_by_type(StatEnums.Type.CRIT_RESISTANCE).get_value(), base_crit_res + 1)
 	assert_eq(mona.get_spent_stats().get(StatEnums.Type.STRENGTH, 0), 2)
 
 	# Spend 1 primary DEXTERITY point -> updates INITIATIVE by +1 (15 -> 16)
@@ -788,9 +792,13 @@ func test_all_stats_view_shows_all_stats_without_scroll_and_stat_descriptions() 
 			assert_false(desc.is_empty(), "Expected localized description for %s (%s)" % [d_key, loc])
 			assert_ne(desc, d_key, "Expected translated string instead of raw key for %s (%s)" % [d_key, loc])
 	TranslationServer.set_locale("en")
-	assert_true(StatEnums.get_description(StatEnums.Type.INITIATIVE).contains("10 Init = 100 ticks per turn"))
+	assert_true(StatEnums.get_description(StatEnums.Type.INITIATIVE).contains("diminishing returns"))
+	assert_true(StatEnums.get_description(StatEnums.Type.STRENGTH).contains("Crit Resistance"))
+	assert_true(StatEnums.get_description(StatEnums.Type.CRIT_DAMAGE).contains("300%"))
 	TranslationServer.set_locale("de")
 	assert_true(StatEnums.get_description(StatEnums.Type.ENDURANCE).contains("physische Verteidigung"))
+	assert_true(StatEnums.get_description(StatEnums.Type.STRENGTH).contains("Krit-Resistenz"))
+	assert_true(StatEnums.get_description(StatEnums.Type.CRIT_DAMAGE).contains("300 %"))
 	TranslationServer.set_locale("en")
 
 	var hero: Character = Character.new("c_desc", "Aria", 200, "", 2, "mage")
@@ -838,7 +846,8 @@ func test_all_stats_view_shows_all_stats_without_scroll_and_stat_descriptions() 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
 	assert_eq((contrib_view.get_node("%StatTitleLabel") as Label).text, "Initiative")
-	assert_eq(desc_lbl.text, "Füllt die Aktionsleiste (1.000) mit diesem Tempo. 10 Init = 100 Ticks pro Zug; doppelte Init bedeutet doppelt so viele Züge und früheres Handeln.")
+	assert_eq(desc_lbl.text, "Zugtempo-Wertung für die Aktionsleiste (1.000) mit abnehmendem Ertrag bis zu 2x Grundtempo. Höhere Init handelt zuerst; antippen zeigt das Stage-Tempo.")
+	assert_true(desc_lbl.text.contains("abnehmendem Ertrag"))
 
 	local_dialogs.close_all()
 	await get_tree().process_frame
@@ -1211,6 +1220,24 @@ func test_stat_contributions_view_shows_stage_rating_estimates_and_hides_non_rat
 	await get_tree().process_frame
 	assert_true(view.is_stage_estimate_visible())
 	assert_true(view.get_stage_estimate_label().text.contains("Hit Chance"))
+
+	# INITIATIVE shows stage turn-speed estimate in EN and DE
+	var init_stat: Stat = total.get_by_type(StatEnums.Type.INITIATIVE)
+	view.init(init_stat, ranger, enc)
+	await get_tree().process_frame
+	assert_true(view.is_stage_estimate_visible())
+	var expected_init: Dictionary = CombatRatingFormula.estimate_stage_rating_summary(
+		StatEnums.Type.INITIATIVE,
+		init_stat.get_value(),
+		ranger.progression.level,
+		enc
+	)
+	assert_eq(view.get_stage_estimate_label().text, str(expected_init["text"]))
+	assert_true(view.get_stage_estimate_label().text.contains("turns vs. enemies"))
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_true(view.get_stage_estimate_label().text.contains("Züge vs. Gegner"))
+	TranslationServer.set_locale("en")
 
 	# Non-rating stat hides estimate panel
 	var str_stat: Stat = total.get_by_type(StatEnums.Type.STRENGTH)

@@ -237,6 +237,19 @@ func test_character_rarity_scaling_contributions_and_no_double_multiply() -> voi
 	assert_eq(int(rare_str_contrib.get(StatEnums.ModifierCategory.RARITY, 0)), int(round(9.0 * 1.2)) - 9)
 	assert_eq(legendary_hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), int(round(9.0 * 1.8)))
 	assert_eq(mythic_hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), int(round(9.0 * 2.3)))
+	# Base INITIATIVE (10) is exempt from direct character rarity scaling; DEXTERITY (5) still scales and binds 1:1
+	assert_eq(legendary_hero.get_total_stats().get_by_type(StatEnums.Type.INITIATIVE).get_value(), 10 + int(round(5.0 * 1.8)))
+	assert_eq(mythic_hero.get_total_stats().get_by_type(StatEnums.Type.INITIATIVE).get_value(), 10 + int(round(5.0 * 2.3)))
+	# Rate stats (CRIT_DAMAGE, ATTACK_SPEED, BLOCK_CHANCE) stay exempt from character rarity multiplication
+	assert_eq(legendary_hero.get_total_stats().get_by_type(StatEnums.Type.CRIT_DAMAGE).get_value(), 150)
+	assert_eq(legendary_hero.get_total_stats().get_by_type(StatEnums.Type.ATTACK_SPEED).get_value(), 10)
+	assert_eq(legendary_hero.get_total_stats().get_by_type(StatEnums.Type.BLOCK_CHANCE).get_value(), 5)
+	assert_eq(mythic_hero.get_total_stats().get_by_type(StatEnums.Type.CRIT_DAMAGE).get_value(), 150)
+	assert_eq(mythic_hero.get_total_stats().get_by_type(StatEnums.Type.ATTACK_SPEED).get_value(), 10)
+	assert_eq(mythic_hero.get_total_stats().get_by_type(StatEnums.Type.BLOCK_CHANCE).get_value(), 5)
+	var mythic_cleric: Character = Character.new("ch_myth_cleric", "Clara", 0, "", 0, "cleric", null, null, {}, [], {}, registry.get_rarity(ItemEnums.RarityType.MYTHIC))
+	assert_eq(mythic_cleric.get_total_stats().get_by_type(StatEnums.Type.CRIT_DAMAGE).get_value(), 150)
+	assert_eq(mythic_cleric.get_total_stats().get_by_type(StatEnums.Type.ATTACK_SPEED).get_value(), 10)
 
 	# Verify Stat group rarity contribution matches exact Equipment.apply_to_stat_group behavior for MAX_HEALTH (base+job=110)
 	var leg_hp_tmp: Stat = Stat.new(StatEnums.Type.MAX_HEALTH, 110, StatEnums.ModifierCategory.BASE)
@@ -331,20 +344,33 @@ func test_character_stat_spending_and_all_stats_previews_scale_with_rarity() -> 
 		var str_stat_view: StatView = unit_stats.get_stat_view(StatEnums.Type.STRENGTH)
 		var pdmg_view: StatView = unit_stats.get_stat_view(StatEnums.Type.P_DAMAGE)
 		var pdmg_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value()
+		var dex_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.DEXTERITY)
+		var dex_stat_view: StatView = unit_stats.get_stat_view(StatEnums.Type.DEXTERITY)
+		var init_view: StatView = unit_stats.get_stat_view(StatEnums.Type.INITIATIVE)
+		var dex_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.DEXTERITY).get_value()
+		var init_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.INITIATIVE).get_value()
+		var expected_delta_dex: int = hero.get_projected_primary_stat_delta(StatEnums.Type.DEXTERITY, 2)
 
 		(str_row.get_node("%AddButton") as Button).pressed.emit()
 		(str_row.get_node("%AddButton") as Button).pressed.emit()
+		(dex_row.get_node("%AddButton") as Button).pressed.emit()
+		(dex_row.get_node("%AddButton") as Button).pressed.emit()
 		await get_tree().process_frame
 
 		assert_eq(str_stat_view.get_preview_delta(), expected_delta_str)
 		assert_eq(pdmg_view.get_preview_delta(), int(round(float(expected_delta_str) * 1.5)))
+		assert_eq(dex_stat_view.get_preview_delta(), expected_delta_dex)
+		assert_eq(init_view.get_preview_delta(), expected_delta_dex)
 		var previewed_pdmg_delta: int = pdmg_view.get_preview_delta()
+		var previewed_init_delta: int = init_view.get_preview_delta()
 
 		(all_stats.get_node("%SaveButton") as Button).pressed.emit()
 		await get_tree().process_frame
 
 		assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), str_before + expected_delta_str)
 		assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value(), pdmg_before + previewed_pdmg_delta)
+		assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.DEXTERITY).get_value(), dex_before + expected_delta_dex)
+		assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.INITIATIVE).get_value(), init_before + previewed_init_delta)
 		host.queue_free()
 		await get_tree().process_frame
 

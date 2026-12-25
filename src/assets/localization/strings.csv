@@ -311,6 +311,7 @@ STAT_STAGE_CRIT_ESTIMATE_FMT,"On Stage %s: approx. %s Crit Chance","Auf Stage %s
 STAT_STAGE_CRIT_RES_ESTIMATE_FMT,"On Stage %s: enemies approx. %s Crit Chance","Auf Stage %s: Gegner ca. %s Krit-Chance"
 STAT_STAGE_AIM_ESTIMATE_FMT,"On Stage %s: approx. %s Hit Chance","Auf Stage %s: ca. %s Trefferchance"
 STAT_STAGE_EVA_ESTIMATE_FMT,"On Stage %s: approx. %s Dodge Chance","Auf Stage %s: ca. %s Ausweichchance"
+STAT_STAGE_INIT_ESTIMATE_FMT,"On Stage %s: approx. %s turns vs. enemies (%s speed)","Auf Stage %s: ca. %s Züge vs. Gegner (%s Tempo)"
 DROP_CHARACTER_CLASS_FMT,"Recruit: %s","Rekrut: %s"
 WORLD_MAP_DROP_CHAR_CHANCE_FMT,"Recruit chance / victory: %s","Rekrut-Chance / Sieg: %s"
 BATTLE_OUTCOME_NEW_HEROES,New Recruits,Neue Rekruten

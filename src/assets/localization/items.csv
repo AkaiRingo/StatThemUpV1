@@ -124,7 +124,7 @@ STAT_MANA_REGENERATION_DESC,Bonus mana gained each turn (+10 base).,Bonus-Mana z
 STAT_P_DAMAGE_DESC,Base damage of physical attacks and skills.,Grundschaden physischer Angriffe und Fähigkeiten.
 STAT_M_DAMAGE_DESC,Base power of magical skills and healing.,Grundstärke magischer Fähigkeiten und Heilungen.
 STAT_CRIT_CHANCE_DESC,"Critical strike rating compared against target Crit Resistance. Tap to see your estimated Crit % on the current stage.","Kritische Wertung im Vergleich zur Krit-Resistenz des Ziels. Antippen zeigt die geschätzte Krit-Chance auf der aktuellen Stage."
-STAT_CRIT_DAMAGE_DESC,Damage multiplier (%) on critical hits.,Schadensmultiplikator (%) bei kritischen Treffern.
+STAT_CRIT_DAMAGE_DESC,"Damage multiplier (%) on critical hits (base 150%, max. 300%).","Schadensmultiplikator (%) bei kritischen Treffern (Basis 150 %, max. 300 %)."
 STAT_ATTACK_SPEED_DESC,Chance for extra basic-attack hits (up to 4).,Chance auf Zusatztreffer bei Basisangriffen (bis zu 4).
 STAT_AIM_DESC,"Accuracy rating offsetting target Evasion before dodge chance is calculated.","Präzisionswertung, die das Ausweichen des Ziels vor der Ausweichberechnung verringert."
 STAT_P_DEFENSE_DESC,Reduces incoming physical damage.,Verringert erlittenen physischen Schaden.
@@ -132,8 +132,8 @@ STAT_M_DEFENSE_DESC,Reduces incoming magical and elemental damage.,Verringert er
 STAT_CRIT_RESISTANCE_DESC,"Reduces incoming attacker Crit Rating before crit chance is calculated.","Verringert die gegnerische Krit-Wertung vor der Berechnung der Krit-Chance."
 STAT_BLOCK_CHANCE_DESC,Chance (%) to block and cut hit damage by 45%.,Chance (%) zu blocken und Trefferschaden um 45 % zu senken.
 STAT_EVASION_DESC,"Evasion rating compared against attacker Aim to dodge incoming attacks.","Ausweichwertung im Vergleich zur gegnerischen Präzision für die Ausweichchance."
-STAT_INITIATIVE_DESC,"Fills the action gauge (1,000) at this speed. 10 Init = 100 ticks per turn; double Init means twice as many turns and earlier first action.","Füllt die Aktionsleiste (1.000) mit diesem Tempo. 10 Init = 100 Ticks pro Zug; doppelte Init bedeutet doppelt so viele Züge und früheres Handeln."
-STAT_STRENGTH_DESC,"Increases Physical Damage, Max Health, and Crit Damage.","Erhöht physischen Schaden, Max. Leben und Krit-Schaden."
+STAT_INITIATIVE_DESC,"Turn speed rating boosting the action gauge (1,000) with diminishing returns up to 2x base speed. Higher Init acts first; tap to see stage turn speed.","Zugtempo-Wertung für die Aktionsleiste (1.000) mit abnehmendem Ertrag bis zu 2x Grundtempo. Höhere Init handelt zuerst; antippen zeigt das Stage-Tempo."
+STAT_STRENGTH_DESC,"Increases Physical Damage, Max Health, and Crit Resistance.","Erhöht physischen Schaden, Max. Leben und Krit-Resistenz."
 STAT_ENDURANCE_DESC,"Increases Max Health, Physical Defense, and Health Regeneration.","Erhöht Max. Leben, physische Verteidigung und Lebensregeneration."
 STAT_INTELLIGENCE_DESC,"Increases Magical Damage, Max Mana, and Crit Chance.","Erhöht magischen Schaden, Max. Mana und Krit-Chance."
 STAT_WISDOM_DESC,"Increases Max Mana, Magical Defense, and Mana Regeneration.","Erhöht Max. Mana, magische Verteidigung und Manaregeneration."

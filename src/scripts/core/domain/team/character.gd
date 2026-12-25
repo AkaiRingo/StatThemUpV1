@@ -7,6 +7,12 @@ signal visuals_changed()
 signal changed()
 
 const DEFAULT_SPRITE_PATH: String = "res://assets/sprites/hero_knight.png"
+const RARITY_EXEMPT_BASE_STATS: Array[StatEnums.Type] = [
+	StatEnums.Type.INITIATIVE,
+	StatEnums.Type.CRIT_DAMAGE,
+	StatEnums.Type.ATTACK_SPEED,
+	StatEnums.Type.BLOCK_CHANCE,
+]
 
 var id: String = ""
 var display_name: String = ""
@@ -357,7 +363,7 @@ func _create_default_base_stats() -> StatGroup:
 
 
 func _compute_stat_rarity_delta(stat_type: StatEnums.Type, raw_value: int) -> int:
-	if rarity == null or raw_value <= 0:
+	if rarity == null or raw_value <= 0 or RARITY_EXEMPT_BASE_STATS.has(stat_type):
 		return 0
 	var tmp: Stat = Stat.new(stat_type, raw_value, StatEnums.ModifierCategory.BASE)
 	tmp.multiply(rarity.default_modifier_value, StatEnums.ModifierCategory.RARITY)
@@ -373,6 +379,8 @@ func _sync_rarity_stats() -> void:
 	var combined_vals: Dictionary = {}
 	var job_stats: StatGroup = job.get_total_stats() if job != null else null
 	for stat_type: StatEnums.Type in StatEnums.all_types():
+		if RARITY_EXEMPT_BASE_STATS.has(stat_type):
+			continue
 		var base_stat: Stat = base_stats.get_by_type(stat_type) if base_stats != null else null
 		var job_stat: Stat = job_stats.get_by_type(stat_type) if job_stats != null else null
 		var sum_val: int = (base_stat.get_value() if base_stat != null else 0) + (job_stat.get_value() if job_stat != null else 0)

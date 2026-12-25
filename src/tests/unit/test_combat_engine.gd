@@ -457,6 +457,11 @@ func test_combat_rating_formula_and_stage_estimation() -> void:
 	)
 	# Caps at MAX_CRIT_PROB
 	assert_almost_eq(CombatRatingFormula.calculate_crit_chance(10000, 0, 1, 50), CombatRatingFormula.MAX_CRIT_PROB, 0.0001)
+	# Crit Damage multiplier clamps to [1.2, max_crit_damage_percent / 100.0]
+	assert_almost_eq(CombatRatingFormula.calculate_crit_damage_multiplier(100), 1.2, 0.0001)
+	assert_almost_eq(CombatRatingFormula.calculate_crit_damage_multiplier(150), 1.5, 0.0001)
+	assert_almost_eq(CombatRatingFormula.calculate_crit_damage_multiplier(225), 2.25, 0.0001)
+	assert_almost_eq(CombatRatingFormula.calculate_crit_damage_multiplier(500), 3.0, 0.0001)
 
 	# AIM offsets Evasion directly before diminishing returns dodge curve
 	assert_almost_eq(CombatRatingFormula.calculate_dodge_chance(40, 40, 1), 0.0, 0.0001)
@@ -478,6 +483,74 @@ func test_combat_rating_formula_and_stage_estimation() -> void:
 	assert_gt(float(summary["chance_pct"]), 0.0)
 	assert_lt(float(summary["chance_pct"]), 95.0)
 	assert_true(CombatRatingFormula.estimate_stage_rating_summary(StatEnums.Type.STRENGTH, 10, 1, enc).is_empty())
+
+	# Initiative diminishing returns curve & stage estimate
+	assert_almost_eq(CombatRatingFormula.calculate_initiative_speed_multiplier(0), 1.0, 0.0001)
+	assert_almost_eq(CombatRatingFormula.calculate_action_gauge_rate(0), 100.0, 0.0001)
+	assert_almost_eq(CombatRatingFormula.calculate_initiative_speed_multiplier(80), 1.5, 0.0001)
+	assert_almost_eq(CombatRatingFormula.calculate_action_gauge_rate(80), 150.0, 0.0001)
+	var rate_15: float = CombatRatingFormula.calculate_action_gauge_rate(15)
+	var rate_45: float = CombatRatingFormula.calculate_action_gauge_rate(45)
+	assert_gt(rate_45, rate_15)
+	assert_lt(rate_45 / rate_15, 1.25)
+	var extreme_mult: float = CombatRatingFormula.calculate_initiative_speed_multiplier(100000)
+	assert_lt(extreme_mult, 2.0)
+	assert_gt(extreme_mult, 1.99)
+	assert_true(CombatRatingFormula.is_rating_stat(StatEnums.Type.INITIATIVE))
+	var init_summary: Dictionary = CombatRatingFormula.estimate_stage_rating_summary(
+		StatEnums.Type.INITIATIVE,
+		45,
+		1,
+		enc
+	)
+	assert_false(init_summary.is_empty())
+	assert_eq(str(init_summary["stage_label"]), "1-10")
+	assert_gt(float(init_summary["turn_ratio"]), 0.0)
+	assert_gt(float(init_summary["speed_multiplier"]), 1.0)
+	assert_false(str(init_summary["text"]).is_empty())
+
+
+func test_initiative_diminishing_returns_caps_turn_ratio_in_battle() -> void:
+	var hero_char: Character = Character.new("init_h", "Flash", 100, "", 0, "knight")
+	hero_char.get_total_stats().get_by_type(StatEnums.Type.INITIATIVE).add(100, StatEnums.ModifierCategory.EQUIPMENT)
+	var hero_m: Member = Member.new(hero_char, true, 0)
+	var enc: StageEncounter = StageEncounter.new({
+		"map_id": "init_cap_test",
+		"map_tier": 1,
+		"stage_number": 1,
+		"enemies": [EnemyDefinition.get_by_id("goblin_raider")],
+	})
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 808
+	var engine: CombatEngine = CombatEngine.new()
+	engine.auto_battle = false
+	engine.setup([hero_m], enc, rng)
+
+	var hero_u: CombatUnit = engine.heroes[0]
+	var enemy_u: CombatUnit = engine.enemies[0]
+	hero_u.max_hp = 50000
+	hero_u.current_hp = 50000
+	enemy_u.max_hp = 50000
+	enemy_u.current_hp = 50000
+	assert_eq(hero_u.get_effective_initiative(), 115)
+	assert_eq(enemy_u.get_effective_initiative(), 11)
+
+	var hero_turns: int = 0
+	var enemy_turns: int = 0
+	for step_idx: int in range(30):
+		var evt: CombatActionEvent = engine.step_turn()
+		assert_not_null(evt)
+		if step_idx == 0:
+			assert_eq(evt.actor_uid, hero_u.uid, "Higher Initiative hero must act first.")
+		if evt.actor_uid == hero_u.uid:
+			hero_turns += 1
+		elif evt.actor_uid == enemy_u.uid:
+			enemy_turns += 1
+
+	assert_gt(enemy_turns, 0)
+	assert_gt(hero_turns, enemy_turns)
+	assert_lt(float(hero_turns) / float(enemy_turns), 1.8)
 
 
 func test_dot_and_hot_events_emit_status_metadata_and_localized_summaries() -> void:

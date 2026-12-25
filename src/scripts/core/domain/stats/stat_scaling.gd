@@ -6,7 +6,7 @@ extends RefCounted
 # Strength
 var strength_to_physical_damage: float = 1.5
 var strength_to_max_health: float = 2.0
-var strength_to_crit_damage: float = 0.5
+var strength_to_crit_resistance: float = 0.3
 
 # Endurance
 var endurance_to_max_health: float = 5.0
@@ -32,7 +32,7 @@ var dexterity_to_evasion: float = 0.2
 func _init(
 	p_strength_to_physical_damage: float = 1.5,
 	p_strength_to_max_health: float = 2.0,
-	p_strength_to_crit_damage: float = 0.5,
+	p_strength_to_crit_resistance: float = 0.3,
 	p_endurance_to_max_health: float = 5.0,
 	p_endurance_to_physical_defense: float = 1.2,
 	p_endurance_to_health_regeneration: float = 0.2,
@@ -48,7 +48,7 @@ func _init(
 ) -> void:
 	strength_to_physical_damage = p_strength_to_physical_damage
 	strength_to_max_health = p_strength_to_max_health
-	strength_to_crit_damage = p_strength_to_crit_damage
+	strength_to_crit_resistance = p_strength_to_crit_resistance
 	endurance_to_max_health = p_endurance_to_max_health
 	endurance_to_physical_defense = p_endurance_to_physical_defense
 	endurance_to_health_regeneration = p_endurance_to_health_regeneration
@@ -76,9 +76,9 @@ func register_bindings(stats: StatGroup) -> void:
 		stats.get_by_type(StatEnums.Type.STRENGTH),
 		strength_to_max_health
 	)
-	stats.get_by_type(StatEnums.Type.CRIT_DAMAGE).bind(
+	stats.get_by_type(StatEnums.Type.CRIT_RESISTANCE).bind(
 		stats.get_by_type(StatEnums.Type.STRENGTH),
-		strength_to_crit_damage
+		strength_to_crit_resistance
 	)
 
 	# Endurance

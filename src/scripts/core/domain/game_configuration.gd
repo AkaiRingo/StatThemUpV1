@@ -25,6 +25,10 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(0.0, 200.0, 1.0) var crit_rating_k_per_level: float = 8.0
 @export_range(10.0, 1000.0, 5.0) var dodge_rating_k_base: float = 80.0
 @export_range(0.0, 200.0, 1.0) var dodge_rating_k_per_level: float = 8.0
+@export_range(10.0, 1000.0, 5.0) var initiative_base_speed: float = 100.0
+@export_range(0.1, 5.0, 0.05) var initiative_max_speed_bonus: float = 1.0
+@export_range(10.0, 1000.0, 5.0) var initiative_rating_k: float = 80.0
+@export_range(120.0, 1000.0, 10.0) var max_crit_damage_percent: float = 300.0
 
 static var _active: GameConfiguration = null
 
@@ -90,6 +94,26 @@ static func get_dodge_rating_k_base() -> float:
 static func get_dodge_rating_k_per_level() -> float:
 	var cfg: GameConfiguration = get_active()
 	return maxf(0.0, cfg.dodge_rating_k_per_level if cfg != null else 8.0)
+
+
+static func get_initiative_base_speed() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(1.0, cfg.initiative_base_speed if cfg != null else 100.0)
+
+
+static func get_initiative_max_speed_bonus() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.initiative_max_speed_bonus if cfg != null else 1.0)
+
+
+static func get_initiative_rating_k() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(1.0, cfg.initiative_rating_k if cfg != null else 80.0)
+
+
+static func get_max_crit_damage_percent() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(120.0, cfg.max_crit_damage_percent if cfg != null else 300.0)
 
 
 static func reset_active() -> void:

@@ -404,14 +404,14 @@ func _advance_gauge_and_pick_actor() -> CombatUnit:
 		if u.action_gauge >= ACTION_GAUGE_THRESHOLD:
 			already_ready = true
 			break
-		var rate: float = maxf(1.0, float(u.get_effective_initiative()))
+		var rate: float = maxf(1.0, u.get_effective_action_gauge_rate())
 		var dt: float = (ACTION_GAUGE_THRESHOLD - u.action_gauge) / rate
 		if dt < min_dt:
 			min_dt = dt
 
 	if not already_ready and min_dt < INF and min_dt > 0.0:
 		for u: CombatUnit in all_alive:
-			var rate: float = maxf(1.0, float(u.get_effective_initiative()))
+			var rate: float = maxf(1.0, u.get_effective_action_gauge_rate())
 			u.action_gauge += rate * min_dt
 
 	var best: CombatUnit = all_alive[0]
@@ -835,7 +835,7 @@ func _resolve_damage_hit(
 	)
 	if crit_prob > 0.0 and rng != null and rng.randf() < crit_prob:
 		is_crit = true
-		var crit_dmg_mult: float = maxf(1.2, float(actor.get_effective_stat(StatEnums.Type.CRIT_DAMAGE)) / 100.0)
+		var crit_dmg_mult: float = CombatRatingFormula.calculate_crit_damage_multiplier(actor.get_effective_stat(StatEnums.Type.CRIT_DAMAGE))
 		dmg_float *= crit_dmg_mult
 
 	var is_blocked: bool = false
