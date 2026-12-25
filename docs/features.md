@@ -3,7 +3,7 @@
  Skills sollen gedropped und gelooted werden können.
  Skills können abgelegt werden, sie behalten jedoch ihr Level/Fortschritt.
  Skills soll durch ihren Einsatz Erfahrung erhalten, wodurch sie wiederum aufleveln und besser werden
- Gebäude (Library) für einen Skilltree. Hier werden Aktive Skills und Passive Fähigkeiten freigeschaltet. Erst nachdem sie freigeschaltet wurden, können sie gedropped werden.
+ Gebäude (Library) für einen globalen Skilltree. Hier werden Aktive Skills und Passive Fähigkeiten freigeschaltet. Erst nachdem sie freigeschaltet wurden, können sie gedropped werden.
  In einer Map kann man alles sehen was gedropped werden kann. Wenn eine Skill, der noch nicht Freigeschalteten ist, wird schwarz/unkenntlich gemacht. Der Spieler soll sehen, dass es dort etwas gibt, aber nicht wissen was es ist.
  Ausrüstungsslots einer Einheit sollen anstelle der einzelnen Waffen upgegraded bis 9 werden können.
  In der Taverene soll es das schwarze Brett geben, wo der Spieler sich Quests holen kann, die zu seinen freigeschalteten Karten und Stages passen.
