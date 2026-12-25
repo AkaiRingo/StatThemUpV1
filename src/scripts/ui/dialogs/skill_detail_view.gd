@@ -35,6 +35,9 @@ const MASTERY_INVEST_SCENE: PackedScene = preload("res://scenes/ui/dialogs/maste
 @onready var _slot_action_row: HBoxContainer = %SlotActionRow
 @onready var _unequip_skill_button: Button = %UnequipSkillButton
 @onready var _replace_skill_button: Button = %ReplaceSkillButton
+@onready var _skill_tree_section: VBoxContainer = %SkillTreeSection
+@onready var _skill_tree_status_label: Label = %SkillTreeStatusLabel
+@onready var _skill_tree_unlock_button: Button = %SkillTreeUnlockButton
 
 var _skill: SkillDefinition = null
 var _owner_character: Character = null
@@ -50,6 +53,9 @@ var _slot_actions_visible: bool = false
 var _on_unequip_skill: Callable = Callable()
 var _on_replace_skill: Callable = Callable()
 var _can_replace_skill: bool = false
+var _skill_tree: SkillTreeDefinition = null
+var _skill_tree_node: SkillTreeNodeDefinition = null
+var _on_skill_tree_unlock: Callable = Callable()
 
 
 func init(skill: SkillDefinition, owner_character: Character = null) -> void:
@@ -119,6 +125,30 @@ func get_replace_skill_button() -> Button:
 	return _replace_skill_button
 
 
+func configure_skill_tree_node(
+	tree: SkillTreeDefinition,
+	node: SkillTreeNodeDefinition,
+	on_unlock: Callable = Callable()
+) -> void:
+	_skill_tree = tree
+	_skill_tree_node = node
+	_on_skill_tree_unlock = on_unlock
+	if is_node_ready():
+		_apply_data()
+
+
+func get_skill_tree_unlock_button() -> Button:
+	return _skill_tree_unlock_button
+
+
+func get_skill_tree_status_label() -> Label:
+	return _skill_tree_status_label
+
+
+func get_skill_tree_section() -> Control:
+	return _skill_tree_section
+
+
 func get_rune_slot_button(slot_index: int) -> Button:
 	if slot_index < 0 or slot_index >= _rune_slot_nodes.size():
 		return null
@@ -185,6 +215,9 @@ func _ready() -> void:
 		_unequip_skill_button.pressed.connect(_on_unequip_skill_pressed)
 	if not _replace_skill_button.pressed.is_connected(_on_replace_skill_pressed):
 		_replace_skill_button.pressed.connect(_on_replace_skill_pressed)
+	ButtonFeedback.attach(_skill_tree_unlock_button, "ui_click", HapticsService.Preset.CONFIRM)
+	if not _skill_tree_unlock_button.pressed.is_connected(_on_skill_tree_unlock_pressed):
+		_skill_tree_unlock_button.pressed.connect(_on_skill_tree_unlock_pressed)
 	_connect_account_signals()
 	_connect_rune_slot_buttons()
 	_apply_data()
@@ -198,6 +231,8 @@ func _exit_tree() -> void:
 		_unequip_skill_button.pressed.disconnect(_on_unequip_skill_pressed)
 	if _replace_skill_button != null and is_instance_valid(_replace_skill_button) and _replace_skill_button.pressed.is_connected(_on_replace_skill_pressed):
 		_replace_skill_button.pressed.disconnect(_on_replace_skill_pressed)
+	if _skill_tree_unlock_button != null and is_instance_valid(_skill_tree_unlock_button) and _skill_tree_unlock_button.pressed.is_connected(_on_skill_tree_unlock_pressed):
+		_skill_tree_unlock_button.pressed.disconnect(_on_skill_tree_unlock_pressed)
 	if _invest_mastery_button != null and is_instance_valid(_invest_mastery_button) and _invest_mastery_button.pressed.is_connected(_on_invest_mastery_button_pressed):
 		_invest_mastery_button.pressed.disconnect(_on_invest_mastery_button_pressed)
 	if _description_rich_text != null and is_instance_valid(_description_rich_text) and _description_rich_text.meta_clicked.is_connected(_on_description_meta_clicked):
@@ -233,6 +268,7 @@ func _apply_data() -> void:
 		_skill_progress_separator.visible = false
 		_skill_progress_section.visible = false
 		_rune_slots_section.visible = false
+		_skill_tree_section.visible = false
 		return
 
 	var resolved: Dictionary = SkillModifierResolver.resolve_skill(_skill, _owner_character, _resolve_registry())
@@ -254,6 +290,7 @@ func _apply_data() -> void:
 	_description_rich_text.visible = not bbcode_desc.is_empty()
 	_apply_skill_progress_ui()
 	_apply_slot_action_ui()
+	_apply_skill_tree_ui()
 
 
 func _apply_slot_action_ui() -> void:
@@ -261,6 +298,36 @@ func _apply_slot_action_ui() -> void:
 	_unequip_skill_button.text = tr("BTN_DEQUIP")
 	_replace_skill_button.text = tr("BTN_REPLACE")
 	_replace_skill_button.disabled = not _can_replace_skill
+
+
+func _apply_skill_tree_ui() -> void:
+	var show_tree: bool = (_skill_tree_node != null and _owner_character != null)
+	_skill_tree_section.visible = show_tree
+	if not show_tree:
+		return
+
+	var state_info: Dictionary = SkillTreeService.get_node_state(_owner_character, _skill_tree_node)
+	var n_state: int = int(state_info["state"])
+	_skill_tree_status_label.text = str(state_info["reason_text"])
+	match n_state:
+		SkillTreeService.NodeState.UNLOCKED:
+			_skill_tree_status_label.add_theme_color_override(&"font_color", Color(0.98, 0.84, 0.38, 1.0))
+			_skill_tree_unlock_button.text = tr("SKILLTREE_STATE_UNLOCKED")
+		SkillTreeService.NodeState.AVAILABLE:
+			_skill_tree_status_label.add_theme_color_override(&"font_color", Color(0.46, 0.92, 0.58, 1.0))
+			_skill_tree_unlock_button.text = tr("SKILLTREE_UNLOCK_BTN")
+		SkillTreeService.NodeState.EXCLUDED:
+			_skill_tree_status_label.add_theme_color_override(&"font_color", Color(0.95, 0.50, 0.46, 1.0))
+			_skill_tree_unlock_button.text = tr("SKILLTREE_STATE_EXCLUDED")
+		_:
+			_skill_tree_status_label.add_theme_color_override(&"font_color", Color(0.84, 0.72, 0.56, 1.0))
+			_skill_tree_unlock_button.text = tr("SKILLTREE_UNLOCK_BTN")
+	_skill_tree_unlock_button.disabled = not bool(state_info["can_unlock"])
+
+
+func _on_skill_tree_unlock_pressed() -> void:
+	if _on_skill_tree_unlock.is_valid():
+		_on_skill_tree_unlock.call()
 
 
 func _on_unequip_skill_pressed() -> void:
@@ -274,7 +341,12 @@ func _on_replace_skill_pressed() -> void:
 
 
 func _apply_skill_progress_ui() -> void:
-	var show_progress: bool = (_owner_character != null and _skill != null)
+	var is_locked_tree_node: bool = (
+		_skill_tree_node != null
+		and _owner_character != null
+		and not _owner_character.is_skill_node_unlocked(_skill_tree_node.id)
+	)
+	var show_progress: bool = (_owner_character != null and _skill != null and not is_locked_tree_node)
 	_skill_level_label.visible = show_progress
 	_skill_progress_separator.visible = show_progress
 	_skill_progress_section.visible = show_progress
@@ -310,8 +382,9 @@ func _apply_skill_progress_ui() -> void:
 		_skill_exp_bar.max_value = float(maxi(1, req_for_lvl))
 		_skill_exp_bar.value = float(clampi(cur_in_lvl, 0, req_for_lvl))
 
-	if bonus_pct > 0:
-		_skill_scaling_bonus_label.text = tr("SKILL_SCALING_BONUS_FMT") % bonus_pct
+	var scaling_text: String = SkillProgression.format_scaling_bonus_label(_skill, bonus_pct)
+	if not scaling_text.is_empty():
+		_skill_scaling_bonus_label.text = scaling_text
 		_skill_scaling_bonus_label.visible = true
 	else:
 		_skill_scaling_bonus_label.text = ""

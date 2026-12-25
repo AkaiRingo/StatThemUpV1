@@ -341,7 +341,7 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 	assert_true((skill_view.get_node("%SkillProgressSection") as Control).visible)
 	assert_true((skill_view.get_node("%RuneSlotsSection") as Control).visible)
 	assert_true((skill_view.get_node("%SkillScalingBonusLabel") as Label).visible)
-	assert_eq((skill_view.get_node("%SkillScalingBonusLabel") as Label).text, "+5% Power")
+	assert_eq((skill_view.get_node("%SkillScalingBonusLabel") as Label).text, "+5% Damage")
 	var rune_nodes: Array[PanelContainer] = skill_view.get_rune_slot_nodes()
 	assert_eq(rune_nodes.size(), 3)
 	assert_eq((rune_nodes[0].get_node("SlotLabel") as Label).text, "Empty")
@@ -352,11 +352,37 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq((skill_view.get_node("%SkillScalingBonusLabel") as Label).text, "+5% Wirkung")
+	assert_eq((skill_view.get_node("%SkillScalingBonusLabel") as Label).text, "+5% Schaden")
 	assert_eq((rune_nodes[0].get_node("SlotLabel") as Label).text, "Frei")
 	assert_true((skill_view.get_node("%RuneSlotsHeaderLabel") as Label).text.contains("Runen-Slots (1/3)"))
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
+
+	# Dynamic scaling labels: heal, shield, hybrid, and pure buff hidden
+	var heal_sk: SkillDefinition = SkillDefinition.get_by_id("cleric_holy_mend")
+	var shield_sk: SkillDefinition = SkillDefinition.get_by_id("knight_iron_bastion")
+	var buff_sk: SkillDefinition = SkillDefinition.get_by_id("ranger_wind_stride")
+	var hybrid_sk: SkillDefinition = SkillDefinition.new({
+		"id": "test_hybrid",
+		"effects": [
+			SkillEffectData.damage(CombatEnums.DamageType.PHYSICAL, StatEnums.Type.P_DAMAGE, 1.0),
+			SkillEffectData.shield(StatEnums.Type.MAX_HEALTH, 0.2, 2),
+		],
+	})
+	assert_eq(SkillProgression.format_scaling_bonus_label(heal_sk, 5), "+5% Healing")
+	assert_eq(SkillProgression.format_scaling_bonus_label(shield_sk, 5), "+5% Shield")
+	assert_eq(SkillProgression.format_scaling_bonus_label(hybrid_sk, 15), "+15% Damage & Shield")
+	assert_eq(SkillProgression.format_scaling_bonus_label(buff_sk, 5), "")
+	TranslationServer.set_locale("de")
+	assert_eq(SkillProgression.format_scaling_bonus_label(heal_sk, 5), "+5% Heilung")
+	assert_eq(SkillProgression.format_scaling_bonus_label(shield_sk, 5), "+5% Schild")
+	assert_eq(SkillProgression.format_scaling_bonus_label(hybrid_sk, 15), "+15% Schaden & Schild")
+	TranslationServer.set_locale("en")
+
+	var ranger: Character = Character.new("ui_m1_ranger", "Robin", 0, "", 0, "ranger", null, null, {}, [], {}, null, {"ranger_wind_stride": 600})
+	skill_view.init(buff_sk, ranger)
+	await get_tree().process_frame
+	assert_false((skill_view.get_node("%SkillScalingBonusLabel") as Label).visible)
 
 	# Enemy skill (owner == null) hides progress & rune slots
 	var enemy_sk: SkillDefinition = SkillDefinition.get_by_id("enemy_brutal_cleave")

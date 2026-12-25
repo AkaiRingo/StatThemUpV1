@@ -35,6 +35,7 @@ var _data: Member = null
 var _inventory_override: Inventory = null
 var _connected_inventory: Inventory = null
 var _has_stat_points_hint: bool = false
+var _has_skill_points_hint: bool = false
 var _equippable_empty_slot_count: int = 0
 var _wobble_tween: Tween = null
 
@@ -87,6 +88,10 @@ func refresh_hints() -> void:
 
 func has_stat_points_hint() -> bool:
 	return _has_stat_points_hint
+
+
+func has_skill_points_hint() -> bool:
+	return _has_skill_points_hint
 
 
 func has_equipment_hint() -> bool:
@@ -230,6 +235,7 @@ func _update_hint_badges() -> void:
 		return
 	if _data == null or _data.character == null:
 		_has_stat_points_hint = false
+		_has_skill_points_hint = false
 		_equippable_empty_slot_count = 0
 		if _hint_icon != null:
 			_hint_icon.visible = false
@@ -237,6 +243,7 @@ func _update_hint_badges() -> void:
 	var character: Character = _data.character
 	var pts: int = character.progression.available_stat_points if character.progression != null else 0
 	_has_stat_points_hint = (pts > 0)
+	_has_skill_points_hint = (character.get_available_skill_points() > 0)
 
 	var empty_slot_counts: Dictionary = CharacterEquipmentController.get_equippable_empty_slot_counts(
 		character,
@@ -244,7 +251,7 @@ func _update_hint_badges() -> void:
 	)
 	_equippable_empty_slot_count = empty_slot_counts.size()
 	if _hint_icon != null:
-		_hint_icon.visible = _has_stat_points_hint or (_equippable_empty_slot_count > 0)
+		_hint_icon.visible = _has_stat_points_hint or _has_skill_points_hint or (_equippable_empty_slot_count > 0)
 
 
 func _resolve_inventory() -> Inventory:

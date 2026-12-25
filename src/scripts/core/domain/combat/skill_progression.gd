@@ -65,6 +65,41 @@ static func get_scaling_bonus_percent(level: int, bonus_per_level_override: floa
 	return roundi((get_scaling_multiplier_for_level(level, bonus_per_level_override) - 1.0) * 100.0)
 
 
+static func format_scaling_bonus_label(skill: SkillDefinition, bonus_pct: int) -> String:
+	if skill == null or bonus_pct <= 0:
+		return ""
+	var has_damage: bool = false
+	var has_heal: bool = false
+	var has_shield: bool = false
+	for fx: SkillEffectData in skill.effects:
+		if fx == null or (fx.multiplier <= 0.0 and fx.flat_value <= 0):
+			continue
+		match fx.kind:
+			CombatEnums.SkillEffectKind.DAMAGE:
+				has_damage = true
+			CombatEnums.SkillEffectKind.HEAL:
+				has_heal = true
+			CombatEnums.SkillEffectKind.SHIELD:
+				has_shield = true
+	var labels: Array[String] = []
+	if has_damage:
+		labels.append(str(TranslationServer.translate("SKILL_SCALING_EFFECT_DAMAGE")))
+	if has_heal:
+		labels.append(str(TranslationServer.translate("SKILL_SCALING_EFFECT_HEAL")))
+	if has_shield:
+		labels.append(str(TranslationServer.translate("SKILL_SCALING_EFFECT_SHIELD")))
+	if labels.is_empty():
+		return ""
+	var target_text: String = ""
+	if labels.size() == 1:
+		target_text = labels[0]
+	elif labels.size() == 2:
+		target_text = "%s & %s" % [labels[0], labels[1]]
+	else:
+		target_text = "%s, %s & %s" % [labels[0], labels[1], labels[2]]
+	return str(TranslationServer.translate("SKILL_SCALING_BONUS_FMT")) % [bonus_pct, target_text]
+
+
 static func compute_effective_effect_multiplier(base_multiplier: float, skill_level: int) -> float:
 	if base_multiplier <= 0.0:
 		return 0.0

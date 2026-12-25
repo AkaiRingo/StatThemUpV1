@@ -460,7 +460,7 @@ func _on_skill_tree_button_pressed() -> void:
 	if dialogs_svc == null or _character == null:
 		return
 	var tree_view: SkillTreeDialogView = SKILL_TREE_SCENE.instantiate() as SkillTreeDialogView
-	tree_view.set_services(dialogs_svc, _get_toasts())
+	tree_view.set_services(dialogs_svc, _get_toasts(), _equipment_controller.get_inventory())
 	tree_view.init(_character)
 	dialogs_svc.open(tree_view, false)
 

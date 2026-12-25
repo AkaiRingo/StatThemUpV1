@@ -68,6 +68,27 @@ func test_all_4_class_trees_passives_and_new_skills_load_with_icons_and_localiza
 				assert_false(tree.get_branch_display_name(bid).is_empty())
 				assert_false(tree.get_branch_description(bid).is_empty())
 
+	var expected_spec_names: Dictionary = {
+		"en": {
+			"mage": {"fire": "Fire", "ice": "Ice"},
+			"ranger": {"warden": "Warden"},
+			"cleric": {"light": "Light", "ward": "Ward"},
+		},
+		"de": {
+			"mage": {"fire": "Feuer", "ice": "Eis"},
+			"ranger": {"warden": "Hüter"},
+			"cleric": {"light": "Licht", "ward": "Schutz"},
+		},
+	}
+	for loc: String in expected_spec_names.keys():
+		TranslationServer.set_locale(loc)
+		var by_class: Dictionary = expected_spec_names[loc] as Dictionary
+		for cid: String in by_class.keys():
+			var spec_tree: SkillTreeDefinition = SkillTreeDefinition.get_for_class_id(cid)
+			var by_branch: Dictionary = by_class[cid] as Dictionary
+			for bid: String in by_branch.keys():
+				assert_eq(spec_tree.get_branch_display_name(bid), str(by_branch[bid]))
+
 	for p: PassiveDefinition in PassiveDefinition.all_passives():
 		var p_tex: Texture2D = p.get_icon_texture()
 		assert_not_null(p_tex, "Missing passive icon at %s" % p.icon_path)
@@ -364,46 +385,198 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	host.add_child(detail_view)
 	await get_tree().process_frame
 
-	# 1. CharacterDetailView shows Skill Tree button with badge "10"
+	# 1. CharacterDetailView shows Skill Tree button (default style) with badge "10"
+	assert_eq(detail_view.get_skill_tree_button().theme_type_variation, &"")
 	assert_true(detail_view.get_available_skill_points_badge().visible)
 	assert_eq(detail_view.get_available_skill_points_label().text, "10")
 	assert_eq(detail_view.get_passive_slot_buttons().size(), 3)
 
-	# 2. SkillTreeDialogView: unlock base path + confirm/cancel specialization
+	# 2. SkillTreeDialogView: icon-only nodes + keep-parent detail dialogs + specialization confirm/cancel
 	var tree_view: SkillTreeDialogView = SKILL_TREE_SCENE.instantiate() as SkillTreeDialogView
 	tree_view.set_services(local_dialogs, local_toasts)
 	tree_view.init(mage)
-	host.add_child(tree_view)
+	var tree_dialog: DialogView = local_dialogs.open(tree_view, false)
 	await get_tree().process_frame
 
-	for nid: String in ["mage_base_active_1", "mage_base_stat_1", "mage_base_passive_1", "mage_base_active_2", "mage_base_stat_2"]:
-		tree_view.select_node(nid)
-		tree_view.get_unlock_button().pressed.emit()
-		await get_tree().process_frame
-		await get_tree().process_frame
+	assert_null(tree_view.get_node_or_null("%InspectorPanel"))
+	assert_false((tree_view.get_node("%HeaderTitleLabel") as Label).has_theme_font_size_override(&"font_size"))
+	assert_false((tree_view.get_node("%NextPointLabel") as Label).has_theme_font_size_override(&"font_size"))
+	for child: Node in (tree_view.get_node("%NodesLayer") as Control).get_children():
+		if child is Label:
+			assert_false((child as Label).has_theme_font_size_override(&"font_size"))
+	var mage_tree: SkillTreeDefinition = mage.get_skill_tree()
+	for node: SkillTreeNodeDefinition in mage_tree.nodes:
+		var node_btn: Button = tree_view.get_node_button(node.id)
+		assert_not_null(node_btn, "Missing node button for '%s'." % node.id)
+		assert_eq(node_btn.size, Vector2(128.0, 128.0))
+		assert_eq(node_btn.text, "")
+		assert_true(node_btn.find_children("*", "Label", true, false).is_empty(), "Node '%s' must contain no Labels." % node.id)
+		var icon_rect: TextureRect = node_btn.get_node_or_null("NodeIcon") as TextureRect
+		assert_not_null(icon_rect, "Node '%s' must contain NodeIcon." % node.id)
+		assert_eq(icon_rect.texture, node.get_icon_texture())
+
+	# Tap ACTIVE_SKILL node (mage_base_active_1) -> opens SkillDetailView keep-parent (locked hides progression/runes)
+	tree_view.get_node_button("mage_base_active_1").pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(tree_dialog.visible)
+	var active_detail: SkillDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(active_detail)
+	assert_eq((active_detail.get_node("%SkillNameLabel") as Label).text, "Arcane Bolt")
+	assert_false(active_detail.get_description_rich_text().text.is_empty())
+	assert_false((active_detail.get_node("%SkillProgressSection") as Control).visible)
+	assert_false((active_detail.get_node("%RuneSlotsSection") as Control).visible)
+	assert_true(active_detail.get_skill_tree_section().visible)
+	assert_false(active_detail.get_skill_tree_unlock_button().disabled)
+	active_detail.get_skill_tree_unlock_button().pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_eq(local_dialogs.get_current_dialog(), tree_dialog)
+
+	# Re-tap now-unlocked ACTIVE_SKILL -> shows full progression & rune slots, unlock disabled
+	tree_view.get_node_button("mage_base_active_1").pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var unlocked_active_detail: SkillDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(unlocked_active_detail)
+	assert_true(unlocked_active_detail.get_skill_level_label().visible)
+	assert_true((unlocked_active_detail.get_node("%SkillProgressSection") as Control).visible)
+	assert_true((unlocked_active_detail.get_node("%RuneSlotsSection") as Control).visible)
+	assert_true(unlocked_active_detail.get_skill_tree_unlock_button().disabled)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	# Tap STAT_BONUS node (mage_base_stat_1) -> opens PassiveDetailDialogView keep-parent & unlocks
+	tree_view.get_node_button("mage_base_stat_1").pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(tree_dialog.visible)
+	var stat_detail: PassiveDetailDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as PassiveDetailDialogView
+	assert_not_null(stat_detail)
+	assert_false(stat_detail.get_stats_label().text.is_empty())
+	assert_false((stat_detail.get_node("%DescriptionLabel") as Label).visible)
+	assert_false(stat_detail.get_skill_tree_unlock_button().disabled)
+	stat_detail.get_skill_tree_unlock_button().pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	# Tap PASSIVE_SKILL node (mage_base_passive_1) -> opens PassiveDetailDialogView keep-parent & unlocks
+	tree_view.get_node_button("mage_base_passive_1").pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(tree_dialog.visible)
+	var passive_detail: PassiveDetailDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as PassiveDetailDialogView
+	assert_not_null(passive_detail)
+	assert_eq(passive_detail.get_name_label().text, "Mana Flow")
+	assert_true((passive_detail.get_node("%DescriptionLabel") as Label).visible)
+	passive_detail.get_skill_tree_unlock_button().pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	# Unlock remaining base nodes via detail dialogs to reach specialization split
+	tree_view.get_node_button("mage_base_active_2").pressed.emit()
+	await get_tree().process_frame
+	var active2_detail: SkillDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as SkillDetailView
+	active2_detail.get_skill_tree_unlock_button().pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	tree_view.get_node_button("mage_base_stat_2").pressed.emit()
+	await get_tree().process_frame
+	var stat2_detail: PassiveDetailDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as PassiveDetailDialogView
+	stat2_detail.get_skill_tree_unlock_button().pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
 	assert_eq(mage.get_spent_skill_points(), 5)
 	assert_eq(mage.get_equipped_passive_skill_ids(), ["passive_mage_mana_flow"])
 
-	# Selecting Fire specialization entry opens confirmation dialog -> Cancel keeps path unlocked -> Confirm locks Ice!
-	tree_view.select_node("mage_fire_active_1")
-	tree_view.get_unlock_button().pressed.emit()
+	# Specialization entry (mage_fire_active_1): opens SkillDetailView -> Unlock opens Confirm -> Cancel -> Confirm locks Ice!
+	tree_view.get_node_button("mage_fire_active_1").pressed.emit()
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(tree_dialog.visible)
+	var fire_detail: SkillDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(fire_detail)
+	fire_detail.get_skill_tree_unlock_button().pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	assert_true(tree_dialog.visible)
 	var spec_cancel: ConfirmDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ConfirmDialogView
 	assert_not_null(spec_cancel)
 	(spec_cancel.get_node("%CancelButton") as Button).pressed.emit()
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
 	assert_eq(mage.get_chosen_specialization_branch_id(), "")
 
-	tree_view.get_unlock_button().pressed.emit()
+	fire_detail.get_skill_tree_unlock_button().pressed.emit()
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
 	var spec_ok: ConfirmDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ConfirmDialogView
 	(spec_ok.get_node("%ConfirmButton") as Button).pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_eq(local_dialogs.get_current_dialog(), tree_dialog)
 	assert_eq(mage.get_chosen_specialization_branch_id(), "fire")
-	assert_true(tree_view.get_specialization_label().text.contains("Fire Mage"))
-	host.remove_child(tree_view)
-	tree_view.queue_free()
+	assert_true(tree_view.get_specialization_label().text.contains("Fire"))
+	assert_false(tree_view.get_specialization_label().text.contains("Mage"))
+
+	# Re-tap unlocked Fireball -> stack SkillEffectDetailView for "burn" keep-parent
+	tree_view.get_node_button("mage_fire_active_1").pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var unlocked_fire_detail: SkillDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(unlocked_fire_detail)
+	assert_true((unlocked_fire_detail.get_node("%SkillProgressSection") as Control).visible)
+	assert_true((unlocked_fire_detail.get_node("%RuneSlotsSection") as Control).visible)
+	assert_true(unlocked_fire_detail.get_skill_tree_unlock_button().disabled)
+	var effect_dlg: DialogView = unlocked_fire_detail.open_status_effect("burn")
+	await get_tree().process_frame
+	assert_not_null(effect_dlg)
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	assert_true(tree_dialog.visible)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	# Excluded node (mage_ice_active_1): has LockOverlay & opens disabled SkillDetailView without branch label
+	var ice_btn: Button = tree_view.get_node_button("mage_ice_active_1")
+	assert_not_null(ice_btn.get_node_or_null("LockOverlay"))
+	ice_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var ice_detail: SkillDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as SkillDetailView
+	assert_not_null(ice_detail)
+	assert_null(ice_detail.get_node_or_null("%SkillTreeBranchLabel"))
+	assert_true(ice_detail.get_skill_tree_unlock_button().disabled)
+	assert_eq(ice_detail.get_skill_tree_unlock_button().text, "Locked Path")
+	local_dialogs.close_current()
+	await get_tree().process_frame
+
+	# Exclusive PASSIVE_SKILL & STAT_BONUS nodes show plain type labels without branch suffix
+	tree_view.get_node_button("mage_ice_passive_1").pressed.emit()
+	await get_tree().process_frame
+	var ice_passive_detail: PassiveDetailDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as PassiveDetailDialogView
+	assert_not_null(ice_passive_detail)
+	assert_eq((ice_passive_detail.get_node("%TypeLabel") as Label).text, "Passive Skill")
+	local_dialogs.close_current()
+	await get_tree().process_frame
+
+	tree_view.get_node_button("mage_fire_stat_1").pressed.emit()
+	await get_tree().process_frame
+	var fire_stat_detail: PassiveDetailDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as PassiveDetailDialogView
+	assert_not_null(fire_stat_detail)
+	assert_eq((fire_stat_detail.get_node("%TypeLabel") as Label).text, "Stat Bonus")
+	local_dialogs.close_all()
+	await get_tree().process_frame
 
 	# CharacterDetailView passive slot 0 is populated; passive unequip via PassiveDetailDialogView works!
 	assert_true(detail_view.get_passive_slot_buttons()[0].is_placeholder_visible())

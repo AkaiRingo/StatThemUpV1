@@ -874,12 +874,17 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 	c_stat.equipment_group.swap_or_add_equipment(Armor.new(chest_def, common, null, "h_chest_eq2"))
 	# c_equip: inactive, 0 stat points, all slots empty -> equip "2" only
 	var c_equip: Character = Character.new("h_equip", "Dusk", 0, "", 0, "cleric")
+	# c_skill: inactive, Lv. 3 (1 unspent skill point), 0 stat points, HEAD + CHEST occupied -> skill point hint only
+	var c_skill: Character = Character.new("h_skill", "Eira", ExpTable.get_xp_for_level(3), "", 0, "mage")
+	c_skill.equipment_group.swap_or_add_equipment(Armor.new(helm_def, common, null, "h_helm_eq3"))
+	c_skill.equipment_group.swap_or_add_equipment(Armor.new(chest_def, common, null, "h_chest_eq3"))
 
 	var team: Team = Team.new([
 		Member.new(c_both, true, 0),
 		Member.new(c_none, true, 1),
 		Member.new(c_stat, false, -1),
 		Member.new(c_equip, false, -1),
+		Member.new(c_skill, false, -1),
 	], "hint_team")
 
 	var local_dialogs: DialogService = DialogService.new()
@@ -905,6 +910,7 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 	var mv_none: MemberView = by_id["h_none"] as MemberView
 	var mv_stat: MemberView = by_id["h_stat"] as MemberView
 	var mv_equip: MemberView = by_id["h_equip"] as MemberView
+	var mv_skill: MemberView = by_id["h_skill"] as MemberView
 
 	assert_true(mv_both.has_stat_points_hint())
 	assert_true(mv_both.has_equipment_hint())
@@ -923,9 +929,16 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 	assert_eq(hint_icon_both.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 
 	assert_false(mv_none.has_stat_points_hint())
+	assert_false(mv_none.has_skill_points_hint())
 	assert_false(mv_none.has_equipment_hint())
 	assert_false(mv_none.has_any_hint())
 	assert_false(mv_none.get_hint_icon().visible)
+
+	assert_false(mv_skill.has_stat_points_hint())
+	assert_false(mv_skill.has_equipment_hint())
+	assert_true(mv_skill.has_skill_points_hint())
+	assert_true(mv_skill.has_any_hint())
+	assert_true(mv_skill.get_hint_icon().visible)
 
 	assert_true(mv_stat.has_stat_points_hint())
 	assert_false(mv_stat.has_equipment_hint())
@@ -953,6 +966,13 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 	assert_false(mv_both.has_stat_points_hint())
 	assert_true(mv_both.has_equipment_hint())
 	assert_true(mv_both.get_hint_icon().visible)
+
+	# Live reactivity: unlocking the available skill node clears skill point hint and hides icon
+	assert_true(SkillTreeService.try_unlock_node(c_skill, "mage_base_active_1").is_success)
+	await get_tree().process_frame
+	assert_false(mv_skill.has_skill_points_hint())
+	assert_false(mv_skill.has_any_hint())
+	assert_false(mv_skill.get_hint_icon().visible)
 
 	# Live reactivity: equipping chest updates both c_both and c_equip (inventory now has only helms)
 	var eq_ctrl: CharacterEquipmentController = CharacterEquipmentController.new(inv)
@@ -1009,6 +1029,7 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 
 	# init(null) hides both badges
 	mv_equip.init(null)
+	assert_false(mv_equip.has_skill_points_hint())
 	assert_false(mv_equip.has_any_hint())
 	assert_eq(mv_equip.get_equippable_empty_slot_count(), 0)
 
