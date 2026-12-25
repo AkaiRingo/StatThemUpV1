@@ -11,7 +11,7 @@
 - **Keine Skill-Drops als Items:** Skills droppen **nicht** im Loot und können **nicht** abgelegt oder zwischen Charakteren weitergegeben werden.
 - **Fest an den Charakter gebunden:** Jeder Charakter besitzt seine Skills fest (aktuell über seine Klasse in `src/scripts/core/domain/combat/skill_definition.gd`, künftig freischaltbar über einen eigenen **Charakter-Skilltree**).
 - **Keine freischaltbaren Spezial-Skills in der Bibliothek:** Die Bibliothek konzentriert sich im ersten Schritt auf Skill-Reset / Extraktion und Runen-Aufwertung.
-- **Einheitlich für aktive & passive Skills:** Alle Regeln für Skill-EXP, Level-Fortschritt und Extraktion gelten identisch für aktive Skills sowie zukünftige passive Skills.
+- **Klare Trennung Aktive vs. Passive Skills:** Skill-EXP, Level-Fortschritt (`Lv 1–10`), Runen-Slots und die EXP-Extraktion gelten **ausschließlich für aktive Skills**. Passive Skills werden über den Charakter-Skilltree freigeschaltet, in bis zu 3 Passive-Slots ausgerüstet und besitzen keine eigene Level-Progression (siehe `docs/specs/character-skilltree.md`).
 
 ---
 
@@ -19,7 +19,7 @@
 
 ### 2.1 Vergabe-Regeln
 
-- **Sieg:** Alle mitgeführten Skills (aktiv & künftig passiv) sämtlicher **aktiver Teammitglieder** erhalten Skill-EXP — **unabhängig davon**, ob der Skill im Kampf gewirkt wurde, und **unabhängig davon**, ob der Charakter den Kampf überlebt hat (auch besiegte Helden erhalten die volle Skill-EXP).
+- **Sieg:** Alle mitgeführten **aktiven Skills** (bis zu 3 ausgerüstete Slots) sämtlicher **aktiver Teammitglieder** erhalten Skill-EXP — **unabhängig davon**, ob der Skill im Kampf gewirkt wurde, und **unabhängig davon**, ob der Charakter den Kampf überlebt hat (auch besiegte Helden erhalten die volle Skill-EXP). Passive Skills sammeln keine Skill-EXP.
 - **Niederlage, Timeout oder Flucht:** `0 EXP`.
 
 ### 2.2 Basiswert & Diminishing Returns
@@ -150,11 +150,11 @@ Bewusst auf Effekte begrenzt, die direkt mit der bestehenden `CombatEngine` und 
 
 ## 5. Bibliothek (Gebäude in der Stadt)
 
-Die **Bibliothek** wird als neues Gebäude in `CityView` neben Taverne und Schmied ergänzt und bietet im ersten Schritt **2 klare Tabs**:
+Die **Bibliothek** wird als neues Gebäude in `CityView` neben Taverne und Schmied ergänzt und bietet **3 klare Tabs** (Tab A & B unten, **Tab C: Skilltree-Reset** detailliert in `docs/specs/character-skilltree.md`):
 
 ### 5.1 Tab A: Skill-Reset (Meisterschafts-Extraktion)
 
-- **Auswahl:** Charakter → Skill (nur wählbar, wenn `level > 1` oder `exp > 0`).
+- **Auswahl:** Charakter → aktiver Skill (nur wählbar, wenn `level > 1` oder `exp > 0`; gilt auch für eingefrorene aktive Skills nach einem Skilltree-Reset).
 - **Effekt:**
   - Der Skill wird auf **Lv 1 (`0 EXP`)** zurückgesetzt.
   - Alle gesockelten Runen werden automatisch ins Inventar zurückgelegt.
@@ -239,7 +239,7 @@ Aktueller Schema-Stand ist `v11`. Geplante Erweiterung ab **`v12`**:
 
 ## 8. Abgrenzung & Zukünftige Anknüpfungspunkte
 
-- **Charakter-Skilltree (später):** Schaltet pro Held/Klasse die primären aktiven und passiven Skills frei und nutzt nahtlos dieselbe `SkillProgress`- und Runen-Slot-Struktur weiter.
+- **Charakter-Skilltree (`docs/specs/character-skilltree.md`):** Spezifiziert die klassenspezifischen Skilltrees (Start auf Lv 1 nur mit Basic Attack, alle 3 Level 1 Skillpunkt, Flat-Stat-Zwischenknoten, exklusive Spezialisierung ab Lv 25, 3 aktive + 3 passive Slots sowie Tab C *Skilltree-Reset* in der Bibliothek).
 - **Ausrüstungsslot-Upgrades (+9 beim Schmied):** Gleiche Anti-Frust-Philosophie wie Skill-Reset & Runen-Fusion — erarbeiteter Fortschritt wird durch neue Drops nicht entwertet.
 - **Sammelkarten (Gegner-Entdeckung):** Einheitliche Entdeckungs-UX über das ganze Spiel hinweg (verborgen bis zum ersten Fund auf der Stage).
 - **Taverne (Schwarzes Brett) & Workstations:** Können künftig gezielt Aurum für Skill-Resets / Runen-Fusionen oder zusätzliche `mastery_exp_pool`-Belohnungen liefern.
