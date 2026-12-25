@@ -38,6 +38,7 @@ var _has_stat_points_hint: bool = false
 var _has_skill_points_hint: bool = false
 var _equippable_empty_slot_count: int = 0
 var _wobble_tween: Tween = null
+var _hints_enabled: bool = true
 
 var is_active: bool:
 	get:
@@ -80,6 +81,21 @@ func set_inventory(inventory: Inventory) -> void:
 	if is_node_ready():
 		_connect_inventory_signal()
 	_update_hint_badges()
+
+
+func set_hints_enabled(enabled: bool) -> void:
+	_hints_enabled = enabled
+	if not _hints_enabled:
+		_disconnect_inventory_signal()
+		_update_hint_badges()
+		return
+	if is_node_ready():
+		_connect_inventory_signal()
+	_update_hint_badges()
+
+
+func are_hints_enabled() -> bool:
+	return _hints_enabled
 
 
 func refresh_hints() -> void:
@@ -233,6 +249,13 @@ func _apply_active_state_visuals() -> void:
 func _update_hint_badges() -> void:
 	if not is_node_ready():
 		return
+	if not _hints_enabled:
+		_has_stat_points_hint = false
+		_has_skill_points_hint = false
+		_equippable_empty_slot_count = 0
+		if _hint_icon != null:
+			_hint_icon.visible = false
+		return
 	if _data == null or _data.character == null:
 		_has_stat_points_hint = false
 		_has_skill_points_hint = false
@@ -264,6 +287,9 @@ func _resolve_inventory() -> Inventory:
 
 
 func _connect_inventory_signal() -> void:
+	if not _hints_enabled:
+		_disconnect_inventory_signal()
+		return
 	var inv: Inventory = _resolve_inventory()
 	if inv == _connected_inventory:
 		if _connected_inventory != null and is_instance_valid(_connected_inventory) and not _connected_inventory.changed.is_connected(_on_inventory_changed):

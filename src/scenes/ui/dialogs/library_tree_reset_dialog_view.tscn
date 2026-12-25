@@ -1,0 +1,169 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dialogs/library_tree_reset_dialog_view.gd" id="1_tree_reset_dlg"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
+
+[node name="LibraryTreeResetDialogView" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 420)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_tree_reset_dlg")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="PortraitPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer/HeaderRow"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"InsetPanel"
+
+[node name="PortraitMargin" type="MarginContainer" parent="MarginContainer/VBoxContainer/HeaderRow/PortraitPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="HeroVisuals" parent="MarginContainer/VBoxContainer/HeaderRow/PortraitPanel/PortraitMargin" instance=ExtResource("2_char_visuals")]
+unique_name_in_owner = true
+layout_mode = 2
+auto_play = false
+
+[node name="HeaderMetaVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="SubtitleLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.88, 1, 1)
+text = "LIBRARY_TAB_SKILLTREE_RESET"
+
+[node name="NameRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ClassCrestIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/NameRow"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TreeResetHeroLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = ""
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SubInfoRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeroLevelLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/SubInfoRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.76, 0.82, 0.92, 1)
+text = ""
+
+[node name="AurumLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/SubInfoRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = ""
+horizontal_alignment = 2
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="TreeResetSummaryCard" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="SummaryMargin" type="MarginContainer" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="SummaryVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TreeResetPointsLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetSpecLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.88, 1, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetRunesLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetFrozenNoteLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.84, 0.74, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="CostSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+layout_mode = 2
+
+[node name="TreeResetCostLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetHintLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.48, 0.44, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="TreeResetConfirmButton" type="Button" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"AccentButton"
+text = "LIBRARY_TREE_RESET_BTN"

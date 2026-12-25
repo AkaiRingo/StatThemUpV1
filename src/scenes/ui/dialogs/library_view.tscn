@@ -45,7 +45,155 @@ theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = ""
 horizontal_alignment = 2
 
+[node name="SkillResetTab" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="SkillResetHintLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillResetTab"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.92, 1)
+text = "LIBRARY_SKILL_RESET_CHOOSE_HERO"
+autowrap_mode = 3
+
+[node name="SkillResetMembersSection" type="PanelContainer" parent="MarginContainer/VBoxContainer/SkillResetTab"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"InsetPanel"
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/SkillResetTab/SkillResetMembersSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="SkillResetMembersScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer/SkillResetTab/SkillResetMembersSection/MarginContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 718)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SkillResetMembersContainer" type="GridContainer" parent="MarginContainer/VBoxContainer/SkillResetTab/SkillResetMembersSection/MarginContainer/SkillResetMembersScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 4
+
+[node name="SkillEmptyLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillResetTab/SkillResetMembersSection/MarginContainer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 718)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "LIBRARY_NO_CHARACTERS"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="RuneFusionTab" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="RuneFusionHintLabel" type="Label" parent="MarginContainer/VBoxContainer/RuneFusionTab"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.92, 1)
+text = "LIBRARY_RUNE_FUSION_HINT_FMT"
+autowrap_mode = 3
+
+[node name="FusionEmptyLabel" type="Label" parent="MarginContainer/VBoxContainer/RuneFusionTab"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 772)
+layout_mode = 2
+size_flags_vertical = 3
+text = "LIBRARY_FUSION_EMPTY"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="FusionScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer/RuneFusionTab"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 772)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="FusionList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/RuneFusionTab/FusionScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="SkillTreeResetTab" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="TreeResetHintLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.92, 1)
+text = "LIBRARY_TREE_RESET_CHOOSE_HERO"
+autowrap_mode = 3
+
+[node name="TreeResetMembersSection" type="PanelContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"InsetPanel"
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetMembersSection"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="TreeResetMembersScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetMembersSection/MarginContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 718)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="TreeResetMembersContainer" type="GridContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetMembersSection/MarginContainer/TreeResetMembersScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 4
+
+[node name="TreeResetEmptyLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetMembersSection/MarginContainer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 718)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "LIBRARY_NO_CHARACTERS"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
 [node name="TabRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -73,183 +221,3 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 text = "LIBRARY_TAB_SKILLTREE_RESET"
-
-[node name="SkillResetTab" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 12
-
-[node name="CharacterRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SkillResetTab"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="CharacterLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillResetTab/CharacterRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "LIBRARY_CHARACTER_LABEL"
-
-[node name="CharacterOptionButton" type="OptionButton" parent="MarginContainer/VBoxContainer/SkillResetTab/CharacterRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 68)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-
-[node name="SkillEmptyLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillResetTab"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-text = "LIBRARY_NO_CHARACTERS"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="SkillScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer/SkillResetTab"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 480)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="SkillCardsList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/SkillResetTab/SkillScroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="RuneFusionTab" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 12
-
-[node name="FusionEmptyLabel" type="Label" parent="MarginContainer/VBoxContainer/RuneFusionTab"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-text = "LIBRARY_FUSION_EMPTY"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="FusionScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer/RuneFusionTab"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 560)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="FusionList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/RuneFusionTab/FusionScroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="SkillTreeResetTab" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 14
-
-[node name="TreeResetCharRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="TreeResetCharLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetCharRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "LIBRARY_CHARACTER_LABEL"
-
-[node name="TreeResetCharacterOptionButton" type="OptionButton" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetCharRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 68)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-
-[node name="TreeResetEmptyLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-text = "LIBRARY_NO_CHARACTERS"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="TreeResetSummaryCard" type="PanelContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"InsetPanel"
-
-[node name="SummaryMargin" type="MarginContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard"]
-layout_mode = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 18
-
-[node name="SummaryVBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="TreeResetHeroLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 44
-text = ""
-
-[node name="TreeResetPointsLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = ""
-autowrap_mode = 3
-
-[node name="TreeResetSpecLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.54, 0.88, 1, 1)
-text = ""
-autowrap_mode = 3
-
-[node name="TreeResetRunesLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = ""
-autowrap_mode = 3
-
-[node name="TreeResetFrozenNoteLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.84, 0.74, 1)
-text = ""
-autowrap_mode = 3
-
-[node name="TreeResetCostLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-text = ""
-autowrap_mode = 3
-
-[node name="TreeResetHintLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.48, 0.44, 1)
-text = ""
-autowrap_mode = 3
-
-[node name="TreeResetConfirmButton" type="Button" parent="MarginContainer/VBoxContainer/SkillTreeResetTab/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"AccentButton"
-text = "LIBRARY_TREE_RESET_BTN"

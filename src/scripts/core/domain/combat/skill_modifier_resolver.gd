@@ -140,7 +140,8 @@ static func can_socket_rune(
 static func resolve_skill(
 	skill: SkillDefinition,
 	owner: Character = null,
-	registry: ItemRegistry = null
+	registry: ItemRegistry = null,
+	skill_level_override: int = -1
 ) -> Dictionary:
 	if skill == null:
 		return {
@@ -161,7 +162,11 @@ static func resolve_skill(
 			"applied_runes": [] as Array[Dictionary],
 		}
 
-	var skill_level: int = owner.get_skill_level(skill.id) if owner != null else 1
+	var skill_level: int = (
+		clampi(skill_level_override, 1, SkillProgression.MAX_LEVEL)
+		if skill_level_override > 0
+		else (owner.get_skill_level(skill.id) if owner != null else 1)
+	)
 	var damage_bonus_pct: float = 0.0
 	var heal_bonus_pct: float = 0.0
 	var shield_bonus_pct: float = 0.0

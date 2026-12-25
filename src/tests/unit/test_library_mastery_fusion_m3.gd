@@ -254,11 +254,20 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	host.size = Vector2(1040.0, 1800.0)
 	add_child_autofree(host)
 
+	var prev_sim: bool = SafeAreaContainer.is_desktop_simulation_enabled()
+	var prev_insets: Vector4i = SafeAreaContainer.get_desktop_simulation_insets()
+	SafeAreaContainer.set_desktop_simulation(true, Vector4i(0, 140, 0, 84), get_tree())
+
 	var mage: Character = Character.new(
 		"ui_m3_mage", "Aria", 0, "", 0, "mage", null, null, {}, [], {}, null,
 		{"mage_fireball": 3000}, {}, [], ["mage_fireball", "mage_frost_nova", "mage_arcane_meteor"]
 	) # Lv 5
-	var team: Team = Team.new([Member.new(mage, true, 0)], "ui_m3_team")
+	var knight: Character = Character.new("ui_m3_knight", "Bram", 0, "", 2, "knight")
+	var ranger: Character = Character.new(
+		"ui_m3_ranger", "Felix", 0, "", 2, "ranger", null, null, {}, [], {}, null,
+		{}, {}, [], ["ranger_quick_shot"]
+	)
+	var team: Team = Team.new([Member.new(knight, false, -1), Member.new(ranger, false, -1), Member.new(mage, true, 0)], "ui_m3_team")
 	var inv: Inventory = Inventory.new(12, Wallet.new(5000), [], "ui_m3_inv")
 	var acct: AccountState = AccountState.new(0, "ui_m3_acct")
 	var prog: WorldMapProgress = WorldMapProgress.new()
@@ -266,13 +275,47 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 
 	var lib_view: LibraryView = LIBRARY_VIEW_SCENE.instantiate() as LibraryView
 	lib_view.set_services(local_dialogs, team, inv, acct, reg, prog, local_toasts)
-	host.add_child(lib_view)
+	var lib_dlg: DialogView = local_dialogs.open(lib_view, false)
+	await get_tree().process_frame
 	await get_tree().process_frame
 
-	# 1. Tab A: Skill Reset cancel then confirm
+	# 0. Verify bottom 3-tab bar ordering, safe-area fit, and TeamView-styled 4-column character grid
+	var tab_row: HBoxContainer = lib_view.get_tab_row()
+	var tab_buttons: Array[String] = []
+	for child: Node in tab_row.get_children():
+		tab_buttons.append(child.name)
+	assert_eq(tab_buttons, ["SkillResetTabButton", "RuneFusionTabButton", "SkillTreeResetTabButton"])
+	assert_gt(tab_row.global_position.y, (lib_view.get_node("%SkillResetTab") as Control).global_position.y)
+	assert_eq((lib_view.get_node("%SkillResetMembersContainer") as GridContainer).columns, 4)
+	assert_eq((lib_view.get_node("%TreeResetMembersContainer") as GridContainer).columns, 4)
+
+	var lib_safe: SafeAreaContainer = lib_dlg.get_node("SafeArea") as SafeAreaContainer
+	var lib_rect: Rect2 = lib_view.get_global_rect()
+	var vp_rect: Rect2 = lib_safe.get_viewport_rect()
+	assert_gte(lib_rect.position.y, 0.0)
+	assert_lte(lib_rect.end.y, vp_rect.end.y)
+
+	var skill_mvs: Array[MemberView] = lib_view.get_skill_reset_member_views()
+	assert_eq(skill_mvs.size(), 1)
+	assert_eq(skill_mvs[0].display_name, "Aria")
+	assert_false(skill_mvs[0].are_hints_enabled())
+	assert_false(skill_mvs[0].has_any_hint())
+	assert_eq(lib_view.get_skill_reset_hint_label().text, "Choose a hero to reset skills or invest Essence.")
+	assert_eq(lib_view.get_rune_fusion_hint_label().text, "Fuse 3 identical runes into the next rarity.")
+	assert_lt(lib_view.get_skill_reset_hint_label().global_position.y, (lib_view.get_node("%SkillResetMembersScroll") as Control).global_position.y)
+
+	# 1. Tab 0: Clicking Aria opens LibrarySkillResetDialogView (hide_previous = false / keep parent)
 	assert_eq(lib_view.get_active_tab(), 0)
-	assert_eq(lib_view.get_skill_card_nodes().size(), 3)
-	var fb_card: PanelContainer = lib_view.get_skill_card_nodes()[0]
+	(skill_mvs[0].get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(lib_dlg.visible)
+	var skill_reset_dlg: LibrarySkillResetDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as LibrarySkillResetDialogView
+	assert_not_null(skill_reset_dlg)
+	assert_eq(skill_reset_dlg.get_character(), mage)
+	assert_eq(skill_reset_dlg.get_hero_name_label().text, "Aria")
+	assert_eq(skill_reset_dlg.get_skill_card_nodes().size(), 3)
+	var fb_card: PanelContainer = skill_reset_dlg.get_skill_card_nodes()[0]
 	var reset_btn: Button = fb_card.find_child("ResetButton", true, false) as Button
 	assert_false(reset_btn.disabled)
 
@@ -295,16 +338,20 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_eq(acct.mastery_exp_pool, 2400)
 	assert_eq(inv.wallet.aurum, 4400)
 
-	# 2. Locale switch DE updates Library labels cleanly
+	# 2. Locale switch DE updates Library and Skill Reset dialog labels cleanly
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
 	assert_eq(lib_view.get_skill_reset_tab_button().text, "Skill-Reset")
 	assert_eq(lib_view.get_rune_fusion_tab_button().text, "Runen-Fusion")
+	assert_eq(lib_view.get_skill_tree_reset_tab_button().text, "Tree-Reset")
+	assert_eq(lib_view.get_skill_reset_hint_label().text, "Wähle einen Helden für Skill-Reset oder Essenz.")
+	assert_eq(lib_view.get_rune_fusion_hint_label().text, "Verschmilz 3 identische Runen zur nächsten Stufe.")
+	assert_true(skill_reset_dlg.get_mastery_pool_label().text.contains("Meisterschafts-Essenz"))
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 
-	# 3. Tab A: Invest into skill via MasteryInvestDialogView (Next Lv. = 500 -> Lv 2 + slot unlock)
-	var fb_card_after: PanelContainer = lib_view.get_skill_card_nodes()[0]
+	# 3. Invest into skill via MasteryInvestDialogView (Next Lv. = 500 -> Lv 2 + slot unlock)
+	var fb_card_after: PanelContainer = skill_reset_dlg.get_skill_card_nodes()[0]
 	var invest_btn: Button = fb_card_after.find_child("InvestButton", true, false) as Button
 	assert_false(invest_btn.disabled)
 	invest_btn.pressed.emit()
@@ -318,10 +365,23 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_eq(mage.get_skill_level("mage_fireball"), 2)
 	assert_eq(acct.mastery_exp_pool, 1900)
 
-	# 4. Tab B: Rune Fusion Max (9 Common -> 3 Uncommon)
+	# Close Skill Reset dialog -> return to LibraryView (Felix now eligible with Essence pool > 0; Bram still hidden)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_true(lib_dlg.visible)
+	skill_mvs = lib_view.get_skill_reset_member_views()
+	assert_eq(skill_mvs.size(), 2)
+	assert_eq(skill_mvs[0].display_name, "Aria")
+	assert_eq(skill_mvs[1].display_name, "Felix")
+	assert_false(skill_mvs[1].are_hints_enabled())
+	assert_false(skill_mvs[1].has_any_hint())
+
+	# 4. Tab 1: Rune Fusion Max (9 Common -> 3 Uncommon)
 	lib_view.get_rune_fusion_tab_button().pressed.emit()
 	await get_tree().process_frame
 	assert_eq(lib_view.get_active_tab(), 1)
+	assert_lt(lib_view.get_rune_fusion_hint_label().global_position.y, (lib_view.get_node("%FusionScroll") as Control).global_position.y)
 	assert_eq(lib_view.get_fusion_card_nodes().size(), 1)
 	var f_card: PanelContainer = lib_view.get_fusion_card_nodes()[0]
 	var max_btn: Button = f_card.find_child("MaxButton", true, false) as Button
@@ -335,8 +395,28 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_eq(RuneFusionService.get_inventory_rune_count(inv, "rune_might", ItemEnums.RarityType.UNCOMMON), 3)
 	assert_eq(inv.wallet.aurum, 4100)
 	assert_true(prog.is_rune_discovered("rune_might"))
-	host.remove_child(lib_view)
-	lib_view.queue_free()
+	local_dialogs.close_all()
+	await get_tree().process_frame
+	SafeAreaContainer.set_desktop_simulation(prev_sim, prev_insets, get_tree())
+
+	# 4b. Filtered empty state when team has only ineligible heroes (EN & DE)
+	var empty_team: Team = Team.new([Member.new(knight, false, -1)], "ui_m3_empty_team")
+	var empty_acct: AccountState = AccountState.new(0, "ui_m3_empty_acct")
+	var empty_lib_view: LibraryView = LIBRARY_VIEW_SCENE.instantiate() as LibraryView
+	empty_lib_view.set_services(local_dialogs, empty_team, inv, empty_acct, reg, prog, local_toasts)
+	host.add_child(empty_lib_view)
+	await get_tree().process_frame
+	assert_true(empty_lib_view.get_skill_reset_member_views().is_empty())
+	assert_false((empty_lib_view.get_node("%SkillResetMembersScroll") as Control).visible)
+	var sk_empty_lbl: Label = empty_lib_view.get_node("%SkillEmptyLabel") as Label
+	assert_true(sk_empty_lbl.visible)
+	assert_eq(sk_empty_lbl.text, "No heroes with skills to reset or upgrade.")
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(sk_empty_lbl.text, "Keine Helden mit Skills zum Zurücksetzen oder Aufwerten.")
+	TranslationServer.set_locale("en")
+	host.remove_child(empty_lib_view)
+	empty_lib_view.queue_free()
 
 	# 5. SkillDetailView direct Invest Essence button opens MasteryInvestDialogView and updates live
 	var sk_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView

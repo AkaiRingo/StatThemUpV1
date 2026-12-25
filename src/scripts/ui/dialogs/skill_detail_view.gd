@@ -21,9 +21,9 @@ const MASTERY_INVEST_SCENE: PackedScene = preload("res://scenes/ui/dialogs/maste
 @onready var _skill_progress_separator: HSeparator = %SkillProgressSeparator
 @onready var _skill_progress_section: VBoxContainer = %SkillProgressSection
 @onready var _skill_progress_level_label: Label = %SkillProgressLevelLabel
-@onready var _skill_scaling_bonus_label: Label = %SkillScalingBonusLabel
 @onready var _skill_exp_text_label: Label = %SkillExpTextLabel
 @onready var _skill_exp_bar: ProgressBar = %SkillExpBar
+@onready var _skill_next_level_preview_label: Label = %SkillNextLevelPreviewLabel
 @onready var _invest_mastery_button: Button = %InvestMasteryButton
 @onready var _rune_slots_section: VBoxContainer = %RuneSlotsSection
 @onready var _rune_slots_header_label: Label = %RuneSlotsHeaderLabel
@@ -178,6 +178,10 @@ func get_skill_level_label() -> Label:
 
 func get_skill_exp_bar() -> ProgressBar:
 	return _skill_exp_bar
+
+
+func get_skill_next_level_preview_label() -> Label:
+	return _skill_next_level_preview_label
 
 
 func get_rune_slot_nodes() -> Array[PanelContainer]:
@@ -362,7 +366,6 @@ func _apply_skill_progress_ui() -> void:
 	var cur_in_lvl: int = int(info["current_in_level"])
 	var req_for_lvl: int = int(info["required_for_level"])
 	var unlocked_slots: int = int(info["unlocked_rune_slots"])
-	var bonus_pct: int = int(info["scaling_bonus_percent"])
 
 	_skill_level_label.text = tr("SKILL_LEVEL_SHORT_FMT") % lvl
 	if is_max:
@@ -382,13 +385,17 @@ func _apply_skill_progress_ui() -> void:
 		_skill_exp_bar.max_value = float(maxi(1, req_for_lvl))
 		_skill_exp_bar.value = float(clampi(cur_in_lvl, 0, req_for_lvl))
 
-	var scaling_text: String = SkillProgression.format_scaling_bonus_label(_skill, bonus_pct)
-	if not scaling_text.is_empty():
-		_skill_scaling_bonus_label.text = scaling_text
-		_skill_scaling_bonus_label.visible = true
+	var next_preview_text: String = SkillProgression.format_next_level_preview_label(
+		_skill,
+		_owner_character,
+		_resolve_registry()
+	)
+	if not next_preview_text.is_empty():
+		_skill_next_level_preview_label.text = next_preview_text
+		_skill_next_level_preview_label.visible = true
 	else:
-		_skill_scaling_bonus_label.text = ""
-		_skill_scaling_bonus_label.visible = false
+		_skill_next_level_preview_label.text = ""
+		_skill_next_level_preview_label.visible = false
 
 	_connect_account_signals()
 	var acct: AccountState = _resolve_account_state()

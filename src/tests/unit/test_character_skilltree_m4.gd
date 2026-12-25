@@ -583,22 +583,58 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	host.remove_child(detail_view)
 	detail_view.queue_free()
 
-	# 3. LibraryView Tab C resets skill tree and Tab A displays frozen EXP card in EN & DE
+	# 3. LibraryView Tab 2 (Tree Reset grid + modal dialog) and Tab 0 (Skill Reset grid + frozen EXP card in EN & DE)
 	mage.add_skill_experience("mage_fireball", 600)
-	var team: Team = Team.new([Member.new(mage, true, 0)], "ui_m4_team")
+	var knight_empty: Character = Character.new("ui_m4_knight_empty", "Bram", 0, "", 0, "knight")
+	var team: Team = Team.new([Member.new(knight_empty, false, -1), Member.new(mage, true, 0)], "ui_m4_team")
 	var inv: Inventory = Inventory.new(8, Wallet.new(5000), [], "ui_m4_inv")
 	var acct: AccountState = AccountState.new(0, "ui_m4_acct")
 	var prog: WorldMapProgress = WorldMapProgress.new()
 	var lib_view: LibraryView = LIBRARY_VIEW_SCENE.instantiate() as LibraryView
 	lib_view.set_services(local_dialogs, team, inv, acct, reg, prog, local_toasts)
-	host.add_child(lib_view)
+	var lib_dlg: DialogView = local_dialogs.open(lib_view, false)
 	await get_tree().process_frame
 
 	lib_view.get_skill_tree_reset_tab_button().pressed.emit()
 	await get_tree().process_frame
 	assert_eq(lib_view.get_active_tab(), 2)
-	assert_false(lib_view.get_tree_reset_button().disabled)
-	lib_view.get_tree_reset_button().pressed.emit()
+	assert_eq((lib_view.get_node("%TreeResetMembersContainer") as GridContainer).columns, 4)
+	var tree_mvs: Array[MemberView] = lib_view.get_tree_reset_member_views()
+	assert_eq(tree_mvs.size(), 1)
+	assert_false(tree_mvs[0].are_hints_enabled())
+	assert_false(tree_mvs[0].has_any_hint())
+	assert_eq(lib_view.get_tree_reset_hint_label().text, "Choose a hero to reset their skill tree.")
+	assert_lt(lib_view.get_tree_reset_hint_label().global_position.y, (lib_view.get_node("%TreeResetMembersScroll") as Control).global_position.y)
+
+	# Tap Aria -> opens LibraryTreeResetDialogView as modal popup (hide_previous = false)
+	(tree_mvs[0].get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(lib_dlg.visible)
+	var tree_reset_dlg: LibraryTreeResetDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as LibraryTreeResetDialogView
+	assert_not_null(tree_reset_dlg)
+	assert_eq(tree_reset_dlg.get_hero_label().text, "Aria")
+	assert_true(tree_reset_dlg.get_points_label().text.contains("6 / 10"))
+	assert_true(tree_reset_dlg.get_spec_label().text.contains("Fire"))
+	assert_true(tree_reset_dlg.get_runes_label().text.contains("0"))
+	assert_false(tree_reset_dlg.get_frozen_note_label().text.is_empty())
+	assert_true(tree_reset_dlg.get_cost_label().text.contains(GameConfig.format_number(SkillTreeService.compute_tree_reset_aurum_cost(6))))
+	assert_true(tree_reset_dlg.get_aurum_label().text.contains("5,000"))
+	assert_false(tree_reset_dlg.get_tree_reset_button().disabled)
+
+	# Cancel confirm keeps dialog and spent points intact
+	tree_reset_dlg.get_tree_reset_button().pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	var tree_cancel: ConfirmDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ConfirmDialogView
+	assert_not_null(tree_cancel)
+	(tree_cancel.get_node("%CancelButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_eq(mage.get_spent_skill_points(), 6)
+
+	# Confirm resets tree, preserves frozen EXP, and auto-closes LibraryTreeResetDialogView
+	tree_reset_dlg.get_tree_reset_button().pressed.emit()
 	await get_tree().process_frame
 	var tree_confirm: ConfirmDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ConfirmDialogView
 	assert_not_null(tree_confirm)
@@ -608,12 +644,33 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	assert_eq(mage.get_spent_skill_points(), 0)
 	assert_eq(mage.get_chosen_specialization_branch_id(), "")
 	assert_eq(mage.get_skill_experience("mage_fireball"), 600)
+	assert_eq(local_dialogs.get_stack_count(), 1)
 
-	# Switch back to Tab A -> frozen Fireball card appears and Reset is enabled!
+	# Aria is now filtered out of Tree Reset -> empty state visible (EN & DE)
+	tree_mvs = lib_view.get_tree_reset_member_views()
+	assert_true(tree_mvs.is_empty())
+	assert_false((lib_view.get_node("%TreeResetMembersScroll") as Control).visible)
+	var tree_empty_lbl: Label = lib_view.get_node("%TreeResetEmptyLabel") as Label
+	assert_true(tree_empty_lbl.visible)
+	assert_eq(tree_empty_lbl.text, "No heroes with invested skill points.")
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(tree_empty_lbl.text, "Keine Helden mit investierten Skillpunkten.")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	# Switch back to Tab 0 -> only Aria appears (frozen Fireball EXP 600), Bram stays filtered out
 	lib_view.get_skill_reset_tab_button().pressed.emit()
 	await get_tree().process_frame
-	assert_eq(lib_view.get_skill_card_nodes().size(), 1)
-	var frozen_card: PanelContainer = lib_view.get_skill_card_nodes()[0]
+	var skill_mvs: Array[MemberView] = lib_view.get_skill_reset_member_views()
+	assert_eq(skill_mvs.size(), 1)
+	assert_eq(skill_mvs[0].display_name, "Aria")
+	(skill_mvs[0].get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var skill_reset_dlg: LibrarySkillResetDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as LibrarySkillResetDialogView
+	assert_not_null(skill_reset_dlg)
+	assert_eq(skill_reset_dlg.get_skill_card_nodes().size(), 1)
+	var frozen_card: PanelContainer = skill_reset_dlg.get_skill_card_nodes()[0]
 	assert_true((frozen_card.find_child("SkillNameLabel", true, false) as Label).text.contains("Frozen"))
 	assert_false((frozen_card.find_child("ResetButton", true, false) as Button).disabled)
 	assert_true((frozen_card.find_child("InvestButton", true, false) as Button).disabled)
@@ -621,7 +678,8 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
 	assert_eq(lib_view.get_skill_tree_reset_tab_button().text, "Tree-Reset")
-	frozen_card = lib_view.get_skill_card_nodes()[0]
+	assert_eq(lib_view.get_tree_reset_hint_label().text, "Wähle einen Helden, um den Skilltree zurückzusetzen.")
+	frozen_card = skill_reset_dlg.get_skill_card_nodes()[0]
 	assert_true((frozen_card.find_child("SkillNameLabel", true, false) as Label).text.contains("Eingefroren"))
-	host.remove_child(lib_view)
-	lib_view.queue_free()
+	local_dialogs.close_all()
+	await get_tree().process_frame

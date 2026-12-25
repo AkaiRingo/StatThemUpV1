@@ -340,8 +340,7 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 	assert_eq(skill_view.get_skill_level_label().text, "Lv.2")
 	assert_true((skill_view.get_node("%SkillProgressSection") as Control).visible)
 	assert_true((skill_view.get_node("%RuneSlotsSection") as Control).visible)
-	assert_true((skill_view.get_node("%SkillScalingBonusLabel") as Label).visible)
-	assert_eq((skill_view.get_node("%SkillScalingBonusLabel") as Label).text, "+5% Damage")
+	assert_null(skill_view.get_node_or_null("%SkillScalingBonusLabel"))
 	var rune_nodes: Array[PanelContainer] = skill_view.get_rune_slot_nodes()
 	assert_eq(rune_nodes.size(), 3)
 	assert_eq((rune_nodes[0].get_node("SlotLabel") as Label).text, "Empty")
@@ -352,7 +351,6 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq((skill_view.get_node("%SkillScalingBonusLabel") as Label).text, "+5% Schaden")
 	assert_eq((rune_nodes[0].get_node("SlotLabel") as Label).text, "Frei")
 	assert_true((skill_view.get_node("%RuneSlotsHeaderLabel") as Label).text.contains("Runen-Slots (1/3)"))
 	TranslationServer.set_locale("en")
@@ -382,7 +380,7 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 	var ranger: Character = Character.new("ui_m1_ranger", "Robin", 0, "", 0, "ranger", null, null, {}, [], {}, null, {"ranger_wind_stride": 600})
 	skill_view.init(buff_sk, ranger)
 	await get_tree().process_frame
-	assert_false((skill_view.get_node("%SkillScalingBonusLabel") as Label).visible)
+	assert_null(skill_view.get_node_or_null("%SkillScalingBonusLabel"))
 
 	# Enemy skill (owner == null) hides progress & rune slots
 	var enemy_sk: SkillDefinition = SkillDefinition.get_by_id("enemy_brutal_cleave")
@@ -452,3 +450,109 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 
 	host.remove_child(outcome_view)
 	outcome_view.queue_free()
+
+
+func test_skill_detail_next_level_value_preview_runes_config_and_localization() -> void:
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1800.0)
+	host.size = Vector2(1040.0, 1800.0)
+	add_child_autofree(host)
+
+	var fb: SkillDefinition = SkillDefinition.get_by_id("mage_fireball")
+	var heal_sk: SkillDefinition = SkillDefinition.get_by_id("cleric_holy_mend")
+	var shield_sk: SkillDefinition = SkillDefinition.get_by_id("knight_iron_bastion")
+	var buff_sk: SkillDefinition = SkillDefinition.get_by_id("ranger_wind_stride")
+
+	var mage: Character = Character.new("prev_mage", "Aria", 0, "", 0, "mage")
+	var m_dmg: int = mage.get_total_stats().get_by_type(StatEnums.Type.M_DAMAGE).get_value()
+	var v1_lv1: int = maxi(1, roundi(float(m_dmg) * 1.50 * 1.00))
+	var v2_lv2: int = maxi(1, roundi(float(m_dmg) * 1.50 * 1.05))
+	var v3_lv3: int = maxi(1, roundi(float(m_dmg) * 1.50 * 1.10))
+
+	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
+	skill_view.set_services(local_dialogs, null, null, reg)
+	skill_view.init(fb, mage)
+	host.add_child(skill_view)
+	await get_tree().process_frame
+
+	# 1. Lv. 1 Fireball shows next-level preview
+	assert_null(skill_view.get_node_or_null("%SkillScalingBonusLabel"))
+	var preview_lbl: Label = skill_view.get_skill_next_level_preview_label()
+	assert_true(preview_lbl.visible)
+	assert_eq(
+		preview_lbl.text,
+		"Next Lv. · Damage: %s -> %s (+5%%)" % [GameConfig.format_number(v1_lv1), GameConfig.format_number(v2_lv2)]
+	)
+
+	# 2. Level up to Lv. 2 updates preview live in EN & DE
+	mage.add_skill_experience("mage_fireball", 600)
+	await get_tree().process_frame
+	assert_eq(
+		preview_lbl.text,
+		"Next Lv. · Damage: %s -> %s (+5%%)" % [GameConfig.format_number(v2_lv2), GameConfig.format_number(v3_lv3)]
+	)
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(
+		preview_lbl.text,
+		"Nächstes Lv. · Schaden: %s -> %s (+5%%)" % [GameConfig.format_number(v2_lv2), GameConfig.format_number(v3_lv3)]
+	)
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	# 3. Socketed Might Rune updates current/next preview values and matches description text
+	var might_def: RuneDefinition = reg.get_definition("rune_might") as RuneDefinition
+	assert_true(mage.set_socketed_rune("mage_fireball", 0, might_def, ItemEnums.RarityType.RARE).is_success)
+	await get_tree().process_frame
+	var might_bonus: float = might_def.get_value_for_rarity(ItemEnums.RarityType.RARE)
+	var rune_v2: int = maxi(1, roundi(float(m_dmg) * 1.50 * 1.05 * (1.0 + might_bonus)))
+	var rune_v3: int = maxi(1, roundi(float(m_dmg) * 1.50 * 1.10 * (1.0 + might_bonus)))
+	assert_eq(
+		preview_lbl.text,
+		"Next Lv. · Damage: %s -> %s (+5%%)" % [GameConfig.format_number(rune_v2), GameConfig.format_number(rune_v3)]
+	)
+	assert_true(fb.get_localized_description(mage).contains("%d Fire damage" % rune_v2))
+
+	# 4. Heal & Shield labels localize cleanly in EN & DE
+	var cleric: Character = Character.new("prev_cleric", "Clara", 0, "", 0, "cleric")
+	var knight: Character = Character.new("prev_knight", "Mona", 0, "", 0, "knight")
+	var heal_previews: Array[Dictionary] = SkillProgression.get_next_level_value_previews(heal_sk, cleric, reg)
+	var shield_previews: Array[Dictionary] = SkillProgression.get_next_level_value_previews(shield_sk, knight, reg)
+	assert_eq(heal_previews.size(), 1)
+	assert_eq(shield_previews.size(), 1)
+	assert_true(SkillProgression.format_next_level_preview_label(heal_sk, cleric, reg).begins_with("Next Lv. · Healing:"))
+	assert_true(SkillProgression.format_next_level_preview_label(shield_sk, knight, reg).begins_with("Next Lv. · Shield:"))
+	TranslationServer.set_locale("de")
+	assert_true(SkillProgression.format_next_level_preview_label(heal_sk, cleric, reg).begins_with("Nächstes Lv. · Heilung:"))
+	assert_true(SkillProgression.format_next_level_preview_label(shield_sk, knight, reg).begins_with("Nächstes Lv. · Schild:"))
+	TranslationServer.set_locale("en")
+
+	# 5. Pure buff hides preview
+	var ranger: Character = Character.new("prev_ranger", "Robin", 0, "", 0, "ranger")
+	skill_view.init(buff_sk, ranger)
+	await get_tree().process_frame
+	assert_false(preview_lbl.visible)
+
+	# 6. Max level (Lv. 10) hides preview
+	var mage_max: Character = Character.new("prev_max", "Aria", 0, "", 0, "mage", null, null, {}, [], {}, null, {"mage_fireball": 17000})
+	skill_view.init(fb, mage_max)
+	await get_tree().process_frame
+	assert_false(preview_lbl.visible)
+
+	# 7. Custom GameConfiguration.skill_scaling_bonus_per_level = 0.10 reflects (+10%)
+	var custom_cfg: GameConfiguration = GameConfiguration.new()
+	custom_cfg.enemy_catalog = ResourceLoader.load(EnemyDefinition.DEFAULT_CATALOG_PATH) as EnemyCatalog
+	custom_cfg.map_catalog = ResourceLoader.load(MapDefinition.DEFAULT_CATALOG_PATH) as MapCatalog
+	custom_cfg.skill_scaling_bonus_per_level = 0.10
+	GameConfiguration.set_active(custom_cfg)
+	var mage_cfg: Character = Character.new("prev_cfg", "Aria", 0, "", 0, "mage")
+	skill_view.init(fb, mage_cfg)
+	await get_tree().process_frame
+	assert_true(preview_lbl.visible)
+	assert_true(preview_lbl.text.ends_with("(+10%)"))
+
+	host.remove_child(skill_view)
+	skill_view.queue_free()

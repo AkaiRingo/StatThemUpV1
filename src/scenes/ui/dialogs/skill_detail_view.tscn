@@ -193,13 +193,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = ""
 
-[node name="SkillScalingBonusLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillProgressSection/SkillProgressHeaderRow"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.46, 0.92, 0.56, 1)
-text = ""
-
 [node name="SkillExpTextLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillProgressSection/SkillProgressHeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -216,6 +209,14 @@ theme_override_styles/background = SubResource("StyleBoxFlat_skill_exp_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_skill_exp_fill")
 max_value = 500.0
 show_percentage = false
+
+[node name="SkillNextLevelPreviewLabel" type="Label" parent="MarginContainer/VBoxContainer/SkillProgressSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.88, 1, 1)
+text = ""
+autowrap_mode = 3
 
 [node name="InvestMasteryButton" type="Button" parent="MarginContainer/VBoxContainer/SkillProgressSection"]
 unique_name_in_owner = true
