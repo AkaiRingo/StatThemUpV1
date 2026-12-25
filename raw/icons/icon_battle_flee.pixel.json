@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_battle_flee",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/items.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                "....kk..................",
+                "...keYk.................",
+                "...kYyk.kkkkkk..........",
+                "...kbtkkwwwwwwkkk..kkk..",
+                "...kbtkwiwwwwwwwkkkwwk..",
+                "...kbtkwwiwwwwwwwwiwwk..",
+                "...kbtkwwwiwwwwwSwSSwk..",
+                "...kbtkSwwiwwwwSSwSSsk..",
+                "...kbtkSSwwSwwSSSsssk...",
+                "...kbtkSSSwwSSsssSSsk...",
+                "...kbtkSSssSSssssSsk....",
+                "...kbtkSsssSSssskkk.....",
+                "...kbtksssskkkkk........",
+                "...kbtkkkkk.............",
+                "...kbtk.................",
+                "...kbtk.................",
+                "...kbtk.................",
+                "...kbtk.................",
+                "...kBbk.................",
+                "...kBBk.................",
+                "....kk..................",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

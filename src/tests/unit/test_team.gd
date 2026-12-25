@@ -311,7 +311,7 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(TranslationServer.translate("TEAM_LEVEL_PREFIX"), "Lv.")
 	assert_eq(TranslationServer.translate("CHARACTER_DETAIL_TITLE"), "Character Details")
 	assert_eq(TranslationServer.translate("TEAM_FORMATION_BACKLINE"), "Backline")
-	assert_eq(TranslationServer.translate("TEAM_FORMATION_FRONTLINE"), "Frontline ->")
+	assert_eq(TranslationServer.translate("TEAM_FORMATION_FRONTLINE"), "Frontline")
 	assert_eq(TranslationServer.translate("TEAM_FORMATION_HINT"), "Drag heroes to position")
 
 	TranslationServer.set_locale("de")
@@ -321,7 +321,7 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(TranslationServer.translate("TEAM_LEVEL_PREFIX"), "Lv.")
 	assert_eq(TranslationServer.translate("CHARACTER_DETAIL_TITLE"), "Charakterdetails")
 	assert_eq(TranslationServer.translate("TEAM_FORMATION_BACKLINE"), "Hinten")
-	assert_eq(TranslationServer.translate("TEAM_FORMATION_FRONTLINE"), "Front ->")
+	assert_eq(TranslationServer.translate("TEAM_FORMATION_FRONTLINE"), "Front")
 	assert_eq(TranslationServer.translate("TEAM_FORMATION_HINT"), "Helden zum Positionieren ziehen")
 	TranslationServer.set_locale("en")
 
@@ -329,8 +329,8 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	add_child_autofree(local_dialogs)
 
 	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(1040.0, 1400.0)
-	host.size = Vector2(1040.0, 1400.0)
+	host.custom_minimum_size = Vector2(1040.0, 1720.0)
+	host.size = Vector2(1040.0, 1720.0)
 	add_child_autofree(host)
 
 	var team: Team = _make_test_team()
@@ -340,10 +340,47 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	host.add_child(team_view)
 	await get_tree().process_frame
 
+	var formation: FormationView = team_view.get_formation_view()
+	assert_not_null(formation)
 	assert_eq((team_view.get_node("%TitleLabel") as Label).text, "NAV_TEAM")
-	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "2/6")
+	assert_null(team_view.get_node_or_null("%ActiveCountLabel"))
+	assert_eq((formation.get_node("%ActiveCountLabel") as Label).text, "2/6")
+	assert_eq(formation.get_active_count_label(), formation.get_node("%ActiveCountLabel") as Label)
 	assert_false((team_view.get_node("%SetupIndicator") as Control).visible)
 	assert_eq(team_view.get_state(), TeamView.State.DEFAULT)
+
+	var header_container: PanelContainer = formation.get_node("%FormationHeaderContainer") as PanelContainer
+	assert_not_null(header_container)
+	assert_true(header_container.get_theme_stylebox(&"panel") is StyleBoxFlat)
+	assert_eq(header_container.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	var header_margin: MarginContainer = header_container.get_node("FormationHeaderMargin") as MarginContainer
+	var header_row: HBoxContainer = header_margin.get_node("FormationHeaderRow") as HBoxContainer
+	assert_eq(header_margin.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_eq(header_row.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	var backline_lbl: Label = formation.get_node("%BacklineLabel") as Label
+	var active_count_lbl: Label = formation.get_node("%ActiveCountLabel") as Label
+	var frontline_lbl: Label = formation.get_node("%FrontlineLabel") as Label
+	assert_true(header_container.is_ancestor_of(backline_lbl))
+	assert_true(header_container.is_ancestor_of(active_count_lbl))
+	assert_true(header_container.is_ancestor_of(frontline_lbl))
+	assert_eq(backline_lbl.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_eq(active_count_lbl.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_eq(frontline_lbl.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_lt(backline_lbl.global_position.x, active_count_lbl.global_position.x)
+	assert_lt(active_count_lbl.global_position.x, frontline_lbl.global_position.x)
+	var header_center_x: float = header_container.global_position.x + header_container.size.x * 0.5
+	var count_center_x: float = active_count_lbl.global_position.x + active_count_lbl.size.x * 0.5
+	assert_almost_eq(count_center_x, header_center_x, 8.0)
+
+	var hint_lbl: Label = formation.get_node("%HintLabel") as Label
+	assert_not_null(hint_lbl)
+	assert_eq(hint_lbl.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	var hint_color: Color = hint_lbl.get_theme_color(&"font_color")
+	assert_gte(hint_color.r, 0.88)
+	assert_gte(hint_color.g, 0.88)
+	assert_gte(hint_color.b, 0.88)
+	assert_gte(hint_color.a, 0.90)
+	assert_gte(hint_lbl.get_theme_constant(&"outline_size"), 4)
 
 	# Sorted: Active alphabetical (Amy, Zoe) then Inactive alphabetical (Ben, Cat)
 	var views: Array[MemberView] = team_view.get_member_views()
@@ -357,8 +394,6 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(ordered_names, ["Amy", "Zoe", "Ben", "Cat"])
 
 	# Verify FormationView lives outside any ScrollContainer and renders visible CharacterVisuals tokens
-	var formation: FormationView = team_view.get_formation_view()
-	assert_not_null(formation)
 	var curr_parent: Node = formation.get_parent()
 	while curr_parent != null:
 		assert_false(curr_parent is ScrollContainer, "FormationView must not be wrapped in a ScrollContainer.")
@@ -520,7 +555,7 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	(ben_view.get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_true(ben_view.is_active)
 	assert_eq(team.active_member_count, 3)
-	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/6")
+	assert_eq((formation.get_node("%ActiveCountLabel") as Label).text, "3/6")
 	assert_eq(formation.get_member_token_count(), 3)
 	assert_not_null(formation.get_member_visuals("c_ben"))
 
@@ -567,8 +602,8 @@ func test_team_view_class_filter_bar_filtering_empty_state_and_cleanup() -> void
 	add_child_autofree(local_dialogs)
 
 	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(1040.0, 1400.0)
-	host.size = Vector2(1040.0, 1400.0)
+	host.custom_minimum_size = Vector2(1040.0, 1720.0)
+	host.size = Vector2(1040.0, 1720.0)
 	add_child_autofree(host)
 
 	var team: Team = _make_test_team()
@@ -622,7 +657,7 @@ func test_team_view_class_filter_bar_filtering_empty_state_and_cleanup() -> void
 	assert_eq(ranger_views[0].display_name, "Ben")
 	(ranger_views[0].get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_eq(team.active_member_count, 3)
-	assert_eq((team_view.get_node("%ActiveCountLabel") as Label).text, "3/6")
+	assert_eq((formation.get_node("%ActiveCountLabel") as Label).text, "3/6")
 	assert_eq(formation.get_member_token_count(), 3)
 
 	# Reset filter to All -> all 4 members restored in sorted order (active Amy, Ben, Zoe then inactive Cat)
@@ -664,10 +699,18 @@ func test_team_view_class_filter_bar_filtering_empty_state_and_cleanup() -> void
 	solo_view.queue_free()
 
 
-func test_member_view_displays_translucent_class_crest_behind_character_visuals() -> void:
+func test_member_view_displays_opaque_class_crest_behind_character_visuals() -> void:
+	assert_eq(MemberView.ACTIVE_CREST_MODULATE.a, 1.0)
+	assert_eq(MemberView.INACTIVE_CREST_MODULATE.a, 1.0)
+
+	var raw_mv: MemberView = TeamView.MEMBER_SCENE.instantiate() as MemberView
+	var raw_crest: TextureRect = raw_mv.get_node("%ClassCrestIcon") as TextureRect
+	assert_eq(raw_crest.modulate, Color.WHITE)
+	raw_mv.free()
+
 	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(1040.0, 1400.0)
-	host.size = Vector2(1040.0, 1400.0)
+	host.custom_minimum_size = Vector2(1040.0, 1720.0)
+	host.size = Vector2(1040.0, 1720.0)
 	add_child_autofree(host)
 
 	var team: Team = _make_test_team()
@@ -709,6 +752,7 @@ func test_member_view_displays_translucent_class_crest_behind_character_visuals(
 		assert_lt(crest_margin.get_index(), visuals_margin.get_index(), "Class crest must render behind CharacterVisuals.")
 
 		var expected_modulate: Color = MemberView.ACTIVE_CREST_MODULATE if mv.is_active else MemberView.INACTIVE_CREST_MODULATE
+		assert_eq(crest.modulate.a, 1.0)
 		assert_eq(crest.modulate, expected_modulate)
 
 	# Toggling active state updates crest modulation live
@@ -727,3 +771,47 @@ func test_member_view_displays_translucent_class_crest_behind_character_visuals(
 
 	host.remove_child(team_view)
 	team_view.queue_free()
+
+
+func test_team_view_roster_height_shows_two_and_half_rows_in_dialog_viewport() -> void:
+	var roster: Array[Member] = []
+	for i: int in range(12):
+		var is_act: bool = (i < 3)
+		var slot: int = i if is_act else -1
+		roster.append(Member.new(Character.new("c_row_%d" % i, "Hero%02d" % i, 100), is_act, slot))
+	var team: Team = Team.new(roster, "roster_height_team")
+
+	var prev_sim: bool = SafeAreaContainer.is_desktop_simulation_enabled()
+	var prev_insets: Vector4i = SafeAreaContainer.get_desktop_simulation_insets()
+	SafeAreaContainer.set_desktop_simulation(true, Vector4i(0, 140, 0, 84), get_tree())
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+	var team_view: TeamView = TEAM_VIEW_SCENE.instantiate() as TeamView
+	team_view.set_dialog_service(local_dialogs)
+	team_view.init(team)
+	var dlg: DialogView = local_dialogs.open(team_view, false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var members_scroll: ScrollContainer = team_view.get_node("%MembersScrollContainer") as ScrollContainer
+	var members_grid: GridContainer = team_view.get_node("%MembersContainer") as GridContainer
+	var empty_lbl: Label = team_view.get_node("%EmptyFilterLabel") as Label
+	var views: Array[MemberView] = team_view.get_member_views()
+	assert_eq(views.size(), 12)
+	assert_eq(members_grid.columns, 4)
+
+	var row_h: float = views[0].size.y
+	var v_sep: float = float(members_grid.get_theme_constant(&"v_separation"))
+	var expected_visible_h: float = 2.5 * row_h + 2.0 * v_sep
+	assert_almost_eq(members_scroll.size.y, expected_visible_h, 4.0)
+	assert_eq(empty_lbl.custom_minimum_size.y, members_scroll.custom_minimum_size.y)
+
+	var dlg_safe: SafeAreaContainer = dlg.get_node("SafeArea") as SafeAreaContainer
+	var team_rect: Rect2 = team_view.get_global_rect()
+	var vp_rect: Rect2 = dlg_safe.get_viewport_rect()
+	assert_gte(team_rect.position.y, 0.0)
+	assert_lte(team_rect.end.y, vp_rect.end.y)
+
+	local_dialogs.close_all()
+	SafeAreaContainer.set_desktop_simulation(prev_sim, prev_insets, get_tree())

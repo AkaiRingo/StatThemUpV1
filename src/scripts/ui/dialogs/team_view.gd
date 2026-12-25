@@ -15,7 +15,6 @@ const MEMBER_SCENE: PackedScene = preload("res://scenes/ui/components/member_vie
 const FORMATION_SCENE: PackedScene = preload("res://scenes/ui/components/formation_view.tscn")
 const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
 
-@onready var _active_count_label: Label = %ActiveCountLabel
 @onready var _formation_container: PanelContainer = %FormationContainer
 @onready var _members_scroll_container: ScrollContainer = %MembersScrollContainer
 @onready var _members_container: GridContainer = %MembersContainer
@@ -183,8 +182,10 @@ func _sort_member_views() -> void:
 
 
 func _update_active_count() -> void:
+	if _current_formation_view == null:
+		return
 	var active_count: int = _data.active_member_count if _data != null else 0
-	_active_count_label.text = "%d/%d" % [active_count, Team.MAX_ACTIVE_CHARACTERS]
+	_current_formation_view.set_active_count(active_count, Team.MAX_ACTIVE_CHARACTERS)
 
 
 func _apply_state_button_visuals() -> void:

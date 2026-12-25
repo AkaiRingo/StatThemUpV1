@@ -5,7 +5,7 @@ extends Control
 ## sprite-only melee leap / ranged cast motions, and looping status VFX overlays.
 
 const GROUND_SHADOW_SHADER: Shader = preload("res://assets/shaders/arena_ground_shadow.gdshader")
-const HERO_HP_COLOR: Color = Color(0.24, 0.80, 0.36, 1)
+const HERO_HP_COLOR: Color = Color(0.11, 0.51, 0.23, 1)
 const ENEMY_HP_COLOR: Color = Color(0.88, 0.24, 0.26, 1)
 const BOSS_HP_COLOR: Color = Color(0.96, 0.42, 0.20, 1)
 const BUFF_PIP_COLOR: Color = Color(0.32, 0.88, 0.48, 1)

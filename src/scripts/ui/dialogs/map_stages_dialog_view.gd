@@ -9,17 +9,21 @@ signal go_to_requested(map_id: String, stage_number: int)
 
 const SLOT_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/slot_button_view.tscn")
 const DROP_CHANCES_SCENE: PackedScene = preload("res://scenes/ui/dialogs/drop_chances_dialog_view.tscn")
+const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
+const ENEMY_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn")
 
 @onready var _map_title_label: Label = %MapTitleLabel
 @onready var _map_progress_label: Label = %MapProgressLabel
 @onready var _stage_header_label: Label = %StageHeaderLabel
 @onready var _recommended_level_label: Label = %RecommendedLevelLabel
 @onready var _enemies_header_label: Label = %EnemiesHeaderLabel
+@onready var _enemies_tap_hint_label: Label = %EnemiesTapHintLabel
 @onready var _enemies_list: GridContainer = %EnemiesList
 @onready var _rewards_label: Label = %RewardsLabel
 @onready var _drops_header_label: Label = %DropsHeaderLabel
 @onready var _drops_tap_hint_label: Label = %DropsTapHintLabel
 @onready var _drops_row: HFlowContainer = %DropsRow
+@onready var _stage_grid_scroll: ScrollContainer = %StageGridScroll
 @onready var _stage_grid: GridContainer = %StageGrid
 @onready var _go_to_button: Button = %GoToButton
 
@@ -28,10 +32,14 @@ var _progress: WorldMapProgress = null
 var _registry: ItemRegistry = null
 var _dialogs_override: DialogService = null
 var _selected_stage: int = 1
+var _detail_only: bool = false
 var _current_encounter: StageEncounter = null
 
 var _stage_buttons: Array[Button] = []
 var _stage_button_callbacks: Array[Dictionary] = []
+var _enemy_buttons: Array[Button] = []
+var _enemy_visuals: Array[CharacterVisuals] = []
+var _enemy_button_callbacks: Array[Dictionary] = []
 var _drop_slots: Array[SlotButtonView] = []
 var _character_drop_slots: Array[SlotButtonView] = []
 var _drop_slot_callbacks: Array[Dictionary] = []
@@ -41,19 +49,24 @@ func init(
 	map_id: String,
 	progress: WorldMapProgress = null,
 	registry: ItemRegistry = null,
-	dialogs_svc: DialogService = null
+	dialogs_svc: DialogService = null,
+	stage_number: int = -1,
+	detail_only: bool = false
 ) -> void:
 	_disconnect_progress_signals()
 	_map_id = map_id
 	_progress = progress if progress != null else _resolve_default_progress()
 	_registry = registry if registry != null else _resolve_default_registry()
+	_detail_only = detail_only
 	if dialogs_svc != null:
 		_dialogs_override = dialogs_svc
 
 	var map_def: MapDefinition = MapDefinition.get_by_id(_map_id)
 	if map_def != null:
 		var total_stages: int = map_def.get_effective_stage_count()
-		if _progress != null and _progress.selected_map_id == _map_id and _progress.is_stage_unlocked(_map_id, _progress.selected_stage):
+		if stage_number > 0:
+			_selected_stage = clampi(stage_number, 1, total_stages)
+		elif _progress != null and _progress.selected_map_id == _map_id and _progress.is_stage_unlocked(_map_id, _progress.selected_stage):
 			_selected_stage = clampi(_progress.selected_stage, 1, total_stages)
 		elif _progress != null:
 			_selected_stage = clampi(_progress.get_highest_cleared_stage(_map_id) + 1, 1, total_stages)
@@ -76,7 +89,9 @@ func init_data(data: Variant) -> void:
 			str(dict.get("map_id", "")),
 			p_val as WorldMapProgress if p_val is WorldMapProgress else null,
 			r_val as ItemRegistry if r_val is ItemRegistry else null,
-			d_val as DialogService if d_val is DialogService else null
+			d_val as DialogService if d_val is DialogService else null,
+			int(dict.get("stage_number", -1)),
+			bool(dict.get("detail_only", false))
 		)
 	else:
 		init("")
@@ -94,12 +109,24 @@ func get_selected_stage() -> int:
 	return _selected_stage
 
 
+func is_detail_only() -> bool:
+	return _detail_only
+
+
 func get_current_encounter() -> StageEncounter:
 	return _current_encounter
 
 
 func get_stage_buttons() -> Array[Button]:
 	return _stage_buttons.duplicate()
+
+
+func get_enemy_buttons() -> Array[Button]:
+	return _enemy_buttons.duplicate()
+
+
+func get_enemy_visuals() -> Array[CharacterVisuals]:
+	return _enemy_visuals.duplicate()
 
 
 func get_drop_slots() -> Array[SlotButtonView]:
@@ -141,6 +168,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_disconnect_progress_signals()
+	_clear_enemy_entries()
 	_clear_stage_buttons()
 	_clear_drop_slots()
 	if _go_to_button != null and is_instance_valid(_go_to_button) and _go_to_button.pressed.is_connected(_on_go_to_button_pressed):
@@ -172,12 +200,18 @@ func _apply_data() -> void:
 	_map_progress_label.text = "%d/%d %s" % [cleared_in_map, total_stages, tr("WORLD_MAP_CLEARED")]
 
 	_rebuild_stage_details(map_def)
-	_rebuild_stage_grid(map_def, total_stages)
+	_stage_grid_scroll.visible = not _detail_only
+	_go_to_button.visible = not _detail_only
+	if _detail_only:
+		_clear_stage_buttons()
+	else:
+		_rebuild_stage_grid(map_def, total_stages)
 
 
 func _rebuild_stage_details(map_def: MapDefinition) -> void:
 	_current_encounter = map_def.build_encounter(_selected_stage)
 	_enemies_header_label.text = tr("WORLD_MAP_ENEMIES")
+	_enemies_tap_hint_label.text = tr("WORLD_MAP_ENEMY_TAP_HINT")
 	_drops_header_label.text = tr("WORLD_MAP_DROPS")
 	_drops_tap_hint_label.text = tr("WORLD_MAP_DROP_TAP_HINT")
 	_go_to_button.text = tr("WORLD_MAP_GO_TO")
@@ -188,32 +222,13 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 	_stage_header_label.text = stage_title
 	_recommended_level_label.text = tr("WORLD_MAP_RECOMMENDED_LV") % _current_encounter.recommended_level
 
-	_clear_container(_enemies_list)
-	for enemy: EnemyDefinition in _current_encounter.enemies:
-		var cell: VBoxContainer = VBoxContainer.new()
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_theme_constant_override("separation", 0)
-
-		var name_lbl: Label = Label.new()
-		var boss_prefix: String = "[%s] " % tr("WORLD_MAP_BOSS_BADGE") if enemy.is_boss else ""
-		name_lbl.text = "%s%s" % [boss_prefix, enemy.get_localized_name()]
-		name_lbl.clip_text = true
-		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		name_lbl.add_theme_color_override(
-			"font_color",
-			Color(0.98, 0.56, 0.42, 1) if enemy.is_boss else Color(0.92, 0.94, 0.98, 1)
-		)
-		cell.add_child(name_lbl)
-
-		var pref_lbl: Label = Label.new()
-		pref_lbl.text = CombatEnums.get_target_preference_name(enemy.target_preference)
-		pref_lbl.clip_text = true
-		pref_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		pref_lbl.add_theme_color_override("font_color", Color(0.70, 0.76, 0.88, 1))
-		pref_lbl.add_theme_font_size_override("font_size", 32)
-		cell.add_child(pref_lbl)
-
-		_enemies_list.add_child(cell)
+	_clear_enemy_entries()
+	for enemy_idx: int in range(_current_encounter.enemies.size()):
+		var enemy: EnemyDefinition = _current_encounter.enemies[enemy_idx]
+		if enemy == null:
+			continue
+		var card: PanelContainer = _build_enemy_card(enemy, enemy_idx)
+		_enemies_list.add_child(card)
 
 	var exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _current_encounter.exp_reward
 	var aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _current_encounter.aurum_reward
@@ -285,6 +300,142 @@ func _rebuild_stage_grid(map_def: MapDefinition, total_stages: int) -> void:
 		_stage_grid.add_child(btn)
 		_stage_buttons.append(btn)
 		_stage_button_callbacks.append({"button": btn, "callback": cb})
+
+
+func _build_enemy_card(enemy: EnemyDefinition, enemy_idx: int) -> PanelContainer:
+	var card: PanelContainer = PanelContainer.new()
+	card.name = "EnemyCard_%d" % enemy_idx
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var card_style: StyleBoxFlat = StyleBoxFlat.new()
+	card_style.set_corner_radius_all(6)
+	card_style.set_border_width_all(2)
+	card_style.content_margin_left = 6.0
+	card_style.content_margin_top = 6.0
+	card_style.content_margin_right = 6.0
+	card_style.content_margin_bottom = 6.0
+	if enemy.is_boss:
+		card_style.bg_color = Color(0.20, 0.11, 0.13, 0.96)
+		card_style.border_color = Color(0.95, 0.45, 0.34, 0.95)
+	else:
+		card_style.bg_color = Color(0.11, 0.13, 0.19, 0.94)
+		card_style.border_color = Color(0.28, 0.33, 0.45, 0.90)
+	card.add_theme_stylebox_override(&"panel", card_style)
+
+	var content_row: HBoxContainer = HBoxContainer.new()
+	content_row.name = "ContentRow"
+	content_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_row.add_theme_constant_override(&"separation", 10)
+	card.add_child(content_row)
+
+	var portrait_frame: PanelContainer = PanelContainer.new()
+	portrait_frame.name = "PortraitFrame"
+	portrait_frame.custom_minimum_size = Vector2(68.0, 68.0)
+	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait_frame.clip_contents = true
+	portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var portrait_style: StyleBoxFlat = StyleBoxFlat.new()
+	portrait_style.set_corner_radius_all(5)
+	portrait_style.set_border_width_all(2)
+	portrait_style.content_margin_left = 2.0
+	portrait_style.content_margin_top = 2.0
+	portrait_style.content_margin_right = 2.0
+	portrait_style.content_margin_bottom = 2.0
+	if enemy.is_boss:
+		portrait_style.bg_color = Color(0.15, 0.08, 0.10, 0.95)
+		portrait_style.border_color = Color(0.95, 0.45, 0.34, 0.90)
+	else:
+		portrait_style.bg_color = Color(0.08, 0.09, 0.14, 0.95)
+		portrait_style.border_color = Color(0.32, 0.38, 0.50, 0.85)
+	portrait_frame.add_theme_stylebox_override(&"panel", portrait_style)
+	content_row.add_child(portrait_frame)
+
+	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
+	visuals.name = "EnemyVisuals"
+	visuals.auto_play = false
+	visuals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visuals.modulate = enemy.visual_tint
+	portrait_frame.add_child(visuals)
+	var proxy: Character = Character.new(
+		"stage_preview_%s_%d" % [enemy.id, enemy_idx],
+		enemy.get_localized_name(),
+		0,
+		"",
+		0,
+		enemy.archetype_class_id
+	)
+	visuals.init(proxy)
+	_enemy_visuals.append(visuals)
+
+	var text_vbox: VBoxContainer = VBoxContainer.new()
+	text_vbox.name = "TextVBox"
+	text_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_vbox.add_theme_constant_override(&"separation", 0)
+	content_row.add_child(text_vbox)
+
+	var name_lbl: Label = Label.new()
+	name_lbl.name = "EnemyNameLabel"
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var boss_prefix: String = "[%s] " % tr("WORLD_MAP_BOSS_BADGE") if enemy.is_boss else ""
+	name_lbl.text = "%s%s" % [boss_prefix, enemy.get_localized_name()]
+	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.add_theme_color_override(
+		&"font_color",
+		Color(0.98, 0.56, 0.42, 1) if enemy.is_boss else Color(0.92, 0.94, 0.98, 1)
+	)
+	text_vbox.add_child(name_lbl)
+
+	var pref_lbl: Label = Label.new()
+	pref_lbl.name = "TargetPrefLabel"
+	pref_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pref_lbl.text = CombatEnums.get_target_preference_name(enemy.target_preference)
+	pref_lbl.clip_text = true
+	pref_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pref_lbl.add_theme_color_override(&"font_color", Color(0.70, 0.76, 0.88, 1))
+	pref_lbl.add_theme_font_size_override(&"font_size", 32)
+	text_vbox.add_child(pref_lbl)
+
+	var btn: Button = Button.new()
+	btn.name = "EnemyCardButton"
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var empty_style: StyleBoxEmpty = StyleBoxEmpty.new()
+	var hover_style: StyleBoxFlat = StyleBoxFlat.new()
+	hover_style.bg_color = Color(1.0, 0.96, 0.85, 0.08)
+	hover_style.set_corner_radius_all(5)
+	var pressed_style: StyleBoxFlat = StyleBoxFlat.new()
+	pressed_style.bg_color = Color(0.0, 0.0, 0.0, 0.16)
+	pressed_style.set_corner_radius_all(5)
+	btn.add_theme_stylebox_override(&"normal", empty_style)
+	btn.add_theme_stylebox_override(&"focus", empty_style)
+	btn.add_theme_stylebox_override(&"hover", hover_style)
+	btn.add_theme_stylebox_override(&"pressed", pressed_style)
+	var cb: Callable = _on_enemy_card_pressed.bind(enemy, enemy_idx)
+	ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
+	btn.pressed.connect(cb)
+	card.add_child(btn)
+	_enemy_buttons.append(btn)
+	_enemy_button_callbacks.append({"button": btn, "callback": cb})
+
+	return card
+
+
+func _on_enemy_card_pressed(enemy: EnemyDefinition, slot_index: int) -> void:
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if enemy == null or dialogs_svc == null:
+		return
+	var map_def: MapDefinition = MapDefinition.get_by_id(_map_id)
+	var map_tier: int = _current_encounter.map_tier if _current_encounter != null else (map_def.tier if map_def != null else 1)
+	var stage_num: int = _current_encounter.stage_number if _current_encounter != null else _selected_stage
+	var rec_level: int = _current_encounter.recommended_level if _current_encounter != null else -1
+	var preview_unit: CombatUnit = CombatUnit.from_enemy(enemy, map_tier, stage_num, slot_index, rec_level)
+	var enemy_view: EnemyDetailView = ENEMY_DETAIL_SCENE.instantiate() as EnemyDetailView
+	enemy_view.set_dialog_service(dialogs_svc)
+	enemy_view.init(preview_unit, map_tier, stage_num)
+	dialogs_svc.open(enemy_view, false)
 
 
 func _on_stage_button_pressed(stage_number: int) -> void:
@@ -364,9 +515,22 @@ func _disconnect_progress_signals() -> void:
 
 
 func _on_progress_changed() -> void:
-	if _progress != null and _progress.selected_map_id == _map_id:
+	if not _detail_only and _progress != null and _progress.selected_map_id == _map_id:
 		_selected_stage = maxi(1, _progress.selected_stage)
 	_apply_data()
+
+
+func _clear_enemy_entries() -> void:
+	for entry: Dictionary in _enemy_button_callbacks:
+		var btn: Button = entry.get("button", null) as Button
+		var cb: Callable = entry.get("callback", Callable()) as Callable
+		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(cb):
+			btn.pressed.disconnect(cb)
+	_enemy_button_callbacks.clear()
+	_enemy_buttons.clear()
+	_enemy_visuals.clear()
+	if _enemies_list != null:
+		_clear_container(_enemies_list)
 
 
 func _clear_stage_buttons() -> void:

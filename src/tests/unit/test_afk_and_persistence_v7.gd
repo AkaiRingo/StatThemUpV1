@@ -401,19 +401,37 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	map_view.queue_free()
 	await get_tree().process_frame
 
-	# 2. AfkDialogView has no manual SetHighestButton, explains offline-only behavior while empty,
-	#    displays banked offline rewards after returning, supports EN/DE live localization, and claims to RewardView
+	# 2. AfkDialogView has no manual SetHighestButton or ClaimButton, explains offline-only behavior while empty,
+	#    displays banked offline rewards after returning, supports EN/DE live localization, and claims on dismiss
 	var dlg_view: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
 	host.add_child(dlg_view)
 	dlg_view.init(afk, progress, team, inv, registry, local_dialogs)
 	await get_tree().process_frame
 
 	assert_null(dlg_view.get_node_or_null("%SetHighestButton"))
-	var claim_btn: Button = dlg_view.get_node("%ClaimButton") as Button
-	assert_true(claim_btn.disabled)
+	assert_null(dlg_view.get_node_or_null("%ClaimButton"))
 	assert_eq((dlg_view.get_node("%TargetStageLabel") as Label).text, tr("AFK_LOCKED_STAGE_LABEL"))
 	assert_eq((dlg_view.get_node("%TimerLabel") as Label).text, tr("AFK_LOCKED_HINT"))
 	assert_eq((dlg_view.get_node("%CapBadgeLabel") as Label).text, "Cap: 8h")
+
+	# 2a. With 0 victories ready (locked), CloseButton closes cleanly without claiming or opening reward dialog
+	var empty_claimed_events: Array[AfkClaimResult] = []
+	var empty_last_results: Array[AfkClaimResult] = []
+	var empty_afk_view: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
+	empty_afk_view.init(afk, progress, team, inv, registry, local_dialogs)
+	empty_afk_view.rewards_claimed.connect(func(res: AfkClaimResult) -> void:
+		empty_claimed_events.append(res)
+		empty_last_results.append(empty_afk_view.get_last_claim_result())
+	)
+	var empty_dlg: DialogView = local_dialogs.open(empty_afk_view, false)
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_null(empty_afk_view.get_last_claim_result())
+	(empty_dlg.get_node("%CloseButton") as Button).pressed.emit()
+	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
+	assert_eq(local_dialogs.get_stack_count(), 0)
+	assert_eq(empty_claimed_events.size(), 0)
+	assert_eq(empty_last_results.size(), 0)
 
 	# Clearing Stage 1-1 unlocks offline AFK hint and lets rewards accrue on 1-1
 	progress.mark_stage_cleared("map_whispering_woods", 1)
@@ -427,7 +445,6 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	assert_eq(afk.end_offline_session(t0 + 7200), 7200)
 	await get_tree().process_frame
 
-	assert_false(claim_btn.disabled)
 	assert_eq((dlg_view.get_node("%VictoriesReadyLabel") as Label).text, "Ready: 2 Victories")
 
 	TranslationServer.set_locale("de")
@@ -438,16 +455,33 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 
-	var claimed_events: Array[AfkClaimResult] = []
-	dlg_view.rewards_claimed.connect(func(res: AfkClaimResult) -> void:
-		claimed_events.append(res)
-	)
-	claim_btn.pressed.emit()
+	host.remove_child(dlg_view)
+	dlg_view.queue_free()
 	await get_tree().process_frame
+	assert_false(afk.changed.is_connected(Callable(dlg_view, "_on_state_changed")))
+	assert_false(progress.changed.is_connected(Callable(dlg_view, "_on_state_changed")))
+
+	# 2b. Pressing CloseButton with 2 victories ready claims and replaces AfkDialogView with BattleOutcomeDialogView
+	var claimed_events: Array[AfkClaimResult] = []
+	var last_results: Array[AfkClaimResult] = []
+	var close_afk: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
+	close_afk.init(afk, progress, team, inv, registry, local_dialogs)
+	close_afk.rewards_claimed.connect(func(res: AfkClaimResult) -> void:
+		claimed_events.append(res)
+		last_results.append(close_afk.get_last_claim_result())
+	)
+	var close_afk_dlg: DialogView = local_dialogs.open(close_afk, false)
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	(close_afk_dlg.get_node("%CloseButton") as Button).pressed.emit()
+	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
 
 	assert_eq(claimed_events.size(), 1)
 	assert_eq(claimed_events[0].victories_claimed, 2)
-	assert_not_null(dlg_view.get_last_claim_result())
+	assert_eq(last_results.size(), 1)
+	assert_not_null(last_results[0])
+	assert_eq(last_results[0], claimed_events[0])
+	assert_eq(local_dialogs.get_stack_count(), 1)
 	var reward_dlg: DialogView = local_dialogs.get_current_dialog()
 	assert_not_null(reward_dlg)
 	var afk_outcome_view: BattleOutcomeDialogView = reward_dlg.get_content_container().get_child(0) as BattleOutcomeDialogView
@@ -463,36 +497,40 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	assert_true(afk_delta0.is_delta_visible())
 	assert_eq(afk_delta0.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
 	assert_lt(afk_delta0.get_delta_from(), afk_delta0.get_delta_to())
+	assert_false(afk_outcome_view.get_confirm_button().visible)
+	assert_false((afk_outcome_view.get_node("%ActionRow") as Control).visible)
 	assert_eq((afk_outcome_view.get_node("%OutcomeTitleLabel") as Label).text, "AFK Rewards!")
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
 	assert_eq((afk_outcome_view.get_node("%OutcomeTitleLabel") as Label).text, "AFK-Belohnungen!")
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
-	local_dialogs.close_all()
-	await get_tree().process_frame
+	(reward_dlg.get_node("%CloseButton") as Button).pressed.emit()
+	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
+	assert_eq(local_dialogs.get_stack_count(), 0)
 
-	host.remove_child(dlg_view)
-	dlg_view.queue_free()
-	await get_tree().process_frame
-	assert_false(afk.changed.is_connected(Callable(dlg_view, "_on_state_changed")))
-	assert_false(progress.changed.is_connected(Callable(dlg_view, "_on_state_changed")))
-
-	# 2b. Claiming inside DialogService closes AfkDialogView so Confirm closes everything
+	# 2c. Clicking Overlay with 1 victory ready claims and opens BattleOutcomeDialogView; Close closes everything
 	assert_true(afk.begin_offline_session("map_whispering_woods", 1, t0 + 7200))
 	assert_eq(afk.end_offline_session(t0 + 10800), 3600)
-	var stacked_afk: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
-	stacked_afk.init(afk, progress, team, inv, registry, local_dialogs)
-	local_dialogs.open(stacked_afk, false)
+	var overlay_afk: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
+	overlay_afk.init(afk, progress, team, inv, registry, local_dialogs)
+	var overlay_afk_dlg: DialogView = local_dialogs.open(overlay_afk, false)
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 1)
-	(stacked_afk.get_node("%ClaimButton") as Button).pressed.emit()
-	await get_tree().process_frame
+	var overlay: PanelContainer = overlay_afk_dlg.get_node("%Overlay") as PanelContainer
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	overlay.gui_input.emit(click)
+	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
 	assert_eq(local_dialogs.get_stack_count(), 1)
-	var stacked_outcome: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
-	assert_not_null(stacked_outcome)
-	stacked_outcome.get_confirm_button().pressed.emit()
-	await get_tree().process_frame
+	var overlay_outcome: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_not_null(overlay_outcome)
+	assert_eq(overlay_outcome.get_afk_result().victories_claimed, 1)
+	assert_false(overlay_outcome.get_confirm_button().visible)
+	assert_false((overlay_outcome.get_node("%ActionRow") as Control).visible)
+	(local_dialogs.get_current_dialog().get_node("%CloseButton") as Button).pressed.emit()
+	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
 	assert_eq(local_dialogs.get_stack_count(), 0)
 
 	# 3. BattleStageView syncs current stage to WorldMapProgress and shows AFK (N) badge when victories are banked
@@ -523,5 +561,8 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	assert_not_null(opened_afk_dlg)
 	assert_true(opened_afk_dlg.get_content_container().get_child(0) is AfkDialogView)
 
+	# Programmatic close_all() closes without claiming
 	local_dialogs.close_all()
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 0)
+	assert_eq(afk.get_victories_ready(t0 + 18000), 2)

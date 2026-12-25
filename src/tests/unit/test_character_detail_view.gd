@@ -893,6 +893,129 @@ func test_all_stats_view_shows_class_crest_and_localized_tooltip() -> void:
 	TranslationServer.set_locale(prev_locale)
 
 
+func test_all_stats_view_plus_minus_five_buttons_clamping_and_layout() -> void:
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var hero: Character = Character.new("c_step_five", "Elena", 0, "", 12, "knight")
+	var str_before: int = hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value()
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1050.0, 1560.0)
+	host.size = Vector2(1050.0, 1560.0)
+	add_child_autofree(host)
+
+	var view: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
+	view.set_dialog_service(local_dialogs)
+	view.init(hero)
+	host.add_child(view)
+	await get_tree().process_frame
+
+	var unit_stats: UnitStatsContainerView = view.get_unit_stats_container()
+	var str_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.STRENGTH)
+	var end_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.ENDURANCE)
+	var dex_row: PrimaryStatView = unit_stats.get_primary_stat_view(StatEnums.Type.DEXTERITY)
+	var pts_label: Label = view.get_node("%AvailableStatPointsValueLabel") as Label
+	var save_btn: Button = view.get_node("%SaveButton") as Button
+
+	var min_btn: Button = str_row.get_node("%MinButton") as Button
+	var sub_five_btn: Button = str_row.get_node("%SubtractFiveButton") as Button
+	var sub_btn: Button = str_row.get_node("%SubtractButton") as Button
+	var spent_lbl: Label = str_row.get_node("%SpentStatPointsLabel") as Label
+	var add_btn: Button = str_row.get_node("%AddButton") as Button
+	var add_five_btn: Button = str_row.get_node("%AddFiveButton") as Button
+	var max_btn: Button = str_row.get_node("%MaxButton") as Button
+	var end_sub_five_btn: Button = end_row.get_node("%SubtractFiveButton") as Button
+	var end_add_five_btn: Button = end_row.get_node("%AddFiveButton") as Button
+	var dex_add_five_btn: Button = dex_row.get_node("%AddFiveButton") as Button
+	var str_stat_view: StatView = unit_stats.get_stat_view(StatEnums.Type.STRENGTH)
+
+	assert_eq(sub_five_btn.text, "-5")
+	assert_eq(add_five_btn.text, "+5")
+	assert_lt(min_btn.position.x, sub_five_btn.position.x)
+	assert_lt(sub_five_btn.position.x, sub_btn.position.x)
+	assert_lt(sub_btn.position.x, spent_lbl.position.x)
+	assert_lt(spent_lbl.position.x, add_btn.position.x)
+	assert_lt(add_btn.position.x, add_five_btn.position.x)
+	assert_lt(add_five_btn.position.x, max_btn.position.x)
+
+	assert_true(sub_five_btn.disabled)
+	assert_false(add_five_btn.disabled)
+	assert_eq(pts_label.text, "12")
+
+	# +5 twice on STRENGTH -> 5 then 10 spent, 2 remaining, green preview updated, -5 enabled
+	add_five_btn.pressed.emit()
+	assert_eq(str_row.get_spent_points(), 5)
+	assert_eq(pts_label.text, "7")
+	assert_eq(str_stat_view.get_preview_delta(), 5)
+	assert_true((str_stat_view.get_node("%PreviewDelta") as Control).visible)
+	assert_false(sub_five_btn.disabled)
+
+	add_five_btn.pressed.emit()
+	assert_eq(str_row.get_spent_points(), 10)
+	assert_eq(pts_label.text, "2")
+	assert_eq(str_stat_view.get_preview_delta(), 10)
+
+	# +5 on ENDURANCE with 2 remaining clamps to +2 -> 0 remaining, add controls disabled across rows
+	end_add_five_btn.pressed.emit()
+	assert_eq(end_row.get_spent_points(), 2)
+	assert_eq(pts_label.text, "0")
+	assert_true(add_btn.disabled)
+	assert_true(add_five_btn.disabled)
+	assert_true(max_btn.disabled)
+	assert_true((end_row.get_node("%AddButton") as Button).disabled)
+	assert_true(end_add_five_btn.disabled)
+	assert_true((end_row.get_node("%MaxButton") as Button).disabled)
+	assert_false(end_sub_five_btn.disabled)
+
+	# -5 on ENDURANCE with 2 spent clamps to -2 -> 0 spent, 2 remaining, ENDURANCE subtract disabled, add re-enabled
+	end_sub_five_btn.pressed.emit()
+	assert_eq(end_row.get_spent_points(), 0)
+	assert_eq(pts_label.text, "2")
+	assert_true((end_row.get_node("%SubtractButton") as Button).disabled)
+	assert_true(end_sub_five_btn.disabled)
+	assert_true((end_row.get_node("%MinButton") as Button).disabled)
+	assert_false(add_btn.disabled)
+	assert_false(add_five_btn.disabled)
+	assert_false(max_btn.disabled)
+	assert_false(end_add_five_btn.disabled)
+
+	# -5 on STRENGTH with 10 spent -> 5 spent, 7 remaining, -5 stays enabled
+	sub_five_btn.pressed.emit()
+	assert_eq(str_row.get_spent_points(), 5)
+	assert_eq(pts_label.text, "7")
+	assert_eq(str_stat_view.get_preview_delta(), 5)
+	assert_false(sub_five_btn.disabled)
+
+	# German locale ("Geschicklichkeit") with active +5 preview fits inside DialogView on 1080x1920
+	TranslationServer.set_locale("de")
+	dex_add_five_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(dex_row.get_spent_points(), 5)
+	assert_lte(view.get_combined_minimum_size().x, 1050.0)
+	assert_lte(view.get_combined_minimum_size().y, 1560.0)
+	(dex_row.get_node("%SubtractFiveButton") as Button).pressed.emit()
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+	assert_eq(dex_row.get_spent_points(), 0)
+
+	# Save commits +5 STRENGTH, leaves 7 available, resets spent to 0, disables -5
+	save_btn.pressed.emit()
+	assert_eq(hero.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), str_before + 5)
+	assert_eq(hero.progression.available_stat_points, 7)
+	assert_eq(str_row.get_spent_points(), 0)
+	assert_true(sub_five_btn.disabled)
+
+	host.remove_child(view)
+	assert_false(sub_five_btn.pressed.is_connected(Callable(str_row, "_on_subtract_five_pressed")))
+	assert_false(add_five_btn.pressed.is_connected(Callable(str_row, "_on_add_five_pressed")))
+	view.queue_free()
+	TranslationServer.set_locale(prev_locale)
+	await get_tree().process_frame
+
+
 func test_item_stack_compare_view_shows_item_to_item_stat_diffs() -> void:
 	const COMPARE_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_compare_view.tscn")
 	var blank_def: ArmorDefinition = ArmorDefinition.new()

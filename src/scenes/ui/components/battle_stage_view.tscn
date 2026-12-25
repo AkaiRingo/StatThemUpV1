@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" uid="uid://dnpqmeihsgdjw" path="res://scripts/ui/components/battle_stage_view.gd" id="1_battle_stage"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/combat_damage_meter_view.tscn" id="2_damage_meter"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_stage_info.png" id="3_icon_stage_info"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_arrow_left.png" id="4_arrow_left"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_arrow_right.png" id="5_arrow_right"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_battle_flee.png" id="6_icon_battle_flee"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_battle_retry.png" id="7_icon_battle_retry"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_stage_root"]
 
@@ -28,6 +33,54 @@ corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_info_btn_normal"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.06, 0.07, 0.11, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.33, 0.45, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_info_btn_hover"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.11, 0.13, 0.2, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.84, 0.38, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage_info_btn_pressed"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.04, 0.05, 0.08, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.84, 0.38, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="BattleStageView" type="PanelContainer" unique_id=1603980920]
 size_flags_horizontal = 3
@@ -184,6 +237,36 @@ z_index = 20
 layout_mode = 2
 mouse_filter = 2
 
+[node name="StageControlsOverlay" type="Control" parent="MarginContainer/RootVBox/ArenaPanel"]
+z_index = 22
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StageDetailButton" type="Button" parent="MarginContainer/RootVBox/ArenaPanel/StageControlsOverlay"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -70.0
+offset_top = -68.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_stage_info_btn_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_stage_info_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_stage_info_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_stage_info_btn_normal")
+icon = ExtResource("3_icon_stage_info")
+icon_alignment = 1
+expand_icon = true
+
 [node name="PartyBarSlot" type="MarginContainer" parent="MarginContainer/RootVBox"]
 unique_name_in_owner = true
 visible = false
@@ -239,58 +322,11 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="AutoButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=498420301]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 80)
-layout_mode = 2
-toggle_mode = true
-button_pressed = true
-text = "BATTLE_AUTO"
-
 [node name="SpeedButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=365767265]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(90, 80)
+custom_minimum_size = Vector2(96, 80)
 layout_mode = 2
 text = "x1"
-
-[node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=1448967071]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(114, 80)
-layout_mode = 2
-text = "AFK_BTN_SHORT"
-
-[node name="HudSpacer" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=1509272465]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="PrevStageButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=2072010546]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(136, 80)
-layout_mode = 2
-text = "BATTLE_PREV_SHORT"
-
-[node name="FleeButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=1628844870]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(124, 80)
-layout_mode = 2
-text = "BATTLE_FLEE"
-
-[node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=1892439118]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(138, 80)
-layout_mode = 2
-text = "BATTLE_RETRY"
-
-[node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=914837471]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(142, 80)
-layout_mode = 2
-theme_type_variation = &"AccentButton"
-text = "BATTLE_START"
 
 [node name="LoopButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=588440769]
 unique_name_in_owner = true
@@ -299,9 +335,84 @@ layout_mode = 2
 toggle_mode = true
 text = "BATTLE_LOOP"
 
-[node name="NextStageButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=680437893]
+[node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=1448967071]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 80)
+layout_mode = 2
+text = "AFK_BTN_SHORT"
+
+[node name="HudSpacer" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=1509272465]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="LeftActionSlot" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PrevStageButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/LeftActionSlot" unique_id=2072010546]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+icon = ExtResource("4_arrow_left")
+icon_alignment = 1
+
+[node name="FleeButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/LeftActionSlot" unique_id=1628844870]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(136, 80)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+icon = ExtResource("6_icon_battle_flee")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=914837471]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(156, 80)
 layout_mode = 2
-text = "BATTLE_NEXT_SHORT"
+theme_type_variation = &"AccentButton"
+text = "BATTLE_START"
+
+[node name="RightActionSlot" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="NextStageButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/RightActionSlot" unique_id=680437893]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+icon = ExtResource("5_arrow_right")
+icon_alignment = 1
+
+[node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/RightActionSlot" unique_id=1892439118]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+icon = ExtResource("7_icon_battle_retry")
+icon_alignment = 1
+expand_icon = true

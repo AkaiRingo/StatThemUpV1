@@ -6,6 +6,7 @@ extends GutTest
 const PARTY_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/party_unit_card.tscn")
 const PARTY_BAR_SCENE: PackedScene = preload("res://scenes/ui/components/party_bar_view.tscn")
 const STATUS_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/status_effects_detail_view.tscn")
+const BATTLE_TOKEN_SCENE: PackedScene = preload("res://scenes/ui/components/battle_unit_token.tscn")
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const STARTER_TEAM_PATH: String = "res://data/starter_team.tres"
 const TEST_DB: String = "user://test_party_bar.db"
@@ -230,8 +231,14 @@ func test_party_unit_card_status_icons_overflow_and_detail_dialog() -> void:
 		{"name": "Slow", "description": "-15 Init", "is_debuff": true, "remaining_turns": 1},
 	]
 	card.set_status_effects(effects)
+	await get_tree().process_frame
 	assert_eq(card.get_visible_status_slot_count(), 3)
 	assert_eq(card.get_status_overflow_text(), "+2")
+	var overflow_lbl: Label = card.get_node("%StatusOverflowLabel") as Label
+	var status_slot2: PanelContainer = card.get_node("%StatusSlot2") as PanelContainer
+	assert_eq(overflow_lbl.horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER)
+	assert_eq(overflow_lbl.vertical_alignment, VERTICAL_ALIGNMENT_CENTER)
+	assert_almost_eq(overflow_lbl.get_global_rect().get_center().y, status_slot2.get_global_rect().get_center().y, 1.0)
 
 	var emitted_status: Array = []
 	party_bar.status_effects_selected.connect(func(ch: Character, effs: Array[Dictionary]) -> void:
@@ -646,3 +653,107 @@ func test_party_unit_card_skill_long_press_opens_skill_detail_without_reserving(
 
 	local_dialogs.close_all()
 	await get_tree().process_frame
+
+
+func test_bar_contrast_proportional_shield_hatch_and_responsive_border() -> void:
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(340.0, 276.0)
+	host.size = Vector2(340.0, 276.0)
+	add_child_autofree(host)
+
+	var card: PartyUnitCard = PARTY_CARD_SCENE.instantiate() as PartyUnitCard
+	card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(card)
+	await get_tree().process_frame
+
+	var hero: Character = Character.new("c_shield_test", "Anna", 100, "", 2, "mage")
+	card.init(hero)
+	await get_tree().process_frame
+
+	# Option 1 bar colors & stronger label outline/shadow overrides
+	var mana_label: Label = card.get_node("%ManaLabel") as Label
+	var hp_label: Label = card.get_node("%HpLabel") as Label
+	assert_eq(mana_label.get_theme_constant("outline_size"), 6)
+	assert_eq(mana_label.get_theme_constant("shadow_offset_y"), 2)
+	assert_eq(hp_label.get_theme_constant("outline_size"), 6)
+	assert_eq(hp_label.get_theme_constant("shadow_offset_y"), 2)
+
+	var mana_fill: StyleBoxFlat = card.get_mana_bar().get_theme_stylebox("fill") as StyleBoxFlat
+	var hp_fill: StyleBoxFlat = card.get_hp_bar().get_theme_stylebox("fill") as StyleBoxFlat
+	assert_almost_eq(mana_fill.bg_color.r, 0.12, 0.01)
+	assert_almost_eq(mana_fill.bg_color.g, 0.35, 0.01)
+	assert_almost_eq(mana_fill.bg_color.b, 0.83, 0.01)
+	assert_almost_eq(hp_fill.bg_color.r, 0.11, 0.01)
+	assert_almost_eq(hp_fill.bg_color.g, 0.51, 0.01)
+	assert_almost_eq(hp_fill.bg_color.b, 0.23, 0.01)
+	assert_almost_eq(BattleUnitToken.HERO_HP_COLOR.r, 0.11, 0.01)
+	assert_almost_eq(BattleUnitToken.HERO_HP_COLOR.g, 0.51, 0.01)
+	assert_almost_eq(BattleUnitToken.HERO_HP_COLOR.b, 0.23, 0.01)
+
+	var hp_delta: DeltaProgressBar = card.get_hp_delta_bar()
+	assert_almost_eq(hp_delta.shield_color.a, 1.0, 0.001)
+	assert_almost_eq(hp_delta.shield_color.r, 0.32, 0.01)
+	assert_almost_eq(hp_delta.shield_color.g, 0.39, 0.01)
+	assert_almost_eq(hp_delta.shield_color.b, 0.49, 0.01)
+	assert_almost_eq(hp_delta.shield_border_color.r, 0.72, 0.01)
+	assert_almost_eq(hp_delta.shield_border_color.g, 0.80, 0.01)
+	assert_almost_eq(hp_delta.shield_border_color.b, 0.88, 0.01)
+
+	# Partial shield within max HP (hp=50, max=100, shield=30)
+	card.set_combat_vitals(50, 100, 20, 50, true, 30)
+	var shield_panel: Panel = hp_delta.get_shield_panel()
+	assert_not_null(shield_panel)
+	assert_true(hp_delta.is_shield_visible())
+	assert_almost_eq(shield_panel.anchor_left, 0.50, 0.005)
+	assert_almost_eq(shield_panel.anchor_right, 0.80, 0.005)
+	assert_almost_eq(hp_delta.max_value, 100.0, 0.01)
+	assert_almost_eq(hp_delta.value, 50.0, 0.01)
+
+	# Overshield at full HP (hp=115, max=115, shield=220)
+	card.set_combat_vitals(115, 115, 20, 50, true, 220)
+	assert_almost_eq(shield_panel.anchor_left, 115.0 / 335.0, 0.005)
+	assert_almost_eq(shield_panel.anchor_right, 1.0, 0.005)
+	assert_almost_eq(hp_delta.max_value, 115.0, 0.01)
+	assert_almost_eq(hp_delta.value, 115.0, 0.01)
+
+	# Overshield at partial HP (hp=50, max=115, shield=220)
+	card.set_combat_vitals(50, 115, 20, 50, true, 220)
+	assert_almost_eq(shield_panel.anchor_left, 50.0 / 270.0, 0.005)
+	assert_almost_eq(shield_panel.anchor_right, 1.0, 0.005)
+	assert_almost_eq(hp_delta.max_value, 115.0, 0.01)
+	assert_almost_eq(hp_delta.value, 50.0, 0.01)
+
+	# Hatch overlay texture and tile mode + 2px border on 32px PartyUnitCard bar
+	var hatch_rect: TextureRect = hp_delta.get_shield_hatch_rect()
+	assert_not_null(hatch_rect)
+	assert_true(hatch_rect.visible)
+	assert_eq(hatch_rect.stretch_mode, TextureRect.STRETCH_TILE)
+	assert_eq(hatch_rect.expand_mode, TextureRect.EXPAND_IGNORE_SIZE)
+	assert_true(hatch_rect.texture is ImageTexture)
+	assert_eq(hatch_rect.texture.get_size(), Vector2(10.0, 10.0))
+	var card_shield_style: StyleBoxFlat = shield_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_not_null(card_shield_style)
+	assert_eq(card_shield_style.border_width_left, 2)
+	assert_eq(card_shield_style.border_width_top, 2)
+
+	# Responsive 1px border and Emerald HP fill on thin 11px BattleUnitToken HP bar
+	var token: BattleUnitToken = BATTLE_TOKEN_SCENE.instantiate() as BattleUnitToken
+	add_child_autofree(token)
+	var hero_unit: CombatUnit = CombatUnit.new()
+	hero_unit.is_hero = true
+	hero_unit.character = hero
+	hero_unit.max_hp = 100
+	hero_unit.current_hp = 60
+	token.bind_unit(hero_unit)
+	await get_tree().process_frame
+	var token_bar: DeltaProgressBar = token.get_hp_bar()
+	var token_fill: StyleBoxFlat = token_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	assert_almost_eq(token_fill.bg_color.r, 0.11, 0.01)
+	assert_almost_eq(token_fill.bg_color.g, 0.51, 0.01)
+	assert_almost_eq(token_fill.bg_color.b, 0.23, 0.01)
+	token_bar.set_shield_value(30.0)
+	await get_tree().process_frame
+	var token_shield_style: StyleBoxFlat = token_bar.get_shield_panel().get_theme_stylebox("panel") as StyleBoxFlat
+	assert_not_null(token_shield_style)
+	assert_eq(token_shield_style.border_width_left, 1)
+	assert_eq(token_shield_style.border_width_top, 1)

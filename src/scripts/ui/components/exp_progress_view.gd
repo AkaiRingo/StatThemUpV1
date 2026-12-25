@@ -56,7 +56,7 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		_update_values()
+		_update_level_label()
 
 
 func _apply_data() -> void:
@@ -66,14 +66,20 @@ func _apply_data() -> void:
 	_update_values()
 
 
+func _update_level_label() -> void:
+	if not is_node_ready() or _character == null or _character.progression == null:
+		return
+	var prefix: String = tr("TEAM_LEVEL_PREFIX")
+	_current_level_label.text = "%s %d" % [prefix, _character.progression.level]
+
+
 func _update_values() -> void:
 	if not is_node_ready():
 		return
 	if _character == null or _character.progression == null:
 		return
 	var prog: ProgressionComponent = _character.progression
-	var prefix: String = tr("TEAM_LEVEL_PREFIX")
-	_current_level_label.text = "%s %d" % [prefix, prog.level]
+	_update_level_label()
 
 	if _has_exp_gain_highlight:
 		var highlight_start: float = float(prog.current_level_min_xp) if prog.level > _level_before_highlight else float(clampi(_exp_before_highlight, prog.current_level_min_xp, prog.experience))

@@ -45,8 +45,11 @@ const FORMATION_LIGHTING_CONFIG: Dictionary = {
 @onready var _grid_overlay: Control = %GridOverlay
 @onready var _tokens_layer: Control = %TokensLayer
 @onready var _foreground_atmosphere: ColorRect = %ForegroundAtmosphere
+@onready var _active_count_label: Label = %ActiveCountLabel
 
 var _members: Array[Member] = []
+var _active_count: int = 0
+var _max_active_count: int = Team.MAX_ACTIVE_CHARACTERS
 var _tokens_by_id: Dictionary = {} # character_id -> Control
 var _visuals_by_id: Dictionary = {} # character_id -> CharacterVisuals
 var _hosts_by_id: Dictionary = {} # character_id -> Control
@@ -72,6 +75,9 @@ func init(members: Array[Member]) -> void:
 	for member: Member in members:
 		if member != null and member.character != null and member.is_active:
 			_members.append(member)
+	_active_count = _members.size()
+	_max_active_count = Team.MAX_ACTIVE_CHARACTERS
+	_update_active_count_label()
 	_connect_member_signals()
 	_reset_drag_state()
 	_rebuild_tokens()
@@ -86,6 +92,16 @@ func init_data(data: Variant) -> void:
 		init(typed_members)
 		return
 	init([])
+
+
+func set_active_count(active_count: int, max_count: int = Team.MAX_ACTIVE_CHARACTERS) -> void:
+	_active_count = active_count
+	_max_active_count = max_count
+	_update_active_count_label()
+
+
+func get_active_count_label() -> Label:
+	return _active_count_label
 
 
 func get_dragging_character_id() -> String:
@@ -190,6 +206,7 @@ func _ready() -> void:
 		_grid_overlay.draw.connect(_on_grid_overlay_draw)
 	if not resized.is_connected(_on_resized):
 		resized.connect(_on_resized)
+	_update_active_count_label()
 	_rebuild_tokens()
 
 
@@ -598,6 +615,11 @@ func _find_active_member(character_id: String) -> Member:
 		if member != null and member.character != null and member.character.id == character_id:
 			return member
 	return null
+
+
+func _update_active_count_label() -> void:
+	if is_node_ready() and _active_count_label != null:
+		_active_count_label.text = "%d/%d" % [_active_count, _max_active_count]
 
 
 func _connect_member_signals() -> void:

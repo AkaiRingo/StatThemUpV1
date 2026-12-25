@@ -14,6 +14,7 @@ const AFK_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/afk_dialo
 const BATTLE_OUTCOME_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn")
 const ENEMY_DETAIL_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn")
 const HERO_BREAKDOWN_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/hero_combat_breakdown_dialog_view.tscn")
+const MAP_STAGES_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/map_stages_dialog_view.tscn")
 const ICON_COMBAT_DAMAGE: Texture2D = preload("res://assets/icons/icon_combat_damage.png")
 const ICON_COMBAT_CRIT: Texture2D = preload("res://assets/icons/icon_combat_crit.png")
 const ICON_COMBAT_BLOCK: Texture2D = preload("res://assets/icons/icon_combat_block.png")
@@ -37,11 +38,11 @@ const AUTO_LOOP_CLOSE_DELAY_SEC: float = BattleOutcomeDialogView.DEFAULT_AUTO_LO
 const TIMER_NORMAL_COLOR: Color = Color(0.92, 0.95, 1.0, 1.0)
 const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 
-@onready var _auto_button: Button = %AutoButton
 @onready var _speed_button: Button = %SpeedButton
 @onready var _afk_button: Button = %AfkButton
 @onready var _stage_title_label: Label = %StageTitleLabel
 @onready var _battle_timer_label: Label = %BattleTimerLabel
+@onready var _stage_detail_button: Button = %StageDetailButton
 @onready var _flee_button: Button = %FleeButton
 @onready var _loop_button: Button = %LoopButton
 @onready var _action_button: Button = %ActionButton
@@ -154,7 +155,7 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 
 	_disconnect_engine_signals()
 	_engine = CombatEngine.new()
-	_engine.auto_battle = _auto_button.button_pressed if is_node_ready() else true
+	_engine.auto_battle = true
 	_engine.setup(members, encounter, null, stage_buff, GameConfiguration.get_battle_timer_seconds(), team_obj)
 	_connect_engine_signals()
 
@@ -261,6 +262,23 @@ func get_last_outcome_dialog() -> BattleOutcomeDialogView:
 	return _active_outcome_view if (_active_outcome_view != null and is_instance_valid(_active_outcome_view)) else null
 
 
+func open_current_stage_details() -> MapStagesDialogView:
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return null
+	var detail_view: MapStagesDialogView = MAP_STAGES_DIALOG_SCENE.instantiate() as MapStagesDialogView
+	detail_view.init(
+		_current_map_id,
+		_resolve_progress(),
+		_resolve_registry(),
+		dialogs_svc,
+		_current_stage,
+		true
+	)
+	dialogs_svc.open(detail_view, false)
+	return detail_view
+
+
 func get_hero_tokens() -> Array[BattleUnitToken]:
 	return _hero_tokens.duplicate()
 
@@ -336,7 +354,6 @@ func _get_arena_canvas_size() -> Vector2:
 func _ready() -> void:
 	if _party_bar_slot != null:
 		_party_bar_slot.visible = (_party_bar_slot.get_child_count() > 0)
-	ButtonFeedback.attach(_auto_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_speed_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_afk_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_flee_button, "ui_click", HapticsService.Preset.TAP)
@@ -345,9 +362,8 @@ func _ready() -> void:
 	ButtonFeedback.attach(_retry_button, "ui_click", HapticsService.Preset.CONFIRM)
 	ButtonFeedback.attach(_prev_stage_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_next_stage_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_stage_detail_button, "ui_click", HapticsService.Preset.TAP)
 
-	if not _auto_button.toggled.is_connected(_on_auto_button_toggled):
-		_auto_button.toggled.connect(_on_auto_button_toggled)
 	if not _speed_button.pressed.is_connected(_on_speed_button_pressed):
 		_speed_button.pressed.connect(_on_speed_button_pressed)
 	if not _afk_button.pressed.is_connected(_on_afk_button_pressed):
@@ -364,6 +380,8 @@ func _ready() -> void:
 		_prev_stage_button.pressed.connect(_on_prev_stage_button_pressed)
 	if not _next_stage_button.pressed.is_connected(_on_next_stage_button_pressed):
 		_next_stage_button.pressed.connect(_on_next_stage_button_pressed)
+	if not _stage_detail_button.pressed.is_connected(_on_stage_detail_button_pressed):
+		_stage_detail_button.pressed.connect(_on_stage_detail_button_pressed)
 	if _damage_meter != null and not _damage_meter.hero_row_pressed.is_connected(_on_damage_meter_hero_pressed):
 		_damage_meter.hero_row_pressed.connect(_on_damage_meter_hero_pressed)
 	if _damage_meter != null and not _damage_meter.enemy_row_pressed.is_connected(_on_damage_meter_enemy_pressed):
@@ -401,8 +419,6 @@ func _exit_tree() -> void:
 	_hero_tokens.clear()
 	_enemy_tokens.clear()
 	_tokens_by_uid.clear()
-	if _auto_button != null and is_instance_valid(_auto_button) and _auto_button.toggled.is_connected(_on_auto_button_toggled):
-		_auto_button.toggled.disconnect(_on_auto_button_toggled)
 	if _speed_button != null and is_instance_valid(_speed_button) and _speed_button.pressed.is_connected(_on_speed_button_pressed):
 		_speed_button.pressed.disconnect(_on_speed_button_pressed)
 	if _afk_button != null and is_instance_valid(_afk_button) and _afk_button.pressed.is_connected(_on_afk_button_pressed):
@@ -419,6 +435,8 @@ func _exit_tree() -> void:
 		_prev_stage_button.pressed.disconnect(_on_prev_stage_button_pressed)
 	if _next_stage_button != null and is_instance_valid(_next_stage_button) and _next_stage_button.pressed.is_connected(_on_next_stage_button_pressed):
 		_next_stage_button.pressed.disconnect(_on_next_stage_button_pressed)
+	if _stage_detail_button != null and is_instance_valid(_stage_detail_button) and _stage_detail_button.pressed.is_connected(_on_stage_detail_button_pressed):
+		_stage_detail_button.pressed.disconnect(_on_stage_detail_button_pressed)
 	if _damage_meter != null and is_instance_valid(_damage_meter) and _damage_meter.hero_row_pressed.is_connected(_on_damage_meter_hero_pressed):
 		_damage_meter.hero_row_pressed.disconnect(_on_damage_meter_hero_pressed)
 	if _damage_meter != null and is_instance_valid(_damage_meter) and _damage_meter.enemy_row_pressed.is_connected(_on_damage_meter_enemy_pressed):
@@ -551,11 +569,6 @@ func _on_team_buffs_changed() -> void:
 		_sync_party_bar(false)
 
 
-func _on_auto_button_toggled(pressed_val: bool) -> void:
-	if _engine != null:
-		_engine.set_auto_battle(pressed_val)
-
-
 func _on_speed_button_pressed() -> void:
 	_speed_index = (_speed_index + 1) % SPEED_OPTIONS.size()
 	_update_speed_button_text()
@@ -613,6 +626,8 @@ func _on_retry_button_pressed() -> void:
 
 
 func _on_prev_stage_button_pressed() -> void:
+	if not _can_go_to_previous_stage():
+		return
 	var prev_loc: Dictionary = _get_previous_stage_location()
 	if prev_loc.is_empty():
 		return
@@ -620,10 +635,16 @@ func _on_prev_stage_button_pressed() -> void:
 
 
 func _on_next_stage_button_pressed() -> void:
+	if not _can_advance_to_next_stage():
+		return
 	var next_loc: Dictionary = _get_next_stage_location()
 	if next_loc.is_empty():
 		return
 	load_stage_preview(str(next_loc["map_id"]), int(next_loc["stage_number"]))
+
+
+func _on_stage_detail_button_pressed() -> void:
+	open_current_stage_details()
 
 
 func _on_damage_meter_hero_pressed(unit: CombatUnit) -> void:
@@ -647,6 +668,7 @@ func _on_damage_meter_enemy_pressed(unit: CombatUnit) -> void:
 	var map_def: MapDefinition = MapDefinition.get_by_id(_current_map_id)
 	var map_tier: int = map_def.tier if map_def != null else 1
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_DIALOG_SCENE.instantiate() as EnemyDetailView
+	enemy_view.set_dialog_service(dialogs_svc)
 	enemy_view.init(unit, map_tier, _current_stage)
 	dialogs_svc.open(enemy_view, false)
 
@@ -873,7 +895,8 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 			if map_def.is_boss_stage(_current_stage):
 				stage_str += " [%s]" % tr("WORLD_MAP_BOSS_BADGE")
 			_stage_title_label.text = "%s · %s" % [map_def.get_localized_name(), stage_str]
-		_auto_button.text = tr("BATTLE_AUTO")
+		if _stage_detail_button != null:
+			_stage_detail_button.tooltip_text = tr("BATTLE_STAGE_DETAILS_TOOLTIP")
 		_update_speed_button_text()
 		_update_afk_button_text()
 		_sync_stage_action_buttons()
@@ -1108,11 +1131,20 @@ func _sync_stage_action_buttons() -> void:
 		and not is_finished
 		and (_engine.turn_number > 0 or _engine.elapsed_battle_seconds > 0.0)
 	)
-	var can_navigate: bool = (not _running) and (not is_paused_mid_battle)
+	var in_combat: bool = _running or is_paused_mid_battle
+	var can_navigate: bool = not in_combat
 
 	if _prev_stage_button != null:
-		_prev_stage_button.visible = can_navigate and _can_go_to_previous_stage()
-		_prev_stage_button.text = tr("BATTLE_PREV_SHORT")
+		_prev_stage_button.visible = can_navigate
+		_prev_stage_button.disabled = (not can_navigate) or (not _can_go_to_previous_stage())
+		_prev_stage_button.text = ""
+		_prev_stage_button.tooltip_text = tr("BATTLE_PREV_SHORT")
+
+	if _flee_button != null:
+		_flee_button.visible = in_combat
+		_flee_button.disabled = not in_combat
+		_flee_button.text = ""
+		_flee_button.tooltip_text = tr("BATTLE_FLEE")
 
 	if _action_button != null:
 		_action_button.visible = true
@@ -1126,19 +1158,19 @@ func _sync_stage_action_buttons() -> void:
 			_action_button.text = tr("BATTLE_START")
 			_action_button.theme_type_variation = &"AccentButton"
 
-	if _retry_button != null:
-		_retry_button.visible = is_paused_mid_battle
-		_retry_button.text = tr("BATTLE_RETRY")
+	if _next_stage_button != null:
+		_next_stage_button.visible = can_navigate
+		_next_stage_button.disabled = (not can_navigate) or (not _can_advance_to_next_stage())
+		_next_stage_button.text = ""
+		_next_stage_button.tooltip_text = tr("BATTLE_NEXT_SHORT")
 
-	if _flee_button != null:
-		_flee_button.visible = _running or is_paused_mid_battle
-		_flee_button.text = tr("BATTLE_FLEE")
+	if _retry_button != null:
+		_retry_button.visible = in_combat
+		_retry_button.disabled = not is_paused_mid_battle
+		_retry_button.text = ""
+		_retry_button.tooltip_text = tr("BATTLE_RETRY")
 
 	_sync_loop_button_ui()
-
-	if _next_stage_button != null:
-		_next_stage_button.visible = can_navigate and _can_advance_to_next_stage()
-		_next_stage_button.text = tr("BATTLE_NEXT_SHORT")
 
 
 func _can_go_to_previous_stage() -> bool:

@@ -393,7 +393,7 @@ func _on_scrap_action_pressed(stack: ItemStack) -> void:
 	var confirm_view: ScrapConfirmView = SCRAP_CONFIRM_VIEW_SCENE.instantiate() as ScrapConfirmView
 	confirm_view.set_dialog_service(dialogs_svc)
 	confirm_view.init(eq, reward_yield)
-	var confirmed: bool = bool(await dialogs_svc.open_and_wait(confirm_view, true, Callable(), false))
+	var confirmed: bool = bool(await dialogs_svc.open_and_wait(confirm_view, false, Callable(), false))
 
 	if not confirmed or not is_instance_valid(self) or _data == null:
 		return
@@ -472,7 +472,7 @@ func _on_batch_confirm_pressed() -> void:
 	else:
 		confirm_view.init_batch(eq_items, merged_yield)
 
-	var confirmed: bool = bool(await dialogs_svc.open_and_wait(confirm_view, true, Callable(), false))
+	var confirmed: bool = bool(await dialogs_svc.open_and_wait(confirm_view, false, Callable(), false))
 	if not confirmed or not is_instance_valid(self) or _data == null:
 		return
 

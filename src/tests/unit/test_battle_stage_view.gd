@@ -69,10 +69,9 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	assert_null(battle_stage.get_node_or_null("%BossHpBar"))
 	assert_false(battle_stage.is_running())
 
-	# Toggle AUTO off and click Skill 2 on PartyUnitCard 0 -> shows Reserved highlight & banner
-	var auto_btn: Button = battle_stage.get_node("%AutoButton") as Button
-	auto_btn.button_pressed = false
-	await get_tree().process_frame
+	# Auto-battle is always active without an AutoButton; clicking Skill 2 on PartyUnitCard 0 still sets a manual reservation override
+	assert_null(battle_stage.get_node_or_null("%AutoButton"))
+	assert_true(battle_stage.get_engine().auto_battle)
 	var card0: PartyUnitCard = party_bar.get_card_at(0)
 	assert_eq(card0.get_action_gauge_bar().value, 0.0)
 	card0.get_skill_button(2).pressed.emit()
@@ -247,43 +246,58 @@ func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 		(outcome_view.get_node("%HeroesHeaderLabel") as Label).get_theme_color("font_color")
 	)
 	assert_false((loot_grid.get_node("%HeadingLabel") as Label).visible)
-	assert_eq(outcome_view.get_confirm_button().text, "Bestätigen")
+	assert_false(outcome_view.get_confirm_button().visible)
+	assert_false(outcome_view.get_stop_loop_button().visible)
+	assert_false((outcome_view.get_node("%ActionRow") as Control).visible)
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 
-	outcome_view.get_confirm_button().pressed.emit()
-	await get_tree().process_frame
+	(local_dialogs.get_current_dialog().get_node("%CloseButton") as Button).pressed.emit()
+	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
 	assert_eq(local_dialogs.get_stack_count(), 0)
 
-	# Bottom HudRow shows Battle & Next after victory without auto-starting when navigating
-	var retry_btn: Button = battle_stage.get_node("%RetryButton") as Button
+	# Bottom HudRow shows symmetric icon flank buttons (Prev disabled, Next enabled) & Battle after victory
 	var prev_btn: Button = battle_stage.get_node("%PrevStageButton") as Button
-	var next_btn: Button = battle_stage.get_node("%NextStageButton") as Button
+	var flee_btn: Button = battle_stage.get_node("%FleeButton") as Button
 	var action_btn: Button = battle_stage.get_node("%ActionButton") as Button
+	var next_btn: Button = battle_stage.get_node("%NextStageButton") as Button
+	var retry_btn: Button = battle_stage.get_node("%RetryButton") as Button
+	assert_true(prev_btn.visible)
+	assert_true(prev_btn.disabled)
+	assert_eq(prev_btn.text, "")
+	assert_eq(prev_btn.tooltip_text, "Previous")
+	assert_eq(prev_btn.icon.resource_path, "res://assets/sprites/ui_arrow_left.png")
+	assert_false(flee_btn.visible)
 	assert_false(retry_btn.visible)
-	assert_false(prev_btn.visible)
 	assert_true(action_btn.visible)
 	assert_eq(action_btn.text, "Battle")
 	assert_true(next_btn.visible)
-	assert_eq(next_btn.text, "Next")
+	assert_false(next_btn.disabled)
+	assert_eq(next_btn.text, "")
+	assert_eq(next_btn.tooltip_text, "Next")
+	assert_eq(next_btn.icon.resource_path, "res://assets/sprites/ui_arrow_right.png")
 
 	next_btn.pressed.emit()
 	await get_tree().process_frame
 	assert_false(battle_stage.is_running())
 	assert_eq(prog.selected_stage, 2)
 	assert_true(prev_btn.visible)
-	assert_eq(prev_btn.text, "Previous")
+	assert_false(prev_btn.disabled)
 	assert_true(action_btn.visible)
 	assert_eq(action_btn.text, "Battle")
+	assert_false(flee_btn.visible)
 	assert_false(retry_btn.visible)
-	assert_false(next_btn.visible)
+	assert_true(next_btn.visible)
+	assert_true(next_btn.disabled)
 
 	prev_btn.pressed.emit()
 	await get_tree().process_frame
 	assert_false(battle_stage.is_running())
 	assert_eq(prog.selected_stage, 1)
-	assert_false(prev_btn.visible)
+	assert_true(prev_btn.visible)
+	assert_true(prev_btn.disabled)
 	assert_true(next_btn.visible)
+	assert_false(next_btn.disabled)
 	assert_eq(action_btn.text, "Battle")
 
 	next_btn.pressed.emit()
@@ -294,20 +308,26 @@ func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 	assert_eq(prog.selected_stage, 2)
 	assert_true(action_btn.visible)
 	assert_eq(action_btn.text, "Pause")
-	assert_false(retry_btn.visible)
 	assert_false(prev_btn.visible)
 	assert_false(next_btn.visible)
+	assert_true(flee_btn.visible)
+	assert_false(flee_btn.disabled)
+	assert_true(retry_btn.visible)
+	assert_true(retry_btn.disabled)
 
-	# Pausing mid-battle reveals Resume + Retry in HudRow while stage nav stays hidden
+	# Pausing mid-battle switches ActionButton to Resume and enables Retry while stage nav stays hidden
 	battle_stage.step_battle_turn()
 	battle_stage.pause_battle()
 	await get_tree().process_frame
 	assert_false(battle_stage.is_running())
 	assert_true(action_btn.visible)
 	assert_eq(action_btn.text, "Resume")
-	assert_true(retry_btn.visible)
 	assert_false(prev_btn.visible)
 	assert_false(next_btn.visible)
+	assert_true(flee_btn.visible)
+	assert_false(flee_btn.disabled)
+	assert_true(retry_btn.visible)
+	assert_false(retry_btn.disabled)
 	var hud_row_paused: Control = battle_stage.get_node("%HudRow") as Control
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
@@ -504,9 +524,9 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	battle_stage.pause_battle()
 	assert_false(battle_stage.is_running())
 
-	# Skill press on PartyBar delegates directly to BattleStageView
-	var auto_btn: Button = battle_stage.get_node("%AutoButton") as Button
-	auto_btn.button_pressed = false
+	# Skill press on PartyBar delegates directly to BattleStageView even with auto-battle always on
+	assert_null(battle_stage.get_node_or_null("%AutoButton"))
+	assert_true(battle_stage.get_engine().auto_battle)
 	var card0: PartyUnitCard = party_bar.get_card_at(0)
 	card0.get_skill_button(1).pressed.emit()
 	var unit0: CombatUnit = battle_stage.get_engine().get_hero_unit_for_character(card0.get_character())
@@ -528,10 +548,10 @@ func test_main_hud_damage_meter_and_party_card_font_sizes_match_button_scale() -
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
 	await get_tree().process_frame
 
-	var auto_btn: Button = battle_stage.get_node("%AutoButton") as Button
+	var action_btn: Button = battle_stage.get_node("%ActionButton") as Button
 	var stage_title: Label = battle_stage.get_node("%StageTitleLabel") as Label
 	var battle_timer: Label = battle_stage.get_node("%BattleTimerLabel") as Label
-	var btn_font_sz: int = auto_btn.get_theme_font_size(&"font_size")
+	var btn_font_sz: int = action_btn.get_theme_font_size(&"font_size")
 	assert_gte(btn_font_sz, 48)
 	assert_gte(stage_title.get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_gte(battle_timer.get_theme_font_size(&"font_size"), btn_font_sz)
@@ -631,12 +651,58 @@ func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highli
 	assert_gt(ch.progression.level, lvl_before)
 
 	exp_view.init(ch)
-	exp_view.set_exp_gain_highlight(exp_before, lvl_before)
 	var exp_bar: DeltaProgressBar = exp_view.get_exp_progress_bar()
+	exp_bar.gain_hold_sec = 0.03
+	exp_bar.gain_fill_sec = 0.05
+	exp_view.set_exp_gain_highlight(exp_before, lvl_before)
+	assert_almost_eq(exp_bar.value, float(ch.progression.current_level_min_xp), 0.01)
 	assert_true(exp_bar.is_delta_visible())
 	assert_eq(exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
 	assert_almost_eq(exp_bar.get_delta_from(), float(ch.progression.current_level_min_xp), 0.01)
 	assert_almost_eq(exp_bar.get_delta_to(), float(ch.progression.experience), 0.01)
+
+	await get_tree().create_timer(0.16).timeout
+	assert_almost_eq(exp_bar.value, float(ch.progression.experience), 0.01)
+	assert_false(exp_bar.is_delta_visible())
+	assert_eq(exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.NONE)
+
+	# Same-level EXP gain animates smoothly on real BattleOutcomeDialogView open -> hold -> fill -> settle
+	var ch2: Character = Character.new("exp1", "Mona", 100, "", 1, "knight")
+	var ch2_lvl_before: int = ch2.progression.level
+	var ch2_exp_before: int = ch2.progression.experience
+	ch2.progression.add_experience(35)
+	assert_eq(ch2.progression.level, ch2_lvl_before)
+	var ch2_exp_after: int = ch2.progression.experience
+	var vic_result: CombatResult = CombatResult.new({
+		"outcome": CombatResult.Outcome.VICTORY,
+		"map_id": "map_whispering_woods",
+		"stage_number": 1,
+		"turns_taken": 3,
+		"exp_awarded": 35,
+	})
+	var outcome_view: BattleOutcomeDialogView = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn").instantiate() as BattleOutcomeDialogView
+	host.add_child(outcome_view)
+	outcome_view.init(vic_result, [{
+		"character": ch2,
+		"level_before": ch2_lvl_before,
+		"level_after": ch2.progression.level,
+		"exp_before": ch2_exp_before,
+		"exp_after": ch2_exp_after,
+		"exp_gained": 35,
+	}])
+	await get_tree().process_frame
+	var dlg_exp_view: ExpProgressView = outcome_view.get_hero_rows()[0].find_child("HeroExpProgress", true, false) as ExpProgressView
+	var dlg_exp_bar: DeltaProgressBar = dlg_exp_view.get_exp_progress_bar()
+	assert_almost_eq(dlg_exp_bar.value, float(ch2_exp_before), 0.01)
+	assert_true(dlg_exp_bar.is_delta_visible())
+	assert_eq(dlg_exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.GAIN_HIGHLIGHT)
+	assert_almost_eq(dlg_exp_bar.get_delta_from(), float(ch2_exp_before), 0.01)
+	assert_almost_eq(dlg_exp_bar.get_delta_to(), float(ch2_exp_after), 0.01)
+
+	await get_tree().create_timer(0.85).timeout
+	assert_almost_eq(dlg_exp_bar.value, float(ch2_exp_after), 0.01)
+	assert_false(dlg_exp_bar.is_delta_visible())
+	assert_eq(dlg_exp_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.NONE)
 
 
 func test_battle_outcome_dialog_hides_exp_section_on_defeat() -> void:
@@ -664,6 +730,8 @@ func test_battle_outcome_dialog_hides_exp_section_on_defeat() -> void:
 	assert_false((defeat_view.get_node("%HeroesSection") as Control).visible)
 	assert_false((defeat_view.get_node("%LootSection") as Control).visible)
 	assert_false((defeat_view.get_node("%ContentVBox") as Control).visible)
+	assert_false(defeat_view.get_confirm_button().visible)
+	assert_false((defeat_view.get_node("%ActionRow") as Control).visible)
 
 
 func test_floating_number_icons_pooling_and_battle_stage_spawn() -> void:
@@ -808,7 +876,9 @@ func test_combat_meter_enemy_click_opens_enemy_detail_dialog() -> void:
 	var prev_btn: Button = battle_stage.get_node("%PrevStageButton") as Button
 	var action_btn: Button = battle_stage.get_node("%ActionButton") as Button
 	assert_true(prev_btn.visible)
-	assert_eq(prev_btn.text, "Previous")
+	assert_false(prev_btn.disabled)
+	assert_eq(prev_btn.text, "")
+	assert_eq(prev_btn.tooltip_text, "Previous")
 	assert_eq(action_btn.text, "Battle")
 
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
@@ -843,19 +913,31 @@ func test_combat_meter_enemy_click_opens_enemy_detail_dialog() -> void:
 	assert_gt(skill_rts.size(), 0)
 	var first_rt_plain: String = skill_rts[0].get_parsed_text()
 	assert_false(first_rt_plain.contains("{"))
-	assert_false(enemy_view.is_effect_info_visible())
+	assert_null(enemy_view.find_child("EffectInfoPanel", true, false))
 
 	var status_ids: Array[String] = SkillDescriptionFormatter.extract_status_ids(unit.skills[0])
 	if not status_ids.is_empty():
 		skill_rts[0].meta_clicked.emit("status:%s" % status_ids[0])
-		assert_true(enemy_view.is_effect_info_visible())
-		assert_eq(enemy_view.get_selected_status_id(), status_ids[0])
-		skill_rts[0].meta_clicked.emit("status:%s" % status_ids[0])
-		assert_false(enemy_view.is_effect_info_visible())
+		await get_tree().process_frame
+		assert_eq(local_dialogs.get_stack_count(), 2)
+		assert_true(dlg.visible)
+		var effect_dlg: DialogView = local_dialogs.get_current_dialog()
+		assert_not_null(effect_dlg)
+		assert_gt(effect_dlg.layer, dlg.layer)
+		assert_true(effect_dlg.is_back_button_visible())
+		var effect_view: SkillEffectDetailView = effect_dlg.get_content_container().get_child(0) as SkillEffectDetailView
+		assert_not_null(effect_view)
+		assert_eq(effect_view.get_status_id(), status_ids[0])
+		assert_eq(effect_view.get_skill(), unit.skills[0])
+		local_dialogs.close_current()
+		await get_tree().process_frame
+		assert_eq(local_dialogs.get_stack_count(), 1)
+		assert_true(dlg.visible)
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq(prev_btn.text, "Zurück")
+	assert_eq(prev_btn.text, "")
+	assert_eq(prev_btn.tooltip_text, "Zurück")
 	assert_eq(action_btn.text, "Kampf")
 	assert_eq((enemy_view.get_node("%StatsHeaderLabel") as Label).text, "Kampfwerte")
 	assert_eq((enemy_view.get_node("%SkillsHeaderLabel") as Label).text, "Fähigkeiten")
@@ -926,8 +1008,8 @@ func test_melee_leap_moves_only_visual_pivot_and_defers_impact_while_running() -
 	await get_tree().process_frame
 
 	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
-	(battle_stage.get_node("%AutoButton") as Button).button_pressed = false
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	battle_stage.get_engine().set_auto_battle(false)
 	await get_tree().process_frame
 
 	var hero_token: BattleUnitToken = battle_stage.get_hero_tokens()[0]
@@ -1036,8 +1118,8 @@ func test_ranged_projectile_flight_defers_impact_and_cleans_up() -> void:
 	await get_tree().process_frame
 
 	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
-	(battle_stage.get_node("%AutoButton") as Button).button_pressed = false
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	battle_stage.get_engine().set_auto_battle(false)
 	await get_tree().process_frame
 
 	battle_stage.get_engine().heroes[0].action_gauge = CombatEngine.ACTION_GAUGE_THRESHOLD
@@ -1448,7 +1530,9 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	assert_true(loop_outcome.is_auto_close_active())
 	var stop_loop_btn: Button = loop_outcome.get_stop_loop_button()
 	var confirm_loop_btn: Button = loop_outcome.get_confirm_button()
+	assert_true((loop_outcome.get_node("%ActionRow") as Control).visible)
 	assert_true(stop_loop_btn.visible)
+	assert_true(confirm_loop_btn.visible)
 	assert_true(confirm_loop_btn.text.contains("(5s)"))
 	await get_tree().process_frame
 	assert_almost_eq(stop_loop_btn.size.x, confirm_loop_btn.size.x, 1.0)
@@ -1500,7 +1584,8 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	assert_false(battle_stage.is_auto_loop_enabled())
 	assert_false(loop_outcome_2.is_auto_close_active())
 	assert_false(loop_outcome_2.get_stop_loop_button().visible)
-	assert_almost_eq(loop_outcome_2.get_confirm_button().size.x, action_row_2.size.x, 1.0)
+	assert_false(loop_outcome_2.get_confirm_button().visible)
+	assert_false(action_row_2.visible)
 	assert_eq(local_dialogs.get_stack_count(), 1)
 
 	# EN/DE localization sanity checks
@@ -1758,12 +1843,16 @@ func test_enemy_detail_view_neutral_stats_target_badge_and_active_effects() -> v
 	unit.apply_status(StatusEffectDefinition.get_by_id("burn"), 2, 20, "src", "")
 	unit.apply_status(StatusEffectDefinition.get_by_id("shield"), 2, 75, "src", "")
 
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
 	var view: EnemyDetailView = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn").instantiate() as EnemyDetailView
+	view.set_dialog_service(local_dialogs)
 	view.init(unit, 1, 10)
-	add_child_autofree(view)
+	var enemy_dlg: DialogView = local_dialogs.open(view, false)
 	await get_tree().process_frame
 
 	assert_null(view.find_child("ScrollContainer", true, false))
+	assert_null(view.find_child("EffectInfoPanel", true, false))
 	assert_lte(view.get_combined_minimum_size().y, 1550.0)
 
 	# All 8 stat values share the uniform neutral color
@@ -1779,7 +1868,7 @@ func test_enemy_detail_view_neutral_stats_target_badge_and_active_effects() -> v
 	assert_true(target_badge.visible)
 	assert_eq(target_lbl.text, CombatEnums.get_target_preference_name(boss_def.target_preference))
 
-	# Active effects chips render for buff, debuff, and shield & toggle EffectInfoPanel on click
+	# Active effects chips render for buff, debuff, and shield & open stacked SkillEffectDetailView dialogs on click
 	assert_eq(view.get_active_effect_chip_count(), 3)
 	assert_false((view.get_node("%NoActiveEffectsLabel") as Label).visible)
 	var chips: Array[PanelContainer] = view.get_active_effect_chips()
@@ -1787,15 +1876,45 @@ func test_enemy_detail_view_neutral_stats_target_badge_and_active_effects() -> v
 	assert_true(shield_chip_text.contains("75"))
 	var shield_btn: Button = chips[2].find_child("EffectChipButton", true, false) as Button
 	shield_btn.pressed.emit()
-	assert_true(view.is_effect_info_visible())
-	assert_true((view.get_node("%EffectMetaLabel") as Label).text.contains("75"))
-	shield_btn.pressed.emit()
-	assert_false(view.is_effect_info_visible())
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(enemy_dlg.visible)
+	var shield_dlg: DialogView = local_dialogs.get_current_dialog()
+	assert_gt(shield_dlg.layer, enemy_dlg.layer)
+	assert_true(shield_dlg.is_back_button_visible())
+	var shield_view: SkillEffectDetailView = shield_dlg.get_content_container().get_child(0) as SkillEffectDetailView
+	assert_not_null(shield_view)
+	assert_eq(shield_view.get_status_id(), "shield")
+	assert_not_null(shield_view.get_active_effect())
+	assert_eq(shield_view.get_title_label().text, "Shield")
+	assert_eq(shield_view.get_meta_label().text, "75 - 2 turns")
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
+	assert_eq(shield_view.get_title_label().text, "Schild")
+	assert_eq(shield_view.get_meta_label().text, "75 - 2 Runden")
 	assert_eq((view.get_node("%ActiveEffectsHeaderLabel") as Label).text, "Aktive Effekte")
 	assert_eq(target_lbl.text, CombatEnums.get_target_preference_name(boss_def.target_preference))
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_eq(local_dialogs.get_current_dialog(), enemy_dlg)
+
+	chips = view.get_active_effect_chips()
+	var burn_btn: Button = chips[1].find_child("EffectChipButton", true, false) as Button
+	burn_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var burn_view: SkillEffectDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as SkillEffectDetailView
+	assert_not_null(burn_view)
+	assert_eq(burn_view.get_status_id(), "burn")
+	assert_false(burn_view.get_description_label().text.is_empty())
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
 	TranslationServer.set_locale(prev_locale)
 
 
@@ -1945,8 +2064,8 @@ func test_ranged_attack_windup_step_in_cast_ring_muzzle_and_projectile_trail() -
 	await get_tree().process_frame
 
 	battle_stage.bind_services(null, null, null, team, inv, reg, prog)
-	(battle_stage.get_node("%AutoButton") as Button).button_pressed = false
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	battle_stage.get_engine().set_auto_battle(false)
 	await get_tree().process_frame
 
 	# 1. Hero & enemy BattleUnitToken 3-phase ranged cast choreography + cast ring + preserved scale
@@ -2048,6 +2167,7 @@ func test_ranged_attack_windup_step_in_cast_ring_muzzle_and_projectile_trail() -
 	# 3. End-to-end BattleStageView ranger & mage basic attacks: enlarged projectiles, muzzle VFX, deferred impact, clean reset
 	for hero_idx: int in range(2):
 		battle_stage.load_stage_preview("map_whispering_woods", 1)
+		battle_stage.get_engine().set_auto_battle(false)
 		await get_tree().process_frame
 		for h_unit: CombatUnit in battle_stage.get_engine().heroes:
 			h_unit.action_gauge = 0.0
@@ -2078,6 +2198,249 @@ func test_ranged_attack_windup_step_in_cast_ring_muzzle_and_projectile_trail() -
 		assert_true(battle_stage.get_active_projectiles().is_empty())
 		assert_eq(battle_stage.get_active_oneshot_vfx_count(), 0)
 		assert_false(battle_stage.is_action_in_progress())
+
+
+func test_stage_detail_question_button_in_arena_bottom_right_opens_current_stage_details() -> void:
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var m0: Member = Member.new(Character.new("sd0", "Mona", 800, "", 0, "knight"), true, 0)
+	var team: Team = Team.new([m0])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	for s: int in range(1, 10):
+		prog.mark_stage_cleared("map_whispering_woods", s)
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1080.0, 1920.0)
+	host.size = Vector2(1080.0, 1920.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, local_dialogs, team, inv, reg, prog)
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var arena_panel: Control = battle_stage.get_node("%ArenaPanel") as Control
+	var detail_btn: Button = battle_stage.get_node("%StageDetailButton") as Button
+	assert_not_null(detail_btn)
+	assert_true(arena_panel.is_ancestor_of(detail_btn))
+	assert_true(detail_btn.visible)
+	assert_eq(detail_btn.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_not_null(detail_btn.icon)
+	assert_eq(detail_btn.icon.resource_path, "res://assets/icons/icon_stage_info.png")
+	assert_eq(detail_btn.icon.get_size(), Vector2(24.0, 24.0))
+
+	var arena_rect: Rect2 = arena_panel.get_global_rect()
+	var btn_rect: Rect2 = detail_btn.get_global_rect()
+	assert_lte(btn_rect.end.x, arena_rect.end.x)
+	assert_gt(btn_rect.position.x, arena_rect.position.x + arena_rect.size.x * 0.8)
+	assert_gt(btn_rect.position.y, arena_rect.position.y + arena_rect.size.y * 0.7)
+	assert_lte(btn_rect.end.y, arena_rect.end.y)
+
+	assert_eq(detail_btn.tooltip_text, "Stage Details")
+	TranslationServer.set_locale("de")
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+	assert_eq(detail_btn.tooltip_text, "Stage-Details")
+	TranslationServer.set_locale("en")
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+
+	# Clicking ? opens MapStagesDialogView in detail-only mode for Boss Stage 1-10
+	detail_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var detail_view: MapStagesDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as MapStagesDialogView
+	assert_not_null(detail_view)
+	assert_true(detail_view.is_detail_only())
+	assert_eq(detail_view.get_selected_stage(), 10)
+	assert_true((detail_view.get_node("%StageHeaderLabel") as Label).text.contains(tr("WORLD_MAP_BOSS_BADGE")))
+	assert_false((detail_view.get_node("%StageGridScroll") as Control).visible)
+	assert_false((detail_view.get_node("%GoToButton") as Control).visible)
+	assert_true(detail_view.get_stage_buttons().is_empty())
+
+	var enemy_btns: Array[Button] = detail_view.get_enemy_buttons()
+	assert_gt(enemy_btns.size(), 0)
+	enemy_btns[0].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var boss_enemy_view: EnemyDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as EnemyDetailView
+	assert_not_null(boss_enemy_view)
+	assert_true(boss_enemy_view.get_unit().is_boss)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	var drop_slots: Array[SlotButtonView] = detail_view.get_drop_slots()
+	assert_gt(drop_slots.size(), 0)
+	drop_slots[0].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(local_dialogs.get_current_dialog().get_content_container().get_child(0) is DropChancesDialogView)
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+	# Switching to Stage 1-2 updates the target opened by ?
+	battle_stage.load_stage_preview("map_whispering_woods", 2)
+	await get_tree().process_frame
+	detail_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	var detail_view_2: MapStagesDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as MapStagesDialogView
+	assert_not_null(detail_view_2)
+	assert_true(detail_view_2.is_detail_only())
+	assert_eq(detail_view_2.get_selected_stage(), 2)
+
+	local_dialogs.close_all()
+	host.remove_child(battle_stage)
+	assert_false(detail_btn.pressed.is_connected(Callable(battle_stage, "_on_stage_detail_button_pressed")))
+	battle_stage.queue_free()
+	TranslationServer.set_locale(prev_locale)
+	await get_tree().process_frame
+
+
+func test_hud_row_auto_removed_icons_and_zero_content_shift() -> void:
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var m0: Member = Member.new(Character.new("zs0", "Mona", 800, "", 0, "knight"), true, 0)
+	var team: Team = Team.new([m0])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	prog.mark_stage_cleared("map_whispering_woods", 1)
+	var afk: AfkState = AfkState.new({"cap_hours": AfkState.MAX_CAP_HOURS})
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1920.0)
+	host.size = Vector2(1040.0, 1920.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(null, null, null, team, inv, reg, prog, afk)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	assert_null(battle_stage.get_node_or_null("%AutoButton"))
+	assert_true(battle_stage.get_engine().auto_battle)
+
+	var hud_row: Control = battle_stage.get_node("%HudRow") as Control
+	var speed_btn: Button = battle_stage.get_node("%SpeedButton") as Button
+	var loop_btn: Button = battle_stage.get_node("%LoopButton") as Button
+	var afk_btn: Button = battle_stage.get_node("%AfkButton") as Button
+	var left_slot: Control = battle_stage.get_node("%LeftActionSlot") as Control
+	var action_btn: Button = battle_stage.get_node("%ActionButton") as Button
+	var right_slot: Control = battle_stage.get_node("%RightActionSlot") as Control
+	var prev_btn: Button = battle_stage.get_node("%PrevStageButton") as Button
+	var flee_btn: Button = battle_stage.get_node("%FleeButton") as Button
+	var next_btn: Button = battle_stage.get_node("%NextStageButton") as Button
+	var retry_btn: Button = battle_stage.get_node("%RetryButton") as Button
+
+	assert_eq(prev_btn.icon.resource_path, "res://assets/sprites/ui_arrow_left.png")
+	assert_eq(next_btn.icon.resource_path, "res://assets/sprites/ui_arrow_right.png")
+	assert_eq(flee_btn.icon.resource_path, "res://assets/icons/icon_battle_flee.png")
+	assert_eq(retry_btn.icon.resource_path, "res://assets/icons/icon_battle_retry.png")
+
+	var tracked: Array[Control] = [speed_btn, loop_btn, afk_btn, left_slot, action_btn, right_slot]
+	var baseline_x: Array[float] = []
+	var baseline_w: Array[float] = []
+	for ctrl: Control in tracked:
+		baseline_x.append(ctrl.global_position.x)
+		baseline_w.append(ctrl.size.x)
+		assert_gte(ctrl.size.y, 80.0)
+	assert_lte(hud_row.get_combined_minimum_size().x, 1040.0)
+
+	var assert_no_shift: Callable = func(state_name: String) -> void:
+		assert_lte(hud_row.get_combined_minimum_size().x, 1040.0, state_name)
+		for i: int in range(tracked.size()):
+			var ctrl: Control = tracked[i]
+			assert_almost_eq(ctrl.global_position.x, baseline_x[i], 0.5, "%s pos.x for %s" % [state_name, ctrl.name])
+			assert_almost_eq(ctrl.size.x, baseline_w[i], 0.5, "%s size.x for %s" % [state_name, ctrl.name])
+
+	# Idle Stage 1-1
+	assert_true(prev_btn.visible and prev_btn.disabled)
+	assert_true(next_btn.visible and not next_btn.disabled)
+	assert_eq(prev_btn.text, "")
+	assert_eq(next_btn.text, "")
+	assert_eq(prev_btn.tooltip_text, tr("BATTLE_PREV_SHORT"))
+	assert_eq(next_btn.tooltip_text, tr("BATTLE_NEXT_SHORT"))
+	assert_no_shift.call("idle_en_1_1")
+
+	# Idle Stage 1-2
+	battle_stage.load_stage_preview("map_whispering_woods", 2)
+	await get_tree().process_frame
+	assert_true(battle_stage.get_engine().auto_battle)
+	assert_true(prev_btn.visible and not prev_btn.disabled)
+	assert_true(next_btn.visible and next_btn.disabled)
+	assert_no_shift.call("idle_en_1_2")
+
+	# AFK ready badge "(24)", Speed x1.5 / x2 / x0.5, Loop toggle ON
+	var t0: int = 1700000000
+	assert_true(afk.begin_offline_session("map_whispering_woods", 1, t0))
+	assert_eq(afk.end_offline_session(t0 + 24 * 3600), 24 * 3600)
+	loop_btn.button_pressed = true
+	await get_tree().process_frame
+	assert_eq(afk_btn.text, tr("AFK_BTN_READY_FMT") % 24)
+	assert_no_shift.call("afk_ready_loop_on")
+	for _s: int in range(3):
+		speed_btn.pressed.emit()
+		await get_tree().process_frame
+		assert_no_shift.call("speed_" + speed_btn.text)
+
+	# Running
+	battle_stage.start_battle()
+	await get_tree().process_frame
+	assert_false(prev_btn.visible)
+	assert_false(next_btn.visible)
+	assert_true(flee_btn.visible and not flee_btn.disabled)
+	assert_true(retry_btn.visible and retry_btn.disabled)
+	assert_eq(flee_btn.text, "")
+	assert_eq(retry_btn.text, "")
+	assert_eq(flee_btn.tooltip_text, tr("BATTLE_FLEE"))
+	assert_eq(retry_btn.tooltip_text, tr("BATTLE_RETRY"))
+	assert_no_shift.call("running_en")
+
+	# Paused mid-battle
+	battle_stage.step_battle_turn()
+	battle_stage.pause_battle()
+	await get_tree().process_frame
+	assert_true(flee_btn.visible and not flee_btn.disabled)
+	assert_true(retry_btn.visible and not retry_btn.disabled)
+	assert_no_shift.call("paused_en")
+
+	# German locale across Paused, Running, Idle
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(flee_btn.tooltip_text, tr("BATTLE_FLEE"))
+	assert_eq(retry_btn.tooltip_text, tr("BATTLE_RETRY"))
+	assert_no_shift.call("paused_de")
+
+	battle_stage.resume_battle()
+	await get_tree().process_frame
+	assert_no_shift.call("running_de")
+
+	battle_stage.flee_battle()
+	await get_tree().process_frame
+	assert_eq(prev_btn.tooltip_text, tr("BATTLE_PREV_SHORT"))
+	assert_eq(next_btn.tooltip_text, tr("BATTLE_NEXT_SHORT"))
+	assert_no_shift.call("idle_de")
+
+	TranslationServer.set_locale(prev_locale)
+	await get_tree().process_frame
+
 
 
 

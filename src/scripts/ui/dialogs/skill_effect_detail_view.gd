@@ -11,9 +11,9 @@ const DEBUFF_BG_COLOR: Color = Color(0.23, 0.11, 0.13, 0.95)
 const DEBUFF_BORDER_COLOR: Color = Color(0.86, 0.30, 0.34, 0.95)
 const DEBUFF_TEXT_COLOR: Color = Color(0.98, 0.74, 0.74, 1.0)
 
-const SHIELD_BG_COLOR: Color = Color(0.12, 0.18, 0.25, 0.95)
-const SHIELD_BORDER_COLOR: Color = Color(0.38, 0.70, 0.96, 0.95)
-const SHIELD_TEXT_COLOR: Color = Color(0.78, 0.90, 0.99, 1.0)
+const SHIELD_BG_COLOR: Color = Color(0.14, 0.17, 0.22, 0.95)
+const SHIELD_BORDER_COLOR: Color = Color(0.72, 0.80, 0.88, 0.95)
+const SHIELD_TEXT_COLOR: Color = Color(0.86, 0.91, 0.96, 1.0)
 
 @onready var _icon_frame: PanelContainer = %IconFrame
 @onready var _effect_icon: TextureRect = %EffectIcon
@@ -25,16 +25,22 @@ var _status_id: String = ""
 var _skill: SkillDefinition = null
 var _owner_character: Character = null
 var _stats_override: StatGroup = null
+var _active_effect: StatusEffectInstance = null
 
 
 func init(
 	status_id: String,
 	skill: SkillDefinition = null,
 	owner_character: Character = null,
-	stats_override: StatGroup = null
+	stats_override: StatGroup = null,
+	active_effect: StatusEffectInstance = null
 ) -> void:
 	_disconnect_owner_signals()
-	_status_id = status_id.strip_edges()
+	_active_effect = active_effect
+	var clean_id: String = status_id.strip_edges()
+	if clean_id.is_empty() and _active_effect != null and _active_effect.definition != null:
+		clean_id = _active_effect.definition.id
+	_status_id = clean_id
 	_skill = skill
 	_owner_character = owner_character
 	_stats_override = stats_override
@@ -54,7 +60,9 @@ func init_data(data: Variant) -> void:
 		var char_obj: Character = raw_char as Character if raw_char is Character else null
 		var raw_stats: Variant = dict.get("stats_override", null)
 		var stats_obj: StatGroup = raw_stats as StatGroup if raw_stats is StatGroup else null
-		init(status_id_val, skill_obj, char_obj, stats_obj)
+		var raw_active: Variant = dict.get("active_effect", null)
+		var active_obj: StatusEffectInstance = raw_active as StatusEffectInstance if raw_active is StatusEffectInstance else null
+		init(status_id_val, skill_obj, char_obj, stats_obj, active_obj)
 	else:
 		init("")
 
@@ -64,7 +72,13 @@ func get_status_id() -> String:
 
 
 func get_status_definition() -> StatusEffectDefinition:
+	if _active_effect != null and _active_effect.definition != null:
+		return _active_effect.definition
 	return StatusEffectDefinition.get_by_id(_status_id) if not _status_id.is_empty() else null
+
+
+func get_active_effect() -> StatusEffectInstance:
+	return _active_effect
 
 
 func get_skill() -> SkillDefinition:
@@ -131,7 +145,7 @@ func _apply_data() -> void:
 	var bg_color: Color = BUFF_BG_COLOR
 	var border_color: Color = BUFF_BORDER_COLOR
 	var title_color: Color = BUFF_TEXT_COLOR
-	if _status_id == "shield":
+	if status_def.kind == CombatEnums.StatusKind.SHIELD or _status_id == "shield":
 		bg_color = SHIELD_BG_COLOR
 		border_color = SHIELD_BORDER_COLOR
 		title_color = SHIELD_TEXT_COLOR
@@ -154,14 +168,25 @@ func _apply_data() -> void:
 	_effect_icon.texture = icon_tex
 	_icon_frame.visible = (icon_tex != null)
 
-	_effect_title_label.text = status_def.get_localized_name()
+	var title_text: String = status_def.get_localized_name()
+	if _active_effect != null and _active_effect.stacks > 1:
+		title_text += " x%d" % _active_effect.stacks
+	_effect_title_label.text = title_text
 	_effect_title_label.add_theme_color_override(&"font_color", title_color)
 
-	var meta_text: String = _format_status_meta(_status_id)
+	var meta_text: String = ""
+	if _active_effect != null:
+		var dur_text: String = tr("PARTY_STATUS_PERMANENT") if _active_effect.is_permanent() else SkillDescriptionFormatter.format_turns(_active_effect.remaining_turns)
+		if status_def.kind == CombatEnums.StatusKind.SHIELD and _active_effect.potency > 0:
+			meta_text = "%d - %s" % [_active_effect.potency, dur_text]
+		else:
+			meta_text = dur_text
+	else:
+		meta_text = _format_status_meta(_status_id)
 	_effect_meta_label.text = meta_text
 	_effect_meta_label.visible = not meta_text.is_empty()
 
-	if _status_id == "regen":
+	if status_def.id == "regen":
 		_effect_desc_label.text = SkillDescriptionFormatter.format_regen_description(_owner_character, _stats_override)
 	else:
 		_effect_desc_label.text = status_def.get_localized_description()

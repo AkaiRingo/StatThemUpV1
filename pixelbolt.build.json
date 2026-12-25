@@ -959,6 +959,30 @@
         { "still": "src/assets/icons/icon_nav_menu.png" },
         { "aseprite": "raw/work/icons/icon_nav_menu.aseprite" }
       ]
+    },
+    {
+      "name": "icon_stage_info",
+      "file": "raw/icons/icon_stage_info.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_stage_info.png" },
+        { "aseprite": "raw/work/icons/icon_stage_info.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_battle_flee",
+      "file": "raw/icons/icon_battle_flee.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_battle_flee.png" },
+        { "aseprite": "raw/work/icons/icon_battle_flee.aseprite" }
+      ]
+    },
+    {
+      "name": "icon_battle_retry",
+      "file": "raw/icons/icon_battle_retry.pixel.json",
+      "outputs": [
+        { "still": "src/assets/icons/icon_battle_retry.png" },
+        { "aseprite": "raw/work/icons/icon_battle_retry.aseprite" }
+      ]
     }
   ]
 }

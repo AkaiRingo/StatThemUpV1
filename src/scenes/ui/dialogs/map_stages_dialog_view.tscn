@@ -80,17 +80,32 @@ text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="EnemiesHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
+[node name="EnemiesHeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EnemiesHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer/EnemiesHeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.86, 0.94, 1)
 text = "WORLD_MAP_ENEMIES"
 
+[node name="EnemiesTapHintLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer/EnemiesHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.64, 0.70, 0.80, 1)
+theme_override_font_sizes/font_size = 32
+text = "WORLD_MAP_ENEMY_TAP_HINT"
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+
 [node name="EnemiesList" type="GridContainer" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/h_separation = 14
-theme_override_constants/v_separation = 4
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
 columns = 2
 
 [node name="RewardsLabel" type="Label" parent="MarginContainer/VBoxContainer/StageDetailPanel/MarginContainer/VBoxContainer"]

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "icon_stage_info",
+  "width": 24,
+  "height": 24,
+  "palette": {
+    "$ref": "../palettes/items.json"
+  },
+  "frames": [
+    {
+      "name": "default",
+      "duration": 100,
+      "layers": [
+        {
+          "name": "icon",
+          "ops": [
+            {
+              "op": "grid",
+              "x": 0,
+              "y": 0,
+              "rows": [
+                "........................",
+                "........................",
+                ".......kkkkkkkkkk.......",
+                ".....kkeeYYYYYYyykk.....",
+                "....keeYYYYYYYYYYyyk....",
+                "....kYYykkkkkkkkYYyk....",
+                "....kYYyk......kYYyk....",
+                "....kYyyk......kYYyk....",
+                ".....kkk......keYYyk....",
+                "............kkeYYYyk....",
+                "..........kkeYYYYyk.....",
+                ".........keYYYYYyk......",
+                ".........kYYYYykk.......",
+                ".........kYYYYk.........",
+                ".........kYYYYk.........",
+                ".........kyyyyk.........",
+                "..........kkkk..........",
+                "........................",
+                "..........kkkk..........",
+                ".........keYYyk.........",
+                ".........kYYYYk.........",
+                ".........kyyyyk.........",
+                "..........kkkk..........",
+                "........................"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {},
+  "sheet": {
+    "columns": 1,
+    "padding": 0,
+    "scale": 1
+  }
+}

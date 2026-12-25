@@ -1585,6 +1585,60 @@
           }
         }
       }
+    },
+    "icon_stage_info": {
+      "outputs": {
+        "still src/assets/icons/icon_stage_info.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:347c65a275cf2105b33a2a75e9776b4f794b4ebfee698f70dc2954d7efad8959",
+          "files": {
+            "src/assets/icons/icon_stage_info.png": "sha256:7e2a1bdb29f2850270a124213492987aebe6d28e37d45d71f70ba42365630366"
+          }
+        },
+        "aseprite raw/work/icons/icon_stage_info.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:9841bf68daa95241acfca1d181459e60726f360f7b36831fba15e381733bba87",
+          "files": {
+            "raw/work/icons/icon_stage_info.aseprite": "sha256:fd13aba40ee83c7795267e6387f7f95f00569042abba31e845215148fc8a5672"
+          }
+        }
+      }
+    },
+    "icon_battle_flee": {
+      "outputs": {
+        "still src/assets/icons/icon_battle_flee.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:2a0ae5f18e72a881f99b174773a85b39b35e9e5139156dc6ce55ef09f8e1d949",
+          "files": {
+            "src/assets/icons/icon_battle_flee.png": "sha256:210c55c950da953e5d9a5d348e33ecafefa62db1aeec3348e22aa73d52c9456f"
+          }
+        },
+        "aseprite raw/work/icons/icon_battle_flee.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:7210318ec679ad47e8b1e5a54ceb89cab48fcbca413b9792460480a3d205d1bb",
+          "files": {
+            "raw/work/icons/icon_battle_flee.aseprite": "sha256:9fe20983d3fbddb3b5e7627320e88ca50a1f368f3cf9c7166bcbc1a0aaa5dd92"
+          }
+        }
+      }
+    },
+    "icon_battle_retry": {
+      "outputs": {
+        "still src/assets/icons/icon_battle_retry.png": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:fae0a37ab8eb5f81a1055fa0fd5e4e04166807c7c4604b669b31bcb397db1ce8",
+          "files": {
+            "src/assets/icons/icon_battle_retry.png": "sha256:b19fcf2c56b4e86fce404edf5e81f391b60c7cd4dcd5569435ac0383aa580cc3"
+          }
+        },
+        "aseprite raw/work/icons/icon_battle_retry.aseprite": {
+          "pixelbolt": "0.24.0",
+          "inputs": "sha256:51ffd5ca52a87f841dfec37f1b5b129fcd4ce901f6099bfa1504372ab8cc43b1",
+          "files": {
+            "raw/work/icons/icon_battle_retry.aseprite": "sha256:30369b003d5dd887ffa8ac0df3653edff0a9149fde0afbe8b2fbe3f556177b0f"
+          }
+        }
+      }
     }
   }
 }

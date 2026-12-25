@@ -343,3 +343,86 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_eq(opened_map.get_progress(), progress)
 	local_dialogs.close_all()
 	await get_tree().process_frame
+
+
+func test_map_stages_dialog_enemy_portraits_open_enemy_detail_view() -> void:
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var registry: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var progress: WorldMapProgress = WorldMapProgress.new()
+	for s: int in range(1, 28):
+		progress.mark_stage_cleared("map_whispering_woods", s)
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var map_stages_scene: PackedScene = preload("res://scenes/ui/dialogs/map_stages_dialog_view.tscn")
+	var stages_view: MapStagesDialogView = map_stages_scene.instantiate() as MapStagesDialogView
+	stages_view.init("map_whispering_woods", progress, registry, local_dialogs, 10)
+	var stages_dlg: DialogView = local_dialogs.open(stages_view, false)
+	await get_tree().process_frame
+
+	var enc_10: StageEncounter = stages_view.get_current_encounter()
+	assert_not_null(enc_10)
+	assert_eq(enc_10.enemies.size(), 3)
+	var enemy_btns: Array[Button] = stages_view.get_enemy_buttons()
+	var enemy_vis: Array[CharacterVisuals] = stages_view.get_enemy_visuals()
+	assert_eq(enemy_btns.size(), 3)
+	assert_eq(enemy_vis.size(), 3)
+	for i: int in range(enemy_vis.size()):
+		assert_false(enemy_vis[i].auto_play)
+		assert_not_null(enemy_vis[i].get_layer_texture("body"))
+		assert_eq(enemy_vis[i].modulate, enc_10.enemies[i].visual_tint)
+
+	var hint_lbl: Label = stages_view.get_node("%EnemiesTapHintLabel") as Label
+	assert_eq(hint_lbl.text, "Tap an enemy to inspect details")
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq(hint_lbl.text, "Gegner antippen für Details")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	# Clicking Boss enemy opens EnemyDetailView stacked above MapStagesDialogView
+	enemy_btns = stages_view.get_enemy_buttons()
+	enemy_btns[0].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(stages_dlg.visible)
+	var boss_dlg: DialogView = local_dialogs.get_current_dialog()
+	assert_true(boss_dlg.is_back_button_visible())
+	var boss_detail: EnemyDetailView = boss_dlg.get_content_container().get_child(0) as EnemyDetailView
+	assert_not_null(boss_detail)
+	assert_true(boss_detail.get_unit().is_boss)
+	assert_eq(boss_detail.get_unit().enemy_def.id, "boss_briar_warlord")
+	var expected_boss_unit: CombatUnit = CombatUnit.from_enemy(enc_10.enemies[0], enc_10.map_tier, enc_10.stage_number, 0, enc_10.recommended_level)
+	assert_eq(boss_detail.get_unit().max_hp, expected_boss_unit.max_hp)
+
+	# Back returns to MapStagesDialogView; clicking non-boss Goblin Raider opens its details
+	(boss_dlg.get_node("%BackButton") as Button).pressed.emit()
+	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_eq(local_dialogs.get_current_dialog(), stages_dlg)
+
+	stages_view.get_enemy_buttons()[1].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var minion_detail: EnemyDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as EnemyDetailView
+	assert_not_null(minion_detail)
+	assert_false(minion_detail.get_unit().is_boss)
+	assert_eq(minion_detail.get_unit().enemy_def.id, "goblin_raider")
+
+	local_dialogs.close_current()
+	await get_tree().process_frame
+
+	# 5-enemy stage (Whispering Woods Stage 28) still fits inside dialog height budget
+	assert_true(stages_view.select_stage(28))
+	await get_tree().process_frame
+	assert_eq(stages_view.get_enemy_buttons().size(), 5)
+	assert_lte(stages_view.get_combined_minimum_size().y, 1550.0)
+
+	var first_btn: Button = stages_view.get_enemy_buttons()[0]
+	var saved_cb: Callable = first_btn.pressed.get_connections()[0]["callable"] as Callable
+	local_dialogs.close_all()
+	await get_tree().process_frame
+	if is_instance_valid(first_btn):
+		assert_false(first_btn.pressed.is_connected(saved_cb))
+	TranslationServer.set_locale(prev_locale)

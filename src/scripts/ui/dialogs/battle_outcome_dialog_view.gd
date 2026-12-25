@@ -31,6 +31,7 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
+@onready var _action_row: HBoxContainer = %ActionRow
 @onready var _stop_loop_button: Button = %StopLoopButton
 @onready var _confirm_button: Button = %ConfirmButton
 
@@ -209,6 +210,7 @@ func _apply_data() -> void:
 		_heroes_section.visible = false
 		_clear_loot_section()
 		_content_vbox.visible = false
+		_update_auto_close_ui()
 		return
 
 	if _afk_result != null:
@@ -437,6 +439,9 @@ func _update_auto_close_ui() -> void:
 		return
 	_stop_loop_button.text = tr("BATTLE_STOP_LOOP")
 	_stop_loop_button.visible = _auto_close_enabled
+	_confirm_button.visible = _auto_close_enabled
+	if _action_row != null:
+		_action_row.visible = _auto_close_enabled
 	if _auto_close_enabled:
 		var secs_left: int = maxi(1, int(ceili(_auto_close_remaining)))
 		_confirm_button.text = tr("BATTLE_AUTO_CLOSE_CONFIRM_FMT") % [tr("BTN_CONFIRM"), secs_left]

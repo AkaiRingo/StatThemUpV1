@@ -3,6 +3,18 @@
 [ext_resource type="Script" uid="uid://ctptod5vnic3c" path="res://scripts/ui/components/formation_view.gd" id="1_formation_view"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/bg_formation.png" id="2_bg_formation"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_formation_header_bg"]
+bg_color = Color(0.06, 0.07, 0.11, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.28, 0.38, 0.85)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
 [node name="FormationView" type="Control" unique_id=561039205]
 custom_minimum_size = Vector2(0, 420)
 clip_contents = true
@@ -90,30 +102,59 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="BacklineLabel" type="Label" parent="GuidesOverlay" unique_id=1534674119]
+[node name="FormationHeaderContainer" type="PanelContainer" parent="GuidesOverlay"]
 unique_name_in_owner = true
 layout_mode = 1
-offset_left = 18.0
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 10.0
 offset_top = 8.0
-offset_right = 340.0
-offset_bottom = 48.0
-theme_override_colors/font_color = Color(0.68, 0.76, 0.88, 0.88)
+offset_right = -10.0
+offset_bottom = 56.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_formation_header_bg")
+
+[node name="FormationHeaderMargin" type="MarginContainer" parent="GuidesOverlay/FormationHeaderContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 4
+
+[node name="FormationHeaderRow" type="HBoxContainer" parent="GuidesOverlay/FormationHeaderContainer/FormationHeaderMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="BacklineLabel" type="Label" parent="GuidesOverlay/FormationHeaderContainer/FormationHeaderMargin/FormationHeaderRow" unique_id=1534674119]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.76, 0.88, 0.92)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
 theme_override_constants/outline_size = 4
 text = "TEAM_FORMATION_BACKLINE"
 vertical_alignment = 1
 
-[node name="FrontlineLabel" type="Label" parent="GuidesOverlay" unique_id=537241699]
+[node name="ActiveCountLabel" type="Label" parent="GuidesOverlay/FormationHeaderContainer/FormationHeaderMargin/FormationHeaderRow"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -340.0
-offset_top = 8.0
-offset_right = -18.0
-offset_bottom = 48.0
-grow_horizontal = 0
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
+theme_override_constants/outline_size = 4
+text = "0/6"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FrontlineLabel" type="Label" parent="GuidesOverlay/FormationHeaderContainer/FormationHeaderMargin/FormationHeaderRow" unique_id=537241699]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.55, 0.48, 0.92)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.95)
 theme_override_constants/outline_size = 4
@@ -134,9 +175,10 @@ offset_right = -16.0
 offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.62, 0.68, 0.8, 0.72)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.9)
-theme_override_constants/outline_size = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 0.96)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.07, 0.98)
+theme_override_constants/outline_size = 4
 text = "TEAM_FORMATION_HINT"
 horizontal_alignment = 1
 vertical_alignment = 1

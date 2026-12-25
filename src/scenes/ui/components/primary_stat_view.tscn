@@ -5,7 +5,7 @@
 
 [node name="PrimaryStatView" type="HBoxContainer"]
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 alignment = 1
 script = ExtResource("1_primary_stat")
 
@@ -16,26 +16,33 @@ size_flags_horizontal = 3
 
 [node name="ControlsRow" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="MinButton" type="Button" parent="ControlsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(92, 64)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 offset_transform_enabled = true
 text = "BTN_MIN"
 
+[node name="SubtractFiveButton" type="Button" parent="ControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 64)
+layout_mode = 2
+offset_transform_enabled = true
+text = "-5"
+
 [node name="SubtractButton" type="Button" parent="ControlsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(60, 64)
 layout_mode = 2
 offset_transform_enabled = true
 text = "-"
 
 [node name="SpentStatPointsLabel" type="Label" parent="ControlsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 0)
+custom_minimum_size = Vector2(52, 0)
 layout_mode = 2
 text = "0"
 horizontal_alignment = 1
@@ -43,14 +50,21 @@ vertical_alignment = 1
 
 [node name="AddButton" type="Button" parent="ControlsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(60, 64)
 layout_mode = 2
 offset_transform_enabled = true
 text = "+"
 
+[node name="AddFiveButton" type="Button" parent="ControlsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 64)
+layout_mode = 2
+offset_transform_enabled = true
+text = "+5"
+
 [node name="MaxButton" type="Button" parent="ControlsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(92, 64)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 offset_transform_enabled = true
 text = "BTN_MAX"

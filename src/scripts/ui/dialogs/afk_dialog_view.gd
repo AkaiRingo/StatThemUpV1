@@ -1,8 +1,8 @@
 class_name AfkDialogView
 extends PanelContainer
 
-## Dialog displaying the player's current stage AFK rate, offline-banked AFK progress & cap,
-## and one-tap Claim settlement with BattleOutcomeDialogView EXP + loot summary.
+## Dialog displaying the player's current stage AFK rate and offline-banked AFK progress & cap.
+## Dismissing the dialog automatically settles ready AFK rewards and opens BattleOutcomeDialogView.
 
 signal rewards_claimed(result: AfkClaimResult)
 
@@ -15,7 +15,6 @@ const BATTLE_OUTCOME_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialog
 @onready var _timer_label: Label = %TimerLabel
 @onready var _victories_ready_label: Label = %VictoriesReadyLabel
 @onready var _pending_rewards_label: Label = %PendingRewardsLabel
-@onready var _claim_button: Button = %ClaimButton
 
 var _afk_state: AfkState = null
 var _progress: WorldMapProgress = null
@@ -25,6 +24,8 @@ var _registry: ItemRegistry = null
 var _dialogs_override: DialogService = null
 var _clock_override_utc: int = -1
 var _last_claim_result: AfkClaimResult = null
+var _host_dialog: DialogView = null
+var _dismiss_claim_handled: bool = false
 
 
 func init(
@@ -43,6 +44,7 @@ func init(
 	_inventory = p_inventory if p_inventory != null else (gs.get_inventory() if gs != null else null)
 	_registry = p_registry if p_registry != null else _resolve_default_registry(gs)
 	_dialogs_override = p_dialogs
+	_dismiss_claim_handled = false
 	_connect_domain_signals()
 	refresh()
 
@@ -96,8 +98,6 @@ func refresh() -> void:
 		_victories_ready_label.text = tr("AFK_VICTORIES_READY_FMT") % 0
 		_pending_rewards_label.visible = false
 		_pending_rewards_label.text = ""
-		_claim_button.text = tr("AFK_CLAIM")
-		_claim_button.disabled = true
 		return
 	_rate_label.visible = true
 	var eff_map_id: String = str(preview.get("map_id", ""))
@@ -141,15 +141,14 @@ func refresh() -> void:
 		]
 	) if victories > 0 else ""
 
-	_claim_button.text = tr("AFK_CLAIM")
-	_claim_button.disabled = (victories <= 0)
+
+func _enter_tree() -> void:
+	_dismiss_claim_handled = false
+	_bind_host_dialog()
 
 
 func _ready() -> void:
-	ButtonFeedback.attach(_claim_button, "ui_click", HapticsService.Preset.CONFIRM)
-	if not _claim_button.pressed.is_connected(_on_claim_button_pressed):
-		_claim_button.pressed.connect(_on_claim_button_pressed)
-
+	_bind_host_dialog()
 	if _afk_state == null:
 		init()
 	else:
@@ -158,8 +157,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_disconnect_domain_signals()
-	if _claim_button != null and is_instance_valid(_claim_button) and _claim_button.pressed.is_connected(_on_claim_button_pressed):
-		_claim_button.pressed.disconnect(_on_claim_button_pressed)
+	_unbind_host_dialog()
 
 
 func _notification(what: int) -> void:
@@ -185,9 +183,51 @@ func _on_state_changed() -> void:
 	refresh()
 
 
-func _on_claim_button_pressed() -> void:
-	if _afk_state == null:
+func _find_host_dialog() -> DialogView:
+	var node: Node = get_parent()
+	while node != null:
+		if node is DialogView:
+			return node as DialogView
+		node = node.get_parent()
+	return null
+
+
+func _bind_host_dialog() -> void:
+	var host: DialogView = _find_host_dialog()
+	if host == _host_dialog:
 		return
+	_unbind_host_dialog()
+	_host_dialog = host
+	if _host_dialog != null:
+		if not _host_dialog.close_pressed.is_connected(_on_host_dialog_dismissed):
+			_host_dialog.close_pressed.connect(_on_host_dialog_dismissed)
+		if not _host_dialog.back_pressed.is_connected(_on_host_dialog_dismissed):
+			_host_dialog.back_pressed.connect(_on_host_dialog_dismissed)
+
+
+func _unbind_host_dialog() -> void:
+	if _host_dialog != null and is_instance_valid(_host_dialog):
+		if _host_dialog.close_pressed.is_connected(_on_host_dialog_dismissed):
+			_host_dialog.close_pressed.disconnect(_on_host_dialog_dismissed)
+		if _host_dialog.back_pressed.is_connected(_on_host_dialog_dismissed):
+			_host_dialog.back_pressed.disconnect(_on_host_dialog_dismissed)
+	_host_dialog = null
+
+
+func _on_host_dialog_dismissed() -> void:
+	if _dismiss_claim_handled:
+		return
+	_dismiss_claim_handled = true
+	claim_pending_rewards()
+
+
+func claim_pending_rewards() -> AfkClaimResult:
+	if _afk_state == null:
+		return null
+	var preview: Dictionary = AfkService.preview_rewards(_afk_state, _progress, _clock_override_utc)
+	if not bool(preview.get("has_cleared_stage", false)) or int(preview.get("victories_ready", 0)) <= 0:
+		return null
+
 	var snapshots: Array[Dictionary] = []
 	if _team != null:
 		for member: Member in _team.active_members:
@@ -211,6 +251,8 @@ func _on_claim_button_pressed() -> void:
 		null,
 		_progress
 	)
+	if res == null or res.victories_claimed <= 0:
+		return res
 	_last_claim_result = res
 
 	var participants: Array[Dictionary] = []
@@ -220,7 +262,7 @@ func _on_claim_button_pressed() -> void:
 		var exp_before: int = int(snap["exp_before"])
 		var lvl_after: int = ch.progression.level if ch.progression != null else lvl_before
 		var exp_after: int = ch.progression.experience if ch.progression != null else exp_before
-		var exp_gained: int = maxi(0, exp_after - exp_before) if res.victories_claimed > 0 else 0
+		var exp_gained: int = maxi(0, exp_after - exp_before)
 		participants.append({
 			"character": ch,
 			"level_before": lvl_before,
@@ -233,18 +275,18 @@ func _on_claim_button_pressed() -> void:
 	refresh()
 	rewards_claimed.emit(res)
 
-	if res.victories_claimed > 0:
-		var toasts_svc: ToastService = _resolve_toasts()
-		if toasts_svc != null:
-			toasts_svc.show_success(tr("AFK_CLAIMED_TOAST_FMT") % [res.victories_claimed, res.exp_awarded, res.aurum_awarded])
-		var dialogs_svc: DialogService = _resolve_dialogs()
-		if dialogs_svc != null:
-			var current_dlg: DialogView = dialogs_svc.get_current_dialog()
-			if current_dlg != null and current_dlg.get_content_container().is_ancestor_of(self):
-				dialogs_svc.close_current()
-			var outcome_view: BattleOutcomeDialogView = BATTLE_OUTCOME_DIALOG_SCENE.instantiate() as BattleOutcomeDialogView
-			outcome_view.init_afk_claim(res, participants, dialogs_svc)
-			dialogs_svc.open(outcome_view, true)
+	var toasts_svc: ToastService = _resolve_toasts()
+	if toasts_svc != null:
+		toasts_svc.show_success(tr("AFK_CLAIMED_TOAST_FMT") % [res.victories_claimed, res.exp_awarded, res.aurum_awarded])
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc != null:
+		var current_dlg: DialogView = dialogs_svc.get_current_dialog()
+		if current_dlg != null and current_dlg.get_content_container().is_ancestor_of(self):
+			dialogs_svc.close_current()
+		var outcome_view: BattleOutcomeDialogView = BATTLE_OUTCOME_DIALOG_SCENE.instantiate() as BattleOutcomeDialogView
+		outcome_view.init_afk_claim(res, participants, dialogs_svc)
+		dialogs_svc.open(outcome_view, true)
+	return res
 
 
 func _format_duration_hms(total_seconds: int) -> String:

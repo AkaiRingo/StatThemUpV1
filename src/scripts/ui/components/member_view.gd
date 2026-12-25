@@ -10,14 +10,14 @@ const ACTIVE_BORDER_COLOR: Color = Color(0.949, 0.788, 0.298, 1.0)
 const ACTIVE_PORTRAIT_COLOR: Color = Color(0.32, 0.25, 0.20, 1.0)
 const ACTIVE_BAR_COLOR: Color = Color(0.14, 0.12, 0.19, 1.0)
 const ACTIVE_LEVEL_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
-const ACTIVE_CREST_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.55)
+const ACTIVE_CREST_MODULATE: Color = Color(1.0, 1.0, 1.0, 1.0)
 
 const INACTIVE_BG_COLOR: Color = Color(0.15, 0.16, 0.23, 1.0)
 const INACTIVE_BORDER_COLOR: Color = Color(0.275, 0.306, 0.412, 1.0)
 const INACTIVE_PORTRAIT_COLOR: Color = Color(0.12, 0.13, 0.19, 1.0)
 const INACTIVE_BAR_COLOR: Color = Color(0.11, 0.12, 0.17, 1.0)
 const INACTIVE_LEVEL_COLOR: Color = Color(0.78, 0.82, 0.90, 1.0)
-const INACTIVE_CREST_MODULATE: Color = Color(0.75, 0.78, 0.85, 0.38)
+const INACTIVE_CREST_MODULATE: Color = Color(0.75, 0.78, 0.85, 1.0)
 
 @onready var _card_panel: PanelContainer = %CardPanel
 @onready var _level_bar: PanelContainer = %LevelBar

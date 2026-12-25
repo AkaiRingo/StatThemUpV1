@@ -64,7 +64,7 @@ TEAM_SETUP_SELECT,Select,Auswählen
 TEAM_LEVEL_PREFIX,Lv.,Lv.
 CHARACTER_DETAIL_TITLE,Character Details,Charakterdetails
 TEAM_FORMATION_BACKLINE,Backline,Hinten
-TEAM_FORMATION_FRONTLINE,Frontline ->,Front ->
+TEAM_FORMATION_FRONTLINE,Frontline,Front
 TEAM_FORMATION_HINT,Drag heroes to position,Helden zum Positionieren ziehen
 TEAM_FILTER_ALL,All,Alle
 TEAM_FILTER_EMPTY,"No heroes in this class.","Keine Helden in dieser Klasse."
@@ -326,3 +326,5 @@ ITEM_CONSUMABLE_TEAM_TURNS_FMT,"Team Buff · %d turns","Team-Buff · %d Runden"
 ITEM_CONSUMABLE_TEAM_TURN,"Team Buff · 1 turn","Team-Buff · 1 Runde"
 TOAST_CONSUMABLE_USED_TEAM_FMT,"Used %s! Team buff active for %d turns.","%s benutzt! Team-Buff aktiv für %d Runden."
 TOAST_CONSUMABLE_USED_TEAM_ONE_FMT,"Used %s! Team buff active for 1 turn.","%s benutzt! Team-Buff aktiv für 1 Runde."
+BATTLE_STAGE_DETAILS_TOOLTIP,Stage Details,Stage-Details
+WORLD_MAP_ENEMY_TAP_HINT,Tap an enemy to inspect details,Gegner antippen für Details

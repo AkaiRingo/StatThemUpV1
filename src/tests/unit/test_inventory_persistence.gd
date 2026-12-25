@@ -269,7 +269,8 @@ func test_bottom_navigation_uses_game_state_inventory_and_persists_scrap() -> vo
 
 	(nav.get_node("%InventoryButton") as BaseButton).pressed.emit()
 	assert_eq(dialogs_svc.get_stack_count(), 1)
-	var inv_view: InventoryView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as InventoryView
+	var inv_dialog: DialogView = dialogs_svc.get_current_dialog()
+	var inv_view: InventoryView = inv_dialog.get_content_container().get_child(0) as InventoryView
 	assert_not_null(inv_view)
 	inv_view.set_services(dialogs_svc, settings_svc)
 	assert_eq((inv_view.get_node("%Aurum") as Label).text, "300")
@@ -280,12 +281,16 @@ func test_bottom_navigation_uses_game_state_inventory_and_persists_scrap() -> vo
 	(helm_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
 	assert_eq(dialogs_svc.get_stack_count(), 2)
 
-	var detail_view: ItemStackDetailView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
+	var detail_dialog: DialogView = dialogs_svc.get_current_dialog()
+	var detail_view: ItemStackDetailView = detail_dialog.get_content_container().get_child(0) as ItemStackDetailView
 	var actions_container: Control = detail_view.get_node("%ActionsContainer") as Control
 	assert_eq(actions_container.get_child_count(), 1)
 	var scrap_btn: Button = actions_container.get_child(0) as Button
 	scrap_btn.pressed.emit()
 	assert_eq(dialogs_svc.get_stack_count(), 3)
+	assert_true(inv_dialog.visible, "Inventory dialog must stay visible while ScrapConfirmView is open.")
+	assert_true(detail_dialog.visible, "Item detail dialog must stay visible while ScrapConfirmView is open.")
+	assert_gt(dialogs_svc.get_current_dialog().layer, detail_dialog.layer)
 
 	var scrap_view_cancel: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
 	assert_not_null(scrap_view_cancel)

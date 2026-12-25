@@ -1,15 +1,19 @@
 class_name PrimaryStatView
 extends HBoxContainer
 
-## Primary stat row pairing an interactive StatView with Min, -, +, and Max stat point allocation controls.
+## Primary stat row pairing an interactive StatView with Min, -5, -, +, +5, and Max stat point allocation controls.
 
 signal value_changed(stat: Stat, spent_points: int)
 
+const STEP_FIVE: int = 5
+
 @onready var _stat_view: StatView = %StatView
 @onready var _min_button: Button = %MinButton
+@onready var _subtract_five_button: Button = %SubtractFiveButton
 @onready var _subtract_button: Button = %SubtractButton
 @onready var _spent_label: Label = %SpentStatPointsLabel
 @onready var _add_button: Button = %AddButton
+@onready var _add_five_button: Button = %AddFiveButton
 @onready var _max_button: Button = %MaxButton
 
 var _character: Character = null
@@ -69,6 +73,8 @@ func set_add_disabled(disabled: bool) -> void:
 	if is_node_ready():
 		if _add_button != null:
 			_add_button.disabled = disabled
+		if _add_five_button != null:
+			_add_five_button.disabled = disabled
 		if _max_button != null:
 			_max_button.disabled = disabled
 
@@ -77,6 +83,8 @@ func set_subtract_disabled(disabled: bool) -> void:
 	if is_node_ready():
 		if _subtract_button != null:
 			_subtract_button.disabled = disabled
+		if _subtract_five_button != null:
+			_subtract_five_button.disabled = disabled
 		if _min_button != null:
 			_min_button.disabled = disabled
 
@@ -144,15 +152,21 @@ func reset() -> void:
 
 func _ready() -> void:
 	ButtonFeedback.attach(_min_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_subtract_five_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_subtract_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_add_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_add_five_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_max_button, "ui_click", HapticsService.Preset.TAP)
 	if not _min_button.pressed.is_connected(_on_min_pressed):
 		_min_button.pressed.connect(_on_min_pressed)
+	if not _subtract_five_button.pressed.is_connected(_on_subtract_five_pressed):
+		_subtract_five_button.pressed.connect(_on_subtract_five_pressed)
 	if not _subtract_button.pressed.is_connected(_on_subtract_pressed):
 		_subtract_button.pressed.connect(_on_subtract_pressed)
 	if not _add_button.pressed.is_connected(_on_add_pressed):
 		_add_button.pressed.connect(_on_add_pressed)
+	if not _add_five_button.pressed.is_connected(_on_add_five_pressed):
+		_add_five_button.pressed.connect(_on_add_five_pressed)
 	if not _max_button.pressed.is_connected(_on_max_pressed):
 		_max_button.pressed.connect(_on_max_pressed)
 	_apply_data()
@@ -161,10 +175,14 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _min_button != null and is_instance_valid(_min_button) and _min_button.pressed.is_connected(_on_min_pressed):
 		_min_button.pressed.disconnect(_on_min_pressed)
+	if _subtract_five_button != null and is_instance_valid(_subtract_five_button) and _subtract_five_button.pressed.is_connected(_on_subtract_five_pressed):
+		_subtract_five_button.pressed.disconnect(_on_subtract_five_pressed)
 	if _subtract_button != null and is_instance_valid(_subtract_button) and _subtract_button.pressed.is_connected(_on_subtract_pressed):
 		_subtract_button.pressed.disconnect(_on_subtract_pressed)
 	if _add_button != null and is_instance_valid(_add_button) and _add_button.pressed.is_connected(_on_add_pressed):
 		_add_button.pressed.disconnect(_on_add_pressed)
+	if _add_five_button != null and is_instance_valid(_add_five_button) and _add_five_button.pressed.is_connected(_on_add_five_pressed):
+		_add_five_button.pressed.disconnect(_on_add_five_pressed)
 	if _max_button != null and is_instance_valid(_max_button) and _max_button.pressed.is_connected(_on_max_pressed):
 		_max_button.pressed.disconnect(_on_max_pressed)
 
@@ -184,12 +202,20 @@ func _on_add_pressed() -> void:
 	add_points(1)
 
 
+func _on_add_five_pressed() -> void:
+	add_points(STEP_FIVE)
+
+
 func _on_max_pressed() -> void:
 	add_points(_remaining_available_points)
 
 
 func _on_min_pressed() -> void:
 	subtract_points(_spent)
+
+
+func _on_subtract_five_pressed() -> void:
+	subtract_points(STEP_FIVE)
 
 
 func _on_subtract_pressed() -> void:

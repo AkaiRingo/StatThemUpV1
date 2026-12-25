@@ -331,6 +331,7 @@ func test_click_armor_stats_contributions_equip_and_scrap_reward_flow() -> void:
 	assert_eq(dialogs_svc.get_stack_count(), 1)
 
 	# Equipment details show only Scrap action (no Equip button in inventory).
+	var detail_dialog: DialogView = dialogs_svc.get_current_dialog()
 	var actions_container: Control = detail.get_node("%ActionsContainer") as Control
 	assert_eq(actions_container.get_child_count(), 1)
 	var scrap_btn: Button = actions_container.get_child(0) as Button
@@ -338,6 +339,8 @@ func test_click_armor_stats_contributions_equip_and_scrap_reward_flow() -> void:
 	scrap_btn.pressed.emit()
 
 	assert_eq(dialogs_svc.get_stack_count(), 2)
+	assert_true(detail_dialog.visible, "Opening ScrapConfirmView must keep ItemStackDetailView visible.")
+	assert_gt(dialogs_svc.get_current_dialog().layer, detail_dialog.layer)
 	var scrap_view: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
 	assert_not_null(scrap_view)
 	assert_eq(scrap_view.theme_type_variation, &"AccentPanel")
@@ -781,3 +784,25 @@ func test_batch_scrap_selection_quick_presets_preview_and_confirm_flow() -> void
 	assert_eq(inv.stacks.size(), 3)
 	assert_true(inv.stacks.any(func(s: ItemStack) -> bool: return s.item.definition.id == "mat_iron_scrap" and s.quantity == 26))
 	assert_eq(toasts_svc.get_active_message(), "Scrapped 1 item.")
+
+	# Batch scrap confirm keeps parent InventoryView dialog visible.
+	var keep_inv: Inventory = Inventory.new(6, Wallet.new(0), [], "inv_batch_keep_parent")
+	keep_inv.try_add_item(ItemQuantityPair.new(Armor.new(helm_def, common, null, "batch_keep_helm"), 1))
+	var keep_view: InventoryView = INVENTORY_VIEW_SCENE.instantiate() as InventoryView
+	keep_view.set_services(dialogs_svc, settings_svc, toasts_svc)
+	keep_view.init(keep_inv)
+	var keep_inv_dialog: DialogView = dialogs_svc.open(keep_view, false)
+	await get_tree().process_frame
+	(keep_view.get_node("%BatchScrapButton") as Button).pressed.emit()
+	var keep_batch_bar: BatchSelectionBarView = keep_view.get_node("%BatchSelectionBarView") as BatchSelectionBarView
+	keep_batch_bar.get_select_all_button().pressed.emit()
+	keep_batch_bar.get_confirm_button().pressed.emit()
+	assert_eq(dialogs_svc.get_stack_count(), 2)
+	assert_true(keep_inv_dialog.visible, "Opening batch ScrapConfirmView must keep InventoryView dialog visible.")
+	assert_gt(dialogs_svc.get_current_dialog().layer, keep_inv_dialog.layer)
+	var keep_scrap_view: ScrapConfirmView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as ScrapConfirmView
+	(keep_scrap_view.get_node("%CancelButton") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(dialogs_svc.get_stack_count(), 1)
+	dialogs_svc.close_all()
+	await get_tree().process_frame

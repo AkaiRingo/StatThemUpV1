@@ -22,7 +22,6 @@ corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
 
 [node name="AfkDialogView" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 440)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -120,13 +119,3 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
 text = ""
 autowrap_mode = 3
-
-[node name="Spacer" type="Control" parent="MarginContainer/VBoxContainer"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="ClaimButton" type="Button" parent="MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 78)
-layout_mode = 2
-text = "AFK_CLAIM"
