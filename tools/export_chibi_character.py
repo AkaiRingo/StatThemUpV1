@@ -34,6 +34,10 @@ SPRITE_EXPORTS: List[Tuple[str, str]] = [
     ("mage_chest", "src/assets/sprites/equipment/chibi/mage_chest.png"),
     ("mage_hands", "src/assets/sprites/equipment/chibi/mage_hands.png"),
     ("mage_feet", "src/assets/sprites/equipment/chibi/mage_feet.png"),
+    ("priest_helm", "src/assets/sprites/equipment/chibi/priest_helm.png"),
+    ("priest_chest", "src/assets/sprites/equipment/chibi/priest_chest.png"),
+    ("priest_hands", "src/assets/sprites/equipment/chibi/priest_hands.png"),
+    ("priest_feet", "src/assets/sprites/equipment/chibi/priest_feet.png"),
 ]
 
 ICON_EXPORTS: List[Tuple[str, str]] = [
@@ -47,6 +51,10 @@ ICON_EXPORTS: List[Tuple[str, str]] = [
     ("src/assets/sprites/equipment/chibi/mage_chest.png", "src/assets/icons/icon_mage_chest.png"),
     ("src/assets/sprites/equipment/chibi/mage_hands.png", "src/assets/icons/icon_mage_hands.png"),
     ("src/assets/sprites/equipment/chibi/mage_feet.png", "src/assets/icons/icon_mage_feet.png"),
+    ("src/assets/sprites/equipment/chibi/priest_helm.png", "src/assets/icons/icon_priest_helm.png"),
+    ("src/assets/sprites/equipment/chibi/priest_chest.png", "src/assets/icons/icon_priest_chest.png"),
+    ("src/assets/sprites/equipment/chibi/priest_hands.png", "src/assets/icons/icon_priest_hands.png"),
+    ("src/assets/sprites/equipment/chibi/priest_feet.png", "src/assets/icons/icon_priest_feet.png"),
 ]
 
 

@@ -25,6 +25,14 @@ ITEM_EQ_MAGE_HANDS_NAME,Mage Gloves,Magierhandschuhe
 ITEM_EQ_MAGE_HANDS_DESC,"Silver-plated caster gloves for channeling arcane focus.","Silberbeschlagene Zauberhandschuhe für arkane Fokussierung."
 ITEM_EQ_MAGE_FEET_NAME,Mage Boots,Magierstiefel
 ITEM_EQ_MAGE_FEET_DESC,"Supple leather boots worn by traveling mages.","Geschmeidige Lederstiefel reisender Magier."
+ITEM_EQ_PRIEST_HELM_NAME,Priest Hood,Priesterkapuze
+ITEM_EQ_PRIEST_HELM_DESC,"Ivory vestments hood edged with golden trim.","Elfenbeinfarbene Kapuze mit goldenem Saum."
+ITEM_EQ_PRIEST_CHEST_NAME,Priest Robe,Priesterrobe
+ITEM_EQ_PRIEST_CHEST_DESC,"White ceremonial robe fastened with a golden clasp.","Weiße Zeremonialrobe mit goldener Schließe."
+ITEM_EQ_PRIEST_HANDS_NAME,Priest Cuffs,Priesterstulpen
+ITEM_EQ_PRIEST_HANDS_DESC,"Blessed linen cuffs woven with golden thread.","Gesegnete Leinenstulpen, durchwirkt mit Goldfaden."
+ITEM_EQ_PRIEST_FEET_NAME,Priest Boots,Priesterstiefel
+ITEM_EQ_PRIEST_FEET_DESC,"Simple brown leather boots for temple pilgrims.","Schlichte braune Lederstiefel für Tempelpilger."
 ITEM_CON_CAKE_NAME,Cake,Kuchen
 ITEM_CON_CAKE_DESC,"A hearty baked cake that boosts the team's Intelligence and Endurance.","Ein kräftiger Kuchen, der Intelligenz und Ausdauer des Teams stärkt."
 RARITY_COMMON,Common,Gewöhnlich

@@ -144,6 +144,10 @@ func _make_test_registry() -> Dictionary:
 		"mage_chest_def": registry.get_definition("eq_mage_chest") as ArmorDefinition,
 		"mage_hands_def": registry.get_definition("eq_mage_hands") as ArmorDefinition,
 		"mage_feet_def": registry.get_definition("eq_mage_feet") as ArmorDefinition,
+		"priest_helm_def": registry.get_definition("eq_priest_helm") as ArmorDefinition,
+		"priest_chest_def": registry.get_definition("eq_priest_chest") as ArmorDefinition,
+		"priest_hands_def": registry.get_definition("eq_priest_hands") as ArmorDefinition,
+		"priest_feet_def": registry.get_definition("eq_priest_feet") as ArmorDefinition,
 		"plate_def": plate_def,
 		"greaves_def": greaves_def,
 		"sword_def": sword_def,
@@ -246,6 +250,10 @@ func test_resolver_class_outfits_equipment_overrides_and_hair_hiding() -> void:
 	var mage_chest_def: ArmorDefinition = data["mage_chest_def"] as ArmorDefinition
 	var mage_hands_def: ArmorDefinition = data["mage_hands_def"] as ArmorDefinition
 	var mage_feet_def: ArmorDefinition = data["mage_feet_def"] as ArmorDefinition
+	var priest_helm_def: ArmorDefinition = data["priest_helm_def"] as ArmorDefinition
+	var priest_chest_def: ArmorDefinition = data["priest_chest_def"] as ArmorDefinition
+	var priest_hands_def: ArmorDefinition = data["priest_hands_def"] as ArmorDefinition
+	var priest_feet_def: ArmorDefinition = data["priest_feet_def"] as ArmorDefinition
 	var sword_def: EquipmentDefinition = data["sword_def"] as EquipmentDefinition
 	var ring_def: ArmorDefinition = data["ring_def"] as ArmorDefinition
 
@@ -371,6 +379,18 @@ func test_resolver_class_outfits_equipment_overrides_and_hair_hiding() -> void:
 	assert_eq((map_mage["hands"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/mage_hands.png")
 	assert_eq((map_mage["legs"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/mage_feet.png")
 
+	# Equip full Priest set and verify resolved layers (priest hood uses equipment hair)
+	character.equipment_group.swap_or_add_equipment(Armor.new(priest_helm_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(priest_chest_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(priest_hands_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(priest_feet_def, rare))
+	var map_priest: Dictionary = _layers_by_id(CharacterVisualResolver.resolve_layers(character))
+	assert_eq((map_priest["head"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/priest_helm.png")
+	assert_eq((map_priest["hair"]["texture"] as Texture2D).resource_path, "res://assets/sprites/characters/chibi/hair_equipment.png")
+	assert_eq((map_priest["chest"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/priest_chest.png")
+	assert_eq((map_priest["hands"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/priest_hands.png")
+	assert_eq((map_priest["legs"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/priest_feet.png")
+
 
 func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and_cleanup() -> void:
 	var data: Dictionary = _make_test_registry()
@@ -385,6 +405,10 @@ func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and
 	var mage_chest_def: ArmorDefinition = data["mage_chest_def"] as ArmorDefinition
 	var mage_hands_def: ArmorDefinition = data["mage_hands_def"] as ArmorDefinition
 	var mage_feet_def: ArmorDefinition = data["mage_feet_def"] as ArmorDefinition
+	var priest_helm_def: ArmorDefinition = data["priest_helm_def"] as ArmorDefinition
+	var priest_chest_def: ArmorDefinition = data["priest_chest_def"] as ArmorDefinition
+	var priest_hands_def: ArmorDefinition = data["priest_hands_def"] as ArmorDefinition
+	var priest_feet_def: ArmorDefinition = data["priest_feet_def"] as ArmorDefinition
 	var closed_helm_def: ArmorDefinition = data["closed_helm_def"] as ArmorDefinition
 
 	var char_a: Character = Character.new(
@@ -484,6 +508,17 @@ func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and
 	assert_eq(vis_a.get_layer_texture("chest").resource_path, "res://assets/sprites/equipment/chibi/mage_chest.png")
 	assert_eq(vis_a.get_layer_texture("hands").resource_path, "res://assets/sprites/equipment/chibi/mage_hands.png")
 	assert_eq(vis_a.get_layer_texture("legs").resource_path, "res://assets/sprites/equipment/chibi/mage_feet.png")
+
+	# Swapping to full Priest set updates vis_a live and uses equipment hair
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(priest_helm_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(priest_chest_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(priest_hands_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(priest_feet_def, rare))
+	assert_eq(vis_a.get_layer_texture("head").resource_path, "res://assets/sprites/equipment/chibi/priest_helm.png")
+	assert_eq(vis_a.get_layer_texture("hair").resource_path, "res://assets/sprites/characters/chibi/hair_equipment.png")
+	assert_eq(vis_a.get_layer_texture("chest").resource_path, "res://assets/sprites/equipment/chibi/priest_chest.png")
+	assert_eq(vis_a.get_layer_texture("hands").resource_path, "res://assets/sprites/equipment/chibi/priest_hands.png")
+	assert_eq(vis_a.get_layer_texture("legs").resource_path, "res://assets/sprites/equipment/chibi/priest_feet.png")
 
 	# Swapping to closed helm hides hair live
 	char_a.equipment_group.swap_or_add_equipment(Armor.new(closed_helm_def, rare))
