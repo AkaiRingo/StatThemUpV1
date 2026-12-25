@@ -159,3 +159,36 @@ static func decode_payload(raw_data: String, encoding: String = ENCODING_JSON) -
 	if parsed is Dictionary:
 		return parsed as Dictionary
 	return {}
+
+
+func save_to_json_file(file_path: String, pretty: bool = false) -> bool:
+	if file_path.is_empty():
+		return false
+	var abs_path: String = ProjectSettings.globalize_path(file_path) if (file_path.begins_with("res://") or file_path.begins_with("user://")) else file_path
+	var parent_dir: String = abs_path.get_base_dir()
+	if not parent_dir.is_empty() and not DirAccess.dir_exists_absolute(parent_dir):
+		var mk_err: Error = DirAccess.make_dir_recursive_absolute(parent_dir)
+		if mk_err != OK and mk_err != ERR_ALREADY_EXISTS:
+			return false
+	var file: FileAccess = FileAccess.open(abs_path, FileAccess.WRITE)
+	if file == null:
+		return false
+	var indent: String = "\t" if pretty else ""
+	file.store_string(JSON.stringify(to_dict(), indent))
+	file.close()
+	return true
+
+
+static func load_from_json_file(file_path: String) -> CombatReplayRecord:
+	if file_path.is_empty():
+		return null
+	var abs_path: String = ProjectSettings.globalize_path(file_path) if (file_path.begins_with("res://") or file_path.begins_with("user://")) else file_path
+	if not FileAccess.file_exists(abs_path):
+		return null
+	var raw_text: String = FileAccess.get_file_as_string(abs_path)
+	if raw_text.is_empty():
+		return null
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if parsed is Dictionary:
+		return CombatReplayRecord.from_dict(parsed as Dictionary)
+	return null

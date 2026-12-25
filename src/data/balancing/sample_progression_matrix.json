@@ -1,0 +1,79 @@
+{
+	"defaults": {
+		"map_id": "map_whispering_woods",
+		"stages": [1, 5, 10, 15, 20],
+		"runs": 30,
+		"base_seed": 1000,
+		"simulate_battle_timer": true,
+		"cleared_stage_buff_bonus": 0.0
+	},
+	"scenarios": [
+		{
+			"name": "starter_default",
+			"team_preset": "starter"
+		},
+		{
+			"name": "lv12_balanced_party",
+			"heroes": [
+				{
+					"id": "sim_mona",
+					"name": "Mona",
+					"class_id": "knight",
+					"level": 12,
+					"rarity_type": "rare",
+					"formation_pos": [0.84, 0.50],
+					"equipment_ids": ["eq_viking_helm", "eq_viking_chest", "eq_viking_hands", "eq_viking_feet", "eq_viking_sword", "eq_viking_shield"],
+					"equipment_rarity_type": "rare",
+					"equipped_skills": ["knight_shield_bash", "knight_iron_bastion"],
+					"equipped_passives": ["passive_knight_unyielding"],
+					"skill_levels": {"knight_shield_bash": 3, "knight_iron_bastion": 2},
+					"skill_runes": {"knight_shield_bash": {"0": {"rune_definition_id": "rune_bulwark", "rarity_type": "uncommon"}}},
+					"spent_stats": {"ENDURANCE": 12, "STRENGTH": 8}
+				},
+				{
+					"id": "sim_aria",
+					"name": "Aria",
+					"class_id": "mage",
+					"level": 12,
+					"rarity_type": "rare",
+					"formation_pos": [0.22, 0.30],
+					"equipment_ids": ["eq_mage_helm", "eq_mage_chest", "eq_mage_hands", "eq_mage_feet"],
+					"equipment_rarity_type": "rare",
+					"equipped_skills": ["mage_fireball", "mage_frost_nova"],
+					"skill_levels": {"mage_fireball": 3, "mage_frost_nova": 2},
+					"skill_runes": {"mage_fireball": {"0": {"rune_definition_id": "rune_ember", "rarity_type": "uncommon"}}},
+					"spent_stats": {"INTELLIGENCE": 15, "WISDOM": 5}
+				},
+				{
+					"id": "sim_felix",
+					"name": "Felix",
+					"class_id": "ranger",
+					"level": 12,
+					"rarity_type": "rare",
+					"formation_pos": [0.46, 0.72],
+					"equipment_ids": ["eq_viking_sword"],
+					"equipment_rarity_type": "uncommon",
+					"equipped_skills": ["ranger_quick_shot", "ranger_piercing_shot"],
+					"skill_levels": {"ranger_quick_shot": 3, "ranger_piercing_shot": 2},
+					"skill_runes": {"ranger_quick_shot": {"0": {"rune_definition_id": "rune_precision", "rarity_type": "uncommon"}}},
+					"spent_stats": {"DEXTERITY": 15, "STRENGTH": 5}
+				},
+				{
+					"id": "sim_clara",
+					"name": "Clara",
+					"class_id": "cleric",
+					"level": 12,
+					"rarity_type": "rare",
+					"formation_pos": [0.22, 0.70],
+					"equipment_ids": ["eq_priest_helm", "eq_priest_chest", "eq_priest_hands", "eq_priest_feet"],
+					"equipment_rarity_type": "rare",
+					"equipped_skills": ["cleric_holy_mend", "cleric_radiant_aegis"],
+					"equipped_passives": ["passive_cleric_miracle_rescue"],
+					"skill_levels": {"cleric_holy_mend": 3, "cleric_radiant_aegis": 2},
+					"skill_runes": {"cleric_holy_mend": {"0": {"rune_definition_id": "rune_blessing", "rarity_type": "uncommon"}}},
+					"spent_stats": {"WISDOM": 14, "ENDURANCE": 6}
+				}
+			]
+		}
+	]
+}

@@ -1,6 +1,6 @@
 # Spezifikation: Kampf-Logs & Replay-System
 
-**Status:** M1 + M2 implementiert *(M3 optional/ausstehend)*
+**Status:** M1 + M2 + Headless Balancing-Harness implementiert *(M3 optional/ausstehend)*
 
 **Ziel:** Strukturierte Kampf-Logs als einheitliche Datenquelle („Single Source of Truth“) konzipieren, sodass abgeschlossene Kämpfe jederzeit als visuelles Replay zur **Kampfanalyse** abgespielt werden können (Standard: Ringpuffer der letzten `3` Kämpfe) — und architektonisch so ausgelegt sind, dass sie **Headless-Balancing-Simulationen** sowie langfristig **Turniere, PvP und Zuschauer-Replays** tragen.
 
@@ -406,6 +406,28 @@ Da `CombatEngine` eine reine, UI-freie `RefCounted`-Simulation mit injizierbarem
 ### 8.4 Technische Hinweise für Headless-Runs
 - **Kampftimer-Schätzung (`battle_time_limit`):** Da `BattleStageView._process()` im Headless-Modus nicht läuft, verwendet ein Balancing-Harness für realistische Timeout-Prognosen eine geschätzte Dauer pro Aktionstyp (Melee / Projektil / AoE / Status-Tick) statt Echtzeit-Frame-Deltas.
 - **Steuerungsverhalten:** Getestet wird primär **Auto-Battle** (Deckungsgleich mit dem Loop-/Auto-System); manuelle Skill-Reservierungen können bei Bedarf über einfache Policy-Regeln im Harness abgebildet werden.
+
+### 8.5 Implementierte Dateien & CLI-Beispiele
+
+- `src/scripts/core/domain/combat/balancing/combat_balancing_aggregator.gd` — Streaming-Aggregator, Perzentile, Todesursachen, Ressourcen-/Schild-/Passiv-/Hit-Statistiken, A/B-Diff (`compare_reports`) und Markdown-Formatter.
+- `src/scripts/core/domain/combat/balancing/combat_balancing_simulator.gd` — UI-freie Batch-/Matrix-Simulation, Timer-Schätzer, Custom-/Preset-/`save_db`-Team-Builder und gezielter Ausreißer-Export (`battle_mode = "balancing_sim"`).
+- `src/scripts/tools/balance_sim_cli.gd` — Headless CLI-Runner (ohne Autoload-Abhängigkeit).
+- `src/data/balancing/sample_progression_matrix.json` — Beispiel-Szenariomatrix (`starter_default` vs. `lv12_balanced_party`).
+
+```bash
+# Szenariomatrix ausführen
+/Applications/Godot_mono.app/Contents/MacOS/Godot --headless --path src -s res://scripts/tools/balance_sim_cli.gd -- \
+  --config=res://data/balancing/sample_progression_matrix.json --runs=50 --out-json=user://balance_report.json
+
+# Ad-hoc Run mit Ausreißer-Replay-Export
+/Applications/Godot_mono.app/Contents/MacOS/Godot --headless --path src -s res://scripts/tools/balance_sim_cli.gd -- \
+  --map=map_whispering_woods --stages=1,5,10,15 --runs=100 --seed=1000 --team=starter \
+  --export-outliers=user://balancing_outliers
+
+# A/B-Vergleich gegen eine gespeicherte Baseline
+/Applications/Godot_mono.app/Contents/MacOS/Godot --headless --path src -s res://scripts/tools/balance_sim_cli.gd -- \
+  --config=res://data/balancing/sample_progression_matrix.json --compare=user://balance_report.json
+```
 
 ---
 
