@@ -345,6 +345,12 @@ func get_skill_cooldown(slot_idx: int) -> int:
 	return skill_cooldowns[slot_idx]
 
 
+func get_skill_level(skill_id: String) -> int:
+	if not is_hero or character == null or skill_id.is_empty():
+		return 1
+	return character.get_skill_level(skill_id)
+
+
 func set_skill_cooldown(slot_idx: int, turns: int) -> void:
 	if slot_idx < 0 or slot_idx >= skill_cooldowns.size():
 		return

@@ -29,6 +29,12 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 		return false
 
 	var has_rarity_col: bool = db.get_schema_version() >= 11
+	var has_skill_progress_table: bool = db.get_schema_version() >= 12
+	var insert_skill_progress_sql: String = (
+		"INSERT INTO character_skill_progress "
+		+ "(character_id, skill_id, experience) "
+		+ "VALUES (?, ?, ?);"
+	)
 	var insert_member_sql: String = (
 		(
 			"INSERT INTO team_members "
@@ -110,6 +116,17 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 					]
 				)
 				if not eq_ok:
+					db.rollback()
+					return false
+
+		if has_skill_progress_table:
+			var skill_exp_map: Dictionary = character.get_all_skill_experience()
+			for raw_sid: Variant in skill_exp_map.keys():
+				var sid: String = str(raw_sid).strip_edges()
+				var sk_exp: int = SkillProgression.clamp_experience(int(skill_exp_map[raw_sid]))
+				if sid.is_empty() or sk_exp <= 0:
+					continue
+				if not db.execute(insert_skill_progress_sql, [char_id, sid, sk_exp]):
 					db.rollback()
 					return false
 
@@ -211,6 +228,7 @@ static func load_team(
 		return null
 
 	var has_rarity_col: bool = db.get_schema_version() >= 11
+	var has_skill_progress_table: bool = db.get_schema_version() >= 12
 	var select_cols: String = (
 		"character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json, rarity_type"
 		if has_rarity_col
@@ -266,6 +284,18 @@ static func load_team(
 		if char_rarity == null:
 			char_rarity = Rarity.get_default(char_rarity_type)
 
+		var skill_exp_map: Dictionary = {}
+		if has_skill_progress_table:
+			var sp_rows: Array[Dictionary] = db.fetch_all(
+				"SELECT skill_id, experience FROM character_skill_progress WHERE character_id = ?;",
+				[char_id]
+			)
+			for sp_row: Dictionary in sp_rows:
+				var sp_sid: String = str(sp_row.get("skill_id", "")).strip_edges()
+				var sp_exp: int = SkillProgression.clamp_experience(int(sp_row.get("experience", 0)))
+				if not sp_sid.is_empty() and sp_exp > 0:
+					skill_exp_map[sp_sid] = sp_exp
+
 		var eq_group: EquipmentGroup = EquipmentGroup.new(eq_list)
 		var character: Character = Character.new(
 			char_id,
@@ -279,7 +309,8 @@ static func load_team(
 			spent_stats,
 			skill_order,
 			stat_rolls,
-			char_rarity
+			char_rarity,
+			skill_exp_map
 		)
 		loaded_members.append(Member.new(character, active_flag, pos_val, form_pos))
 
@@ -341,6 +372,12 @@ static func delete_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -
 static func _delete_team_children(db: DatabaseService, team_id: String) -> bool:
 	if db.get_schema_version() >= 10:
 		if not db.execute("DELETE FROM team_buffs WHERE team_id = ?;", [team_id]):
+			return false
+	if db.get_schema_version() >= 12:
+		if not db.execute(
+			"DELETE FROM character_skill_progress WHERE character_id IN (SELECT character_id FROM team_members WHERE team_id = ?);",
+			[team_id]
+		):
 			return false
 	if not db.execute(
 		"DELETE FROM character_equipment WHERE character_id IN (SELECT character_id FROM team_members WHERE team_id = ?);",

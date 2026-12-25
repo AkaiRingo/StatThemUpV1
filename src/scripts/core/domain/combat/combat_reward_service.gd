@@ -19,10 +19,22 @@ static func settle_victory(
 	if progress != null:
 		progress.mark_stage_cleared(encounter.map_id, encounter.stage_number)
 
-	if team != null and encounter.exp_reward > 0:
+	var skill_exp_gains: Dictionary = {}
+	if team != null:
 		for member: Member in team.active_members:
-			if member != null and member.character != null and member.character.progression != null:
-				member.character.progression.add_experience(encounter.exp_reward)
+			if member == null or member.character == null:
+				continue
+			var ch: Character = member.character
+			var char_level_before: int = ch.progression.level if ch.progression != null else 1
+			if ch.progression != null and encounter.exp_reward > 0:
+				ch.progression.add_experience(encounter.exp_reward)
+			var skill_exp: int = SkillProgression.compute_victory_skill_exp(char_level_before, encounter.recommended_level)
+			var deltas: Array[Dictionary] = ch.add_experience_to_equipped_skills(skill_exp)
+			skill_exp_gains[ch.id] = {
+				"character_id": ch.id,
+				"skill_exp_per_skill": skill_exp,
+				"skills": deltas,
+			}
 
 	if inventory != null and inventory.wallet != null and encounter.aurum_reward > 0:
 		inventory.wallet.try_add_aurum(encounter.aurum_reward)
@@ -76,4 +88,5 @@ static func settle_victory(
 		"granted_stacks": granted_stacks,
 		"recruited_characters": recruited_chars,
 		"inventory_overflow_count": overflow_count,
+		"skill_exp_gains": skill_exp_gains,
 	})

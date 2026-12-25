@@ -195,10 +195,28 @@ static func claim_rewards(
 	var total_exp: int = victories * exp_per_victory
 	var total_aurum: int = victories * encounter.aurum_reward
 
-	if team != null and total_exp > 0:
+	var skill_exp_gains: Dictionary = {}
+	if team != null:
 		for member: Member in team.active_members:
-			if member != null and member.character != null and member.character.progression != null:
-				member.character.progression.add_experience(total_exp)
+			if member == null or member.character == null:
+				continue
+			var ch: Character = member.character
+			var char_level_before: int = ch.progression.level if ch.progression != null else 1
+			if ch.progression != null and total_exp > 0:
+				ch.progression.add_experience(total_exp)
+			var per_vic_skill_exp: int = SkillProgression.compute_offline_skill_exp_per_victory(
+				char_level_before,
+				encounter.recommended_level,
+				exp_multiplier_override,
+				extra_buff_bonus
+			)
+			var total_skill_exp: int = victories * per_vic_skill_exp
+			var deltas: Array[Dictionary] = ch.add_experience_to_equipped_skills(total_skill_exp)
+			skill_exp_gains[ch.id] = {
+				"character_id": ch.id,
+				"skill_exp_per_skill": total_skill_exp,
+				"skills": deltas,
+			}
 
 	if inventory != null and inventory.wallet != null and total_aurum > 0:
 		inventory.wallet.try_add_aurum(total_aurum)
@@ -268,6 +286,7 @@ static func claim_rewards(
 		"granted_stacks": granted_stacks,
 		"recruited_characters": recruited_chars,
 		"inventory_overflow_count": overflow_count,
+		"skill_exp_gains": skill_exp_gains,
 	})
 
 

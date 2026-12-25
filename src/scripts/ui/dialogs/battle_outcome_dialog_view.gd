@@ -18,6 +18,7 @@ const VICTORY_TITLE_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
 const DEFEAT_TITLE_COLOR: Color = Color(0.95, 0.38, 0.38, 1.0)
 const DETAILS_NORMAL_COLOR: Color = Color(0.92, 0.95, 1.0, 1.0)
 const EXP_GAINED_COLOR: Color = Color(0.42, 0.90, 0.54, 1.0)
+const SKILL_EXP_COLOR: Color = Color(0.54, 0.84, 1.0, 1.0)
 const LEVEL_UP_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
 const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 
@@ -306,6 +307,25 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	var level_after: int = int(entry.get("level_after", 0))
 	var fallback_exp_before: int = (ch.progression.experience - exp_gained) if ch.progression != null else 0
 	var exp_before: int = int(entry.get("exp_before", fallback_exp_before))
+	var skill_exp_gained: int = maxi(0, int(entry.get("skill_exp_gained", 0)))
+	var raw_deltas: Variant = entry.get("skill_deltas", [])
+	var skill_lv_up_parts: Array[String] = []
+	if raw_deltas is Array:
+		for delta_var: Variant in raw_deltas as Array:
+			if not (delta_var is Dictionary):
+				continue
+			var delta: Dictionary = delta_var as Dictionary
+			var sk_lvl_before: int = int(delta.get("level_before", 1))
+			var sk_lvl_after: int = int(delta.get("level_after", sk_lvl_before))
+			if sk_lvl_after <= sk_lvl_before:
+				continue
+			var sk_id: String = str(delta.get("skill_id", ""))
+			var sk_def: SkillDefinition = SkillDefinition.get_by_id(sk_id)
+			var sk_name: String = sk_def.get_localized_name() if sk_def != null else sk_id
+			var part: String = tr("BATTLE_OUTCOME_SKILL_LV_UP_FMT") % [sk_name, sk_lvl_after]
+			if int(delta.get("unlocked_slots_after", 0)) > int(delta.get("unlocked_slots_before", 0)):
+				part += " (%s)" % tr("BATTLE_OUTCOME_RUNE_SLOT_UNLOCKED")
+			skill_lv_up_parts.append(part)
 
 	var row_panel: PanelContainer = PanelContainer.new()
 	row_panel.theme_type_variation = &"InsetPanel"
@@ -406,6 +426,36 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	exp_progress.init(ch)
 	if exp_gained > 0:
 		exp_progress.set_exp_gain_highlight(exp_before, level_before)
+
+	if skill_exp_gained > 0 or not skill_lv_up_parts.is_empty():
+		var skill_row: HBoxContainer = HBoxContainer.new()
+		skill_row.name = "SkillOutcomeRow"
+		skill_row.add_theme_constant_override("separation", 8)
+		right_vbox.add_child(skill_row)
+
+		if skill_exp_gained > 0:
+			var sk_exp_label: Label = Label.new()
+			sk_exp_label.name = "SkillExpGainedLabel"
+			sk_exp_label.text = tr("BATTLE_OUTCOME_SKILL_EXP_FMT") % skill_exp_gained
+			sk_exp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			sk_exp_label.add_theme_color_override("font_color", SKILL_EXP_COLOR)
+			sk_exp_label.add_theme_font_size_override("font_size", 26)
+			skill_row.add_child(sk_exp_label)
+
+		if not skill_lv_up_parts.is_empty():
+			var sk_lvl_label: Label = Label.new()
+			sk_lvl_label.name = "SkillLevelUpLabel"
+			sk_lvl_label.text = ", ".join(skill_lv_up_parts)
+			sk_lvl_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sk_lvl_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			sk_lvl_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			sk_lvl_label.clip_text = true
+			sk_lvl_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			sk_lvl_label.add_theme_color_override("font_color", LEVEL_UP_COLOR)
+			sk_lvl_label.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
+			sk_lvl_label.add_theme_constant_override("outline_size", 2)
+			sk_lvl_label.add_theme_font_size_override("font_size", 26)
+			skill_row.add_child(sk_lvl_label)
 
 	return row_panel
 

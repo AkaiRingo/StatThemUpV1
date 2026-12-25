@@ -464,7 +464,7 @@ func test_sqlite_v10_to_v11_migration_and_starter_team_rarity_persistence() -> v
 	var db_v11: DatabaseService = DatabaseService.new(TEST_DB)
 	assert_true(db_v11.open(11))
 	assert_eq(db_v11.get_schema_version(), 11)
-	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 11)
+	assert_gte(DatabaseMigrations.LATEST_SCHEMA_VERSION, 11)
 	var loaded_legacy: Team = TeamRepository.load_team(db_v11, "mig_team", registry)
 	assert_not_null(loaded_legacy)
 	assert_eq(loaded_legacy.members[0].character.get_rarity_type(), ItemEnums.RarityType.COMMON)

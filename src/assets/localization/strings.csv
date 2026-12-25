@@ -329,3 +329,14 @@ TOAST_CONSUMABLE_USED_TEAM_FMT,"Used %s! Team buff active for %d turns.","%s ben
 TOAST_CONSUMABLE_USED_TEAM_ONE_FMT,"Used %s! Team buff active for 1 turn.","%s benutzt! Team-Buff aktiv für 1 Runde."
 BATTLE_STAGE_DETAILS_TOOLTIP,Stage Details,Stage-Details
 WORLD_MAP_ENEMY_TAP_HINT,Tap an enemy to inspect details,Gegner antippen für Details
+SKILL_LEVEL_SHORT_FMT,"Lv.%d","Lv.%d"
+SKILL_LEVEL_OF_MAX_FMT,"Lv. %d / %d","Lv. %d / %d"
+SKILL_LEVEL_MAX_TAG,MAX,MAX
+SKILL_EXP_PROGRESS_FMT,"%s / %s EXP","%s / %s EP"
+SKILL_SCALING_BONUS_FMT,"+%d%% Power","+%d%% Wirkung"
+SKILL_RUNE_SLOTS_HEADER_FMT,"Rune Slots (%d/%d)","Runen-Slots (%d/%d)"
+SKILL_RUNE_SLOT_LOCKED_FMT,"Lv. %d","Lv. %d"
+SKILL_RUNE_SLOT_EMPTY,Empty,Frei
+BATTLE_OUTCOME_SKILL_EXP_FMT,"+%d Skill EXP","+%d Skill-EP"
+BATTLE_OUTCOME_SKILL_LV_UP_FMT,"%s Lv. %d","%s Lv. %d"
+BATTLE_OUTCOME_RUNE_SLOT_UNLOCKED,+Slot,+Slot

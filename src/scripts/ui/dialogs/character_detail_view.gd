@@ -116,6 +116,18 @@ func _get_skill_priority_badge(slot_index: int) -> Control:
 	return _skills_container.get_child(slot_index).get_node_or_null("SlotWrap/PriorityBadge") as Control
 
 
+func _get_skill_level_badge(slot_index: int) -> Control:
+	if _skills_container == null or slot_index < 0 or slot_index >= _skills_container.get_child_count():
+		return null
+	return _skills_container.get_child(slot_index).get_node_or_null("SlotWrap/SkillLevelBadge") as Control
+
+
+func get_skill_level_label(slot_index: int) -> Label:
+	if _skills_container == null or slot_index < 0 or slot_index >= _skills_container.get_child_count():
+		return null
+	return _skills_container.get_child(slot_index).get_node_or_null("SlotWrap/SkillLevelBadge/SkillLevelLabel") as Label
+
+
 func get_simple_stats() -> Array[Stat]:
 	var out: Array[Stat] = []
 	if _character == null:
@@ -258,6 +270,9 @@ func _clear_skill_slots() -> void:
 		var badge: Control = _get_skill_priority_badge(i)
 		if badge != null:
 			badge.visible = false
+		var lv_badge: Control = _get_skill_level_badge(i)
+		if lv_badge != null:
+			lv_badge.visible = false
 		var left_btn: Button = get_skill_move_left_button(i)
 		if left_btn != null:
 			left_btn.disabled = true
@@ -277,18 +292,29 @@ func _populate_skill_slots() -> void:
 		var skill: SkillDefinition = skills[i] if i < skills.size() else null
 		var tex_btn: TextureButton = slot_btn.get_node_or_null("%TextureButton") as TextureButton
 		if skill != null:
+			var sk_lvl: int = _character.get_skill_level(skill.id) if _character != null else 1
 			slot_btn.set_placeholder_icon(skill.get_icon_texture())
 			if tex_btn != null:
 				var meta_line: String = tr("SKILL_MANA_CD_FMT") % [skill.mana_cost, skill.cooldown_turns]
-				tex_btn.tooltip_text = "%s\n%s\n%s" % [
+				tex_btn.tooltip_text = "%s (%s)\n%s\n%s" % [
 					skill.get_localized_name(),
+					tr("SKILL_LEVEL_SHORT_FMT") % sk_lvl,
 					meta_line,
 					skill.get_localized_description(_character),
 				]
+			var lv_badge: Control = _get_skill_level_badge(i)
+			if lv_badge != null:
+				lv_badge.visible = true
+			var lv_lbl: Label = get_skill_level_label(i)
+			if lv_lbl != null:
+				lv_lbl.text = tr("SKILL_LEVEL_SHORT_FMT") % sk_lvl
 		else:
 			slot_btn.set_placeholder_icon(null)
 			if tex_btn != null:
 				tex_btn.tooltip_text = ""
+			var lv_badge: Control = _get_skill_level_badge(i)
+			if lv_badge != null:
+				lv_badge.visible = false
 		var badge: Control = _get_skill_priority_badge(i)
 		if badge != null:
 			badge.visible = (skill != null)

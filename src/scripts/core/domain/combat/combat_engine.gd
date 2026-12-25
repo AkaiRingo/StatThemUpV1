@@ -647,6 +647,7 @@ func _execute_skill_cast(
 	actor.set_skill_cooldown(slot_idx, skill.cooldown_turns)
 	actor.record_ability_cast(skill.id)
 
+	var skill_level: int = actor.get_skill_level(skill.id)
 	var resolved_targets: Array[CombatUnit] = _resolve_skill_targets(actor, skill.target_type)
 	var target_records: Array[Dictionary] = []
 
@@ -671,13 +672,15 @@ func _execute_skill_cast(
 					if not tgt.is_alive():
 						continue
 					t_dmg_type = fx.damage_type
+					var eff_dmg_mult: float = SkillProgression.compute_effective_effect_multiplier(fx.multiplier, skill_level)
+					var eff_dmg_flat: int = SkillProgression.compute_effective_flat_value(fx.flat_value, skill_level)
 					var strike: Dictionary = _resolve_damage_hit(
 						actor,
 						tgt,
 						fx.damage_type,
 						fx.scaling_stat,
-						fx.multiplier,
-						fx.flat_value,
+						eff_dmg_mult,
+						eff_dmg_flat,
 						fx.bonus_crit_chance,
 						skill.id
 					)
@@ -697,10 +700,12 @@ func _execute_skill_cast(
 					if not tgt.is_alive():
 						continue
 					var actor_stat: int = actor.get_effective_stat(fx.scaling_stat)
+					var eff_heal_mult: float = SkillProgression.compute_effective_effect_multiplier(fx.multiplier, skill_level)
+					var eff_heal_flat: int = SkillProgression.compute_effective_flat_value(fx.flat_value, skill_level)
 					var heal_amt: int = maxi(
 						1,
-						int(round(float(actor_stat) * fx.multiplier))
-						+ fx.flat_value
+						int(round(float(actor_stat) * eff_heal_mult))
+						+ eff_heal_flat
 						+ int(round(float(tgt.max_hp) * fx.target_max_hp_ratio))
 					)
 					var healed_amt: int = tgt.apply_heal(heal_amt)
@@ -723,7 +728,9 @@ func _execute_skill_cast(
 					var sh_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("shield")
 					if sh_def != null:
 						var base_val: int = actor.max_hp if fx.scaling_stat == StatEnums.Type.MAX_HEALTH else actor.get_effective_stat(fx.scaling_stat)
-						var sh_pot: int = maxi(1, int(round(float(base_val) * fx.multiplier)) + fx.flat_value)
+						var eff_sh_mult: float = SkillProgression.compute_effective_effect_multiplier(fx.multiplier, skill_level)
+						var eff_sh_flat: int = SkillProgression.compute_effective_flat_value(fx.flat_value, skill_level)
+						var sh_pot: int = maxi(1, int(round(float(base_val) * eff_sh_mult)) + eff_sh_flat)
 						tgt.apply_status(sh_def, fx.status_duration, sh_pot, actor.uid, skill.id)
 						t_statuses.append(sh_def.id)
 				CombatEnums.SkillEffectKind.CLEANSE:

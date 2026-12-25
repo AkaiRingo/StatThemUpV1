@@ -37,6 +37,22 @@ content_margin_top = 1.0
 content_margin_right = 4.0
 content_margin_bottom = 1.0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skill_level_badge"]
+bg_color = Color(0.08, 0.11, 0.18, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.46, 0.78, 0.98, 0.92)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+content_margin_left = 5.0
+content_margin_top = 1.0
+content_margin_right = 5.0
+content_margin_bottom = 1.0
+
 [node name="CharacterDetailView" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 720)
 anchors_preset = 15
@@ -241,6 +257,31 @@ text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="SkillLevelBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/SlotWrap"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -64.0
+offset_top = -34.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_skill_level_badge")
+
+[node name="SkillLevelLabel" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0/SlotWrap/SkillLevelBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.86, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Lv.1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="OrderControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry0"]
 layout_mode = 2
 theme_override_constants/separation = 4
@@ -301,6 +342,31 @@ text = "2"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="SkillLevelBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/SlotWrap"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -64.0
+offset_top = -34.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_skill_level_badge")
+
+[node name="SkillLevelLabel" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1/SlotWrap/SkillLevelBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.86, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Lv.1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="OrderControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry1"]
 layout_mode = 2
 theme_override_constants/separation = 4
@@ -358,6 +424,31 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.98, 0.88, 0.5, 1)
 theme_override_font_sizes/font_size = 28
 text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SkillLevelBadge" type="PanelContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/SlotWrap"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -64.0
+offset_top = -34.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_skill_level_badge")
+
+[node name="SkillLevelLabel" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsContainer/SkillEntry2/SlotWrap/SkillLevelBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.86, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Lv.1"
 horizontal_alignment = 1
 vertical_alignment = 1
 

@@ -30,6 +30,13 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(10.0, 1000.0, 5.0) var initiative_rating_k: float = 80.0
 @export_range(120.0, 1000.0, 10.0) var max_crit_damage_percent: float = 300.0
 
+@export_group("Skill Progression")
+@export_range(1, 10000, 1) var skill_base_exp_per_victory: int = 100
+@export_range(0, 50, 1) var skill_exp_grace_levels: int = 3
+@export_range(0.1, 1.0, 0.01) var skill_exp_decay_factor: float = 0.85
+@export_range(1, 100, 1) var skill_min_exp_per_victory: int = 1
+@export_range(0.0, 0.5, 0.01) var skill_scaling_bonus_per_level: float = 0.05
+
 static var _active: GameConfiguration = null
 
 
@@ -114,6 +121,31 @@ static func get_initiative_rating_k() -> float:
 static func get_max_crit_damage_percent() -> float:
 	var cfg: GameConfiguration = get_active()
 	return maxf(120.0, cfg.max_crit_damage_percent if cfg != null else 300.0)
+
+
+static func get_skill_base_exp_per_victory() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.skill_base_exp_per_victory if cfg != null else 100)
+
+
+static func get_skill_exp_grace_levels() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(0, cfg.skill_exp_grace_levels if cfg != null else 3)
+
+
+static func get_skill_exp_decay_factor() -> float:
+	var cfg: GameConfiguration = get_active()
+	return clampf(cfg.skill_exp_decay_factor if cfg != null else 0.85, 0.1, 1.0)
+
+
+static func get_skill_min_exp_per_victory() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.skill_min_exp_per_victory if cfg != null else 1)
+
+
+static func get_skill_scaling_bonus_per_level() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.skill_scaling_bonus_per_level if cfg != null else 0.05)
 
 
 static func reset_active() -> void:

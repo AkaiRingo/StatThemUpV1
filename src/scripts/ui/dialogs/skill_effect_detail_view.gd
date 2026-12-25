@@ -198,7 +198,8 @@ func _format_status_meta(status_id: String) -> String:
 		return ""
 	var dur_str: String = SkillDescriptionFormatter.format_turns(fx.status_duration)
 	if fx.kind == CombatEnums.SkillEffectKind.SHIELD:
-		var amount_str: String = SkillDescriptionFormatter.format_scaling_amount(fx, _owner_character, _stats_override)
+		var skill_level: int = _owner_character.get_skill_level(_skill.id) if (_owner_character != null and _skill != null) else 1
+		var amount_str: String = SkillDescriptionFormatter.format_scaling_amount(fx, _owner_character, _stats_override, skill_level)
 		return "%s - %s" % [amount_str, dur_str]
 	if fx.status_chance < 0.999:
 		var chance_str: String = tr("SKILL_EFFECT_STATUS_CHANCE_FMT") % roundi(fx.status_chance * 100.0)

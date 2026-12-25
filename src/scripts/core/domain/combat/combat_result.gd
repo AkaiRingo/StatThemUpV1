@@ -21,6 +21,7 @@ var recruited_characters: Array[Character] = []
 var inventory_overflow_count: int = 0
 var timed_out: bool = false
 var elapsed_seconds: float = 0.0
+var skill_exp_gains: Dictionary = {}
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -48,3 +49,6 @@ func _init(p_config: Dictionary = {}) -> void:
 	inventory_overflow_count = maxi(0, int(p_config.get("inventory_overflow_count", 0)))
 	timed_out = bool(p_config.get("timed_out", false))
 	elapsed_seconds = maxf(0.0, float(p_config.get("elapsed_seconds", 0.0)))
+	var raw_skill_exp: Variant = p_config.get("skill_exp_gains", {})
+	if raw_skill_exp is Dictionary:
+		skill_exp_gains = (raw_skill_exp as Dictionary).duplicate(true)

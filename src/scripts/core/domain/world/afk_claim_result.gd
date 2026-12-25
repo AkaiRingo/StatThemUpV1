@@ -14,6 +14,7 @@ var dropped_pairs: Array[ItemQuantityPair] = []
 var granted_stacks: Array[ItemStack] = []
 var recruited_characters: Array[Character] = []
 var inventory_overflow_count: int = 0
+var skill_exp_gains: Dictionary = {}
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -40,3 +41,6 @@ func _init(p_config: Dictionary = {}) -> void:
 			if ch_var is Character:
 				recruited_characters.append(ch_var as Character)
 	inventory_overflow_count = maxi(0, int(p_config.get("inventory_overflow_count", 0)))
+	var raw_skill_exp: Variant = p_config.get("skill_exp_gains", {})
+	if raw_skill_exp is Dictionary:
+		skill_exp_gains = (raw_skill_exp as Dictionary).duplicate(true)

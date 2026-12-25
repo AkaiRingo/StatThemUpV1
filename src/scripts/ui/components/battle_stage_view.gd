@@ -776,6 +776,11 @@ func _on_engine_battle_finished(result: CombatResult) -> void:
 		var lvl_after: int = ch.progression.level if ch.progression != null else lvl_before
 		var exp_after: int = ch.progression.experience if ch.progression != null else exp_before
 		var exp_gained: int = maxi(0, exp_after - exp_before) if is_victory else 0
+		var sk_gain: Dictionary = {}
+		if is_victory and _last_result != null:
+			var raw_sk: Variant = _last_result.skill_exp_gains.get(ch.id, {})
+			if raw_sk is Dictionary:
+				sk_gain = raw_sk as Dictionary
 		participants.append({
 			"character": ch,
 			"level_before": lvl_before,
@@ -783,6 +788,8 @@ func _on_engine_battle_finished(result: CombatResult) -> void:
 			"exp_before": exp_before,
 			"exp_after": exp_after,
 			"exp_gained": exp_gained,
+			"skill_exp_gained": int(sk_gain.get("skill_exp_per_skill", 0)),
+			"skill_deltas": sk_gain.get("skills", []),
 		})
 
 	if result != null and result.timed_out:

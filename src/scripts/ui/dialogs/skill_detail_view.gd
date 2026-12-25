@@ -12,7 +12,21 @@ const SKILL_EFFECT_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/
 @onready var _skill_name_label: Label = %SkillNameLabel
 @onready var _mana_label: Label = %ManaLabel
 @onready var _cooldown_label: Label = %CooldownLabel
+@onready var _skill_level_label: Label = %SkillLevelLabel
 @onready var _description_rich_text: RichTextLabel = %DescriptionRichText
+@onready var _skill_progress_separator: HSeparator = %SkillProgressSeparator
+@onready var _skill_progress_section: VBoxContainer = %SkillProgressSection
+@onready var _skill_progress_level_label: Label = %SkillProgressLevelLabel
+@onready var _skill_scaling_bonus_label: Label = %SkillScalingBonusLabel
+@onready var _skill_exp_text_label: Label = %SkillExpTextLabel
+@onready var _skill_exp_bar: ProgressBar = %SkillExpBar
+@onready var _rune_slots_section: VBoxContainer = %RuneSlotsSection
+@onready var _rune_slots_header_label: Label = %RuneSlotsHeaderLabel
+@onready var _rune_slot_nodes: Array[PanelContainer] = [
+	%RuneSlot0,
+	%RuneSlot1,
+	%RuneSlot2,
+]
 
 var _skill: SkillDefinition = null
 var _owner_character: Character = null
@@ -55,6 +69,18 @@ func get_owner_character() -> Character:
 
 func get_description_rich_text() -> RichTextLabel:
 	return _description_rich_text
+
+
+func get_skill_level_label() -> Label:
+	return _skill_level_label
+
+
+func get_skill_exp_bar() -> ProgressBar:
+	return _skill_exp_bar
+
+
+func get_rune_slot_nodes() -> Array[PanelContainer]:
+	return _rune_slot_nodes.duplicate()
 
 
 func open_status_effect(status_id: String) -> DialogView:
@@ -110,8 +136,13 @@ func _apply_data() -> void:
 		_skill_name_label.text = ""
 		_mana_label.text = ""
 		_cooldown_label.text = ""
+		_skill_level_label.text = ""
+		_skill_level_label.visible = false
 		_description_rich_text.text = ""
 		_description_rich_text.visible = false
+		_skill_progress_separator.visible = false
+		_skill_progress_section.visible = false
+		_rune_slots_section.visible = false
 		return
 
 	_skill_icon.texture = _skill.get_icon_texture()
@@ -127,6 +158,77 @@ func _apply_data() -> void:
 	var bbcode_desc: String = _skill.get_localized_bbcode_description(_owner_character)
 	_description_rich_text.text = bbcode_desc
 	_description_rich_text.visible = not bbcode_desc.is_empty()
+	_apply_skill_progress_ui()
+
+
+func _apply_skill_progress_ui() -> void:
+	var show_progress: bool = (_owner_character != null and _skill != null)
+	_skill_level_label.visible = show_progress
+	_skill_progress_separator.visible = show_progress
+	_skill_progress_section.visible = show_progress
+	_rune_slots_section.visible = show_progress
+	if not show_progress:
+		_skill_level_label.text = ""
+		return
+
+	var info: Dictionary = _owner_character.get_skill_progress_info(_skill.id)
+	var lvl: int = int(info["level"])
+	var max_lvl: int = int(info["max_level"])
+	var is_max: bool = bool(info["is_max_level"])
+	var cur_in_lvl: int = int(info["current_in_level"])
+	var req_for_lvl: int = int(info["required_for_level"])
+	var unlocked_slots: int = int(info["unlocked_rune_slots"])
+	var bonus_pct: int = int(info["scaling_bonus_percent"])
+
+	_skill_level_label.text = tr("SKILL_LEVEL_SHORT_FMT") % lvl
+	if is_max:
+		_skill_progress_level_label.text = "%s · %s" % [
+			tr("SKILL_LEVEL_OF_MAX_FMT") % [lvl, max_lvl],
+			tr("SKILL_LEVEL_MAX_TAG"),
+		]
+		_skill_exp_text_label.text = tr("SKILL_LEVEL_MAX_TAG")
+		_skill_exp_bar.max_value = 1.0
+		_skill_exp_bar.value = 1.0
+	else:
+		_skill_progress_level_label.text = tr("SKILL_LEVEL_OF_MAX_FMT") % [lvl, max_lvl]
+		_skill_exp_text_label.text = tr("SKILL_EXP_PROGRESS_FMT") % [
+			GameConfig.format_number(cur_in_lvl),
+			GameConfig.format_number(req_for_lvl),
+		]
+		_skill_exp_bar.max_value = float(maxi(1, req_for_lvl))
+		_skill_exp_bar.value = float(clampi(cur_in_lvl, 0, req_for_lvl))
+
+	if bonus_pct > 0:
+		_skill_scaling_bonus_label.text = tr("SKILL_SCALING_BONUS_FMT") % bonus_pct
+		_skill_scaling_bonus_label.visible = true
+	else:
+		_skill_scaling_bonus_label.text = ""
+		_skill_scaling_bonus_label.visible = false
+
+	_rune_slots_header_label.text = tr("SKILL_RUNE_SLOTS_HEADER_FMT") % [unlocked_slots, SkillProgression.MAX_RUNE_SLOTS]
+	for i: int in range(_rune_slot_nodes.size()):
+		var slot_panel: PanelContainer = _rune_slot_nodes[i]
+		if slot_panel == null:
+			continue
+		var unlocked: bool = SkillProgression.is_rune_slot_unlocked(lvl, i)
+		var slot_style: StyleBoxFlat = StyleBoxFlat.new()
+		slot_style.set_corner_radius_all(6)
+		slot_style.set_border_width_all(2)
+		if unlocked:
+			slot_style.bg_color = Color(0.11, 0.16, 0.24, 0.96)
+			slot_style.border_color = Color(0.46, 0.78, 0.98, 0.90)
+		else:
+			slot_style.bg_color = Color(0.09, 0.10, 0.14, 0.85)
+			slot_style.border_color = Color(0.28, 0.30, 0.38, 0.75)
+		slot_panel.add_theme_stylebox_override(&"panel", slot_style)
+		var slot_lbl: Label = slot_panel.get_node_or_null("SlotLabel") as Label
+		if slot_lbl != null:
+			if unlocked:
+				slot_lbl.text = tr("SKILL_RUNE_SLOT_EMPTY")
+				slot_lbl.add_theme_color_override(&"font_color", Color(0.76, 0.88, 0.98, 1.0))
+			else:
+				slot_lbl.text = tr("SKILL_RUNE_SLOT_LOCKED_FMT") % SkillProgression.get_rune_slot_unlock_level(i)
+				slot_lbl.add_theme_color_override(&"font_color", Color(0.58, 0.62, 0.72, 1.0))
 
 
 func _connect_owner_signals() -> void:

@@ -53,7 +53,8 @@ static func extract_status_ids(skill: SkillDefinition) -> Array[String]:
 static func compute_owner_effect_value(
 	fx: SkillEffectData,
 	owner: Character,
-	stats_override: StatGroup = null
+	stats_override: StatGroup = null,
+	skill_level: int = 1
 ) -> int:
 	if fx == null or (owner == null and stats_override == null):
 		return -1
@@ -70,14 +71,16 @@ static func compute_owner_effect_value(
 		return -1
 	var st: Stat = stats.get_by_type(fx.scaling_stat)
 	var stat_val: int = st.get_value() if st != null else 0
-	return maxi(1, int(round(float(stat_val) * fx.multiplier)) + fx.flat_value)
+	var eff_mult: float = SkillProgression.compute_effective_effect_multiplier(fx.multiplier, skill_level)
+	var eff_flat: int = SkillProgression.compute_effective_flat_value(fx.flat_value, skill_level)
+	return maxi(1, int(round(float(stat_val) * eff_mult)) + eff_flat)
 
 
-static func format_pure_scaling(fx: SkillEffectData) -> String:
+static func format_pure_scaling(fx: SkillEffectData, skill_level: int = 1) -> String:
 	if fx == null:
 		return "0"
 	var parts: Array[String] = []
-	var owner_part: String = _format_owner_scaling_part(fx)
+	var owner_part: String = _format_owner_scaling_part(fx, skill_level)
 	if not owner_part.is_empty():
 		parts.append(owner_part)
 	if fx.target_max_hp_ratio > 0.0:
@@ -88,14 +91,15 @@ static func format_pure_scaling(fx: SkillEffectData) -> String:
 static func format_scaling_amount(
 	fx: SkillEffectData,
 	owner: Character = null,
-	stats_override: StatGroup = null
+	stats_override: StatGroup = null,
+	skill_level: int = 1
 ) -> String:
 	if fx == null:
 		return "0"
 	var parts: Array[String] = []
-	var owner_part: String = _format_owner_scaling_part(fx)
+	var owner_part: String = _format_owner_scaling_part(fx, skill_level)
 	if not owner_part.is_empty():
-		var abs_val: int = compute_owner_effect_value(fx, owner, stats_override)
+		var abs_val: int = compute_owner_effect_value(fx, owner, stats_override, skill_level)
 		if abs_val > 0:
 			parts.append("%d (%s)" % [abs_val, owner_part])
 		else:
@@ -150,6 +154,7 @@ static func _format(
 	if matches.is_empty():
 		return template
 
+	var skill_level: int = owner.get_skill_level(skill.id) if (owner != null and skill != null) else 1
 	var out: String = ""
 	var last_end: int = 0
 	for m: RegExMatch in matches:
@@ -157,7 +162,7 @@ static func _format(
 		var end_pos: int = m.get_end()
 		if start_pos > last_end:
 			out += template.substr(last_end, start_pos - last_end)
-		out += _resolve_token(m.get_string(1), m.get_string(0), skill, use_bbcode, owner, stats_override)
+		out += _resolve_token(m.get_string(1), m.get_string(0), skill, use_bbcode, owner, stats_override, skill_level)
 		last_end = end_pos
 	if last_end < template.length():
 		out += template.substr(last_end)
@@ -170,7 +175,8 @@ static func _resolve_token(
 	skill: SkillDefinition,
 	use_bbcode: bool,
 	owner: Character = null,
-	stats_override: StatGroup = null
+	stats_override: StatGroup = null,
+	skill_level: int = 1
 ) -> String:
 	if token_body.begins_with("status:"):
 		var rest: String = token_body.substr(7)
@@ -203,29 +209,29 @@ static func _resolve_token(
 	var val_hex: String = _get_effect_value_hex(fx)
 	match kind_str:
 		"val":
-			var amount_str: String = format_scaling_amount(fx, owner, stats_override)
+			var amount_str: String = format_scaling_amount(fx, owner, stats_override, skill_level)
 			if not use_bbcode:
 				return amount_str
 			return "[color=%s]%s[/color]" % [val_hex, amount_str]
 		"abs":
-			var abs_val: int = compute_owner_effect_value(fx, owner, stats_override)
+			var abs_val: int = compute_owner_effect_value(fx, owner, stats_override, skill_level)
 			if abs_val <= 0:
 				return ""
 			if not use_bbcode:
 				return "%d " % abs_val
 			return "[color=%s]%d[/color] " % [val_hex, abs_val]
 		"scale":
-			var pure_str: String = format_pure_scaling(fx)
+			var pure_str: String = format_pure_scaling(fx, skill_level)
 			if not use_bbcode:
 				return pure_str
 			return "[color=%s]%s[/color]" % [val_hex, pure_str]
 		"elmdmg":
 			var dmg_plain: String = CombatEnums.get_damage_type_name(fx.damage_type)
-			var scale_plain: String = format_pure_scaling(fx)
+			var scale_plain: String = format_pure_scaling(fx, skill_level)
 			var dmg_hex: String = str(DAMAGE_TYPE_COLORS.get(fx.damage_type, VALUE_DAMAGE_HEX))
 			var dmg_colored: String = ("[color=%s]%s[/color]" % [dmg_hex, dmg_plain]) if use_bbcode else dmg_plain
 			var scale_colored: String = ("[color=%s]%s[/color]" % [VALUE_DAMAGE_HEX, scale_plain]) if use_bbcode else scale_plain
-			var elem_abs: int = compute_owner_effect_value(fx, owner, stats_override)
+			var elem_abs: int = compute_owner_effect_value(fx, owner, stats_override, skill_level)
 			if elem_abs > 0:
 				var abs_colored: String = ("[color=%s]%d[/color]" % [VALUE_DAMAGE_HEX, elem_abs]) if use_bbcode else str(elem_abs)
 				return str(TranslationServer.translate("SKILL_ELEM_DMG_WITH_VAL_FMT")) % [abs_colored, dmg_colored, scale_colored]
@@ -268,16 +274,18 @@ static func _get_effect_value_hex(fx: SkillEffectData) -> String:
 	return VALUE_DAMAGE_HEX
 
 
-static func _format_owner_scaling_part(fx: SkillEffectData) -> String:
+static func _format_owner_scaling_part(fx: SkillEffectData, skill_level: int = 1) -> String:
 	var stat_name: String = _get_compact_stat_name(fx.scaling_stat)
-	if fx.multiplier > 0.0:
-		var pct: int = roundi(fx.multiplier * 100.0)
+	var eff_mult: float = SkillProgression.compute_effective_effect_multiplier(fx.multiplier, skill_level)
+	var eff_flat: int = SkillProgression.compute_effective_flat_value(fx.flat_value, skill_level)
+	if eff_mult > 0.0:
+		var pct: int = roundi(eff_mult * 100.0)
 		var base: String = "%d%% %s" % [pct, stat_name] if not stat_name.is_empty() else "%d%%" % pct
-		if fx.flat_value > 0:
-			return "%s + %d" % [base, fx.flat_value]
+		if eff_flat > 0:
+			return "%s + %d" % [base, eff_flat]
 		return base
-	if fx.flat_value > 0:
-		return str(fx.flat_value)
+	if eff_flat > 0:
+		return str(eff_flat)
 	return ""
 
 

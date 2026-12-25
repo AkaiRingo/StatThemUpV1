@@ -31,6 +31,7 @@ var _rarity_stats: StatGroup = null
 var _spent_stats: Dictionary = {}
 var _skill_order: Array[String] = []
 var _stat_rolls: Dictionary = {}
+var _skill_experience: Dictionary = {}
 
 
 func _init(
@@ -45,7 +46,8 @@ func _init(
 	p_spent_stats: Dictionary = {},
 	p_skill_order: Array[String] = [],
 	p_stat_rolls: Dictionary = {},
-	p_rarity: Variant = null
+	p_rarity: Variant = null,
+	p_skill_experience: Dictionary = {}
 ) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
 	display_name = p_display_name
@@ -92,6 +94,11 @@ func _init(
 	_rarity_stats = StatGroup.new(StatEnums.ModifierCategory.RARITY)
 	_sync_rarity_stats()
 	_set_skill_order_internal(p_skill_order)
+	for raw_skill_key: Variant in p_skill_experience.keys():
+		var sid: String = str(raw_skill_key).strip_edges()
+		var clamped_skill_exp: int = SkillProgression.clamp_experience(int(p_skill_experience[raw_skill_key]))
+		if not sid.is_empty() and clamped_skill_exp > 0:
+			_skill_experience[sid] = clamped_skill_exp
 	_connect_visual_signals()
 	_connect_progression_signals()
 
@@ -189,6 +196,84 @@ func get_skills() -> Array[SkillDefinition]:
 
 func get_skill_order() -> Array[String]:
 	return _skill_order.duplicate()
+
+
+func get_skill_experience(skill_id: String) -> int:
+	var sid: String = skill_id.strip_edges()
+	if sid.is_empty():
+		return 0
+	return SkillProgression.clamp_experience(int(_skill_experience.get(sid, 0)))
+
+
+func get_skill_level(skill_id: String) -> int:
+	return SkillProgression.get_level_for_xp(get_skill_experience(skill_id))
+
+
+func get_skill_progress_info(skill_id: String) -> Dictionary:
+	return SkillProgression.get_progress_info(get_skill_experience(skill_id))
+
+
+func get_all_skill_experience() -> Dictionary:
+	return _skill_experience.duplicate()
+
+
+func set_skill_experience(skill_id: String, new_exp: int, emit_change: bool = true) -> Dictionary:
+	var sid: String = skill_id.strip_edges()
+	if sid.is_empty():
+		return {
+			"skill_id": "",
+			"exp_before": 0,
+			"exp_after": 0,
+			"exp_gained": 0,
+			"level_before": 1,
+			"level_after": 1,
+			"unlocked_slots_before": 0,
+			"unlocked_slots_after": 0,
+		}
+	var exp_before: int = get_skill_experience(sid)
+	var exp_after: int = SkillProgression.clamp_experience(new_exp)
+	var lvl_before: int = SkillProgression.get_level_for_xp(exp_before)
+	var lvl_after: int = SkillProgression.get_level_for_xp(exp_after)
+	var slots_before: int = SkillProgression.get_unlocked_rune_slot_count(lvl_before)
+	var slots_after: int = SkillProgression.get_unlocked_rune_slot_count(lvl_after)
+	if exp_after > 0:
+		_skill_experience[sid] = exp_after
+	else:
+		_skill_experience.erase(sid)
+	if emit_change and exp_after != exp_before:
+		changed.emit()
+	return {
+		"skill_id": sid,
+		"exp_before": exp_before,
+		"exp_after": exp_after,
+		"exp_gained": maxi(0, exp_after - exp_before),
+		"level_before": lvl_before,
+		"level_after": lvl_after,
+		"unlocked_slots_before": slots_before,
+		"unlocked_slots_after": slots_after,
+	}
+
+
+func add_skill_experience(skill_id: String, amount: int, emit_change: bool = true) -> Dictionary:
+	var current_exp: int = get_skill_experience(skill_id)
+	if amount <= 0:
+		return set_skill_experience(skill_id, current_exp, false)
+	return set_skill_experience(skill_id, current_exp + amount, emit_change)
+
+
+func add_experience_to_equipped_skills(amount: int) -> Array[Dictionary]:
+	var deltas: Array[Dictionary] = []
+	var any_changed: bool = false
+	for sk: SkillDefinition in get_skills():
+		if sk == null or sk.id.is_empty():
+			continue
+		var delta: Dictionary = add_skill_experience(sk.id, amount, false)
+		if int(delta["exp_after"]) != int(delta["exp_before"]):
+			any_changed = true
+		deltas.append(delta)
+	if any_changed:
+		changed.emit()
+	return deltas
 
 
 func has_custom_skill_order() -> bool:
