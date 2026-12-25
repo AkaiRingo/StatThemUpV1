@@ -3,17 +3,25 @@ extends RefCounted
 
 ## Live battle participant wrapping either an active Team Member or a scaled EnemyDefinition.
 
+enum BattleSide {
+	LEFT = 0,
+	RIGHT = 1,
+}
+
 const BASIC_ATTACK_SOURCE_ID: String = "basic_attack"
 
 var uid: String = ""
 var display_name: String = ""
 var is_hero: bool = true
+var battle_side: BattleSide = BattleSide.LEFT
 var slot_index: int = 0
 var level: int = 1
 var formation_position: Vector2 = Vector2(0.5, 0.5)
 var character: Character = null
 var team: Team = null
 var enemy_def: EnemyDefinition = null
+var fallback_archetype_class_id: String = ""
+var fallback_visual_tint: Color = Color.WHITE
 var base_stats: StatGroup = null
 var max_hp: int = 1
 var current_hp: int = 1
@@ -38,6 +46,7 @@ var ability_breakdown: Dictionary = {}
 static func from_member(member: Member, p_slot_idx: int) -> CombatUnit:
 	var unit: CombatUnit = CombatUnit.new()
 	unit.is_hero = true
+	unit.battle_side = BattleSide.LEFT
 	unit.slot_index = maxi(0, p_slot_idx)
 	var ch: Character = member.character if member != null else null
 	unit.character = ch
@@ -74,6 +83,7 @@ static func from_enemy(
 ) -> CombatUnit:
 	var unit: CombatUnit = CombatUnit.new()
 	unit.is_hero = false
+	unit.battle_side = BattleSide.RIGHT
 	unit.slot_index = maxi(0, p_slot_idx)
 	unit.enemy_def = enemy
 	unit.is_boss = enemy != null and enemy.is_boss

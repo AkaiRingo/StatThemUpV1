@@ -593,3 +593,22 @@ LIBRARY_RUNE_FUSION_HINT_FMT,"Fuse %d identical runes into the next rarity.","Ve
 SKILL_NEXT_LEVEL_PREVIEW_FMT,"Next Lv. · %s: %s -> %s (+%d%%)","Nächstes Lv. · %s: %s -> %s (+%d%%)"
 LIBRARY_SKILL_RESET_EMPTY,"No heroes with skills to reset or upgrade.","Keine Helden mit Skills zum Zurücksetzen oder Aufwerten."
 LIBRARY_TREE_RESET_EMPTY,"No heroes with invested skill points.","Keine Helden mit investierten Skillpunkten."
+BATTLE_TAB_HISTORY,History,Verlauf
+BATTLE_REPLAY_BTN,Watch Replay,Replay ansehen
+BATTLE_REPLAY_BADGE,REPLAY,REPLAY
+BATTLE_REPLAY_HISTORY_EMPTY,No recent battles recorded yet.,Noch keine abgeschlossenen Kämpfe aufgezeichnet.
+BATTLE_REPLAY_PLAY,Play,Abspielen
+BATTLE_REPLAY_PAUSE,Pause,Pause
+BATTLE_REPLAY_TURN_FMT,"T%d / %d","Zug %d / %d"
+BATTLE_REPLAY_TURNS_SHORT_FMT,"%d turns","%d Züge"
+BATTLE_REPLAY_JUST_NOW,just now,gerade eben
+BATTLE_REPLAY_MINS_AGO_FMT,"%dm ago","vor %d Min."
+BATTLE_REPLAY_HOURS_AGO_FMT,"%dh ago","vor %d Std."
+BATTLE_REPLAY_DAYS_AGO_FMT,"%dd ago","vor %d Tg."
+BATTLE_REPLAY_SIDE_A,Party,Team
+BATTLE_REPLAY_SIDE_B,Opponents,Gegner
+BATTLE_REPLAY_UNSUPPORTED,This replay format is no longer supported.,Dieses Replay-Format wird nicht mehr unterstützt.
+BATTLE_LOG_PASSIVE_FMT,"%s: %s triggered","%s: %s ausgelöst"
+BATTLE_LOG_PASSIVE_HEAL_FMT,"%s: %s healed %s +%d HP","%s: %s heilt %s +%d LP"
+BATTLE_LOG_SHIELD_FMT,"%s: %s (+%d Shield)","%s: %s (+%d Schild)"
+SETTINGS_REPLAY_RECORDING,Record Battle Replays,Kampf-Replays aufzeichnen

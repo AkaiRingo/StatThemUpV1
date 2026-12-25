@@ -1,10 +1,11 @@
 class_name CombatDamageMeterView
 extends PanelContainer
 
-## Tabbed Combat Meter & Battle Logs box with Damage/Healing/Taken tabs,
-## optional per-second (DPS/HPS) toggle, clickable hero & enemy drilldowns, and scrollable logs.
+## Tabbed Combat Meter & Replay History box with Damage/Healing/Taken tabs,
+## optional per-second (DPS/HPS) toggle, clickable hero & enemy drilldowns,
+## and recent battle replay cards.
 
-enum ViewTab { METER, LOGS }
+enum ViewTab { METER, HISTORY }
 enum Metric { DAMAGE_DONE, HEALING_DONE, DAMAGE_TAKEN }
 
 signal view_tab_changed(tab: ViewTab)
@@ -12,8 +13,8 @@ signal metric_changed(metric: Metric)
 signal per_second_changed(enabled: bool)
 signal hero_row_pressed(unit: CombatUnit)
 signal enemy_row_pressed(unit: CombatUnit)
+signal replay_selected(replay_id: String)
 
-const MAX_LOG_ENTRIES: int = 120
 const UNIT_ROW_HEIGHT: float = 46.0
 const UNIT_ROW_SEPARATION: float = 4.0
 const VISIBLE_UNIT_ROWS: float = 4.5
@@ -32,9 +33,9 @@ const METRIC_COLORS: Dictionary = {
 @onready var _header_row: HBoxContainer = $MarginContainer/RootVBox/MeterContent/HeaderRow
 @onready var _view_tabs_row: HBoxContainer = $MarginContainer/RootVBox/ViewTabsRow
 @onready var _meter_view_tab_button: Button = %MeterViewTabButton
-@onready var _logs_view_tab_button: Button = %LogsViewTabButton
+@onready var _history_view_tab_button: Button = %HistoryViewTabButton
 @onready var _meter_content: VBoxContainer = %MeterContent
-@onready var _logs_content: PanelContainer = %LogsContent
+@onready var _history_content: PanelContainer = %HistoryContent
 @onready var _dmg_tab_button: Button = %DmgTabButton
 @onready var _heal_tab_button: Button = %HealTabButton
 @onready var _taken_tab_button: Button = %TakenTabButton
@@ -43,9 +44,9 @@ const METRIC_COLORS: Dictionary = {
 @onready var _enemies_header_label: Label = %EnemiesHeaderLabel
 @onready var _heroes_rows: VBoxContainer = %HeroesRows
 @onready var _enemies_rows: VBoxContainer = %EnemiesRows
-@onready var _logs_empty_label: Label = %LogsEmptyLabel
-@onready var _logs_scroll: ScrollContainer = %LogsScroll
-@onready var _logs_rows: VBoxContainer = %LogsRows
+@onready var _history_empty_label: Label = %HistoryEmptyLabel
+@onready var _history_scroll: ScrollContainer = %HistoryScroll
+@onready var _history_rows: VBoxContainer = %HistoryRows
 
 var _view_tab: ViewTab = ViewTab.METER
 var _metric: Metric = Metric.DAMAGE_DONE
@@ -60,11 +61,14 @@ var _enemy_entries: Array[Dictionary] = []
 var _row_button_connections: Array[Dictionary] = []
 var _hero_total: int = 0
 var _enemy_total: int = 0
-var _log_entries: Array[Dictionary] = []
-var _log_placeholder_text: String = ""
+var _history_tab_visible: bool = true
+var _history_metas: Array[Dictionary] = []
+var _history_button_connections: Array[Dictionary] = []
 
 
 func set_view_tab(tab: ViewTab) -> void:
+	if tab == ViewTab.HISTORY and not _history_tab_visible:
+		return
 	if _view_tab == tab:
 		return
 	_view_tab = tab
@@ -123,62 +127,32 @@ func sync_from_units(heroes: Array[CombatUnit], enemies: Array[CombatUnit], elap
 	_refresh_all()
 
 
-func append_log_entry(
-	text: String,
-	color: Color = Color(0.88, 0.91, 0.97, 1.0),
-	turn_number: int = -1,
-	icon: Texture2D = null
-) -> void:
-	if text.is_empty():
-		return
-	var formatted: String = ("[T%d] %s" % [turn_number, text]) if turn_number > 0 else text
-	var entry: Dictionary = {
-		"text": formatted,
-		"color": color,
-		"turn_number": turn_number,
-		"icon": icon,
-	}
-	_log_entries.append(entry)
-	while _log_entries.size() > MAX_LOG_ENTRIES:
-		_log_entries.remove_at(0)
-		if is_node_ready() and _logs_rows != null and _logs_rows.get_child_count() > 0:
-			var oldest: Node = _logs_rows.get_child(0)
-			_logs_rows.remove_child(oldest)
-			oldest.queue_free()
-
-	if is_node_ready() and _logs_rows != null:
-		var row: HBoxContainer = _build_log_row(formatted, color, icon)
-		_logs_rows.add_child(row)
-		_logs_empty_label.visible = false
-		_logs_scroll.visible = true
-		call_deferred("_scroll_logs_to_bottom")
+func set_history_tab_visible(enabled: bool) -> void:
+	_history_tab_visible = enabled
+	if not _history_tab_visible and _view_tab == ViewTab.HISTORY:
+		_view_tab = ViewTab.METER
+		view_tab_changed.emit(_view_tab)
+	_update_view_tabs_ui()
 
 
-func clear_logs(placeholder_text: String = "") -> void:
-	_log_entries.clear()
-	_log_placeholder_text = placeholder_text
-	if is_node_ready():
-		_clear_container(_logs_rows)
-		_logs_empty_label.text = _log_placeholder_text if not _log_placeholder_text.is_empty() else tr("BATTLE_READY_HINT")
-		_logs_empty_label.visible = true
-		_logs_scroll.visible = false
+func set_replay_history(metas: Array[Dictionary]) -> void:
+	_history_metas.clear()
+	for meta: Dictionary in metas:
+		if meta != null:
+			_history_metas.append(meta.duplicate(true))
+	_rebuild_history_ui()
 
 
-func get_log_entries() -> Array[Dictionary]:
-	var copy: Array[Dictionary] = []
-	for entry: Dictionary in _log_entries:
-		copy.append(entry.duplicate(false))
-	return copy
+func get_history_row_count() -> int:
+	return _history_metas.size()
 
 
-func get_log_entry_count() -> int:
-	return _log_entries.size()
-
-
-func get_latest_log_text() -> String:
-	if _log_entries.is_empty():
-		return ""
-	return str(_log_entries[_log_entries.size() - 1].get("text", ""))
+func get_history_row_button(index: int) -> Button:
+	if not is_node_ready() or _history_rows == null:
+		return null
+	if index < 0 or index >= _history_rows.get_child_count():
+		return null
+	return _history_rows.get_child(index).get_node_or_null("ReplayRowButton") as Button
 
 
 func get_heroes_scroll() -> ScrollContainer:
@@ -217,9 +191,12 @@ func get_preferred_height() -> float:
 	var scroll_h: float = get_target_unit_scroll_height()
 	var meter_sep: float = float(_meter_content.get_theme_constant(&"separation"))
 	var header_row_h: float = _header_row.get_combined_minimum_size().y
-	var root_sep: float = float(_root_vbox.get_theme_constant(&"separation"))
-	var view_tabs_h: float = _view_tabs_row.get_combined_minimum_size().y
-	return panel_v + margin_v + col_header_h + col_sep + scroll_h + meter_sep + header_row_h + root_sep + view_tabs_h
+	var total: float = panel_v + margin_v + col_header_h + col_sep + scroll_h + meter_sep + header_row_h
+	if _view_tabs_row != null and _view_tabs_row.visible:
+		var root_sep: float = float(_root_vbox.get_theme_constant(&"separation"))
+		var view_tabs_h: float = _view_tabs_row.get_combined_minimum_size().y
+		total += root_sep + view_tabs_h
+	return total
 
 
 func get_hero_row_count() -> int:
@@ -260,12 +237,13 @@ func get_enemy_row_button(index: int) -> Button:
 
 func _ready() -> void:
 	ButtonFeedback.attach(_meter_view_tab_button, "ui_click", HapticsService.Preset.TAP)
-	ButtonFeedback.attach(_logs_view_tab_button, "ui_click", HapticsService.Preset.TAP)
+	if _history_view_tab_button != null:
+		ButtonFeedback.attach(_history_view_tab_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_per_second_toggle_button, "ui_click", HapticsService.Preset.TAP)
 	if not _meter_view_tab_button.pressed.is_connected(_on_meter_view_tab_pressed):
 		_meter_view_tab_button.pressed.connect(_on_meter_view_tab_pressed)
-	if not _logs_view_tab_button.pressed.is_connected(_on_logs_view_tab_pressed):
-		_logs_view_tab_button.pressed.connect(_on_logs_view_tab_pressed)
+	if _history_view_tab_button != null and not _history_view_tab_button.pressed.is_connected(_on_history_view_tab_pressed):
+		_history_view_tab_button.pressed.connect(_on_history_view_tab_pressed)
 	if not _per_second_toggle_button.toggled.is_connected(_on_per_second_toggled):
 		_per_second_toggle_button.toggled.connect(_on_per_second_toggled)
 	for binding: Dictionary in _get_tab_bindings():
@@ -275,16 +253,17 @@ func _ready() -> void:
 		if not btn.pressed.is_connected(handler):
 			btn.pressed.connect(handler)
 	_update_view_tabs_ui()
-	_rebuild_logs_ui()
+	_rebuild_history_ui()
 	_refresh_all()
 
 
 func _exit_tree() -> void:
 	_disconnect_row_button_signals()
+	_disconnect_history_button_signals()
 	if _meter_view_tab_button != null and is_instance_valid(_meter_view_tab_button) and _meter_view_tab_button.pressed.is_connected(_on_meter_view_tab_pressed):
 		_meter_view_tab_button.pressed.disconnect(_on_meter_view_tab_pressed)
-	if _logs_view_tab_button != null and is_instance_valid(_logs_view_tab_button) and _logs_view_tab_button.pressed.is_connected(_on_logs_view_tab_pressed):
-		_logs_view_tab_button.pressed.disconnect(_on_logs_view_tab_pressed)
+	if _history_view_tab_button != null and is_instance_valid(_history_view_tab_button) and _history_view_tab_button.pressed.is_connected(_on_history_view_tab_pressed):
+		_history_view_tab_button.pressed.disconnect(_on_history_view_tab_pressed)
 	if _per_second_toggle_button != null and is_instance_valid(_per_second_toggle_button) and _per_second_toggle_button.toggled.is_connected(_on_per_second_toggled):
 		_per_second_toggle_button.toggled.disconnect(_on_per_second_toggled)
 	for binding: Dictionary in _get_tab_bindings():
@@ -303,8 +282,7 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_update_view_tabs_ui()
-		if _log_entries.is_empty():
-			_logs_empty_label.text = _log_placeholder_text if not _log_placeholder_text.is_empty() else tr("BATTLE_READY_HINT")
+		_rebuild_history_ui()
 		_refresh_all()
 
 
@@ -320,8 +298,8 @@ func _on_meter_view_tab_pressed() -> void:
 	set_view_tab(ViewTab.METER)
 
 
-func _on_logs_view_tab_pressed() -> void:
-	set_view_tab(ViewTab.LOGS)
+func _on_history_view_tab_pressed() -> void:
+	set_view_tab(ViewTab.HISTORY)
 
 
 func _on_per_second_toggled(pressed_val: bool) -> void:
@@ -343,13 +321,20 @@ func _on_taken_tab_pressed() -> void:
 func _update_view_tabs_ui() -> void:
 	if not is_node_ready():
 		return
-	var is_meter: bool = (_view_tab == ViewTab.METER)
+	var is_history: bool = (_view_tab == ViewTab.HISTORY and _history_tab_visible)
+	var is_meter: bool = not is_history
 	_meter_content.visible = is_meter
-	_logs_content.visible = not is_meter
+	if _history_content != null:
+		_history_content.visible = is_history
+	if _view_tabs_row != null:
+		_view_tabs_row.visible = _history_tab_visible
+	_meter_view_tab_button.visible = _history_tab_visible
 	_meter_view_tab_button.text = tr("BATTLE_METER_TITLE")
-	_logs_view_tab_button.text = tr("BATTLE_TAB_LOGS")
+	if _history_view_tab_button != null:
+		_history_view_tab_button.visible = _history_tab_visible
+		_history_view_tab_button.text = tr("BATTLE_TAB_HISTORY")
+		_apply_view_tab_style(_history_view_tab_button, is_history)
 	_apply_view_tab_style(_meter_view_tab_button, is_meter)
-	_apply_view_tab_style(_logs_view_tab_button, not is_meter)
 
 
 func _apply_view_tab_style(btn: Button, is_active: bool) -> void:
@@ -627,59 +612,159 @@ func _build_row_node(
 	return row
 
 
-func _build_log_row(text: String, color: Color, icon: Texture2D = null) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 8)
-
-	var icon_rect: TextureRect = TextureRect.new()
-	icon_rect.name = "LogIcon"
-	icon_rect.custom_minimum_size = Vector2(36, 36)
-	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_rect.texture = icon
-	icon_rect.visible = (icon != null)
-	row.add_child(icon_rect)
-
-	var lbl: Label = Label.new()
-	lbl.name = "LogLabel"
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.add_theme_color_override("font_color", color)
-	lbl.text = text
-	row.add_child(lbl)
-	return row
-
-
-func _rebuild_logs_ui() -> void:
-	if not is_node_ready():
+func _rebuild_history_ui() -> void:
+	if not is_node_ready() or _history_rows == null:
 		return
-	_clear_container(_logs_rows)
-	if _log_entries.is_empty():
-		_logs_empty_label.text = _log_placeholder_text if not _log_placeholder_text.is_empty() else tr("BATTLE_READY_HINT")
-		_logs_empty_label.visible = true
-		_logs_scroll.visible = false
+	_disconnect_history_button_signals()
+	_clear_container(_history_rows)
+	_history_empty_label.text = tr("BATTLE_REPLAY_HISTORY_EMPTY")
+	if _history_metas.is_empty():
+		_history_empty_label.visible = true
+		_history_scroll.visible = false
 		return
-	_logs_empty_label.visible = false
-	_logs_scroll.visible = true
-	for entry: Dictionary in _log_entries:
-		var row: HBoxContainer = _build_log_row(
-			str(entry["text"]),
-			entry["color"] as Color,
-			entry.get("icon", null) as Texture2D
-		)
-		_logs_rows.add_child(row)
+	_history_empty_label.visible = false
+	_history_scroll.visible = true
+	for meta: Dictionary in _history_metas:
+		_history_rows.add_child(_build_history_row(meta))
 
 
-func _scroll_logs_to_bottom() -> void:
-	if not is_node_ready() or _logs_scroll == null or not is_instance_valid(_logs_scroll):
-		return
-	var vbar: VScrollBar = _logs_scroll.get_v_scroll_bar()
-	if vbar != null:
-		_logs_scroll.scroll_vertical = int(vbar.max_value)
+func _build_history_row(meta: Dictionary) -> PanelContainer:
+	var replay_id: String = str(meta.get("replay_id", ""))
+	var map_id: String = str(meta.get("map_id", ""))
+	var stage_num: int = int(meta.get("stage_number", 1))
+	var is_boss: bool = bool(meta.get("is_boss_stage", false))
+	var outcome_val: int = int(meta.get("outcome", int(CombatResult.Outcome.ONGOING)))
+	var timed_out: bool = bool(meta.get("timed_out", false))
+	var turns: int = int(meta.get("turns_taken", 0))
+	var elapsed: float = float(meta.get("elapsed_seconds", 0.0))
+	var created_utc: int = int(meta.get("created_at_utc", 0))
+	var battle_mode: String = str(meta.get("battle_mode", CombatReplayRecord.MODE_PVE_STAGE))
+
+	var title_str: String = ""
+	if battle_mode == CombatReplayRecord.MODE_PVE_STAGE and not map_id.is_empty():
+		var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
+		if map_def != null:
+			var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), stage_num]
+			if is_boss:
+				stage_str += " [%s]" % tr("WORLD_MAP_BOSS_BADGE")
+			title_str = "%s · %s" % [map_def.get_localized_name(), stage_str]
+	if title_str.is_empty():
+		var label_a: String = str(meta.get("side_a_label", ""))
+		var label_b: String = str(meta.get("side_b_label", ""))
+		title_str = ("%s vs %s" % [label_a, label_b]) if (not label_a.is_empty() and not label_b.is_empty()) else ("Stage %d" % stage_num)
+
+	var is_victory: bool = (outcome_val == int(CombatResult.Outcome.VICTORY))
+	var outcome_text: String = tr("BATTLE_VICTORY") if is_victory else (tr("BATTLE_TIME_UP") if timed_out else tr("BATTLE_DEFEAT"))
+	var outcome_color: Color = Color(0.98, 0.84, 0.38, 1.0) if is_victory else Color(0.95, 0.38, 0.38, 1.0)
+	var time_secs: int = maxi(0, int(round(elapsed)))
+	var duration_str: String = "%02d:%02d" % [int(time_secs / 60), time_secs % 60]
+	var age_str: String = _format_relative_age(created_utc)
+	var turns_str: String = tr("BATTLE_REPLAY_TURNS_SHORT_FMT") % turns
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(0, 74)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var card_sb: StyleBoxFlat = StyleBoxFlat.new()
+	card_sb.bg_color = Color(0.11, 0.13, 0.19, 0.94)
+	card_sb.border_width_left = 3
+	card_sb.border_width_top = 1
+	card_sb.border_width_right = 1
+	card_sb.border_width_bottom = 1
+	card_sb.border_color = outcome_color
+	card_sb.set_corner_radius_all(5)
+	card.add_theme_stylebox_override("panel", card_sb)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(margin)
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 10)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(hbox)
+
+	var text_vbox: VBoxContainer = VBoxContainer.new()
+	text_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_vbox.add_theme_constant_override("separation", 2)
+	text_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(text_vbox)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.name = "HistoryTitleLabel"
+	title_lbl.text = title_str
+	title_lbl.clip_text = true
+	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 1.0, 1.0))
+	text_vbox.add_child(title_lbl)
+
+	var sub_lbl: Label = Label.new()
+	sub_lbl.name = "HistoryMetaLabel"
+	sub_lbl.text = "%s · %s · %s · %s" % [outcome_text, turns_str, duration_str, age_str]
+	sub_lbl.clip_text = true
+	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sub_lbl.add_theme_color_override("font_color", outcome_color)
+	text_vbox.add_child(sub_lbl)
+
+	var play_lbl: Label = Label.new()
+	play_lbl.text = "▶"
+	play_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	play_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	play_lbl.custom_minimum_size = Vector2(40, 40)
+	play_lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.38, 1.0))
+	hbox.add_child(play_lbl)
+
+	var btn: Button = Button.new()
+	btn.name = "ReplayRowButton"
+	btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	var empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+	var hover_sb: StyleBoxFlat = StyleBoxFlat.new()
+	hover_sb.bg_color = Color(1.0, 1.0, 1.0, 0.08)
+	hover_sb.set_corner_radius_all(5)
+	btn.add_theme_stylebox_override("normal", empty_sb)
+	btn.add_theme_stylebox_override("hover", hover_sb)
+	btn.add_theme_stylebox_override("pressed", hover_sb)
+	btn.add_theme_stylebox_override("focus", empty_sb)
+	ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
+	var cb: Callable = _on_history_row_button_pressed.bind(replay_id)
+	btn.pressed.connect(cb)
+	_history_button_connections.append({"btn": btn, "cb": cb})
+	card.add_child(btn)
+	return card
+
+
+func _format_relative_age(created_utc: int) -> String:
+	if created_utc <= 0:
+		return tr("BATTLE_REPLAY_JUST_NOW")
+	var diff_sec: int = maxi(0, int(Time.get_unix_time_from_system()) - created_utc)
+	if diff_sec < 60:
+		return tr("BATTLE_REPLAY_JUST_NOW")
+	if diff_sec < 3600:
+		return tr("BATTLE_REPLAY_MINS_AGO_FMT") % int(diff_sec / 60)
+	if diff_sec < 86400:
+		return tr("BATTLE_REPLAY_HOURS_AGO_FMT") % int(diff_sec / 3600)
+	return tr("BATTLE_REPLAY_DAYS_AGO_FMT") % int(diff_sec / 86400)
+
+
+func _on_history_row_button_pressed(replay_id: String) -> void:
+	if not replay_id.is_empty():
+		replay_selected.emit(replay_id)
+
+
+func _disconnect_history_button_signals() -> void:
+	for conn: Dictionary in _history_button_connections:
+		var btn: Button = conn.get("btn", null) as Button
+		var cb: Callable = conn.get("cb", Callable()) as Callable
+		if btn != null and is_instance_valid(btn) and cb.is_valid() and btn.pressed.is_connected(cb):
+			btn.pressed.disconnect(cb)
+	_history_button_connections.clear()
 
 
 func _on_hero_row_button_pressed(uid: String) -> void:

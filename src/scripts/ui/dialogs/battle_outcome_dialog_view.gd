@@ -6,6 +6,7 @@ extends PanelContainer
 signal confirmed()
 signal auto_close_completed()
 signal stop_loop_requested()
+signal replay_requested(record: CombatReplayRecord)
 
 const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
 const EXP_PROGRESS_SCENE: PackedScene = preload("res://scenes/ui/components/exp_progress_view.tscn")
@@ -32,12 +33,15 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
+@onready var _replay_row: HBoxContainer = %ReplayRow
+@onready var _replay_button: Button = %ReplayButton
 @onready var _action_row: HBoxContainer = %ActionRow
 @onready var _stop_loop_button: Button = %StopLoopButton
 @onready var _confirm_button: Button = %ConfirmButton
 
 var _result: CombatResult = null
 var _afk_result: AfkClaimResult = null
+var _replay_record: CombatReplayRecord = null
 var _participants: Array[Dictionary] = []
 var _hero_rows: Array[PanelContainer] = []
 var _dialogs_override: DialogService = null
@@ -133,6 +137,19 @@ func get_stop_loop_button() -> Button:
 	return _stop_loop_button
 
 
+func set_replay_record(record: CombatReplayRecord) -> void:
+	_replay_record = record
+	_update_replay_button_ui()
+
+
+func get_replay_record() -> CombatReplayRecord:
+	return _replay_record
+
+
+func get_replay_button() -> Button:
+	return _replay_button
+
+
 func enable_auto_close(delay_seconds: float = DEFAULT_AUTO_LOOP_DELAY_SEC) -> void:
 	_auto_close_enabled = true
 	_auto_close_remaining = maxf(0.1, delay_seconds)
@@ -154,6 +171,10 @@ func get_auto_close_remaining() -> float:
 
 
 func _ready() -> void:
+	if _replay_button != null:
+		ButtonFeedback.attach(_replay_button, "ui_click", HapticsService.Preset.TAP)
+		if not _replay_button.pressed.is_connected(_on_replay_pressed):
+			_replay_button.pressed.connect(_on_replay_pressed)
 	ButtonFeedback.attach(_stop_loop_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_confirm_button, "ui_click", HapticsService.Preset.CONFIRM)
 	if not _stop_loop_button.pressed.is_connected(_on_stop_loop_pressed):
@@ -166,6 +187,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_auto_close_enabled = false
+	if _replay_button != null and is_instance_valid(_replay_button) and _replay_button.pressed.is_connected(_on_replay_pressed):
+		_replay_button.pressed.disconnect(_on_replay_pressed)
 	if _stop_loop_button != null and is_instance_valid(_stop_loop_button) and _stop_loop_button.pressed.is_connected(_on_stop_loop_pressed):
 		_stop_loop_button.pressed.disconnect(_on_stop_loop_pressed)
 	if _confirm_button != null and is_instance_valid(_confirm_button) and _confirm_button.pressed.is_connected(_on_confirm_pressed):
@@ -262,6 +285,7 @@ func _apply_data() -> void:
 			_heroes_list.add_child(row)
 	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
 	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
+	_update_replay_button_ui()
 	_update_auto_close_ui()
 
 
@@ -491,6 +515,26 @@ func _clear_loot_section() -> void:
 	var empty_stacks: Array[ItemStack] = []
 	var empty_chars: Array[Character] = []
 	_outcome_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars)
+
+
+func _update_replay_button_ui() -> void:
+	if not is_node_ready():
+		return
+	var can_show: bool = (_replay_record != null and _afk_result == null)
+	if _replay_button != null:
+		_replay_button.text = tr("BATTLE_REPLAY_BTN")
+		_replay_button.visible = can_show
+	if _replay_row != null:
+		_replay_row.visible = can_show
+
+
+func _on_replay_pressed() -> void:
+	if _replay_record == null:
+		return
+	if _auto_close_enabled:
+		cancel_auto_close()
+		stop_loop_requested.emit()
+	replay_requested.emit(_replay_record)
 
 
 func _update_auto_close_ui() -> void:

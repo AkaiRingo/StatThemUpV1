@@ -119,12 +119,13 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	assert_gt(boss_token.get_hp_bar().max_value, 100.0)
 	assert_eq((boss_token.get_node("%NameLabel") as Label).text, EnemyDefinition.get_by_id("boss_briar_warlord").get_localized_name())
 
-	# Step deterministic turns -> updates Action Gauge, combat log, and unit / PartyBar vitals
+	# Step deterministic turns -> updates Action Gauge, combat meter, and unit / PartyBar vitals
 	for _i: int in range(6):
 		battle_stage.step_battle_turn()
 	await get_tree().process_frame
-	assert_gt(battle_stage.get_damage_meter().get_log_entry_count(), 0)
-	assert_false(battle_stage.get_damage_meter().get_latest_log_text().is_empty())
+	assert_null(battle_stage.get_damage_meter().get_node_or_null("%LogsViewTabButton"))
+	assert_null(battle_stage.get_damage_meter().get_node_or_null("%LogsContent"))
+	assert_gt(battle_stage.get_damage_meter().get_hero_entry_dicts().size(), 0)
 	assert_gt(battle_stage.get_engine().turn_number, 0)
 	var any_nonzero_gauge: bool = false
 	for h_unit: CombatUnit in battle_stage.get_engine().heroes:
@@ -492,7 +493,7 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	var meter_h_initial: float = meter.size.y
 	var meter_y_initial: float = meter.global_position.y
 	var spacer_h_initial: float = meter_spacer.size.y
-	(meter.get_node("%LogsViewTabButton") as Button).pressed.emit()
+	(meter.get_node("%HistoryViewTabButton") as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_almost_eq(meter.size.y, meter_h_initial, 0.5)
 	assert_almost_eq(meter.global_position.y, meter_y_initial, 0.5)
@@ -567,7 +568,7 @@ func test_main_hud_damage_meter_and_party_card_font_sizes_match_button_scale() -
 
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
 	assert_gte((meter.get_node("%MeterViewTabButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
-	assert_gte((meter.get_node("%LogsViewTabButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_gte((meter.get_node("%HistoryViewTabButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_gte((meter.get_node("%PerSecondToggleButton") as Button).get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_gte((meter.get_node("%HeroesHeaderLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
 	assert_gte((meter.get_node("%EnemiesHeaderLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
@@ -1489,7 +1490,6 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	assert_false(battle_stage.is_running())
 	assert_false(battle_stage.is_auto_loop_enabled())
 	assert_eq(fled_events.size(), 1)
-	assert_true(battle_stage.get_damage_meter().get_latest_log_text().contains(tr("BATTLE_FLED_HINT")))
 	assert_eq(local_dialogs.get_stack_count(), 0)
 	assert_false(flee_btn.visible)
 
@@ -1707,18 +1707,20 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	assert_almost_eq(hero_bar.value, float(hero_unit.current_hp), 0.5)
 	assert_almost_eq(enemy_bar.value, float(boss_unit.current_hp), 0.5)
 
-	# 3. Combat Meter | Logs tabs at bottom of box + step turns + log icons + constant 4.5-row height
+	# 3. Combat Meter | History tabs at bottom of box (Logs tab removed) + constant 4.5-row height
 	var meter: CombatDamageMeterView = battle_stage.get_damage_meter()
 	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.METER)
 	assert_true((meter.get_node("%MeterContent") as Control).visible)
-	assert_false((meter.get_node("%LogsContent") as Control).visible)
+	assert_null(meter.get_node_or_null("%LogsViewTabButton"))
+	assert_null(meter.get_node_or_null("%LogsContent"))
+	assert_false((meter.get_node("%HistoryContent") as Control).visible)
 	var columns_row: Control = meter.get_node("MarginContainer/RootVBox/MeterContent/ColumnsRow") as Control
 	var header_row: Control = meter.get_node("MarginContainer/RootVBox/MeterContent/HeaderRow") as Control
 	var view_tabs_row: Control = meter.get_node("MarginContainer/RootVBox/ViewTabsRow") as Control
 	assert_lt(columns_row.global_position.y, header_row.global_position.y)
 	assert_lt(header_row.global_position.y, view_tabs_row.global_position.y)
-	var meter_h_before_logs: float = meter.size.y
-	var meter_y_before_logs: float = meter.global_position.y
+	var meter_h_before_tabs: float = meter.size.y
+	var meter_y_before_tabs: float = meter.global_position.y
 	var hero_row0: Control = (meter.get_node("%HeroesRows") as VBoxContainer).get_child(0) as Control
 	assert_almost_eq(meter.get_heroes_scroll().size.y, 4.5 * hero_row0.size.y + 4.0 * 4.0, 1.5)
 
@@ -1728,81 +1730,20 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 		battle_stage.step_battle_turn()
 	await get_tree().process_frame
 
-	assert_gt(meter.get_log_entry_count(), 0)
-	(meter.get_node("%LogsViewTabButton") as Button).pressed.emit()
+	(meter.get_node("%HistoryViewTabButton") as Button).pressed.emit()
 	await get_tree().process_frame
-	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.LOGS)
+	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.HISTORY)
 	assert_false((meter.get_node("%MeterContent") as Control).visible)
-	assert_true((meter.get_node("%LogsContent") as Control).visible)
-	assert_lt((meter.get_node("%LogsContent") as Control).global_position.y, view_tabs_row.global_position.y)
-	assert_almost_eq(meter.size.y, meter_h_before_logs, 0.5)
-	assert_almost_eq(meter.global_position.y, meter_y_before_logs, 0.5)
-	var logs_rows_node: VBoxContainer = meter.get_node("%LogsRows") as VBoxContainer
-	assert_gt(logs_rows_node.get_child_count(), 0)
-
-	# Verify action log rows show ability/status icons and system logs hide LogIcon
-	meter.clear_logs()
-	await get_tree().process_frame
-	assert_almost_eq(meter.size.y, meter_h_before_logs, 0.5)
-	assert_almost_eq(meter.global_position.y, meter_y_before_logs, 0.5)
-	var hero_uid_log: String = battle_stage.get_hero_tokens()[0].get_unit().uid
-	var enemy_uid_log: String = battle_stage.get_enemy_tokens()[0].get_unit().uid
-	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
-		"kind": CombatActionEvent.Kind.BASIC_ATTACK,
-		"turn_number": 1,
-		"actor_uid": hero_uid_log,
-		"summary": "Mona -> Goblin -20",
-	}))
-	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
-		"kind": CombatActionEvent.Kind.SKILL_CAST,
-		"turn_number": 2,
-		"actor_uid": hero_uid_log,
-		"skill_id": "mage_fireball",
-		"summary": "Aria: Fireball",
-	}))
-	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
-		"kind": CombatActionEvent.Kind.DOT_TICK,
-		"turn_number": 3,
-		"actor_uid": enemy_uid_log,
-		"status_id": "poison",
-		"status_stacks": 2,
-		"targets": [{"uid": enemy_uid_log, "damage": 29, "damage_type": int(CombatEnums.DamageType.POISON)}],
-		"summary": "Briar Archer: Poison x2 -29 HP",
-	}))
-	battle_stage.get_engine().action_resolved.emit(CombatActionEvent.new({
-		"kind": CombatActionEvent.Kind.HOT_TICK,
-		"turn_number": 4,
-		"actor_uid": hero_uid_log,
-		"status_id": "regen",
-		"targets": [{"uid": hero_uid_log, "heal": 18}],
-		"summary": "Kristina: Regeneration +18 HP",
-	}))
-	meter.append_log_entry(tr("BATTLE_VICTORY"), Color(0.98, 0.84, 0.38, 1.0))
-	await get_tree().process_frame
-	assert_eq(logs_rows_node.get_child_count(), 5)
-	assert_almost_eq(meter.size.y, meter_h_before_logs, 0.5)
-	assert_almost_eq(meter.global_position.y, meter_y_before_logs, 0.5)
-	var basic_icon: TextureRect = logs_rows_node.get_child(0).get_node("LogIcon") as TextureRect
-	var skill_icon: TextureRect = logs_rows_node.get_child(1).get_node("LogIcon") as TextureRect
-	var poison_icon: TextureRect = logs_rows_node.get_child(2).get_node("LogIcon") as TextureRect
-	var regen_icon: TextureRect = logs_rows_node.get_child(3).get_node("LogIcon") as TextureRect
-	var sys_icon: TextureRect = logs_rows_node.get_child(4).get_node("LogIcon") as TextureRect
-	assert_true(basic_icon.visible)
-	assert_eq(basic_icon.texture, BattleStageView.ICON_COMBAT_DAMAGE)
-	assert_true(skill_icon.visible)
-	assert_eq(skill_icon.texture, SkillDefinition.get_by_id("mage_fireball").get_icon_texture())
-	assert_true(poison_icon.visible)
-	assert_eq(poison_icon.texture, StatusEffectDefinition.get_by_id("poison").get_icon_texture())
-	assert_true(regen_icon.visible)
-	assert_eq(regen_icon.texture, StatusEffectDefinition.get_by_id("regen").get_icon_texture())
-	assert_false(sys_icon.visible)
-	assert_eq((logs_rows_node.get_child(2).get_node("LogLabel") as Label).text, "[T3] Briar Archer: Poison x2 -29 HP")
+	assert_true((meter.get_node("%HistoryContent") as Control).visible)
+	assert_lt((meter.get_node("%HistoryContent") as Control).global_position.y, view_tabs_row.global_position.y)
+	assert_almost_eq(meter.size.y, meter_h_before_tabs, 0.5)
+	assert_almost_eq(meter.global_position.y, meter_y_before_tabs, 0.5)
 
 	(meter.get_node("%MeterViewTabButton") as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_eq(meter.get_view_tab(), CombatDamageMeterView.ViewTab.METER)
-	assert_almost_eq(meter.size.y, meter_h_before_logs, 0.5)
-	assert_almost_eq(meter.global_position.y, meter_y_before_logs, 0.5)
+	assert_almost_eq(meter.size.y, meter_h_before_tabs, 0.5)
+	assert_almost_eq(meter.global_position.y, meter_y_before_tabs, 0.5)
 
 	# 4. Per-second (DPS/HPS) toggle
 	meter.set_elapsed_seconds(10.0)
@@ -1837,7 +1778,7 @@ func test_shield_bar_heal_preview_logs_tab_dps_toggle_and_hero_breakdown() -> vo
 	await get_tree().process_frame
 	assert_eq((bd_view.get_node("%DamageHeaderLabel") as Label).text, "Schaden nach Fähigkeit")
 	assert_eq((bd_view.get_node("%HealingHeaderLabel") as Label).text, "Heilung nach Fähigkeit")
-	assert_eq((meter.get_node("%LogsViewTabButton") as Button).text, "Protokoll")
+	assert_eq((meter.get_node("%HistoryViewTabButton") as Button).text, "Verlauf")
 	TranslationServer.set_locale("en")
 	local_dialogs.close_all()
 	await get_tree().process_frame

@@ -1,6 +1,6 @@
 # Spezifikation: Kampf-Logs & Replay-System
 
-**Status:** Entwurf (Design-Spec — noch nicht implementiert)
+**Status:** M1 + M2 implementiert *(M3 optional/ausstehend)*
 
 **Ziel:** Strukturierte Kampf-Logs als einheitliche Datenquelle („Single Source of Truth“) konzipieren, sodass abgeschlossene Kämpfe jederzeit als visuelles Replay zur **Kampfanalyse** abgespielt werden können (Standard: Ringpuffer der letzten `3` Kämpfe) — und architektonisch so ausgelegt sind, dass sie **Headless-Balancing-Simulationen** sowie langfristig **Turniere, PvP und Zuschauer-Replays** tragen.
 

@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui_arrow_right.png" id="5_arrow_right"]
 [ext_resource type="Texture2D" path="res://assets/icons/icon_battle_flee.png" id="6_icon_battle_flee"]
 [ext_resource type="Texture2D" path="res://assets/icons/icon_battle_retry.png" id="7_icon_battle_retry"]
+[ext_resource type="Script" path="res://scripts/ui/components/battle_arena_view.gd" id="8_battle_arena"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_stage_root"]
 
@@ -106,6 +107,7 @@ clip_contents = true
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_arena_bg")
+script = ExtResource("8_battle_arena")
 
 [node name="ArenaBackdrop" type="Control" parent="MarginContainer/RootVBox/ArenaPanel" unique_id=1023700391]
 clip_contents = true

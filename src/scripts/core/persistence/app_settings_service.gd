@@ -7,9 +7,11 @@ extends Node
 signal settings_loaded()
 signal settings_saved()
 signal locale_changed(locale: String)
+signal replay_recording_changed(enabled: bool)
 signal data_reset()
 
 const SETTINGS_KEY_LOCALE: String = "app.locale"
+const SETTINGS_KEY_REPLAY_RECORDING_ENABLED: String = "combat.replay_recording_enabled"
 const SETTINGS_KEY_INVENTORY_SORT_PRIMARY: String = "inventory.sort_primary"
 const SETTINGS_KEY_INVENTORY_SORT_SECONDARY: String = "inventory.sort_secondary"
 const SETTINGS_KEY_INVENTORY_SORT_DIRECTION: String = "inventory.sort_direction"
@@ -23,6 +25,7 @@ var _db: DatabaseService = null
 var _audio: AudioManager = null
 var _haptics: HapticsService = null
 var _locale: String = DEFAULT_LOCALE
+var _replay_recording_enabled: bool = true
 var _ready_ok: bool = false
 var _is_loading: bool = false
 var _dirty: bool = false
@@ -97,6 +100,13 @@ func load_all() -> bool:
 	_locale = normalize_locale(saved_locale)
 	TranslationServer.set_locale(_locale)
 
+	var default_rec: bool = GameConfiguration.get_replay_recording_enabled_default()
+	if _db.has_key(SETTINGS_KEY_REPLAY_RECORDING_ENABLED):
+		var raw_rec: String = _db.get_value(SETTINGS_KEY_REPLAY_RECORDING_ENABLED, "1" if default_rec else "0")
+		_replay_recording_enabled = (raw_rec == "1" or raw_rec.to_lower() == "true")
+	else:
+		_replay_recording_enabled = default_rec
+
 	_is_loading = false
 	_dirty = false
 	settings_loaded.emit()
@@ -112,6 +122,7 @@ func save() -> bool:
 	if _haptics != null:
 		ok = _haptics.save_settings_to_db(_db) and ok
 	ok = _db.set_value(SETTINGS_KEY_LOCALE, _locale) and ok
+	ok = _db.set_value(SETTINGS_KEY_REPLAY_RECORDING_ENABLED, "1" if _replay_recording_enabled else "0") and ok
 	if ok:
 		_dirty = false
 		settings_saved.emit()
@@ -149,6 +160,21 @@ func set_locale(raw_locale: String, persist_immediately: bool = false) -> bool:
 	return true
 
 
+func is_replay_recording_enabled() -> bool:
+	return _replay_recording_enabled
+
+
+func set_replay_recording_enabled(enabled: bool, persist_immediately: bool = false) -> bool:
+	var changed: bool = _replay_recording_enabled != enabled
+	_replay_recording_enabled = enabled
+	if changed:
+		_dirty = true
+		replay_recording_changed.emit(_replay_recording_enabled)
+	if persist_immediately:
+		return save()
+	return true
+
+
 func reset_all_settings() -> bool:
 	if _db == null or not _db.is_open():
 		return false
@@ -160,10 +186,12 @@ func reset_all_settings() -> bool:
 	if _haptics != null:
 		_haptics.reset_defaults()
 	_locale = DEFAULT_LOCALE
+	_replay_recording_enabled = GameConfiguration.get_replay_recording_enabled_default()
 	TranslationServer.set_locale(_locale)
 	_is_loading = false
 	var saved_ok: bool = save()
 	locale_changed.emit(_locale)
+	replay_recording_changed.emit(_replay_recording_enabled)
 	data_reset.emit()
 	return saved_ok
 

@@ -12,6 +12,7 @@ signal world_progress_loaded(progress: WorldMapProgress)
 signal afk_state_loaded(afk_state: AfkState)
 signal afk_offline_session_ended(added_seconds: int, victories_ready: int)
 signal account_state_loaded(account_state: AccountState)
+signal replays_changed(battle_mode: String)
 signal state_reset()
 
 const DEFAULT_GAME_CONFIG_PATH: String = GameConfiguration.DEFAULT_CONFIG_PATH
@@ -469,6 +470,50 @@ func save_account_state() -> bool:
 	return ok
 
 
+func is_replay_recording_enabled() -> bool:
+	if _settings != null and is_instance_valid(_settings):
+		return _settings.is_replay_recording_enabled()
+	return GameConfiguration.get_replay_recording_enabled_default()
+
+
+func save_combat_replay(record: CombatReplayRecord) -> bool:
+	if record == null:
+		return false
+	var db: DatabaseService = _get_db()
+	if db == null:
+		return false
+	var limit: int = GameConfiguration.get_replay_recent_history_limit(record.battle_mode)
+	var ok: bool = CombatReplayRepository.save_replay(db, record, limit)
+	if ok:
+		replays_changed.emit(record.battle_mode)
+	return ok
+
+
+func list_combat_replays(battle_mode: String = CombatReplayRecord.MODE_PVE_STAGE) -> Array[Dictionary]:
+	var db: DatabaseService = _get_db()
+	if db == null:
+		return []
+	var limit: int = maxi(10, GameConfiguration.get_replay_recent_history_limit(battle_mode) + GameConfiguration.get_replay_max_pinned_count())
+	return CombatReplayRepository.list_replay_metas(db, battle_mode, limit)
+
+
+func load_combat_replay(replay_id: String) -> CombatReplayRecord:
+	var db: DatabaseService = _get_db()
+	if db == null:
+		return null
+	return CombatReplayRepository.load_replay(db, replay_id)
+
+
+func clear_combat_replays(battle_mode: String = "") -> bool:
+	var db: DatabaseService = _get_db()
+	if db == null:
+		return false
+	var ok: bool = CombatReplayRepository.clear_replays(db, battle_mode)
+	if ok:
+		replays_changed.emit(battle_mode)
+	return ok
+
+
 func reset_game_state() -> bool:
 	_disconnect_inventory_signals()
 	_disconnect_team_signals()
@@ -483,6 +528,7 @@ func reset_game_state() -> bool:
 		ok = WorldAfkRepository.delete_world_progress(db, _world_id) and ok
 		ok = WorldAfkRepository.delete_afk_state(db, _afk_id) and ok
 		ok = AccountStateRepository.delete_account_state(db, _account_id) and ok
+		ok = CombatReplayRepository.clear_replays(db) and ok
 
 	_is_loading = true
 	_is_team_loading = true
@@ -525,6 +571,7 @@ func reset_game_state() -> bool:
 	world_progress_loaded.emit(_world_map_progress)
 	afk_state_loaded.emit(_afk_state)
 	account_state_loaded.emit(_account_state)
+	replays_changed.emit("")
 	state_reset.emit()
 	return ok
 

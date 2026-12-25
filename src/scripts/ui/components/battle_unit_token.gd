@@ -144,7 +144,7 @@ func start_melee_leap(
 	var resting_center: Vector2 = get_impact_center()
 	var travel_delta: Vector2 = target_landing_center - resting_center
 	_motion_speed_mult = maxf(0.1, speed_mult)
-	_strike_lunge_dir = 1.0 if _unit.is_hero else -1.0
+	_strike_lunge_dir = 1.0 if _unit.battle_side == CombatUnit.BattleSide.LEFT else -1.0
 	_leap_start_pivot_pos = BASE_VISUAL_PIVOT_POS + Vector2(-MELEE_PULLBACK_PX * _strike_lunge_dir, 0.0)
 	_leap_end_pivot_pos = BASE_VISUAL_PIVOT_POS + travel_delta
 	_leap_arc_height = clampf(travel_delta.length() * 0.14, 24.0, 56.0)
@@ -163,7 +163,7 @@ func start_melee_leap(
 	_visual_pivot.position = BASE_VISUAL_PIVOT_POS
 	_visual_pivot.scale = _base_visual_scale
 	_visual_pivot.rotation = 0.0
-	_visual_pivot.z_as_relative = false
+	_visual_pivot.z_as_relative = true
 	_visual_pivot.z_index = 10
 	_character_visuals.play_animation(CharacterRigData.AnimState.ATTACK, true)
 	_update_cast_ring(0.0, 32.0, 11.0, 0.25)
@@ -179,7 +179,7 @@ func start_ranged_cast(
 	if is_leaping():
 		return
 	_motion_speed_mult = maxf(0.1, speed_mult)
-	_strike_lunge_dir = 1.0 if _unit.is_hero else -1.0
+	_strike_lunge_dir = 1.0 if _unit.battle_side == CombatUnit.BattleSide.LEFT else -1.0
 	_cast_accent_color = cast_accent_color
 	_on_ranged_release = on_release
 	_motion_state = MotionState.RANGED_WINDUP
@@ -188,7 +188,7 @@ func start_ranged_cast(
 	_visual_pivot.position = BASE_VISUAL_PIVOT_POS
 	_visual_pivot.scale = _base_visual_scale
 	_visual_pivot.rotation = 0.0
-	_visual_pivot.z_as_relative = false
+	_visual_pivot.z_as_relative = true
 	_visual_pivot.z_index = 10
 	_character_visuals.play_animation(CharacterRigData.AnimState.ATTACK, true)
 	_update_cast_ring(0.0, 32.0, 11.0, 0.25)
@@ -376,7 +376,7 @@ func play_hit_anim(knockback_dir: float = 0.0) -> void:
 	_kill_hit_tween()
 	var dir: float = knockback_dir
 	if is_zero_approx(dir):
-		dir = -1.0 if _unit.is_hero else 1.0
+		dir = -1.0 if _unit.battle_side == CombatUnit.BattleSide.LEFT else 1.0
 	_character_visuals.position = Vector2.ZERO
 	_character_visuals.modulate = _base_visual_modulate
 	var tw: Tween = create_tween()
@@ -412,7 +412,7 @@ func get_feet_anchor() -> Vector2:
 
 
 func get_projectile_origin() -> Vector2:
-	if _unit == null or _unit.is_hero:
+	if _unit == null or _unit.battle_side == CombatUnit.BattleSide.LEFT:
 		return position + Vector2(126.0, 93.0)
 	return position + Vector2(34.0, 93.0)
 
@@ -610,35 +610,41 @@ func _apply_binding() -> void:
 		return
 
 	_name_label.text = _unit.display_name
+	var is_left_side: bool = (_unit.battle_side == CombatUnit.BattleSide.LEFT)
 	if _hp_fill_style != null:
-		if _unit.is_hero:
+		if is_left_side:
 			_hp_fill_style.bg_color = HERO_HP_COLOR
 		elif _unit.is_boss:
 			_hp_fill_style.bg_color = BOSS_HP_COLOR
 		else:
 			_hp_fill_style.bg_color = ENEMY_HP_COLOR
 
-	if _unit.is_hero and _unit.character != null:
-		_base_visual_scale = Vector2(1.0, 1.0)
-		_visual_pivot.scale = _base_visual_scale
-		_visual_pivot.rotation = 0.0
+	var scale_mag: float = 1.24 if _unit.is_boss else 1.0
+	_base_visual_scale = Vector2(scale_mag if is_left_side else -scale_mag, scale_mag)
+	_visual_pivot.scale = _base_visual_scale
+	_visual_pivot.rotation = 0.0
+	if _unit.is_boss:
+		_base_shadow_pos = BASE_SHADOW_POS + Vector2(0.0, BOSS_SHADOW_Y_OFFSET)
+		_base_shadow_scale = Vector2(1.26, 1.24)
+	else:
 		_base_shadow_pos = BASE_SHADOW_POS
 		_base_shadow_scale = Vector2.ONE
+
+	if _unit.character != null:
 		_base_visual_modulate = Color(1, 1, 1, 1)
 		_character_visuals.modulate = _base_visual_modulate
 		_character_visuals.init(_unit.character)
-	elif _unit.enemy_def != null:
-		var scale_mag: float = 1.24 if _unit.is_boss else 1.0
-		_base_visual_scale = Vector2(-scale_mag, scale_mag)
-		_visual_pivot.scale = _base_visual_scale
-		_visual_pivot.rotation = 0.0
-		if _unit.is_boss:
-			_base_shadow_pos = BASE_SHADOW_POS + Vector2(0.0, BOSS_SHADOW_Y_OFFSET)
-			_base_shadow_scale = Vector2(1.26, 1.24)
+	else:
+		var arch_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
+		var tint_color: Color = Color.WHITE
+		if _unit.enemy_def != null:
+			arch_class_id = _unit.enemy_def.archetype_class_id
+			tint_color = _unit.enemy_def.visual_tint
 		else:
-			_base_shadow_pos = BASE_SHADOW_POS
-			_base_shadow_scale = Vector2.ONE
-		_base_visual_modulate = _unit.enemy_def.visual_tint
+			if not _unit.fallback_archetype_class_id.is_empty():
+				arch_class_id = _unit.fallback_archetype_class_id
+			tint_color = _unit.fallback_visual_tint
+		_base_visual_modulate = tint_color
 		_character_visuals.modulate = _base_visual_modulate
 		if _enemy_proxy_character == null:
 			_enemy_proxy_character = Character.new(
@@ -647,7 +653,7 @@ func _apply_binding() -> void:
 				0,
 				"",
 				0,
-				_unit.enemy_def.archetype_class_id
+				arch_class_id
 			)
 		_character_visuals.init(_enemy_proxy_character)
 	_update_ground_shadow(Vector2.ZERO, 0.0)

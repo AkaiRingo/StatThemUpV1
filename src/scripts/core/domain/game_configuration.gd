@@ -62,6 +62,12 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(0, 100000, 10) var skill_tree_reset_base_aurum: int = 100
 @export_range(0, 100000, 10) var skill_tree_reset_aurum_per_point: int = 150
 
+@export_group("Combat Replays")
+@export var replay_recording_enabled_default: bool = true
+@export_range(1, 50, 1) var replay_recent_history_limit: int = 3
+@export_range(0, 50, 1) var replay_max_pinned_count: int = 3
+@export_range(1, 100, 1) var replay_schema_version: int = 1
+
 static var _active: GameConfiguration = null
 
 
@@ -249,6 +255,26 @@ static func get_skill_tree_reset_base_aurum() -> int:
 static func get_skill_tree_reset_aurum_per_point() -> int:
 	var cfg: GameConfiguration = get_active()
 	return maxi(0, cfg.skill_tree_reset_aurum_per_point if cfg != null else 150)
+
+
+static func get_replay_recording_enabled_default() -> bool:
+	var cfg: GameConfiguration = get_active()
+	return cfg.replay_recording_enabled_default if cfg != null else true
+
+
+static func get_replay_recent_history_limit(_battle_mode: String = "") -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.replay_recent_history_limit if cfg != null else 3)
+
+
+static func get_replay_max_pinned_count() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(0, cfg.replay_max_pinned_count if cfg != null else 3)
+
+
+static func get_replay_schema_version() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.replay_schema_version if cfg != null else 1)
 
 
 static func reset_active() -> void:

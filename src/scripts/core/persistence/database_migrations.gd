@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 16
+const LATEST_SCHEMA_VERSION: int = 17
 
 
 static func get_default_migrations() -> Dictionary:
@@ -24,6 +24,7 @@ static func get_default_migrations() -> Dictionary:
 		14: _v14_statements(),
 		15: _v15_statements(),
 		16: _v16_statements(),
+		17: _v17_statements(),
 	}
 
 
@@ -326,4 +327,29 @@ static func _v15_statements() -> Array[String]:
 static func _v16_statements() -> Array[String]:
 	return [
 		"ALTER TABLE inventory_stacks ADD COLUMN is_new INTEGER NOT NULL DEFAULT 0;",
+	]
+
+
+static func _v17_statements() -> Array[String]:
+	return [
+		"""CREATE TABLE IF NOT EXISTS combat_replays (
+			replay_id TEXT PRIMARY KEY,
+			schema_version INTEGER NOT NULL,
+			battle_mode TEXT NOT NULL DEFAULT 'pve_stage',
+			created_at_utc INTEGER NOT NULL,
+			map_id TEXT NOT NULL DEFAULT '',
+			stage_number INTEGER NOT NULL DEFAULT 1,
+			is_boss_stage INTEGER NOT NULL DEFAULT 0,
+			outcome INTEGER NOT NULL DEFAULT 0,
+			timed_out INTEGER NOT NULL DEFAULT 0,
+			turns_taken INTEGER NOT NULL DEFAULT 0,
+			elapsed_seconds REAL NOT NULL DEFAULT 0.0,
+			side_a_label TEXT NOT NULL DEFAULT '',
+			side_b_label TEXT NOT NULL DEFAULT '',
+			summary_json TEXT NOT NULL DEFAULT '{}',
+			payload_encoding TEXT NOT NULL DEFAULT 'json',
+			payload_data TEXT NOT NULL,
+			is_pinned INTEGER NOT NULL DEFAULT 0
+		);""",
+		"CREATE INDEX IF NOT EXISTS idx_combat_replays_mode_created ON combat_replays (battle_mode, is_pinned DESC, created_at_utc DESC);",
 	]

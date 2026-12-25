@@ -29,6 +29,7 @@ var battle_time_limit: float = 60.0
 var elapsed_battle_seconds: float = 0.0
 var timed_out: bool = false
 var _team: Team = null
+var _pending_passive_events: Array[CombatActionEvent] = []
 
 
 func setup(
@@ -41,6 +42,7 @@ func setup(
 ) -> void:
 	encounter = p_encounter
 	_team = p_team
+	_pending_passive_events.clear()
 	turn_number = 0
 	outcome = CombatResult.Outcome.ONGOING
 	cleared_stage_buff_bonus = maxf(0.0, p_cleared_stage_buff_bonus)
@@ -242,11 +244,14 @@ func step_turn() -> CombatActionEvent:
 		var stun_evt: CombatActionEvent = CombatActionEvent.new({
 			"kind": CombatActionEvent.Kind.STUN_SKIP,
 			"turn_number": turn_number,
+			"elapsed_seconds": elapsed_battle_seconds,
 			"actor_uid": actor.uid,
 			"actor_name": actor.display_name,
+			"source_uid": actor.uid,
+			"source_id": "status:stun",
 			"status_id": "stun",
 			"hit_count": 0,
-			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "heal": 0, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
+			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "shield_absorbed": 0, "shield_granted": 0, "heal": 0, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
 			"summary": "%s (%s)" % [actor.display_name, TranslationServer.translate("BATTLE_STUNNED")],
 		})
 		var res_stun: CombatResult.Outcome = _check_battle_end()
@@ -279,6 +284,7 @@ func step_turn() -> CombatActionEvent:
 	update_auto_reservations()
 	if action_evt != null:
 		action_resolved.emit(action_evt)
+	_flush_pending_passive_events()
 	state_changed.emit()
 	if end_outcome != CombatResult.Outcome.ONGOING:
 		_emit_battle_finished(end_outcome)
@@ -319,6 +325,7 @@ func execute_debug_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 	var evt: CombatActionEvent = _execute_basic_attack(actor)
 	if evt != null:
 		action_resolved.emit(evt)
+	_flush_pending_passive_events()
 	state_changed.emit()
 	return evt
 
@@ -341,6 +348,7 @@ func execute_debug_skill(actor: CombatUnit, skill: SkillDefinition, ignore_cost:
 		evt = _execute_skill_cast(actor, -1, skill)
 	if evt != null:
 		action_resolved.emit(evt)
+	_flush_pending_passive_events()
 	state_changed.emit()
 	return evt
 
@@ -460,13 +468,16 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 				var dot_evt: CombatActionEvent = CombatActionEvent.new({
 					"kind": CombatActionEvent.Kind.DOT_TICK,
 					"turn_number": turn_number,
+					"elapsed_seconds": elapsed_battle_seconds,
 					"actor_uid": actor.uid,
 					"actor_name": actor.display_name,
+					"source_uid": inst.source_id,
+					"source_id": dot_src_key,
 					"skill_id": inst.source_skill_id,
 					"status_id": inst.definition.id,
 					"status_stacks": inst.stacks,
 					"hit_count": 1,
-					"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": dot_hp, "shield_absorbed": dot_shield, "heal": 0, "damage_type": int(dot_dmg_type), "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
+					"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": dot_hp, "shield_absorbed": dot_shield, "shield_granted": 0, "heal": 0, "damage_type": int(dot_dmg_type), "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
 					"summary": _format_dot_summary(actor.display_name, inst, dot_hp, dot_shield, killed),
 				})
 				last_event = dot_evt
@@ -487,13 +498,16 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 				var hot_evt: CombatActionEvent = CombatActionEvent.new({
 					"kind": CombatActionEvent.Kind.HOT_TICK,
 					"turn_number": turn_number,
+					"elapsed_seconds": elapsed_battle_seconds,
 					"actor_uid": actor.uid,
 					"actor_name": actor.display_name,
+					"source_uid": inst.source_id if not inst.source_id.is_empty() else actor.uid,
+					"source_id": hot_src_key,
 					"skill_id": inst.source_skill_id,
 					"status_id": inst.definition.id,
 					"status_stacks": inst.stacks,
 					"hit_count": 1,
-					"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "shield_absorbed": 0, "heal": hot_healed, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
+					"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "shield_absorbed": 0, "shield_granted": 0, "heal": hot_healed, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
 					"summary": _format_hot_summary(actor.display_name, inst, hot_healed),
 				})
 				last_event = hot_evt
@@ -623,14 +637,18 @@ func _execute_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 	return CombatActionEvent.new({
 		"kind": CombatActionEvent.Kind.BASIC_ATTACK,
 		"turn_number": turn_number,
+		"elapsed_seconds": elapsed_battle_seconds,
 		"actor_uid": actor.uid,
 		"actor_name": actor.display_name,
+		"source_uid": actor.uid,
+		"source_id": CombatUnit.BASIC_ATTACK_SOURCE_ID,
 		"hit_count": hits,
 		"targets": [{
 			"uid": target.uid,
 			"name": target.display_name,
 			"damage": total_hp_damage,
 			"shield_absorbed": total_shield_absorbed,
+			"shield_granted": 0,
 			"heal": 0,
 			"damage_type": int(dmg_type),
 			"is_crit": any_crit,
@@ -681,6 +699,7 @@ func _execute_skill_cast(
 	for tgt: CombatUnit in resolved_targets:
 		var t_dmg: int = 0
 		var t_shield_abs: int = 0
+		var t_shield_granted: int = 0
 		var t_heal: int = 0
 		var t_dmg_type: CombatEnums.DamageType = CombatEnums.DamageType.PHYSICAL
 		var t_crit: bool = false
@@ -757,6 +776,7 @@ func _execute_skill_cast(
 						var raw_sh_pot: int = maxi(1, int(round(float(base_val) * fx.multiplier)) + fx.flat_value)
 						var sh_pot: int = maxi(1, int(round(float(raw_sh_pot) * actor.get_passive_shield_multiplier())))
 						tgt.apply_status(sh_def, fx.status_duration, sh_pot, actor.uid, skill.id)
+						t_shield_granted += sh_pot
 						t_statuses.append(sh_def.id)
 				CombatEnums.SkillEffectKind.CLEANSE:
 					if tgt.is_alive():
@@ -782,6 +802,7 @@ func _execute_skill_cast(
 			"name": tgt.display_name,
 			"damage": t_dmg,
 			"shield_absorbed": t_shield_abs,
+			"shield_granted": t_shield_granted,
 			"heal": t_heal,
 			"damage_type": int(t_dmg_type),
 			"is_crit": t_crit,
@@ -855,6 +876,7 @@ func _execute_skill_cast(
 				"name": splash_tgt.display_name,
 				"damage": s_dmg,
 				"shield_absorbed": s_shield_abs,
+				"shield_granted": 0,
 				"heal": 0,
 				"damage_type": int(s_dmg_type),
 				"is_crit": s_crit,
@@ -882,6 +904,7 @@ func _execute_skill_cast(
 					"name": actor.display_name,
 					"damage": 0,
 					"shield_absorbed": 0,
+					"shield_granted": 0,
 					"heal": steal_healed,
 					"damage_type": int(CombatEnums.DamageType.PHYSICAL),
 					"is_crit": false,
@@ -901,8 +924,11 @@ func _execute_skill_cast(
 	return CombatActionEvent.new({
 		"kind": CombatActionEvent.Kind.SKILL_CAST,
 		"turn_number": turn_number,
+		"elapsed_seconds": elapsed_battle_seconds,
 		"actor_uid": actor.uid,
 		"actor_name": actor.display_name,
+		"source_uid": actor.uid,
+		"source_id": skill.id,
 		"skill_id": skill.id,
 		"skill_name": skill_label,
 		"hit_count": 1,
@@ -1079,11 +1105,14 @@ func _check_low_hp_passive_triggers(damaged_unit: CombatUnit) -> void:
 		var self_thresh: float = float(p.combat_effects.get("low_hp_self_rescue_threshold", 0.0))
 		if self_thresh > 0.0 and hp_ratio <= self_thresh:
 			damaged_unit.mark_passive_trigger_used(p.id)
+			var self_healed: int = 0
+			var self_statuses: Array[String] = []
 			var heal_ratio: float = float(p.combat_effects.get("low_hp_self_rescue_heal_ratio", 0.0))
 			if heal_ratio > 0.0:
 				var heal_amt: int = maxi(1, int(round(float(damaged_unit.max_hp) * heal_ratio * damaged_unit.get_passive_heal_multiplier())))
 				var healed: int = damaged_unit.apply_heal(heal_amt)
 				if healed > 0:
+					self_healed = healed
 					damaged_unit.record_healing_done(healed, p.id)
 			var rescue_st_id: String = str(p.combat_effects.get("low_hp_self_rescue_status", "")).strip_edges()
 			if not rescue_st_id.is_empty():
@@ -1091,6 +1120,36 @@ func _check_low_hp_passive_triggers(damaged_unit: CombatUnit) -> void:
 				if st_def != null:
 					var st_dur: int = maxi(1, int(p.combat_effects.get("low_hp_self_rescue_duration", 2)))
 					damaged_unit.apply_status(st_def, st_dur, 0, damaged_unit.uid, p.id)
+					self_statuses.append(st_def.id)
+			if self_healed > 0 or not self_statuses.is_empty():
+				var self_evt: CombatActionEvent = CombatActionEvent.new({
+					"kind": CombatActionEvent.Kind.PASSIVE_TRIGGER,
+					"turn_number": turn_number,
+					"elapsed_seconds": elapsed_battle_seconds,
+					"actor_uid": damaged_unit.uid,
+					"actor_name": damaged_unit.display_name,
+					"source_uid": damaged_unit.uid,
+					"source_id": p.id,
+					"passive_id": p.id,
+					"hit_count": 0,
+					"targets": [{
+						"uid": damaged_unit.uid,
+						"name": damaged_unit.display_name,
+						"damage": 0,
+						"shield_absorbed": 0,
+						"shield_granted": 0,
+						"heal": self_healed,
+						"damage_type": int(CombatEnums.DamageType.TRUE),
+						"is_crit": false,
+						"is_dodged": false,
+						"is_blocked": false,
+						"statuses_applied": self_statuses,
+						"cleansed": 0,
+						"killed": false,
+					}],
+				})
+				self_evt.summary = CombatLogFormatter.format_event_summary(self_evt)
+				_pending_passive_events.append(self_evt)
 			hp_ratio = damaged_unit.get_hp_ratio()
 
 	var allies: Array[CombatUnit] = heroes if damaged_unit.is_hero else enemies
@@ -1101,13 +1160,54 @@ func _check_low_hp_passive_triggers(damaged_unit: CombatUnit) -> void:
 			var ally_thresh: float = float(p.combat_effects.get("low_hp_ally_rescue_threshold", 0.0))
 			if ally_thresh > 0.0 and hp_ratio <= ally_thresh:
 				ally.mark_passive_trigger_used(p.id)
+				var ally_healed_total: int = 0
 				var ally_heal_ratio: float = float(p.combat_effects.get("low_hp_ally_rescue_heal_ratio", 0.0))
 				if ally_heal_ratio > 0.0:
 					var ally_heal_amt: int = maxi(1, int(round(float(damaged_unit.max_hp) * ally_heal_ratio * ally.get_passive_heal_multiplier())))
 					var ally_healed: int = damaged_unit.apply_heal(ally_heal_amt)
 					if ally_healed > 0:
+						ally_healed_total = ally_healed
 						ally.record_healing_done(ally_healed, p.id)
+				if ally_healed_total > 0:
+					var ally_evt: CombatActionEvent = CombatActionEvent.new({
+						"kind": CombatActionEvent.Kind.PASSIVE_TRIGGER,
+						"turn_number": turn_number,
+						"elapsed_seconds": elapsed_battle_seconds,
+						"actor_uid": ally.uid,
+						"actor_name": ally.display_name,
+						"source_uid": ally.uid,
+						"source_id": p.id,
+						"passive_id": p.id,
+						"hit_count": 0,
+						"targets": [{
+							"uid": damaged_unit.uid,
+							"name": damaged_unit.display_name,
+							"damage": 0,
+							"shield_absorbed": 0,
+							"shield_granted": 0,
+							"heal": ally_healed_total,
+							"damage_type": int(CombatEnums.DamageType.TRUE),
+							"is_crit": false,
+							"is_dodged": false,
+							"is_blocked": false,
+							"statuses_applied": [],
+							"cleansed": 0,
+							"killed": false,
+						}],
+					})
+					ally_evt.summary = CombatLogFormatter.format_event_summary(ally_evt)
+					_pending_passive_events.append(ally_evt)
 				hp_ratio = damaged_unit.get_hp_ratio()
+
+
+func _flush_pending_passive_events() -> void:
+	if _pending_passive_events.is_empty():
+		return
+	var batch: Array[CombatActionEvent] = _pending_passive_events.duplicate()
+	_pending_passive_events.clear()
+	for p_evt: CombatActionEvent in batch:
+		if p_evt != null:
+			action_resolved.emit(p_evt)
 
 
 func _check_battle_end() -> CombatResult.Outcome:
@@ -1123,6 +1223,17 @@ func _check_battle_end() -> CombatResult.Outcome:
 
 func _emit_battle_finished(final_outcome: CombatResult.Outcome) -> void:
 	outcome = final_outcome
+	_flush_pending_passive_events()
+	var end_evt: CombatActionEvent = CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.BATTLE_ENDED,
+		"turn_number": turn_number,
+		"elapsed_seconds": elapsed_battle_seconds,
+		"outcome": int(final_outcome),
+		"timed_out": timed_out,
+		"hit_count": 0,
+		"summary": "",
+	})
+	action_resolved.emit(end_evt)
 	battle_finished.emit(build_result())
 
 

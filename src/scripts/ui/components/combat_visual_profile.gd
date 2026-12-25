@@ -506,6 +506,8 @@ static func get_unit_class_id(unit: CombatUnit) -> String:
 		return ClassVisualProfile.normalize_class_id(unit.character.base_class_id)
 	if unit.enemy_def != null:
 		return ClassVisualProfile.normalize_class_id(unit.enemy_def.archetype_class_id)
+	if not unit.fallback_archetype_class_id.is_empty():
+		return ClassVisualProfile.normalize_class_id(unit.fallback_archetype_class_id)
 	return ClassVisualProfile.DEFAULT_CLASS_ID
 
 

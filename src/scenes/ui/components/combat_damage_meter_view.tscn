@@ -129,46 +129,46 @@ layout_mode = 2
 toggle_mode = true
 text = "BATTLE_METER_PER_SEC"
 
-[node name="LogsContent" type="PanelContainer" parent="MarginContainer/RootVBox"]
+[node name="HistoryContent" type="PanelContainer" parent="MarginContainer/RootVBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"InsetPanel"
 
-[node name="LogsMargin" type="MarginContainer" parent="MarginContainer/RootVBox/LogsContent"]
+[node name="HistoryMargin" type="MarginContainer" parent="MarginContainer/RootVBox/HistoryContent"]
 layout_mode = 2
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 8
 
-[node name="LogsInnerVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/LogsContent/LogsMargin"]
+[node name="HistoryInnerVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/HistoryContent/HistoryMargin"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="LogsEmptyLabel" type="Label" parent="MarginContainer/RootVBox/LogsContent/LogsMargin/LogsInnerVBox"]
+[node name="HistoryEmptyLabel" type="Label" parent="MarginContainer/RootVBox/HistoryContent/HistoryMargin/HistoryInnerVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.66, 0.70, 0.80, 1)
-text = "BATTLE_READY_HINT"
+text = "BATTLE_REPLAY_HISTORY_EMPTY"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="LogsScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/LogsContent/LogsMargin/LogsInnerVBox"]
+[node name="HistoryScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/HistoryContent/HistoryMargin/HistoryInnerVBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="LogsRows" type="VBoxContainer" parent="MarginContainer/RootVBox/LogsContent/LogsMargin/LogsInnerVBox/LogsScroll"]
+[node name="HistoryRows" type="VBoxContainer" parent="MarginContainer/RootVBox/HistoryContent/HistoryMargin/HistoryInnerVBox/HistoryScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
 [node name="ViewTabsRow" type="HBoxContainer" parent="MarginContainer/RootVBox"]
 layout_mode = 2
@@ -181,9 +181,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "BATTLE_METER_TITLE"
 
-[node name="LogsViewTabButton" type="Button" parent="MarginContainer/RootVBox/ViewTabsRow"]
+[node name="HistoryViewTabButton" type="Button" parent="MarginContainer/RootVBox/ViewTabsRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "BATTLE_TAB_LOGS"
+text = "BATTLE_TAB_HISTORY"

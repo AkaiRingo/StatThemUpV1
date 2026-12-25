@@ -14,6 +14,7 @@ const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/cha
 const STATUS_EFFECTS_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/status_effects_detail_view.tscn")
 const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_detail_view.tscn")
 
+@export var auto_bind_game_state: bool = true
 @export var auto_open_character_detail: bool = true
 @export var auto_open_status_details: bool = true
 @export var auto_open_skill_details: bool = true
@@ -111,7 +112,9 @@ func refresh() -> void:
 	if not is_node_ready():
 		return
 
-	var active: Array[Member] = _team.active_members if _team != null else []
+	var active: Array[Member] = []
+	if _team != null:
+		active = _team.active_members
 	for i: int in range(MAX_PARTY_SLOTS):
 		if i < _slot_holders.size() and _slot_holders[i] != null:
 			_slot_holders[i].visible = true
@@ -142,7 +145,7 @@ func _ready() -> void:
 		if not card.status_effects_pressed.is_connected(_on_status_effects_pressed):
 			card.status_effects_pressed.connect(_on_status_effects_pressed)
 
-	if _game_state == null and _team == null:
+	if auto_bind_game_state and _game_state == null and _team == null:
 		var gs: GameStateService = _resolve_game_state()
 		if gs != null:
 			set_game_state(gs)

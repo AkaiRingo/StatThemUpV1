@@ -14,6 +14,7 @@ extends PanelContainer
 @onready var _ui_mute_button: Button = %UiMuteButton
 @onready var _haptics_check_button: CheckButton = %HapticsCheckButton
 @onready var _language_option_button: OptionButton = %LanguageOptionButton
+@onready var _replay_recording_check_button: CheckButton = %ReplayRecordingCheckButton
 @onready var _debug_overlay_row: HBoxContainer = %DebugOverlayRow
 @onready var _debug_overlay_check_button: CheckButton = %DebugOverlayCheckButton
 @onready var _reset_data_button: Button = %ResetDataButton
@@ -106,6 +107,13 @@ func _sync_from_services() -> void:
 			_language_option_button.select(idx)
 			break
 
+	if _replay_recording_check_button != null:
+		_replay_recording_check_button.button_pressed = (
+			settings_svc.is_replay_recording_enabled()
+			if settings_svc != null
+			else GameConfiguration.get_replay_recording_enabled_default()
+		)
+
 	_update_version_label()
 	_sync_debug_row()
 	_syncing_ui = false
@@ -153,6 +161,8 @@ func _connect_controls() -> void:
 		_haptics_check_button.toggled.connect(_on_haptics_toggled)
 	if not _language_option_button.item_selected.is_connected(_on_language_selected):
 		_language_option_button.item_selected.connect(_on_language_selected)
+	if _replay_recording_check_button != null and not _replay_recording_check_button.toggled.is_connected(_on_replay_recording_toggled):
+		_replay_recording_check_button.toggled.connect(_on_replay_recording_toggled)
 	if not _debug_overlay_check_button.toggled.is_connected(_on_debug_overlay_toggled):
 		_debug_overlay_check_button.toggled.connect(_on_debug_overlay_toggled)
 	if not _version_label.gui_input.is_connected(_on_version_label_gui_input):
@@ -183,6 +193,8 @@ func _disconnect_controls() -> void:
 		_haptics_check_button.toggled.disconnect(_on_haptics_toggled)
 	if _language_option_button != null and _language_option_button.item_selected.is_connected(_on_language_selected):
 		_language_option_button.item_selected.disconnect(_on_language_selected)
+	if _replay_recording_check_button != null and _replay_recording_check_button.toggled.is_connected(_on_replay_recording_toggled):
+		_replay_recording_check_button.toggled.disconnect(_on_replay_recording_toggled)
 	if _debug_overlay_check_button != null and _debug_overlay_check_button.toggled.is_connected(_on_debug_overlay_toggled):
 		_debug_overlay_check_button.toggled.disconnect(_on_debug_overlay_toggled)
 	if _version_label != null and _version_label.gui_input.is_connected(_on_version_label_gui_input):
@@ -313,6 +325,17 @@ func _on_language_selected(index: int) -> void:
 	else:
 		TranslationServer.set_locale(locale)
 	_update_version_label()
+
+
+func _on_replay_recording_toggled(toggled_on: bool) -> void:
+	if _syncing_ui:
+		return
+	var settings_svc: AppSettingsService = _get_settings()
+	if settings_svc != null:
+		settings_svc.set_replay_recording_enabled(toggled_on, true)
+	var haptics_svc: HapticsService = _get_haptics()
+	if haptics_svc != null:
+		haptics_svc.tap()
 
 
 func _on_reset_pressed() -> void:
