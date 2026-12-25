@@ -78,6 +78,7 @@ horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="RarityPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InsetPanel"
 

@@ -30,23 +30,30 @@ static func format_bbcode(skill: SkillDefinition, owner: Character = null, stats
 	return _format(skill, true, owner, stats_override)
 
 
-static func extract_status_ids(skill: SkillDefinition) -> Array[String]:
+static func extract_status_ids(skill: SkillDefinition, owner: Character = null) -> Array[String]:
 	var ids: Array[String] = []
 	if skill == null:
 		return ids
 	var template: String = skill.get_raw_description_template()
-	if template.is_empty():
-		return ids
-	var regex: RegEx = RegEx.create_from_string("\\{status:([^\\|\\}]+)")
-	if regex == null:
-		return ids
-	var matches: Array[RegExMatch] = regex.search_all(template)
-	for m: RegExMatch in matches:
-		var status_id: String = m.get_string(1).strip_edges()
-		if status_id.is_empty() or ids.has(status_id):
-			continue
-		if StatusEffectDefinition.get_by_id(status_id) != null:
-			ids.append(status_id)
+	if not template.is_empty():
+		var regex: RegEx = RegEx.create_from_string("\\{status:([^\\|\\}]+)")
+		if regex != null:
+			var matches: Array[RegExMatch] = regex.search_all(template)
+			for m: RegExMatch in matches:
+				var status_id: String = m.get_string(1).strip_edges()
+				if status_id.is_empty() or ids.has(status_id):
+					continue
+				if StatusEffectDefinition.get_by_id(status_id) != null:
+					ids.append(status_id)
+	if owner != null:
+		var resolved: Dictionary = SkillModifierResolver.resolve_skill(skill, owner)
+		var raw_extra: Variant = resolved.get("extra_status_effects", [])
+		if raw_extra is Array:
+			for item: Variant in raw_extra as Array:
+				if item is SkillEffectData:
+					var st_id: String = (item as SkillEffectData).status_id.strip_edges()
+					if not st_id.is_empty() and not ids.has(st_id) and StatusEffectDefinition.get_by_id(st_id) != null:
+						ids.append(st_id)
 	return ids
 
 
@@ -147,36 +154,108 @@ static func _format(
 	var template: String = skill.get_raw_description_template()
 	if template.is_empty():
 		return ""
-	var regex: RegEx = RegEx.create_from_string("\\{([^\\}]+)\\}")
-	if regex == null:
-		return template
-	var matches: Array[RegExMatch] = regex.search_all(template)
-	if matches.is_empty():
-		return template
 
-	var skill_level: int = owner.get_skill_level(skill.id) if (owner != null and skill != null) else 1
-	var out: String = ""
-	var last_end: int = 0
-	for m: RegExMatch in matches:
-		var start_pos: int = m.get_start()
-		var end_pos: int = m.get_end()
-		if start_pos > last_end:
-			out += template.substr(last_end, start_pos - last_end)
-		out += _resolve_token(m.get_string(1), m.get_string(0), skill, use_bbcode, owner, stats_override, skill_level)
-		last_end = end_pos
-	if last_end < template.length():
-		out += template.substr(last_end)
+	var resolved: Dictionary = {}
+	var effects_source: Array[SkillEffectData] = skill.effects
+	if owner != null:
+		resolved = SkillModifierResolver.resolve_skill(skill, owner)
+		var raw_fx: Variant = resolved.get("effects", [])
+		if raw_fx is Array:
+			var typed_fx: Array[SkillEffectData] = []
+			for item: Variant in raw_fx as Array:
+				if item is SkillEffectData:
+					typed_fx.append(item as SkillEffectData)
+			effects_source = typed_fx
+
+	var out: String = template
+	var regex: RegEx = RegEx.create_from_string("\\{([^\\}]+)\\}")
+	if regex != null:
+		var matches: Array[RegExMatch] = regex.search_all(template)
+		if not matches.is_empty():
+			out = ""
+			var last_end: int = 0
+			for m: RegExMatch in matches:
+				var start_pos: int = m.get_start()
+				var end_pos: int = m.get_end()
+				if start_pos > last_end:
+					out += template.substr(last_end, start_pos - last_end)
+				out += _resolve_token(m.get_string(1), m.get_string(0), effects_source, use_bbcode, owner, stats_override)
+				last_end = end_pos
+			if last_end < template.length():
+				out += template.substr(last_end)
+
+	if owner != null and not resolved.is_empty():
+		var extra_lines: Array[String] = _build_rune_extra_lines(template, resolved, use_bbcode)
+		if not extra_lines.is_empty():
+			out += "\n" + "\n".join(extra_lines)
+
 	return out
+
+
+static func _build_rune_extra_lines(
+	raw_template: String,
+	resolved: Dictionary,
+	use_bbcode: bool
+) -> Array[String]:
+	var lines: Array[String] = []
+	var bonus_crit: int = int(resolved.get("bonus_crit_chance", 0))
+	if bonus_crit > 0 and not raw_template.contains("{crit_"):
+		var crit_txt: String = "+%d%%" % bonus_crit
+		var crit_fmt: String = ("[color=%s]%s[/color]" % [VALUE_ACCENT_HEX, crit_txt]) if use_bbcode else crit_txt
+		lines.append(str(TranslationServer.translate("SKILL_RUNE_EXTRA_CRIT_FMT")) % crit_fmt)
+
+	var extra_cleanse: int = int(resolved.get("extra_cleanse_without_base", 0))
+	if extra_cleanse > 0:
+		var cl_txt: String = (
+			str(TranslationServer.translate("SKILL_RUNE_EXTRA_CLEANSE_ONE"))
+			if extra_cleanse == 1
+			else str(TranslationServer.translate("SKILL_RUNE_EXTRA_CLEANSE_MANY")) % extra_cleanse
+		)
+		lines.append(("[color=%s]%s[/color]" % [VALUE_HEAL_HEX, cl_txt]) if use_bbcode else cl_txt)
+
+	var raw_extra_st: Variant = resolved.get("extra_status_effects", [])
+	if raw_extra_st is Array:
+		for item: Variant in raw_extra_st as Array:
+			if not (item is SkillEffectData):
+				continue
+			var fx: SkillEffectData = item as SkillEffectData
+			var st_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id(fx.status_id)
+			var st_name: String = st_def.get_localized_name() if st_def != null else fx.status_id.capitalize()
+			var st_label: String = (
+				"[url=status:%s][color=%s][u]%s[/u][/color][/url]" % [fx.status_id, get_status_accent_hex(fx.status_id, st_def), st_name]
+				if use_bbcode
+				else st_name
+			)
+			var chance_txt: String = "%d%%" % roundi(fx.status_chance * 100.0)
+			var chance_fmt: String = ("[color=%s]%s[/color]" % [VALUE_ACCENT_HEX, chance_txt]) if use_bbcode else chance_txt
+			lines.append(str(TranslationServer.translate("SKILL_RUNE_EXTRA_STATUS_FMT")) % [
+				chance_fmt,
+				st_label,
+				format_turns(fx.status_duration),
+			])
+
+	var lifesteal_ratio: float = float(resolved.get("lifesteal_ratio", 0.0))
+	if lifesteal_ratio > 0.0:
+		var ls_txt: String = "%d%%" % roundi(lifesteal_ratio * 100.0)
+		var ls_fmt: String = ("[color=%s]%s[/color]" % [VALUE_HEAL_HEX, ls_txt]) if use_bbcode else ls_txt
+		lines.append(str(TranslationServer.translate("SKILL_RUNE_EXTRA_LIFESTEAL_FMT")) % ls_fmt)
+
+	var splash_ratio: float = float(resolved.get("splash_damage_ratio", 0.0))
+	if splash_ratio > 0.0:
+		var sp_txt: String = "%d%%" % roundi(splash_ratio * 100.0)
+		var sp_fmt: String = ("[color=%s]%s[/color]" % [VALUE_DAMAGE_HEX, sp_txt]) if use_bbcode else sp_txt
+		lines.append(str(TranslationServer.translate("SKILL_RUNE_EXTRA_SPLASH_FMT")) % sp_fmt)
+
+	return lines
 
 
 static func _resolve_token(
 	token_body: String,
 	raw_token: String,
-	skill: SkillDefinition,
+	effects_source: Array[SkillEffectData],
 	use_bbcode: bool,
 	owner: Character = null,
-	stats_override: StatGroup = null,
-	skill_level: int = 1
+	stats_override: StatGroup = null
 ) -> String:
 	if token_body.begins_with("status:"):
 		var rest: String = token_body.substr(7)
@@ -200,38 +279,38 @@ static func _resolve_token(
 	if not idx_str.is_valid_int():
 		return raw_token
 	var idx: int = idx_str.to_int()
-	if idx < 0 or idx >= skill.effects.size():
+	if idx < 0 or idx >= effects_source.size():
 		return raw_token
-	var fx: SkillEffectData = skill.effects[idx]
+	var fx: SkillEffectData = effects_source[idx]
 	if fx == null:
 		return raw_token
 
 	var val_hex: String = _get_effect_value_hex(fx)
 	match kind_str:
 		"val":
-			var amount_str: String = format_scaling_amount(fx, owner, stats_override, skill_level)
+			var amount_str: String = format_scaling_amount(fx, owner, stats_override, 1)
 			if not use_bbcode:
 				return amount_str
 			return "[color=%s]%s[/color]" % [val_hex, amount_str]
 		"abs":
-			var abs_val: int = compute_owner_effect_value(fx, owner, stats_override, skill_level)
+			var abs_val: int = compute_owner_effect_value(fx, owner, stats_override, 1)
 			if abs_val <= 0:
 				return ""
 			if not use_bbcode:
 				return "%d " % abs_val
 			return "[color=%s]%d[/color] " % [val_hex, abs_val]
 		"scale":
-			var pure_str: String = format_pure_scaling(fx, skill_level)
+			var pure_str: String = format_pure_scaling(fx, 1)
 			if not use_bbcode:
 				return pure_str
 			return "[color=%s]%s[/color]" % [val_hex, pure_str]
 		"elmdmg":
 			var dmg_plain: String = CombatEnums.get_damage_type_name(fx.damage_type)
-			var scale_plain: String = format_pure_scaling(fx, skill_level)
+			var scale_plain: String = format_pure_scaling(fx, 1)
 			var dmg_hex: String = str(DAMAGE_TYPE_COLORS.get(fx.damage_type, VALUE_DAMAGE_HEX))
 			var dmg_colored: String = ("[color=%s]%s[/color]" % [dmg_hex, dmg_plain]) if use_bbcode else dmg_plain
 			var scale_colored: String = ("[color=%s]%s[/color]" % [VALUE_DAMAGE_HEX, scale_plain]) if use_bbcode else scale_plain
-			var elem_abs: int = compute_owner_effect_value(fx, owner, stats_override, skill_level)
+			var elem_abs: int = compute_owner_effect_value(fx, owner, stats_override, 1)
 			if elem_abs > 0:
 				var abs_colored: String = ("[color=%s]%d[/color]" % [VALUE_DAMAGE_HEX, elem_abs]) if use_bbcode else str(elem_abs)
 				return str(TranslationServer.translate("SKILL_ELEM_DMG_WITH_VAL_FMT")) % [abs_colored, dmg_colored, scale_colored]

@@ -22,6 +22,7 @@ var inventory_overflow_count: int = 0
 var timed_out: bool = false
 var elapsed_seconds: float = 0.0
 var skill_exp_gains: Dictionary = {}
+var newly_discovered_rune_ids: Array[String] = []
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -52,3 +53,9 @@ func _init(p_config: Dictionary = {}) -> void:
 	var raw_skill_exp: Variant = p_config.get("skill_exp_gains", {})
 	if raw_skill_exp is Dictionary:
 		skill_exp_gains = (raw_skill_exp as Dictionary).duplicate(true)
+	var raw_new_runes: Variant = p_config.get("newly_discovered_rune_ids", [])
+	if raw_new_runes is Array:
+		for rid_var: Variant in raw_new_runes as Array:
+			var rid: String = str(rid_var).strip_edges()
+			if not rid.is_empty() and not newly_discovered_rune_ids.has(rid):
+				newly_discovered_rune_ids.append(rid)

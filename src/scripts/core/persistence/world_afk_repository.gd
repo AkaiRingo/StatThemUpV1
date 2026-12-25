@@ -29,13 +29,46 @@ static func save_world_progress(
 		+ "selected_stage = excluded.selected_stage, "
 		+ "updated_at_utc = excluded.updated_at_utc;"
 	)
-	return db.execute(sql, [
+	var has_discovered_runes_table: bool = db.get_schema_version() >= 13
+	if not has_discovered_runes_table:
+		return db.execute(sql, [
+			resolved_id,
+			cleared_json,
+			progress.selected_map_id,
+			progress.selected_stage,
+			now_utc,
+		])
+
+	if not db.begin_transaction():
+		return false
+	if not db.execute(sql, [
 		resolved_id,
 		cleared_json,
 		progress.selected_map_id,
 		progress.selected_stage,
 		now_utc,
-	])
+	]):
+		db.rollback()
+		return false
+	if not db.execute("DELETE FROM discovered_runes;"):
+		db.rollback()
+		return false
+	var discovered_map: Dictionary = progress.get_discovered_runes_map()
+	var insert_rune_sql: String = (
+		"INSERT INTO discovered_runes (rune_definition_id, discovered_at_utc) VALUES (?, ?);"
+	)
+	for raw_rid: Variant in discovered_map.keys():
+		var rid: String = str(raw_rid).strip_edges()
+		if rid.is_empty():
+			continue
+		var ts: int = maxi(0, int(discovered_map[raw_rid]))
+		if not db.execute(insert_rune_sql, [rid, ts]):
+			db.rollback()
+			return false
+	if not db.commit():
+		db.rollback()
+		return false
+	return true
 
 
 static func load_world_progress(
@@ -60,10 +93,21 @@ static func load_world_progress(
 		if parsed is Dictionary:
 			cleared_dict = parsed as Dictionary
 
+	var discovered_dict: Dictionary = {}
+	if db.get_schema_version() >= 13:
+		var rune_rows: Array[Dictionary] = db.fetch_all(
+			"SELECT rune_definition_id, discovered_at_utc FROM discovered_runes;"
+		)
+		for r_row: Dictionary in rune_rows:
+			var rid: String = str(r_row.get("rune_definition_id", "")).strip_edges()
+			if not rid.is_empty():
+				discovered_dict[rid] = maxi(0, int(r_row.get("discovered_at_utc", 0)))
+
 	return WorldMapProgress.new(
 		cleared_dict,
 		str(row.get("selected_map_id", "")),
-		maxi(1, int(row.get("selected_stage", 1)))
+		maxi(1, int(row.get("selected_stage", 1))),
+		discovered_dict
 	)
 
 
@@ -74,7 +118,10 @@ static func delete_world_progress(
 	if db == null or not db.is_open():
 		return false
 	var resolved_id: String = world_id if not world_id.is_empty() else PLAYER_WORLD_ID
-	return db.execute("DELETE FROM world_map_progress WHERE id = ?;", [resolved_id])
+	var ok: bool = db.execute("DELETE FROM world_map_progress WHERE id = ?;", [resolved_id])
+	if db.get_schema_version() >= 13:
+		ok = db.execute("DELETE FROM discovered_runes;") and ok
+	return ok
 
 
 static func save_afk_state(

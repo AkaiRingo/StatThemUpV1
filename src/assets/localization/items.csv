@@ -57,6 +57,7 @@ ITEM_CATEGORY_QUEST,Quest,Quest
 ITEM_CATEGORY_MISC,Misc,Sonstiges
 ITEM_CATEGORY_ARMOR,Armor,Rüstung
 ITEM_CATEGORY_WEAPON,Weapon,Waffe
+ITEM_CATEGORY_RUNE,Rune,Rune
 STAT_MAX_HEALTH_LONG,Max Health,Max. Leben
 STAT_MAX_HEALTH_SHORT,HP Max,LP Max
 STAT_MAX_MANA_LONG,Max Mana,Max. Mana
@@ -142,3 +143,31 @@ STAT_FIRE_DAMAGE_DESC,Increases fire damage dealt.,Erhöht verursachten Feuersch
 STAT_FIRE_RESISTANCE_DESC,Reduces incoming fire damage.,Verringert erlittenen Feuerschaden.
 STAT_POISON_DAMAGE_DESC,Increases poison damage dealt.,Erhöht verursachten Giftschaden.
 STAT_POISON_RESISTANCE_DESC,Reduces incoming poison damage.,Verringert erlittenen Giftschaden.
+ITEM_RUNE_MIGHT_NAME,Rune of Might,Macht-Rune
+ITEM_RUNE_MIGHT_DESC,"Increases damage dealt by the socketed skill.","Erhöht den verursachten Schaden des gesockelten Skills."
+ITEM_RUNE_BLESSING_NAME,Rune of Blessing,Segens-Rune
+ITEM_RUNE_BLESSING_DESC,"Increases healing restored by the socketed skill.","Erhöht die Heilung des gesockelten Skills."
+ITEM_RUNE_BULWARK_NAME,Rune of Bulwark,Bollwerk-Rune
+ITEM_RUNE_BULWARK_DESC,"Increases shield strength granted by the socketed skill.","Erhöht die Schildstärke des gesockelten Skills."
+ITEM_RUNE_PRECISION_NAME,Rune of Precision,Präzisions-Rune
+ITEM_RUNE_PRECISION_DESC,"Adds bonus critical strike chance to the socketed skill.","Erhöht die Krit-Chance des gesockelten Skills."
+ITEM_RUNE_FOCUS_NAME,Rune of Focus,Fokus-Rune
+ITEM_RUNE_FOCUS_DESC,"Reduces the mana cost of the socketed skill.","Verringert die Manakosten des gesockelten Skills."
+ITEM_RUNE_HASTE_NAME,Rune of Haste,Eile-Rune
+ITEM_RUNE_HASTE_DESC,"Reduces cooldown by 1 turn (min. 1). Higher rarities reduce the mana surcharge.","Verringert die Abklingzeit um 1 Runde (min. 1). Höhere Seltenheit senkt den Mana-Aufschlag."
+ITEM_RUNE_EMBER_NAME,Ember Rune,Glut-Rune
+ITEM_RUNE_EMBER_DESC,"Adds a chance to inflict Burn on hit.","Fügt eine Chance hinzu, beim Treffer Brennen zu verursachen."
+ITEM_RUNE_VENOM_NAME,Venom Rune,Gift-Rune
+ITEM_RUNE_VENOM_DESC,"Adds a chance to inflict Poison on hit.","Fügt eine Chance hinzu, beim Treffer Gift zu verursachen."
+ITEM_RUNE_FROST_NAME,Frost Rune,Frost-Rune
+ITEM_RUNE_FROST_DESC,"Adds a chance to inflict Slow on hit.","Fügt eine Chance hinzu, beim Treffer Verlangsamung zu verursachen."
+ITEM_RUNE_SUNDER_NAME,Sunder Rune,Rüstungsbruch-Rune
+ITEM_RUNE_SUNDER_DESC,"Adds a chance to inflict DEF Down on hit.","Fügt eine Chance hinzu, beim Treffer Vert. runter zu verursachen."
+ITEM_RUNE_DURATION_NAME,Duration Rune,Dauer-Rune
+ITEM_RUNE_DURATION_DESC,"Extends the duration of buffs, debuffs, and shields applied by the skill.","Verlängert die Dauer von Buffs, Debuffs und Schilden des Skills."
+ITEM_RUNE_PURITY_NAME,Purity Rune,Reinheits-Rune
+ITEM_RUNE_PURITY_DESC,"Adds debuff cleansing to healing or ally-targeted skills.","Fügt Debuff-Reinigung zu Heil- oder Verbündeten-Skills hinzu."
+ITEM_RUNE_VAMPIRE_NAME,Vampire Rune,Vampir-Rune
+ITEM_RUNE_VAMPIRE_DESC,"Heals the caster for a percentage of damage dealt by the skill.","Heilt den Wirker um einen Anteil des verursachten Schadens."
+ITEM_RUNE_CHAIN_NAME,Chain Rune,Übersprung-Rune
+ITEM_RUNE_CHAIN_DESC,"Single-target damage skills also strike 1 random additional enemy.","Einzelziel-Schadensskills treffen 1 zufälligen weiteren Gegner."

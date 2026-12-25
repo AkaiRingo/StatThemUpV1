@@ -8,12 +8,13 @@ signal use_requested(stack: ItemStack)
 
 const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
 const SCRAP_CONFIRM_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/scrap_confirm_view.tscn")
+const FILTER_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/inventory_filter_dialog_view.tscn")
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
 
 @onready var _space_label: Label = %SpaceLabel
 @onready var _aurum: Label = %Aurum
+@onready var _filter_button: Button = %FilterButton
 @onready var _batch_scrap_button: Button = %BatchScrapButton
-@onready var _category_filter_bar: CategoryFilterBarView = %CategoryFilterBarView
 @onready var _item_stack_grid_view: ItemStackGridView = %ItemStackGridView
 @onready var _empty_filter_label: Label = %EmptyFilterLabel
 @onready var _batch_selection_bar: BatchSelectionBarView = %BatchSelectionBarView
@@ -78,14 +79,35 @@ func get_selected_category_filter() -> int:
 	return _selected_category_filter
 
 
+func get_filter_button() -> Button:
+	return _filter_button
+
+
 func set_category_filter(category_filter: int) -> void:
+	var valid: bool = (category_filter == ItemEnums.FILTER_ALL)
+	if not valid:
+		for cat: ItemEnums.ItemCategory in ItemEnums.all_categories():
+			if int(cat) == category_filter:
+				valid = true
+				break
+	_selected_category_filter = category_filter if valid else ItemEnums.FILTER_ALL
 	if is_node_ready():
-		_category_filter_bar.select_filter(category_filter, false)
-		_selected_category_filter = _category_filter_bar.get_selected_filter()
+		_sync_filter_button()
 		_refresh_grid()
 		_sync_batch_ui()
-	else:
-		_selected_category_filter = category_filter
+
+
+func open_filter_dialog() -> void:
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return
+	var filter_view: InventoryFilterDialogView = FILTER_DIALOG_SCENE.instantiate() as InventoryFilterDialogView
+	filter_view.set_dialog_service(dialogs_svc)
+	filter_view.init(_selected_category_filter)
+	var chosen: Variant = await dialogs_svc.open_and_wait(filter_view, false, Callable(), null)
+	if not is_instance_valid(self) or chosen == null:
+		return
+	set_category_filter(int(chosen))
 
 
 func is_batch_scrap_mode() -> bool:
@@ -103,11 +125,12 @@ func set_batch_scrap_mode(enabled: bool) -> void:
 			_selected_category_filter == ItemEnums.FILTER_ALL
 			or _selected_category_filter == int(ItemEnums.ItemCategory.WEAPON)
 			or _selected_category_filter == int(ItemEnums.ItemCategory.ARMOR)
+			or _selected_category_filter == int(ItemEnums.ItemCategory.RUNE)
 		)
 		if not is_gear_filter:
 			_selected_category_filter = ItemEnums.FILTER_ALL
 			if is_node_ready():
-				_category_filter_bar.select_filter(ItemEnums.FILTER_ALL, false)
+				_sync_filter_button()
 				_refresh_grid()
 		if is_node_ready():
 			_item_stack_grid_view.set_selection_mode(true, Inventory.is_stack_scrappable)
@@ -126,12 +149,13 @@ func get_selected_batch_stacks() -> Array[ItemStack]:
 
 
 func _ready() -> void:
+	ButtonFeedback.attach(_filter_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_batch_scrap_button, "ui_click", HapticsService.Preset.TAP)
 	_batch_selection_bar.configure("BTN_SCRAP", "BATCH_SCRAP_HINT", "BATCH_SCRAP_NO_ELIGIBLE", true)
+	if not _filter_button.pressed.is_connected(_on_filter_button_pressed):
+		_filter_button.pressed.connect(_on_filter_button_pressed)
 	if not _batch_scrap_button.pressed.is_connected(_on_batch_scrap_button_pressed):
 		_batch_scrap_button.pressed.connect(_on_batch_scrap_button_pressed)
-	if not _category_filter_bar.category_selected.is_connected(_on_category_filter_selected):
-		_category_filter_bar.category_selected.connect(_on_category_filter_selected)
 	if not _item_stack_grid_view.item_stack_clicked.is_connected(_on_item_stack_clicked):
 		_item_stack_grid_view.item_stack_clicked.connect(_on_item_stack_clicked)
 	if not _item_stack_grid_view.selection_changed.is_connected(_on_grid_selection_changed):
@@ -158,12 +182,12 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if _filter_button != null and is_instance_valid(_filter_button) \
+	and _filter_button.pressed.is_connected(_on_filter_button_pressed):
+		_filter_button.pressed.disconnect(_on_filter_button_pressed)
 	if _batch_scrap_button != null and is_instance_valid(_batch_scrap_button) \
 	and _batch_scrap_button.pressed.is_connected(_on_batch_scrap_button_pressed):
 		_batch_scrap_button.pressed.disconnect(_on_batch_scrap_button_pressed)
-	if _category_filter_bar != null and is_instance_valid(_category_filter_bar) \
-	and _category_filter_bar.category_selected.is_connected(_on_category_filter_selected):
-		_category_filter_bar.category_selected.disconnect(_on_category_filter_selected)
 	if _item_stack_grid_view != null and is_instance_valid(_item_stack_grid_view):
 		if _item_stack_grid_view.item_stack_clicked.is_connected(_on_item_stack_clicked):
 			_item_stack_grid_view.item_stack_clicked.disconnect(_on_item_stack_clicked)
@@ -200,7 +224,7 @@ func _apply_data() -> void:
 	var secondary: ItemEnums.SortProperty = int(sort_cfg.get("secondary", ItemEnums.SortProperty.NAME)) as ItemEnums.SortProperty
 	var direction: ItemEnums.SortDirection = int(sort_cfg.get("direction", ItemEnums.SortDirection.ASCENDING)) as ItemEnums.SortDirection
 	_sort_options_view.init(primary, secondary, direction)
-	_category_filter_bar.init(_selected_category_filter)
+	_sync_filter_button()
 
 	if _data == null:
 		if _batch_scrap_mode:
@@ -302,10 +326,22 @@ func _on_sort_options_changed(
 		_data.sort_stacks(primary, secondary, direction)
 
 
-func _on_category_filter_selected(category_filter: int) -> void:
-	_selected_category_filter = category_filter
-	_refresh_grid()
-	_sync_batch_ui()
+func _sync_filter_button() -> void:
+	if not is_node_ready() or _filter_button == null:
+		return
+	var icon_path: String = ItemEnums.get_category_icon_path(_selected_category_filter)
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		_filter_button.icon = ResourceLoader.load(icon_path) as Texture2D
+	else:
+		_filter_button.icon = null
+	var label_text: String = ItemEnums.get_filter_label(_selected_category_filter)
+	_filter_button.text = label_text
+	_filter_button.tooltip_text = label_text
+	_filter_button.theme_type_variation = &"AccentButton" if _selected_category_filter != ItemEnums.FILTER_ALL else &""
+
+
+func _on_filter_button_pressed() -> void:
+	open_filter_dialog()
 
 
 func _on_inventory_changed() -> void:
@@ -330,10 +366,8 @@ func _on_item_stack_clicked(stack: ItemStack) -> void:
 		return
 
 	var actions: Array[ItemStackActionButtonView] = []
-	if stack.item is Equipment:
-		var eq: Equipment = stack.item as Equipment
-		var eq_def: EquipmentDefinition = eq.definition as EquipmentDefinition
-		if eq_def != null and eq_def.scrap_profile != null:
+	if stack.item is Equipment or stack.item is RuneItem:
+		if Inventory.is_stack_scrappable(stack):
 			var scrap_action: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView
 			scrap_action.text = tr("BTN_SCRAP")
 			scrap_action.pressed.connect(_on_scrap_action_pressed.bind(stack))
@@ -383,22 +417,21 @@ func _on_use_action_pressed(stack: ItemStack) -> void:
 func _on_scrap_action_pressed(stack: ItemStack) -> void:
 	if stack == null or _data == null or not Inventory.is_stack_scrappable(stack):
 		return
-	var eq: Equipment = stack.item as Equipment
-	var eq_def: EquipmentDefinition = eq.definition as EquipmentDefinition
 	var dialogs_svc: DialogService = _get_dialogs()
 	if dialogs_svc == null:
 		return
 
-	var reward_yield: Array[ItemStack] = eq_def.scrap_profile.get_yield_for_rarity(eq.rarity.rarity_type)
+	var single_stack: ItemStack = ItemStack.new(stack.item, 1) if stack.item is RuneItem else stack
+	var reward_yield: Array[ItemStack] = Inventory.compute_merged_scrap_yield([single_stack])
 	var confirm_view: ScrapConfirmView = SCRAP_CONFIRM_VIEW_SCENE.instantiate() as ScrapConfirmView
 	confirm_view.set_dialog_service(dialogs_svc)
-	confirm_view.init(eq, reward_yield)
+	confirm_view.init(stack.item, reward_yield)
 	var confirmed: bool = bool(await dialogs_svc.open_and_wait(confirm_view, false, Callable(), false))
 
 	if not confirmed or not is_instance_valid(self) or _data == null:
 		return
 
-	var target_stacks: Array[ItemStack] = [stack]
+	var target_stacks: Array[ItemStack] = [single_stack]
 	var scrap_res: DomainResult = _data.try_scrap_stacks(target_stacks)
 	if scrap_res.is_failure():
 		var toasts_svc: ToastService = _get_toasts()
@@ -457,20 +490,20 @@ func _on_batch_confirm_pressed() -> void:
 	if dialogs_svc == null:
 		return
 
-	var eq_items: Array[Equipment] = []
+	var scrap_items: Array[Item] = []
 	for stack: ItemStack in selected:
-		if stack != null and stack.item is Equipment:
-			eq_items.append(stack.item as Equipment)
-	if eq_items.is_empty():
+		if stack != null and stack.item != null and Inventory.is_stack_scrappable(stack):
+			scrap_items.append(stack.item)
+	if scrap_items.is_empty():
 		return
 
 	var merged_yield: Array[ItemStack] = Inventory.compute_merged_scrap_yield(selected)
 	var confirm_view: ScrapConfirmView = SCRAP_CONFIRM_VIEW_SCENE.instantiate() as ScrapConfirmView
 	confirm_view.set_dialog_service(dialogs_svc)
-	if eq_items.size() == 1:
-		confirm_view.init(eq_items[0], merged_yield)
+	if scrap_items.size() == 1:
+		confirm_view.init(scrap_items[0], merged_yield)
 	else:
-		confirm_view.init_batch(eq_items, merged_yield)
+		confirm_view.init_items_batch(scrap_items, merged_yield)
 
 	var confirmed: bool = bool(await dialogs_svc.open_and_wait(confirm_view, false, Callable(), false))
 	if not confirmed or not is_instance_valid(self) or _data == null:
@@ -486,7 +519,7 @@ func _on_batch_confirm_pressed() -> void:
 	set_batch_scrap_mode(false)
 	var toasts_done: ToastService = _get_toasts()
 	if toasts_done != null:
-		var toast_msg: String = tr("TOAST_SCRAP_DONE_ONE") if eq_items.size() == 1 else (tr("TOAST_SCRAP_DONE_MANY") % eq_items.size())
+		var toast_msg: String = tr("TOAST_SCRAP_DONE_ONE") if scrap_items.size() == 1 else (tr("TOAST_SCRAP_DONE_MANY") % scrap_items.size())
 		toasts_done.show_success(toast_msg)
 
 

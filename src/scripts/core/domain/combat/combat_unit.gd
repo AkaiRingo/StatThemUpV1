@@ -351,6 +351,24 @@ func get_skill_level(skill_id: String) -> int:
 	return character.get_skill_level(skill_id)
 
 
+func get_resolved_skill(skill: SkillDefinition) -> Dictionary:
+	return SkillModifierResolver.resolve_skill(skill, character if is_hero else null)
+
+
+func get_effective_skill_mana_cost(slot_idx: int) -> int:
+	if slot_idx < 0 or slot_idx >= skills.size() or skills[slot_idx] == null:
+		return 0
+	var resolved: Dictionary = get_resolved_skill(skills[slot_idx])
+	return int(resolved.get("mana_cost", skills[slot_idx].mana_cost))
+
+
+func get_effective_skill_cooldown(slot_idx: int) -> int:
+	if slot_idx < 0 or slot_idx >= skills.size() or skills[slot_idx] == null:
+		return 0
+	var resolved: Dictionary = get_resolved_skill(skills[slot_idx])
+	return int(resolved.get("cooldown_turns", skills[slot_idx].cooldown_turns))
+
+
 func set_skill_cooldown(slot_idx: int, turns: int) -> void:
 	if slot_idx < 0 or slot_idx >= skill_cooldowns.size():
 		return
@@ -365,7 +383,7 @@ func can_use_skill(slot_idx: int) -> bool:
 		return false
 	if get_skill_cooldown(slot_idx) > 0:
 		return false
-	return current_mana >= skill.mana_cost
+	return current_mana >= get_effective_skill_mana_cost(slot_idx)
 
 
 func set_manual_reserve(slot_idx: int) -> bool:

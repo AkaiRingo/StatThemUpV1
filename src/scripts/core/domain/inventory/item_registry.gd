@@ -102,6 +102,8 @@ func create_item_from_record(
 		return MaterialItem.new(def as MaterialDefinition, resolved_rarity, item_id)
 	if def is ConsumableDefinition:
 		return Consumable.new(def as ConsumableDefinition, resolved_rarity, item_id)
+	if def is RuneDefinition:
+		return RuneItem.new(def as RuneDefinition, resolved_rarity, item_id)
 	return Item.new(def, resolved_rarity, item_id)
 
 

@@ -37,6 +37,14 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(1, 100, 1) var skill_min_exp_per_victory: int = 1
 @export_range(0.0, 0.5, 0.01) var skill_scaling_bonus_per_level: float = 0.05
 
+@export_group("Rune Drops")
+@export_range(0.0, 100.0, 0.1) var rune_rarity_weight_common: float = 55.0
+@export_range(0.0, 100.0, 0.1) var rune_rarity_weight_uncommon: float = 28.0
+@export_range(0.0, 100.0, 0.1) var rune_rarity_weight_rare: float = 11.5
+@export_range(0.0, 100.0, 0.1) var rune_rarity_weight_epic: float = 4.2
+@export_range(0.0, 100.0, 0.1) var rune_rarity_weight_legendary: float = 1.0
+@export_range(0.0, 100.0, 0.1) var rune_rarity_weight_mythic: float = 0.3
+
 static var _active: GameConfiguration = null
 
 
@@ -146,6 +154,27 @@ static func get_skill_min_exp_per_victory() -> int:
 static func get_skill_scaling_bonus_per_level() -> float:
 	var cfg: GameConfiguration = get_active()
 	return maxf(0.0, cfg.skill_scaling_bonus_per_level if cfg != null else 0.05)
+
+
+static func get_rune_rarity_weights() -> Dictionary:
+	var cfg: GameConfiguration = get_active()
+	if cfg == null:
+		return {
+			ItemEnums.RarityType.COMMON: 55.0,
+			ItemEnums.RarityType.UNCOMMON: 28.0,
+			ItemEnums.RarityType.RARE: 11.5,
+			ItemEnums.RarityType.EPIC: 4.2,
+			ItemEnums.RarityType.LEGENDARY: 1.0,
+			ItemEnums.RarityType.MYTHIC: 0.3,
+		}
+	return {
+		ItemEnums.RarityType.COMMON: maxf(0.0, cfg.rune_rarity_weight_common),
+		ItemEnums.RarityType.UNCOMMON: maxf(0.0, cfg.rune_rarity_weight_uncommon),
+		ItemEnums.RarityType.RARE: maxf(0.0, cfg.rune_rarity_weight_rare),
+		ItemEnums.RarityType.EPIC: maxf(0.0, cfg.rune_rarity_weight_epic),
+		ItemEnums.RarityType.LEGENDARY: maxf(0.0, cfg.rune_rarity_weight_legendary),
+		ItemEnums.RarityType.MYTHIC: maxf(0.0, cfg.rune_rarity_weight_mythic),
+	}
 
 
 static func reset_active() -> void:

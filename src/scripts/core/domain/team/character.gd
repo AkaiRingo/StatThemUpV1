@@ -32,6 +32,7 @@ var _spent_stats: Dictionary = {}
 var _skill_order: Array[String] = []
 var _stat_rolls: Dictionary = {}
 var _skill_experience: Dictionary = {}
+var _skill_runes: Dictionary = {}
 
 
 func _init(
@@ -47,7 +48,8 @@ func _init(
 	p_skill_order: Array[String] = [],
 	p_stat_rolls: Dictionary = {},
 	p_rarity: Variant = null,
-	p_skill_experience: Dictionary = {}
+	p_skill_experience: Dictionary = {},
+	p_skill_runes: Dictionary = {}
 ) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
 	display_name = p_display_name
@@ -99,6 +101,36 @@ func _init(
 		var clamped_skill_exp: int = SkillProgression.clamp_experience(int(p_skill_experience[raw_skill_key]))
 		if not sid.is_empty() and clamped_skill_exp > 0:
 			_skill_experience[sid] = clamped_skill_exp
+	for raw_rune_skill_key: Variant in p_skill_runes.keys():
+		var r_sid: String = str(raw_rune_skill_key).strip_edges()
+		if r_sid.is_empty():
+			continue
+		var raw_slots: Variant = p_skill_runes[raw_rune_skill_key]
+		if not (raw_slots is Dictionary):
+			continue
+		var clean_slots: Dictionary = {}
+		for raw_slot_idx: Variant in (raw_slots as Dictionary).keys():
+			var s_idx: int = int(raw_slot_idx)
+			if s_idx < 0 or s_idx >= SkillProgression.MAX_RUNE_SLOTS:
+				continue
+			var raw_entry: Variant = (raw_slots as Dictionary)[raw_slot_idx]
+			if not (raw_entry is Dictionary):
+				continue
+			var entry: Dictionary = raw_entry as Dictionary
+			var r_def_id: String = str(entry.get("rune_definition_id", "")).strip_edges()
+			var r_def: RuneDefinition = entry.get("definition", null) as RuneDefinition
+			if r_def_id.is_empty() and r_def != null:
+				r_def_id = r_def.id
+			if r_def_id.is_empty():
+				continue
+			var r_type: ItemEnums.RarityType = int(entry.get("rarity_type", int(ItemEnums.RarityType.COMMON))) as ItemEnums.RarityType
+			clean_slots[s_idx] = {
+				"rune_definition_id": r_def_id,
+				"rarity_type": r_type,
+				"definition": r_def,
+			}
+		if not clean_slots.is_empty():
+			_skill_runes[r_sid] = clean_slots
 	_connect_visual_signals()
 	_connect_progression_signals()
 
@@ -274,6 +306,93 @@ func add_experience_to_equipped_skills(amount: int) -> Array[Dictionary]:
 	if any_changed:
 		changed.emit()
 	return deltas
+
+
+func get_socketed_runes(skill_id: String) -> Dictionary:
+	var sid: String = skill_id.strip_edges()
+	if sid.is_empty() or not _skill_runes.has(sid):
+		return {}
+	var out: Dictionary = {}
+	var raw_slots: Dictionary = _skill_runes[sid] as Dictionary
+	for raw_slot: Variant in raw_slots.keys():
+		var entry: Dictionary = raw_slots[raw_slot] as Dictionary
+		out[int(raw_slot)] = {
+			"rune_definition_id": str(entry.get("rune_definition_id", "")),
+			"rarity_type": int(entry.get("rarity_type", int(ItemEnums.RarityType.COMMON))) as ItemEnums.RarityType,
+			"definition": entry.get("definition", null) as RuneDefinition,
+		}
+	return out
+
+
+func get_socketed_rune(skill_id: String, slot_index: int) -> Dictionary:
+	var slots: Dictionary = get_socketed_runes(skill_id)
+	if not slots.has(slot_index):
+		return {}
+	return slots[slot_index] as Dictionary
+
+
+func get_socketed_rune_count(skill_id: String) -> int:
+	return get_socketed_runes(skill_id).size()
+
+
+func get_all_skill_runes() -> Dictionary:
+	var out: Dictionary = {}
+	for raw_sid: Variant in _skill_runes.keys():
+		var sid: String = str(raw_sid)
+		var copy_slots: Dictionary = get_socketed_runes(sid)
+		if not copy_slots.is_empty():
+			out[sid] = copy_slots
+	return out
+
+
+func can_socket_rune(skill_id: String, slot_index: int, rune_def: RuneDefinition) -> DomainResult:
+	var sid: String = skill_id.strip_edges()
+	var skill: SkillDefinition = SkillDefinition.get_by_id(sid)
+	if skill == null or rune_def == null:
+		return DomainResult.fail(SkillModifierResolver.ERROR_INVALID_INPUT, str(TranslationServer.translate("TOAST_RUNE_INCOMPATIBLE")))
+	if not SkillProgression.is_rune_slot_unlocked(get_skill_level(sid), slot_index):
+		return DomainResult.fail(SkillModifierResolver.ERROR_SLOT_LOCKED, str(TranslationServer.translate("SKILL_RUNE_SLOT_LOCKED_FMT")) % SkillProgression.get_rune_slot_unlock_level(slot_index))
+	return SkillModifierResolver.can_socket_rune(skill, rune_def, get_socketed_runes(sid), slot_index)
+
+
+func set_socketed_rune(
+	skill_id: String,
+	slot_index: int,
+	rune_def: RuneDefinition,
+	rarity_type: ItemEnums.RarityType,
+	emit_change: bool = true
+) -> DomainResult:
+	var check: DomainResult = can_socket_rune(skill_id, slot_index, rune_def)
+	if check.is_failure():
+		return check
+	var sid: String = skill_id.strip_edges()
+	if not _skill_runes.has(sid):
+		_skill_runes[sid] = {}
+	var slots: Dictionary = _skill_runes[sid] as Dictionary
+	slots[slot_index] = {
+		"rune_definition_id": rune_def.id,
+		"rarity_type": rarity_type,
+		"definition": rune_def,
+	}
+	if emit_change:
+		changed.emit()
+	return DomainResult.ok(true)
+
+
+func remove_socketed_rune(skill_id: String, slot_index: int, emit_change: bool = true) -> Dictionary:
+	var sid: String = skill_id.strip_edges()
+	if sid.is_empty() or not _skill_runes.has(sid):
+		return {}
+	var slots: Dictionary = _skill_runes[sid] as Dictionary
+	if not slots.has(slot_index):
+		return {}
+	var removed: Dictionary = (slots[slot_index] as Dictionary).duplicate()
+	slots.erase(slot_index)
+	if slots.is_empty():
+		_skill_runes.erase(sid)
+	if emit_change:
+		changed.emit()
+	return removed
 
 
 func has_custom_skill_order() -> bool:

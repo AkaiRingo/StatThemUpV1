@@ -144,6 +144,26 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="RuneDetails" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RuneEffectLabel" type="Label" parent="MarginContainer/VBoxContainer/RuneDetails"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.88, 1, 1)
+text = ""
+autowrap_mode = 3
+
+[node name="RuneTagsLabel" type="Label" parent="MarginContainer/VBoxContainer/RuneDetails"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.82, 0.94, 1)
+text = ""
+autowrap_mode = 3
+
 [node name="ActionsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 visible = false

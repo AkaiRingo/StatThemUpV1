@@ -325,14 +325,15 @@ func execute_debug_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 func execute_debug_skill(actor: CombatUnit, skill: SkillDefinition, ignore_cost: bool = true) -> CombatActionEvent:
 	if actor == null or not actor.is_alive() or skill == null:
 		return null
-	if not ignore_cost and actor.current_mana < skill.mana_cost:
+	var eff_mana: int = int(actor.get_resolved_skill(skill).get("mana_cost", skill.mana_cost))
+	if not ignore_cost and actor.current_mana < eff_mana:
 		return null
 	outcome = CombatResult.Outcome.ONGOING
 	turn_number += 1
 	var evt: CombatActionEvent = null
 	if ignore_cost:
 		var prev_mana: int = actor.current_mana
-		actor.current_mana = maxi(actor.current_mana, skill.mana_cost)
+		actor.current_mana = maxi(actor.current_mana, eff_mana)
 		evt = _execute_skill_cast(actor, -1, skill)
 		actor.current_mana = prev_mana
 	else:
@@ -549,7 +550,7 @@ func _choose_auto_hero_skill_slot(unit: CombatUnit) -> int:
 	for idx: int in range(unit.skills.size()):
 		if unit.get_skill_cooldown(idx) == 0:
 			var sk: SkillDefinition = unit.skills[idx]
-			if sk != null and sk.mana_cost <= unit.max_mana:
+			if sk != null and unit.get_effective_skill_mana_cost(idx) <= unit.max_mana:
 				return idx
 	return -1
 
@@ -643,13 +644,32 @@ func _execute_skill_cast(
 	slot_idx: int,
 	skill: SkillDefinition
 ) -> CombatActionEvent:
-	actor.spend_mana(skill.mana_cost)
-	actor.set_skill_cooldown(slot_idx, skill.cooldown_turns)
+	var resolved: Dictionary = actor.get_resolved_skill(skill)
+	var eff_mana_cost: int = int(resolved.get("mana_cost", skill.mana_cost))
+	var eff_cooldown: int = int(resolved.get("cooldown_turns", skill.cooldown_turns))
+	var resolved_effects: Array[SkillEffectData] = []
+	var raw_fx: Variant = resolved.get("effects", [])
+	if raw_fx is Array:
+		for item: Variant in raw_fx as Array:
+			if item is SkillEffectData:
+				resolved_effects.append(item as SkillEffectData)
+	var extra_status_effects: Array[SkillEffectData] = []
+	var raw_extra_st: Variant = resolved.get("extra_status_effects", [])
+	if raw_extra_st is Array:
+		for item: Variant in raw_extra_st as Array:
+			if item is SkillEffectData:
+				extra_status_effects.append(item as SkillEffectData)
+	var extra_cleanse_without_base: int = int(resolved.get("extra_cleanse_without_base", 0))
+	var lifesteal_ratio: float = float(resolved.get("lifesteal_ratio", 0.0))
+	var splash_damage_ratio: float = float(resolved.get("splash_damage_ratio", 0.0))
+
+	actor.spend_mana(eff_mana_cost)
+	actor.set_skill_cooldown(slot_idx, eff_cooldown)
 	actor.record_ability_cast(skill.id)
 
-	var skill_level: int = actor.get_skill_level(skill.id)
 	var resolved_targets: Array[CombatUnit] = _resolve_skill_targets(actor, skill.target_type)
 	var target_records: Array[Dictionary] = []
+	var total_dealt_damage: int = 0
 
 	for tgt: CombatUnit in resolved_targets:
 		var t_dmg: int = 0
@@ -664,7 +684,7 @@ func _execute_skill_cast(
 		var t_cleansed: int = 0
 		var last_hit_damage: int = 0
 
-		for fx: SkillEffectData in skill.effects:
+		for fx: SkillEffectData in resolved_effects:
 			if fx == null:
 				continue
 			match fx.kind:
@@ -672,15 +692,13 @@ func _execute_skill_cast(
 					if not tgt.is_alive():
 						continue
 					t_dmg_type = fx.damage_type
-					var eff_dmg_mult: float = SkillProgression.compute_effective_effect_multiplier(fx.multiplier, skill_level)
-					var eff_dmg_flat: int = SkillProgression.compute_effective_flat_value(fx.flat_value, skill_level)
 					var strike: Dictionary = _resolve_damage_hit(
 						actor,
 						tgt,
 						fx.damage_type,
 						fx.scaling_stat,
-						eff_dmg_mult,
-						eff_dmg_flat,
+						fx.multiplier,
+						fx.flat_value,
 						fx.bonus_crit_chance,
 						skill.id
 					)
@@ -700,12 +718,10 @@ func _execute_skill_cast(
 					if not tgt.is_alive():
 						continue
 					var actor_stat: int = actor.get_effective_stat(fx.scaling_stat)
-					var eff_heal_mult: float = SkillProgression.compute_effective_effect_multiplier(fx.multiplier, skill_level)
-					var eff_heal_flat: int = SkillProgression.compute_effective_flat_value(fx.flat_value, skill_level)
 					var heal_amt: int = maxi(
 						1,
-						int(round(float(actor_stat) * eff_heal_mult))
-						+ eff_heal_flat
+						int(round(float(actor_stat) * fx.multiplier))
+						+ fx.flat_value
 						+ int(round(float(tgt.max_hp) * fx.target_max_hp_ratio))
 					)
 					var healed_amt: int = tgt.apply_heal(heal_amt)
@@ -728,15 +744,28 @@ func _execute_skill_cast(
 					var sh_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("shield")
 					if sh_def != null:
 						var base_val: int = actor.max_hp if fx.scaling_stat == StatEnums.Type.MAX_HEALTH else actor.get_effective_stat(fx.scaling_stat)
-						var eff_sh_mult: float = SkillProgression.compute_effective_effect_multiplier(fx.multiplier, skill_level)
-						var eff_sh_flat: int = SkillProgression.compute_effective_flat_value(fx.flat_value, skill_level)
-						var sh_pot: int = maxi(1, int(round(float(base_val) * eff_sh_mult)) + eff_sh_flat)
+						var sh_pot: int = maxi(1, int(round(float(base_val) * fx.multiplier)) + fx.flat_value)
 						tgt.apply_status(sh_def, fx.status_duration, sh_pot, actor.uid, skill.id)
 						t_statuses.append(sh_def.id)
 				CombatEnums.SkillEffectKind.CLEANSE:
 					if tgt.is_alive():
 						t_cleansed += tgt.cleanse_debuffs(fx.cleanse_count)
 
+		if extra_cleanse_without_base > 0 and tgt.is_alive():
+			t_cleansed += tgt.cleanse_debuffs(extra_cleanse_without_base)
+
+		for extra_fx: SkillEffectData in extra_status_effects:
+			if extra_fx == null or not tgt.is_alive():
+				continue
+			if extra_fx.status_chance < 1.0 and rng != null and rng.randf() > extra_fx.status_chance:
+				continue
+			var extra_st_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id(extra_fx.status_id)
+			if extra_st_def != null:
+				var extra_pot: int = _compute_status_potency(actor, tgt, extra_st_def, last_hit_damage)
+				tgt.apply_status(extra_st_def, extra_fx.status_duration, extra_pot, actor.uid, skill.id)
+				t_statuses.append(extra_st_def.id)
+
+		total_dealt_damage += t_dmg + t_shield_abs
 		target_records.append({
 			"uid": tgt.uid,
 			"name": tgt.display_name,
@@ -751,6 +780,105 @@ func _execute_skill_cast(
 			"cleansed": t_cleansed,
 			"killed": t_killed,
 		})
+
+	if splash_damage_ratio > 0.0:
+		var foes: Array[CombatUnit] = enemies if actor.is_hero else heroes
+		var splash_candidates: Array[CombatUnit] = []
+		for foe: CombatUnit in _alive_units(foes):
+			if not resolved_targets.has(foe):
+				splash_candidates.append(foe)
+		if not splash_candidates.is_empty():
+			var splash_pick_idx: int = rng.randi_range(0, splash_candidates.size() - 1) if rng != null else 0
+			var splash_tgt: CombatUnit = splash_candidates[splash_pick_idx]
+			var s_dmg: int = 0
+			var s_shield_abs: int = 0
+			var s_dmg_type: CombatEnums.DamageType = CombatEnums.DamageType.PHYSICAL
+			var s_crit: bool = false
+			var s_dodged: bool = false
+			var s_blocked: bool = false
+			var s_killed: bool = false
+			var s_statuses: Array[String] = []
+			var s_last_hit: int = 0
+			for fx: SkillEffectData in resolved_effects:
+				if fx == null or fx.kind != CombatEnums.SkillEffectKind.DAMAGE or not splash_tgt.is_alive():
+					continue
+				s_dmg_type = fx.damage_type
+				var s_mult: float = fx.multiplier * splash_damage_ratio
+				var s_flat: int = roundi(float(fx.flat_value) * splash_damage_ratio) if fx.flat_value > 0 else 0
+				var s_strike: Dictionary = _resolve_damage_hit(
+					actor,
+					splash_tgt,
+					fx.damage_type,
+					fx.scaling_stat,
+					s_mult,
+					s_flat,
+					fx.bonus_crit_chance,
+					skill.id
+				)
+				if bool(s_strike["is_dodged"]):
+					s_dodged = true
+				else:
+					s_dmg += int(s_strike["hp_damage"])
+					s_shield_abs += int(s_strike["shield_absorbed"])
+					s_last_hit = int(s_strike["raw_post_mitigation"])
+					s_crit = s_crit or bool(s_strike["is_crit"])
+					s_blocked = s_blocked or bool(s_strike["is_blocked"])
+					if bool(s_strike["killed"]):
+						s_killed = true
+					elif splash_tgt.is_alive():
+						splash_tgt.gain_mana(ON_HIT_MANA_GAIN)
+			for extra_fx: SkillEffectData in extra_status_effects:
+				if extra_fx == null or not splash_tgt.is_alive():
+					continue
+				if extra_fx.status_chance < 1.0 and rng != null and rng.randf() > extra_fx.status_chance:
+					continue
+				var s_st_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id(extra_fx.status_id)
+				if s_st_def != null:
+					var s_pot: int = _compute_status_potency(actor, splash_tgt, s_st_def, s_last_hit)
+					splash_tgt.apply_status(s_st_def, extra_fx.status_duration, s_pot, actor.uid, skill.id)
+					s_statuses.append(s_st_def.id)
+			total_dealt_damage += s_dmg + s_shield_abs
+			target_records.append({
+				"uid": splash_tgt.uid,
+				"name": splash_tgt.display_name,
+				"damage": s_dmg,
+				"shield_absorbed": s_shield_abs,
+				"heal": 0,
+				"damage_type": int(s_dmg_type),
+				"is_crit": s_crit,
+				"is_dodged": s_dodged and s_dmg == 0 and s_shield_abs == 0,
+				"is_blocked": s_blocked,
+				"statuses_applied": s_statuses,
+				"cleansed": 0,
+				"killed": s_killed,
+			})
+
+	if lifesteal_ratio > 0.0 and total_dealt_damage > 0 and actor.is_alive():
+		var steal_amt: int = maxi(1, roundi(float(total_dealt_damage) * lifesteal_ratio))
+		var steal_healed: int = actor.apply_heal(steal_amt)
+		if steal_healed > 0:
+			actor.record_healing_done(steal_healed, skill.id)
+			var updated_actor_record: bool = false
+			for rec: Dictionary in target_records:
+				if str(rec.get("uid", "")) == actor.uid:
+					rec["heal"] = int(rec.get("heal", 0)) + steal_healed
+					updated_actor_record = true
+					break
+			if not updated_actor_record:
+				target_records.append({
+					"uid": actor.uid,
+					"name": actor.display_name,
+					"damage": 0,
+					"shield_absorbed": 0,
+					"heal": steal_healed,
+					"damage_type": int(CombatEnums.DamageType.PHYSICAL),
+					"is_crit": false,
+					"is_dodged": false,
+					"is_blocked": false,
+					"statuses_applied": [],
+					"cleansed": 0,
+					"killed": false,
+				})
 
 	var skill_label: String = skill.get_localized_name()
 	return CombatActionEvent.new({

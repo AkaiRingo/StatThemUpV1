@@ -295,7 +295,8 @@ func _populate_skill_slots() -> void:
 			var sk_lvl: int = _character.get_skill_level(skill.id) if _character != null else 1
 			slot_btn.set_placeholder_icon(skill.get_icon_texture())
 			if tex_btn != null:
-				var meta_line: String = tr("SKILL_MANA_CD_FMT") % [skill.mana_cost, skill.cooldown_turns]
+				var resolved_sk: Dictionary = SkillModifierResolver.resolve_skill(skill, _character)
+				var meta_line: String = tr("SKILL_MANA_CD_FMT") % [int(resolved_sk["mana_cost"]), int(resolved_sk["cooldown_turns"])]
 				tex_btn.tooltip_text = "%s (%s)\n%s\n%s" % [
 					skill.get_localized_name(),
 					tr("SKILL_LEVEL_SHORT_FMT") % sk_lvl,
@@ -361,7 +362,7 @@ func _on_skill_slot_pressed(slot_index: int) -> void:
 	if dialogs_svc == null:
 		return
 	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
-	skill_view.set_dialog_service(dialogs_svc)
+	skill_view.set_services(dialogs_svc, _equipment_controller.get_inventory(), _get_toasts())
 	skill_view.init(skill, _character)
 	dialogs_svc.open(skill_view, false)
 

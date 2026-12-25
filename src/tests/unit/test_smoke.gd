@@ -157,7 +157,7 @@ func test_localization_en_and_de_loaded() -> void:
 	var filter_ids: Array[int] = [ItemEnums.FILTER_ALL]
 	for cat: ItemEnums.ItemCategory in ItemEnums.all_categories():
 		filter_ids.append(int(cat))
-	assert_eq(filter_ids.size(), 7)
+	assert_eq(filter_ids.size(), 8)
 	for filter_id: int in filter_ids:
 		var icon_path: String = ItemEnums.get_category_icon_path(filter_id)
 		assert_false(icon_path.is_empty(), "Missing icon path for filter %d" % filter_id)

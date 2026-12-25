@@ -30,10 +30,16 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 
 	var has_rarity_col: bool = db.get_schema_version() >= 11
 	var has_skill_progress_table: bool = db.get_schema_version() >= 12
+	var has_skill_runes_table: bool = db.get_schema_version() >= 13
 	var insert_skill_progress_sql: String = (
 		"INSERT INTO character_skill_progress "
 		+ "(character_id, skill_id, experience) "
 		+ "VALUES (?, ?, ?);"
+	)
+	var insert_skill_rune_sql: String = (
+		"INSERT INTO character_skill_runes "
+		+ "(character_id, skill_id, slot_index, rune_definition_id, rarity_type) "
+		+ "VALUES (?, ?, ?, ?, ?);"
 	)
 	var insert_member_sql: String = (
 		(
@@ -129,6 +135,24 @@ static func save_team(db: DatabaseService, team: Team) -> bool:
 				if not db.execute(insert_skill_progress_sql, [char_id, sid, sk_exp]):
 					db.rollback()
 					return false
+
+		if has_skill_runes_table:
+			var all_runes: Dictionary = character.get_all_skill_runes()
+			for raw_r_sid: Variant in all_runes.keys():
+				var r_sid: String = str(raw_r_sid).strip_edges()
+				if r_sid.is_empty():
+					continue
+				var slot_map: Dictionary = all_runes[raw_r_sid] as Dictionary
+				for raw_slot_idx: Variant in slot_map.keys():
+					var slot_idx: int = int(raw_slot_idx)
+					var entry: Dictionary = slot_map[raw_slot_idx] as Dictionary
+					var rune_def_id: String = str(entry.get("rune_definition_id", "")).strip_edges()
+					var r_type: int = int(entry.get("rarity_type", int(ItemEnums.RarityType.COMMON)))
+					if rune_def_id.is_empty():
+						continue
+					if not db.execute(insert_skill_rune_sql, [char_id, r_sid, slot_idx, rune_def_id, r_type]):
+						db.rollback()
+						return false
 
 	if db.get_schema_version() >= 10 and not _save_team_buff_rows(db, team_id, team):
 		db.rollback()
@@ -229,6 +253,7 @@ static func load_team(
 
 	var has_rarity_col: bool = db.get_schema_version() >= 11
 	var has_skill_progress_table: bool = db.get_schema_version() >= 12
+	var has_skill_runes_table: bool = db.get_schema_version() >= 13
 	var select_cols: String = (
 		"character_id, display_name, experience, available_stat_points, sprite_path, is_active, position, formation_x, formation_y, base_class_id, appearance_json, spent_stats_json, skill_order_json, stat_rolls_json, rarity_type"
 		if has_rarity_col
@@ -296,6 +321,30 @@ static func load_team(
 				if not sp_sid.is_empty() and sp_exp > 0:
 					skill_exp_map[sp_sid] = sp_exp
 
+		var skill_runes_map: Dictionary = {}
+		if has_skill_runes_table:
+			var sr_rows: Array[Dictionary] = db.fetch_all(
+				"SELECT skill_id, slot_index, rune_definition_id, rarity_type FROM character_skill_runes WHERE character_id = ? ORDER BY skill_id ASC, slot_index ASC;",
+				[char_id]
+			)
+			for sr_row: Dictionary in sr_rows:
+				var sr_sid: String = str(sr_row.get("skill_id", "")).strip_edges()
+				var sr_slot: int = int(sr_row.get("slot_index", -1))
+				var sr_def_id: String = str(sr_row.get("rune_definition_id", "")).strip_edges()
+				var sr_rarity: ItemEnums.RarityType = int(sr_row.get("rarity_type", int(ItemEnums.RarityType.COMMON))) as ItemEnums.RarityType
+				if sr_sid.is_empty() or sr_def_id.is_empty() or sr_slot < 0 or sr_slot >= SkillProgression.MAX_RUNE_SLOTS:
+					continue
+				var sr_def: RuneDefinition = null
+				if registry != null:
+					sr_def = registry.get_definition(sr_def_id) as RuneDefinition
+				if not skill_runes_map.has(sr_sid):
+					skill_runes_map[sr_sid] = {}
+				(skill_runes_map[sr_sid] as Dictionary)[sr_slot] = {
+					"rune_definition_id": sr_def_id,
+					"rarity_type": sr_rarity,
+					"definition": sr_def,
+				}
+
 		var eq_group: EquipmentGroup = EquipmentGroup.new(eq_list)
 		var character: Character = Character.new(
 			char_id,
@@ -310,7 +359,8 @@ static func load_team(
 			skill_order,
 			stat_rolls,
 			char_rarity,
-			skill_exp_map
+			skill_exp_map,
+			skill_runes_map
 		)
 		loaded_members.append(Member.new(character, active_flag, pos_val, form_pos))
 
@@ -372,6 +422,12 @@ static func delete_team(db: DatabaseService, team_id: String = PLAYER_TEAM_ID) -
 static func _delete_team_children(db: DatabaseService, team_id: String) -> bool:
 	if db.get_schema_version() >= 10:
 		if not db.execute("DELETE FROM team_buffs WHERE team_id = ?;", [team_id]):
+			return false
+	if db.get_schema_version() >= 13:
+		if not db.execute(
+			"DELETE FROM character_skill_runes WHERE character_id IN (SELECT character_id FROM team_members WHERE team_id = ?);",
+			[team_id]
+		):
 			return false
 	if db.get_schema_version() >= 12:
 		if not db.execute(

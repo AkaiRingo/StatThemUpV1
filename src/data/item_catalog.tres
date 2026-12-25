@@ -27,8 +27,22 @@
 [ext_resource type="Resource" path="res://data/items/eq_priest_chest.tres" id="25_priest_chest"]
 [ext_resource type="Resource" path="res://data/items/eq_priest_hands.tres" id="26_priest_hands"]
 [ext_resource type="Resource" path="res://data/items/eq_priest_feet.tres" id="27_priest_feet"]
+[ext_resource type="Resource" path="res://data/items/rune_might.tres" id="28_rune_might"]
+[ext_resource type="Resource" path="res://data/items/rune_blessing.tres" id="29_rune_blessing"]
+[ext_resource type="Resource" path="res://data/items/rune_bulwark.tres" id="30_rune_bulwark"]
+[ext_resource type="Resource" path="res://data/items/rune_precision.tres" id="31_rune_precision"]
+[ext_resource type="Resource" path="res://data/items/rune_focus.tres" id="32_rune_focus"]
+[ext_resource type="Resource" path="res://data/items/rune_haste.tres" id="33_rune_haste"]
+[ext_resource type="Resource" path="res://data/items/rune_ember.tres" id="34_rune_ember"]
+[ext_resource type="Resource" path="res://data/items/rune_venom.tres" id="35_rune_venom"]
+[ext_resource type="Resource" path="res://data/items/rune_frost.tres" id="36_rune_frost"]
+[ext_resource type="Resource" path="res://data/items/rune_sunder.tres" id="37_rune_sunder"]
+[ext_resource type="Resource" path="res://data/items/rune_duration.tres" id="38_rune_duration"]
+[ext_resource type="Resource" path="res://data/items/rune_purity.tres" id="39_rune_purity"]
+[ext_resource type="Resource" path="res://data/items/rune_vampire.tres" id="40_rune_vampire"]
+[ext_resource type="Resource" path="res://data/items/rune_chain.tres" id="41_rune_chain"]
 
 [resource]
 script = ExtResource("1_catalog")
 rarities = Array[ExtResource("2_rarity")]([ExtResource("4_common"), ExtResource("5_uncommon"), ExtResource("6_rare"), ExtResource("7_epic"), ExtResource("8_legendary"), ExtResource("9_mythic")])
-definitions = Array[ExtResource("3_def")]([ExtResource("10_apple"), ExtResource("11_iron_scrap"), ExtResource("12_iron_helm"), ExtResource("13_viking_helm"), ExtResource("14_viking_chest"), ExtResource("15_viking_hands"), ExtResource("16_viking_feet"), ExtResource("17_viking_sword"), ExtResource("18_viking_shield"), ExtResource("19_cake"), ExtResource("20_mage_helm"), ExtResource("21_mage_chest"), ExtResource("22_mage_hands"), ExtResource("23_mage_feet"), ExtResource("24_priest_helm"), ExtResource("25_priest_chest"), ExtResource("26_priest_hands"), ExtResource("27_priest_feet")])
+definitions = Array[ExtResource("3_def")]([ExtResource("10_apple"), ExtResource("11_iron_scrap"), ExtResource("12_iron_helm"), ExtResource("13_viking_helm"), ExtResource("14_viking_chest"), ExtResource("15_viking_hands"), ExtResource("16_viking_feet"), ExtResource("17_viking_sword"), ExtResource("18_viking_shield"), ExtResource("19_cake"), ExtResource("20_mage_helm"), ExtResource("21_mage_chest"), ExtResource("22_mage_hands"), ExtResource("23_mage_feet"), ExtResource("24_priest_helm"), ExtResource("25_priest_chest"), ExtResource("26_priest_hands"), ExtResource("27_priest_feet"), ExtResource("28_rune_might"), ExtResource("29_rune_blessing"), ExtResource("30_rune_bulwark"), ExtResource("31_rune_precision"), ExtResource("32_rune_focus"), ExtResource("33_rune_haste"), ExtResource("34_rune_ember"), ExtResource("35_rune_venom"), ExtResource("36_rune_frost"), ExtResource("37_rune_sunder"), ExtResource("38_rune_duration"), ExtResource("39_rune_purity"), ExtResource("40_rune_vampire"), ExtResource("41_rune_chain")])

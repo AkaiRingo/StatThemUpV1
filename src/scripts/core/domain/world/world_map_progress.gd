@@ -8,15 +8,21 @@ signal changed()
 var cleared_stage_by_map: Dictionary = {}
 var selected_map_id: String = ""
 var selected_stage: int = 1
+var discovered_rune_ids: Dictionary = {}
 
 
 func _init(
 	p_cleared: Dictionary = {},
 	p_selected_map_id: String = "",
-	p_selected_stage: int = 1
+	p_selected_stage: int = 1,
+	p_discovered_runes: Dictionary = {}
 ) -> void:
 	for k: Variant in p_cleared.keys():
 		cleared_stage_by_map[str(k)] = maxi(0, int(p_cleared[k]))
+	for raw_rune_id: Variant in p_discovered_runes.keys():
+		var rid: String = str(raw_rune_id).strip_edges()
+		if not rid.is_empty():
+			discovered_rune_ids[rid] = maxi(0, int(p_discovered_runes[raw_rune_id]))
 	var first_map: MapDefinition = MapDefinition.get_first_map()
 	var default_id: String = first_map.id if first_map != null else ""
 	if not p_selected_map_id.is_empty() and MapDefinition.get_by_id(p_selected_map_id) != null and is_map_unlocked(p_selected_map_id):
@@ -94,11 +100,41 @@ func select_stage(map_id: String, stage_number: int) -> bool:
 	return true
 
 
+func is_rune_discovered(rune_id: String) -> bool:
+	var rid: String = rune_id.strip_edges()
+	return not rid.is_empty() and discovered_rune_ids.has(rid)
+
+
+func mark_rune_discovered(rune_id: String, discovered_at_utc: int = -1) -> bool:
+	var rid: String = rune_id.strip_edges()
+	if rid.is_empty() or discovered_rune_ids.has(rid):
+		return false
+	var ts: int = discovered_at_utc if discovered_at_utc >= 0 else int(Time.get_unix_time_from_system())
+	discovered_rune_ids[rid] = maxi(0, ts)
+	changed.emit()
+	return true
+
+
+func get_discovered_rune_ids() -> Array[String]:
+	var out: Array[String] = []
+	for raw_id: Variant in discovered_rune_ids.keys():
+		var rid: String = str(raw_id)
+		if not rid.is_empty():
+			out.append(rid)
+	out.sort()
+	return out
+
+
+func get_discovered_runes_map() -> Dictionary:
+	return discovered_rune_ids.duplicate()
+
+
 func to_dict() -> Dictionary:
 	return {
 		"cleared_stage_by_map": cleared_stage_by_map.duplicate(),
 		"selected_map_id": selected_map_id,
 		"selected_stage": selected_stage,
+		"discovered_rune_ids": discovered_rune_ids.duplicate(),
 	}
 
 
@@ -107,4 +143,6 @@ static func from_dict(data: Dictionary) -> WorldMapProgress:
 	var cleared_dict: Dictionary = raw_cleared as Dictionary if raw_cleared is Dictionary else {}
 	var sel_map: String = str(data.get("selected_map_id", ""))
 	var sel_stage: int = maxi(1, int(data.get("selected_stage", 1)))
-	return WorldMapProgress.new(cleared_dict, sel_map, sel_stage)
+	var raw_discovered: Variant = data.get("discovered_rune_ids", {})
+	var discovered_dict: Dictionary = raw_discovered as Dictionary if raw_discovered is Dictionary else {}
+	return WorldMapProgress.new(cleared_dict, sel_map, sel_stage, discovered_dict)

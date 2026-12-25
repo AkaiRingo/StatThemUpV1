@@ -5,6 +5,9 @@ extends PanelContainer
 ## Clicking a status effect keyword opens SkillEffectDetailView as a stacked keep-parent dialog.
 
 const SKILL_EFFECT_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_effect_detail_view.tscn")
+const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
+const ITEM_GRID_SCENE: PackedScene = preload("res://scenes/ui/components/item_grid_view.tscn")
+const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
 
 @onready var _skill_icon: TextureRect = %SkillIcon
 @onready var _target_label: Label = %TargetLabel
@@ -31,6 +34,11 @@ const SKILL_EFFECT_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/
 var _skill: SkillDefinition = null
 var _owner_character: Character = null
 var _dialogs_override: DialogService = null
+var _inventory_override: Inventory = null
+var _toasts_override: ToastService = null
+var _registry_override: ItemRegistry = null
+var _rune_controller: CharacterRuneController = CharacterRuneController.new()
+var _rune_slot_callbacks: Array[Dictionary] = []
 
 
 func init(skill: SkillDefinition, owner_character: Character = null) -> void:
@@ -57,6 +65,33 @@ func init_data(data: Variant) -> void:
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+
+
+func set_services(
+	dialogs_svc: DialogService,
+	inventory: Inventory = null,
+	toasts_svc: ToastService = null,
+	registry: ItemRegistry = null
+) -> void:
+	_dialogs_override = dialogs_svc
+	_inventory_override = inventory
+	_toasts_override = toasts_svc
+	_registry_override = registry
+	_rune_controller.set_inventory(inventory)
+	_rune_controller.set_registry(registry)
+	if is_node_ready():
+		_apply_data()
+
+
+func get_rune_slot_button(slot_index: int) -> Button:
+	if slot_index < 0 or slot_index >= _rune_slot_nodes.size():
+		return null
+	var panel: PanelContainer = _rune_slot_nodes[slot_index]
+	return panel.get_node_or_null("SlotButton") as Button if panel != null else null
+
+
+func tap_rune_slot(slot_index: int) -> void:
+	await _on_rune_slot_pressed(slot_index)
 
 
 func get_skill() -> SkillDefinition:
@@ -105,11 +140,13 @@ func select_status_effect(status_id: String) -> DialogView:
 func _ready() -> void:
 	if not _description_rich_text.meta_clicked.is_connected(_on_description_meta_clicked):
 		_description_rich_text.meta_clicked.connect(_on_description_meta_clicked)
+	_connect_rune_slot_buttons()
 	_apply_data()
 
 
 func _exit_tree() -> void:
 	_disconnect_owner_signals()
+	_disconnect_rune_slot_buttons()
 	if _description_rich_text != null and is_instance_valid(_description_rich_text) and _description_rich_text.meta_clicked.is_connected(_on_description_meta_clicked):
 		_description_rich_text.meta_clicked.disconnect(_on_description_meta_clicked)
 
@@ -145,13 +182,17 @@ func _apply_data() -> void:
 		_rune_slots_section.visible = false
 		return
 
+	var resolved: Dictionary = SkillModifierResolver.resolve_skill(_skill, _owner_character, _resolve_registry())
+	var eff_mana: int = int(resolved.get("mana_cost", _skill.mana_cost))
+	var eff_cd: int = int(resolved.get("cooldown_turns", _skill.cooldown_turns))
+
 	_skill_icon.texture = _skill.get_icon_texture()
 	_skill_name_label.text = _skill.get_localized_name()
 	_target_label.text = tr("SKILL_INFO_TARGET_FMT") % CombatEnums.get_target_type_name(_skill.target_type)
-	_mana_label.text = tr("SKILL_INFO_MANA_FMT") % _skill.mana_cost
+	_mana_label.text = tr("SKILL_INFO_MANA_FMT") % eff_mana
 
-	if _skill.cooldown_turns > 0:
-		_cooldown_label.text = tr("SKILL_INFO_COOLDOWN_FMT") % SkillDescriptionFormatter.format_turns(_skill.cooldown_turns)
+	if eff_cd > 0:
+		_cooldown_label.text = tr("SKILL_INFO_COOLDOWN_FMT") % SkillDescriptionFormatter.format_turns(eff_cd)
 	else:
 		_cooldown_label.text = tr("SKILL_INFO_COOLDOWN_NONE")
 
@@ -206,29 +247,82 @@ func _apply_skill_progress_ui() -> void:
 		_skill_scaling_bonus_label.visible = false
 
 	_rune_slots_header_label.text = tr("SKILL_RUNE_SLOTS_HEADER_FMT") % [unlocked_slots, SkillProgression.MAX_RUNE_SLOTS]
+	var empty_pad_style: StyleBoxEmpty = StyleBoxEmpty.new()
+	var icon_pad_style: StyleBoxEmpty = StyleBoxEmpty.new()
+	icon_pad_style.content_margin_left = 44.0
+	icon_pad_style.content_margin_right = 6.0
+
 	for i: int in range(_rune_slot_nodes.size()):
 		var slot_panel: PanelContainer = _rune_slot_nodes[i]
 		if slot_panel == null:
 			continue
 		var unlocked: bool = SkillProgression.is_rune_slot_unlocked(lvl, i)
+		var rune_entry: Dictionary = _owner_character.get_socketed_rune(_skill.id, i) if unlocked else {}
+		var has_rune: bool = not rune_entry.is_empty()
+
 		var slot_style: StyleBoxFlat = StyleBoxFlat.new()
 		slot_style.set_corner_radius_all(6)
 		slot_style.set_border_width_all(2)
-		if unlocked:
+		slot_style.content_margin_left = 8.0
+		slot_style.content_margin_right = 8.0
+		slot_style.content_margin_top = 4.0
+		slot_style.content_margin_bottom = 4.0
+
+		var slot_icon: TextureRect = slot_panel.get_node_or_null("SlotIcon") as TextureRect
+		var slot_lbl: Label = slot_panel.get_node_or_null("SlotLabel") as Label
+		var slot_btn: Button = slot_panel.get_node_or_null("SlotButton") as Button
+
+		if has_rune:
+			var r_def_id: String = str(rune_entry.get("rune_definition_id", ""))
+			var r_type: ItemEnums.RarityType = int(rune_entry.get("rarity_type", int(ItemEnums.RarityType.COMMON))) as ItemEnums.RarityType
+			var r_def: RuneDefinition = rune_entry.get("definition", null) as RuneDefinition
+			if r_def == null:
+				r_def = SkillModifierResolver.resolve_rune_definition(r_def_id, _resolve_registry())
+			var r_col: Color = RarityColorMapper.map_type(r_type, 1.0)
+			slot_style.bg_color = Color(0.11, 0.14, 0.22, 0.98)
+			slot_style.border_color = r_col
+			if slot_icon != null:
+				slot_icon.texture = r_def.get_thumbnail() if r_def != null else null
+				slot_icon.visible = (slot_icon.texture != null)
+			if slot_lbl != null:
+				slot_lbl.text = r_def.get_localized_short_badge(r_type) if r_def != null else r_def_id
+				slot_lbl.add_theme_color_override(&"font_color", r_col)
+				slot_lbl.add_theme_stylebox_override(&"normal", icon_pad_style if (slot_icon != null and slot_icon.visible) else empty_pad_style)
+			if slot_btn != null:
+				slot_btn.disabled = false
+				slot_btn.tooltip_text = (
+					"%s\n%s" % [r_def.get_localized_name(), r_def.get_localized_effect_summary(r_type)]
+					if r_def != null
+					else r_def_id
+				)
+		elif unlocked:
 			slot_style.bg_color = Color(0.11, 0.16, 0.24, 0.96)
 			slot_style.border_color = Color(0.46, 0.78, 0.98, 0.90)
+			if slot_icon != null:
+				slot_icon.texture = null
+				slot_icon.visible = false
+			if slot_lbl != null:
+				slot_lbl.text = tr("SKILL_RUNE_SLOT_EMPTY")
+				slot_lbl.add_theme_color_override(&"font_color", Color(0.76, 0.88, 0.98, 1.0))
+				slot_lbl.add_theme_stylebox_override(&"normal", empty_pad_style)
+			if slot_btn != null:
+				slot_btn.disabled = false
+				slot_btn.tooltip_text = tr("SKILL_SELECT_RUNE_TITLE")
 		else:
 			slot_style.bg_color = Color(0.09, 0.10, 0.14, 0.85)
 			slot_style.border_color = Color(0.28, 0.30, 0.38, 0.75)
-		slot_panel.add_theme_stylebox_override(&"panel", slot_style)
-		var slot_lbl: Label = slot_panel.get_node_or_null("SlotLabel") as Label
-		if slot_lbl != null:
-			if unlocked:
-				slot_lbl.text = tr("SKILL_RUNE_SLOT_EMPTY")
-				slot_lbl.add_theme_color_override(&"font_color", Color(0.76, 0.88, 0.98, 1.0))
-			else:
+			if slot_icon != null:
+				slot_icon.texture = null
+				slot_icon.visible = false
+			if slot_lbl != null:
 				slot_lbl.text = tr("SKILL_RUNE_SLOT_LOCKED_FMT") % SkillProgression.get_rune_slot_unlock_level(i)
 				slot_lbl.add_theme_color_override(&"font_color", Color(0.58, 0.62, 0.72, 1.0))
+				slot_lbl.add_theme_stylebox_override(&"normal", empty_pad_style)
+			if slot_btn != null:
+				slot_btn.disabled = true
+				slot_btn.tooltip_text = ""
+
+		slot_panel.add_theme_stylebox_override(&"panel", slot_style)
 
 
 func _connect_owner_signals() -> void:
@@ -251,6 +345,158 @@ func _on_description_meta_clicked(meta: Variant) -> void:
 		return
 	var status_id: String = meta_str.substr(7).strip_edges()
 	open_status_effect(status_id)
+
+
+func _connect_rune_slot_buttons() -> void:
+	_disconnect_rune_slot_buttons()
+	for i: int in range(_rune_slot_nodes.size()):
+		var btn: Button = get_rune_slot_button(i)
+		if btn == null:
+			continue
+		ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
+		var cb: Callable = _on_rune_slot_pressed.bind(i)
+		btn.pressed.connect(cb)
+		_rune_slot_callbacks.append({"button": btn, "callback": cb})
+
+
+func _disconnect_rune_slot_buttons() -> void:
+	for entry: Dictionary in _rune_slot_callbacks:
+		var btn: Button = entry.get("button", null) as Button
+		var cb: Callable = entry.get("callback", Callable()) as Callable
+		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(cb):
+			btn.pressed.disconnect(cb)
+	_rune_slot_callbacks.clear()
+
+
+func _on_rune_slot_pressed(slot_index: int) -> void:
+	if _owner_character == null or _skill == null:
+		return
+	var lvl: int = _owner_character.get_skill_level(_skill.id)
+	if not SkillProgression.is_rune_slot_unlocked(lvl, slot_index):
+		return
+	_rune_controller.set_inventory(_resolve_inventory())
+	_rune_controller.set_registry(_resolve_registry())
+
+	var existing: Dictionary = _owner_character.get_socketed_rune(_skill.id, slot_index)
+	if existing.is_empty():
+		await _select_and_socket_rune(slot_index)
+	else:
+		_open_socketed_rune_detail(slot_index, existing)
+
+
+func _open_socketed_rune_detail(slot_index: int, entry: Dictionary) -> void:
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return
+	var rune_stack: ItemStack = _rune_controller.create_rune_stack_from_entry(entry)
+	if rune_stack == null:
+		return
+
+	var unsocket_btn: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView
+	unsocket_btn.text = tr("BTN_UNSOCKET")
+	unsocket_btn.pressed.connect(_on_unsocket_rune_pressed.bind(slot_index, dialogs_svc))
+
+	var replace_btn: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView
+	replace_btn.text = tr("BTN_REPLACE")
+	replace_btn.pressed.connect(_on_replace_rune_pressed.bind(slot_index, dialogs_svc))
+
+	var detail_view: ItemStackDetailView = ITEM_STACK_DETAIL_SCENE.instantiate() as ItemStackDetailView
+	detail_view.set_dialog_service(dialogs_svc)
+	detail_view.init(rune_stack, [unsocket_btn, replace_btn])
+	dialogs_svc.open(detail_view, false)
+
+
+func _on_unsocket_rune_pressed(slot_index: int, dialogs_svc: DialogService) -> void:
+	if _owner_character == null or _skill == null:
+		return
+	_rune_controller.set_inventory(_resolve_inventory())
+	_rune_controller.set_registry(_resolve_registry())
+	var res: DomainResult = _rune_controller.unsocket_rune(_owner_character, _skill.id, slot_index)
+	if res.is_failure():
+		_show_warning_toast(tr("TOAST_INVENTORY_FULL") if res.error_code == ItemContainer.ERROR_CONTAINER_FULL else res.error_message)
+		return
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+
+
+func _on_replace_rune_pressed(slot_index: int, dialogs_svc: DialogService) -> void:
+	if _owner_character == null or _skill == null:
+		return
+	_rune_controller.set_inventory(_resolve_inventory())
+	_rune_controller.set_registry(_resolve_registry())
+	var available: Array[ItemStack] = _rune_controller.get_compatible_runes_for_skill(_owner_character, _skill, slot_index)
+	if available.is_empty():
+		_show_info_toast(tr("SKILL_NO_COMPATIBLE_RUNES"))
+		return
+	if dialogs_svc != null:
+		dialogs_svc.close_current()
+	var selected_rune: RuneItem = await _select_compatible_rune_from_inventory(available)
+	if not is_instance_valid(self) or _owner_character == null or _skill == null or selected_rune == null:
+		return
+	var res: DomainResult = _rune_controller.replace_rune(_owner_character, _skill.id, slot_index, selected_rune)
+	if res.is_failure():
+		_show_warning_toast(tr("TOAST_INVENTORY_FULL") if res.error_code == ItemContainer.ERROR_CONTAINER_FULL else res.error_message)
+
+
+func _select_and_socket_rune(slot_index: int) -> void:
+	var available: Array[ItemStack] = _rune_controller.get_compatible_runes_for_skill(_owner_character, _skill, slot_index)
+	if available.is_empty():
+		_show_info_toast(tr("SKILL_NO_COMPATIBLE_RUNES"))
+		return
+	var selected_rune: RuneItem = await _select_compatible_rune_from_inventory(available)
+	if not is_instance_valid(self) or _owner_character == null or _skill == null or selected_rune == null:
+		return
+	var res: DomainResult = _rune_controller.socket_rune(_owner_character, _skill.id, slot_index, selected_rune)
+	if res.is_failure():
+		_show_warning_toast(res.error_message)
+
+
+func _select_compatible_rune_from_inventory(available: Array[ItemStack]) -> RuneItem:
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return null
+	var grid_view: ItemGridView = ITEM_GRID_SCENE.instantiate() as ItemGridView
+	grid_view.set_dialog_service(dialogs_svc)
+	grid_view.init(available, 0, tr("SKILL_SELECT_RUNE_TITLE"), null, true)
+	var selected: Variant = await dialogs_svc.open_and_wait(grid_view, false, Callable(), null)
+	if selected is ItemStack and (selected as ItemStack).item is RuneItem:
+		return (selected as ItemStack).item as RuneItem
+	return null
+
+
+func _show_info_toast(msg: String) -> void:
+	var toasts_svc: ToastService = _resolve_toasts()
+	if toasts_svc != null:
+		toasts_svc.show_message(msg)
+
+
+func _show_warning_toast(msg: String) -> void:
+	var toasts_svc: ToastService = _resolve_toasts()
+	if toasts_svc != null:
+		toasts_svc.show_warning(msg)
+
+
+func _resolve_inventory() -> Inventory:
+	if _inventory_override != null:
+		return _inventory_override
+	if GameStateService.instance != null:
+		return GameStateService.instance.get_inventory()
+	return null
+
+
+func _resolve_registry() -> ItemRegistry:
+	if _registry_override != null:
+		return _registry_override
+	if GameStateService.instance != null:
+		return GameStateService.instance.get_registry()
+	return null
+
+
+func _resolve_toasts() -> ToastService:
+	if _toasts_override != null:
+		return _toasts_override
+	var node: ToastService = (get_node_or_null("/root/Toasts") as ToastService) if is_inside_tree() else null
+	return node if node != null else ToastService.instance
 
 
 func _resolve_dialogs() -> DialogService:

@@ -73,14 +73,20 @@ func try_buy_items(from_inventory: Inventory, pairs: Array[ItemQuantityPair]) ->
 	return DomainResult.ok(true)
 
 
+static func _get_scrap_profile(item: Item) -> ScrapProfile:
+	if item == null:
+		return null
+	if item is Equipment and item.definition is EquipmentDefinition:
+		return (item.definition as EquipmentDefinition).scrap_profile
+	if item is RuneItem and item.definition is RuneDefinition:
+		return (item.definition as RuneDefinition).scrap_profile
+	return null
+
+
 static func is_stack_scrappable(stack: ItemStack) -> bool:
-	if stack == null or not (stack.item is Equipment):
+	if stack == null or stack.item == null or stack.quantity <= 0 or stack.item.rarity == null:
 		return false
-	var eq: Equipment = stack.item as Equipment
-	if eq.rarity == null or not (eq.definition is EquipmentDefinition):
-		return false
-	var eq_def: EquipmentDefinition = eq.definition as EquipmentDefinition
-	return eq_def.scrap_profile != null
+	return _get_scrap_profile(stack.item) != null
 
 
 static func is_stack_sellable(stack: ItemStack) -> bool:
@@ -123,14 +129,15 @@ static func compute_merged_scrap_yield(target_stacks: Array[ItemStack]) -> Array
 	for stack: ItemStack in target_stacks:
 		if not is_stack_scrappable(stack):
 			continue
-		var eq: Equipment = stack.item as Equipment
-		var dedupe_key: String = eq.id if not eq.id.is_empty() else str(stack.get_instance_id())
+		var item_obj: Item = stack.item
+		var dedupe_key: String = item_obj.id if not item_obj.id.is_empty() else str(stack.get_instance_id())
 		if seen_item_ids.has(dedupe_key):
 			continue
 		seen_item_ids[dedupe_key] = true
 
-		var eq_def: EquipmentDefinition = eq.definition as EquipmentDefinition
-		var single_yield: Array[ItemStack] = eq_def.scrap_profile.get_yield_for_rarity(eq.rarity.rarity_type)
+		var scrap_profile: ScrapProfile = _get_scrap_profile(item_obj)
+		var stack_mult: int = maxi(1, stack.quantity)
+		var single_yield: Array[ItemStack] = scrap_profile.get_yield_for_rarity(item_obj.rarity.rarity_type)
 		for y_stack: ItemStack in single_yield:
 			if y_stack == null or y_stack.item == null or y_stack.item.definition == null or y_stack.quantity <= 0:
 				continue
@@ -143,7 +150,7 @@ static func compute_merged_scrap_yield(target_stacks: Array[ItemStack]) -> Array
 					"quantity": 0,
 				}
 			var entry: Dictionary = grouped[key] as Dictionary
-			entry["quantity"] = int(entry["quantity"]) + y_stack.quantity
+			entry["quantity"] = int(entry["quantity"]) + y_stack.quantity * stack_mult
 
 	for key: String in ordered_keys:
 		var entry: Dictionary = grouped[key] as Dictionary
@@ -167,8 +174,8 @@ func try_scrap_stacks(target_stacks: Array[ItemStack]) -> DomainResult:
 	for stack: ItemStack in target_stacks:
 		if not is_stack_scrappable(stack):
 			return DomainResult.fail(ERROR_NOT_SCRAPPABLE, "Selected item cannot be scrapped.")
-		var eq: Equipment = stack.item as Equipment
-		var dedupe_key: String = eq.id if not eq.id.is_empty() else str(stack.get_instance_id())
+		var item_obj: Item = stack.item
+		var dedupe_key: String = item_obj.id if not item_obj.id.is_empty() else str(stack.get_instance_id())
 		if seen_item_ids.has(dedupe_key):
 			continue
 		seen_item_ids[dedupe_key] = true
@@ -179,7 +186,7 @@ func try_scrap_stacks(target_stacks: Array[ItemStack]) -> DomainResult:
 
 	var remove_pairs: Array[ItemQuantityPair] = []
 	for stack: ItemStack in unique_stacks:
-		remove_pairs.append(ItemQuantityPair.new(stack.item, 1))
+		remove_pairs.append(ItemQuantityPair.new(stack.item, maxi(1, stack.quantity)))
 
 	var merged_yield: Array[ItemStack] = Inventory.compute_merged_scrap_yield(unique_stacks)
 	var add_pairs: Array[ItemQuantityPair] = []

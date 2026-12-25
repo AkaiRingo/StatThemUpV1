@@ -16,6 +16,9 @@ extends PanelContainer
 @onready var _consumable_details: Control = %ConsumableDetails
 @onready var _consumable_effect_summary: Label = %ConsumableEffectSummary
 @onready var _consumable_stat_group_view: StatGroupView = %ConsumableStatGroupView
+@onready var _rune_details: Control = %RuneDetails
+@onready var _rune_effect_label: Label = %RuneEffectLabel
+@onready var _rune_tags_label: Label = %RuneTagsLabel
 @onready var _actions_container: Control = %ActionsContainer
 
 var _stack: ItemStack = null
@@ -88,6 +91,12 @@ func _refresh_localized_texts() -> void:
 				if con_def.duration_turns == 1
 				else (tr("ITEM_CONSUMABLE_TEAM_TURNS_FMT") % con_def.duration_turns)
 			)
+	elif item_obj is RuneItem:
+		var rune_item: RuneItem = item_obj as RuneItem
+		var rune_def: RuneDefinition = rune_item.get_rune_definition()
+		if rune_def != null:
+			_rune_effect_label.text = rune_item.get_localized_effect_summary()
+			_rune_tags_label.text = tr("RUNE_COMPATIBLE_TAGS_FMT") % rune_def.get_localized_required_tags_text()
 
 
 func _apply_data() -> void:
@@ -121,6 +130,7 @@ func _apply_data() -> void:
 
 	_equipment_details.visible = false
 	_consumable_details.visible = false
+	_rune_details.visible = false
 	if item_obj is Equipment:
 		_equipment_details.visible = true
 		var compare_stats: StatGroup = (
@@ -136,3 +146,7 @@ func _apply_data() -> void:
 			_consumable_details.visible = true
 			_consumable_stat_group_view.set_dialog_service(_dialogs_override)
 			_consumable_stat_group_view.init(con_def.get_buff_stat_group(), true, false, null)
+	elif item_obj is RuneItem:
+		var rune_def: RuneDefinition = (item_obj as RuneItem).get_rune_definition()
+		if rune_def != null:
+			_rune_details.visible = true

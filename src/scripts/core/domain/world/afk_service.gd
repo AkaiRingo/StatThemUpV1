@@ -223,32 +223,42 @@ static func claim_rewards(
 
 	var combined_pairs: Array[ItemQuantityPair] = []
 	var recruited_chars: Array[Character] = []
+	var newly_discovered_rune_ids: Array[String] = []
 	var merged_stackables: Dictionary = {}
 	if encounter.drop_table != null:
 		for _v: int in range(victories):
+			var single_drops: Array[ItemQuantityPair] = []
 			if registry != null:
-				var single_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_drops(
+				single_drops = encounter.drop_table.roll_drops(
 					registry,
 					encounter.map_tier,
 					encounter.stage_number,
 					encounter.is_boss_stage,
 					rng
 				)
-				for pair: ItemQuantityPair in single_drops:
-					if pair == null or pair.item == null or pair.quantity <= 0:
-						continue
-					if pair.item.definition.is_stackable():
-						var rarity_num: int = int(pair.item.rarity.rarity_type) if pair.item.rarity != null else int(ItemEnums.RarityType.COMMON)
-						var merge_key: String = "%s:%d" % [pair.item.definition.id, rarity_num]
-						if merged_stackables.has(merge_key):
-							var existing: ItemQuantityPair = merged_stackables[merge_key] as ItemQuantityPair
-							existing.quantity += pair.quantity
-						else:
-							var cloned_pair: ItemQuantityPair = ItemQuantityPair.new(pair.item, pair.quantity)
-							merged_stackables[merge_key] = cloned_pair
-							combined_pairs.append(cloned_pair)
+			var rune_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
+				registry,
+				encounter.stage_number,
+				encounter.is_boss_stage,
+				rng
+			)
+			for rd: ItemQuantityPair in rune_drops:
+				single_drops.append(rd)
+			for pair: ItemQuantityPair in single_drops:
+				if pair == null or pair.item == null or pair.quantity <= 0:
+					continue
+				if pair.item.definition.is_stackable():
+					var rarity_num: int = int(pair.item.rarity.rarity_type) if pair.item.rarity != null else int(ItemEnums.RarityType.COMMON)
+					var merge_key: String = "%s:%d" % [pair.item.definition.id, rarity_num]
+					if merged_stackables.has(merge_key):
+						var existing: ItemQuantityPair = merged_stackables[merge_key] as ItemQuantityPair
+						existing.quantity += pair.quantity
 					else:
-						combined_pairs.append(pair)
+						var cloned_pair: ItemQuantityPair = ItemQuantityPair.new(pair.item, pair.quantity)
+						merged_stackables[merge_key] = cloned_pair
+						combined_pairs.append(cloned_pair)
+				else:
+					combined_pairs.append(pair)
 			var dropped_chars: Array[Character] = encounter.drop_table.roll_character_drops(
 				encounter.stage_number,
 				encounter.is_boss_stage,
@@ -271,6 +281,10 @@ static func claim_rewards(
 			if add_res.is_failure():
 				overflow_count += 1
 				continue
+		if pair.item is RuneItem and progress != null and pair.item.definition != null:
+			var rune_id: String = pair.item.definition.id
+			if progress.mark_rune_discovered(rune_id) and not newly_discovered_rune_ids.has(rune_id):
+				newly_discovered_rune_ids.append(rune_id)
 		var st: ItemStack = EquipmentStack.new(pair.item as Equipment) if pair.item is Equipment else ItemStack.new(pair.item, pair.quantity)
 		granted_stacks.append(st)
 
@@ -287,6 +301,7 @@ static func claim_rewards(
 		"recruited_characters": recruited_chars,
 		"inventory_overflow_count": overflow_count,
 		"skill_exp_gains": skill_exp_gains,
+		"newly_discovered_rune_ids": newly_discovered_rune_ids,
 	})
 
 

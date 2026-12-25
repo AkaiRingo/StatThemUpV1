@@ -355,8 +355,11 @@ func test_end_to_end_inventory_use_cake_updates_battle_party_and_status_dialog()
 	inv_view.set_services(local_dialogs, null, local_toasts, team)
 	watch_signals(inv_view)
 
-	var filter_bar: CategoryFilterBarView = inv_view.get_node("%CategoryFilterBarView") as CategoryFilterBarView
-	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.CONSUMABLE)).pressed.emit()
+	inv_view.get_filter_button().pressed.emit()
+	await get_tree().process_frame
+	var filter_dlg: InventoryFilterDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as InventoryFilterDialogView
+	assert_not_null(filter_dlg)
+	filter_dlg.get_filter_button(int(ItemEnums.ItemCategory.CONSUMABLE)).pressed.emit()
 	await get_tree().process_frame
 	var grid: ItemStackGridView = inv_view.get_node("%ItemStackGridView") as ItemStackGridView
 	assert_eq(grid.get_slots().size(), 1)

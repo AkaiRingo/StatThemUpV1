@@ -340,3 +340,56 @@ SKILL_RUNE_SLOT_EMPTY,Empty,Frei
 BATTLE_OUTCOME_SKILL_EXP_FMT,"+%d Skill EXP","+%d Skill-EP"
 BATTLE_OUTCOME_SKILL_LV_UP_FMT,"%s Lv. %d","%s Lv. %d"
 BATTLE_OUTCOME_RUNE_SLOT_UNLOCKED,+Slot,+Slot
+INVENTORY_FILTER_TITLE,Filter Category,Kategorie filtern
+BTN_FILTER,Filter,Filter
+SCRAP_CONFIRM_RUNE_TITLE,Scrap Rune?,Rune zerlegen?
+BTN_SOCKET,Socket,Sockeln
+BTN_UNSOCKET,Unsocket,Entsockeln
+SKILL_SELECT_RUNE_TITLE,Select Rune,Rune wählen
+SKILL_NO_COMPATIBLE_RUNES,No compatible runes in inventory.,Keine kompatiblen Runen im Inventar.
+TOAST_RUNE_INCOMPATIBLE,Rune is not compatible with this skill.,Rune ist nicht mit diesem Skill kompatibel.
+TOAST_RUNE_DUPLICATE,This rune type is already socketed in this skill.,Dieser Runentyp ist bereits in diesem Skill gesockelt.
+RUNE_COMPATIBLE_TAGS_FMT,"Compatible: %s","Kompatibel: %s"
+RUNE_TAG_ALL,All Skills,Alle Skills
+RUNE_TAG_DAMAGE,Damage,Schaden
+RUNE_TAG_HEAL,Heal,Heilung
+RUNE_TAG_SHIELD,Shield,Schild
+RUNE_TAG_BUFF,Buff,Buff
+RUNE_TAG_DEBUFF,Debuff,Debuff
+RUNE_TAG_SINGLE_TARGET,Single Target,Einzelziel
+RUNE_TAG_AOE,AoE,Fläche
+RUNE_TAG_COOLDOWN_2_PLUS,Cooldown 2+,Abklingzeit 2+
+RUNE_TAG_ALLY,Ally,Verbündete
+RUNE_FX_DAMAGE_PCT_FMT,"+%d%% Damage","+%d%% Schaden"
+RUNE_FX_HEAL_PCT_FMT,"+%d%% Healing","+%d%% Heilung"
+RUNE_FX_SHIELD_PCT_FMT,"+%d%% Shield Strength","+%d%% Schildstärke"
+RUNE_FX_CRIT_FMT,"+%d%% Crit Chance","+%d%% Krit-Chance"
+RUNE_FX_MANA_REDUCE_FMT,"-%d%% Mana Cost","-%d%% Manakosten"
+RUNE_FX_CD_REDUCE_FMT,"-%d turn Cooldown (min. 1)","-%d Runde Abklingzeit (min. 1)"
+RUNE_FX_CD_REDUCE_MANA_FMT,"-%d turn Cooldown (min. 1), +%d%% Mana Cost","-%d Runde Abklingzeit (min. 1), +%d%% Manakosten"
+RUNE_FX_STATUS_CHANCE_FMT,"%d%% chance to apply %s (%s)","%d%% Chance auf %s (%s)"
+RUNE_FX_DURATION_FMT,"+%d turn Effect Duration","+%d Runde Effektdauer"
+RUNE_FX_CLEANSE_FMT,"+%d Cleanse","+%d Reinigung"
+RUNE_FX_LIFESTEAL_FMT,"Heals caster for %d%% of damage dealt","Heilt Wirker um %d%% des Schadens"
+RUNE_FX_SPLASH_FMT,"Hits +1 random enemy for %d%% damage","Trifft +1 zufälligen Gegner für %d%% Schaden"
+RUNE_BADGE_DAMAGE_PCT_FMT,"+%d%% DMG","+%d%% SCH"
+RUNE_BADGE_HEAL_PCT_FMT,"+%d%% HEAL","+%d%% HEIL"
+RUNE_BADGE_SHIELD_PCT_FMT,"+%d%% SHD","+%d%% SLD"
+RUNE_BADGE_CRIT_FMT,"+%d%% Crit","+%d%% Krit"
+RUNE_BADGE_MANA_FMT,"-%d%% MP","-%d%% MP"
+RUNE_BADGE_CD_FMT,"-%d CD","-%d AZ"
+RUNE_BADGE_STATUS_FMT,"%d%% %s","%d%% %s"
+RUNE_BADGE_DURATION_FMT,"+%d Dur","+%d Dau"
+RUNE_BADGE_CLEANSE_FMT,"+%d Cln","+%d Rei"
+RUNE_BADGE_LIFESTEAL_FMT,"%d%% Leech","%d%% Raub"
+RUNE_BADGE_SPLASH_FMT,"+%d%% Chain","+%d%% Kette"
+SKILL_RUNE_EXTRA_STATUS_FMT,"Rune: %s chance to apply %s (%s).","Rune: %s Chance auf %s (%s)."
+SKILL_RUNE_EXTRA_CRIT_FMT,"Rune: %s bonus Crit Chance.","Rune: %s Bonus-Krit-Chance."
+SKILL_RUNE_EXTRA_LIFESTEAL_FMT,"Rune: Heals caster for %s of damage dealt.","Rune: Heilt Wirker um %s des Schadens."
+SKILL_RUNE_EXTRA_SPLASH_FMT,"Rune: Hits +1 random enemy for %s damage.","Rune: Trifft +1 zufälligen Gegner für %s Schaden."
+SKILL_RUNE_EXTRA_CLEANSE_ONE,"Rune: Cleanses 1 debuff.","Rune: Entfernt 1 Debuff."
+SKILL_RUNE_EXTRA_CLEANSE_MANY,"Rune: Cleanses %d debuffs.","Rune: Entfernt %d Debuffs."
+RUNE_UNKNOWN_TITLE,Unknown Rune,Unbekannte Rune
+RUNE_UNKNOWN_HINT,"Unknown Rune — Find it on this stage to unlock details.","Unbekannte Rune — Finde sie auf dieser Stage, um Details freizuschalten."
+WORLD_MAP_DROP_RUNE_CHANCE_FMT,"Rune drop chance / victory: %s","Runen-Dropchance / Sieg: %s"
+BATTLE_OUTCOME_NEW_RUNE_DISCOVERED,New Rune!,Neue Rune!

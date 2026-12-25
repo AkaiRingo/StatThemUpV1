@@ -10,6 +10,7 @@ enum ItemCategory {
 	MISC = 3,
 	ARMOR = 4,
 	WEAPON = 5,
+	RUNE = 6,
 }
 
 enum EquipmentSlot {
@@ -74,12 +75,14 @@ const _CATEGORY_KEYS: Dictionary = {
 	ItemCategory.MISC: "ITEM_CATEGORY_MISC",
 	ItemCategory.ARMOR: "ITEM_CATEGORY_ARMOR",
 	ItemCategory.WEAPON: "ITEM_CATEGORY_WEAPON",
+	ItemCategory.RUNE: "ITEM_CATEGORY_RUNE",
 }
 
 const _CATEGORY_ICON_PATHS: Dictionary = {
 	FILTER_ALL: "res://assets/icons/icon_category_all.png",
 	ItemCategory.WEAPON: "res://assets/icons/icon_category_weapon.png",
 	ItemCategory.ARMOR: "res://assets/icons/icon_category_armor.png",
+	ItemCategory.RUNE: "res://assets/icons/icon_category_rune.png",
 	ItemCategory.CONSUMABLE: "res://assets/icons/icon_category_consumable.png",
 	ItemCategory.MATERIAL: "res://assets/icons/icon_category_material.png",
 	ItemCategory.QUEST: "res://assets/icons/icon_category_quest.png",
@@ -154,6 +157,7 @@ static func all_categories() -> Array[ItemCategory]:
 	return [
 		ItemCategory.WEAPON,
 		ItemCategory.ARMOR,
+		ItemCategory.RUNE,
 		ItemCategory.CONSUMABLE,
 		ItemCategory.MATERIAL,
 		ItemCategory.QUEST,

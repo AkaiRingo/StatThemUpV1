@@ -297,6 +297,15 @@ func _apply_loot_stacks(stacks: Array[ItemStack], recruits: Array[Character] = [
 		false,
 		valid_recruits
 	)
+	var new_runes: Array[String] = []
+	if _afk_result != null:
+		new_runes = _afk_result.newly_discovered_rune_ids
+	elif _result != null:
+		new_runes = _result.newly_discovered_rune_ids
+	if not new_runes.is_empty():
+		_loot_header_label.text = "%s · %s" % [tr("BATTLE_VIEW_LOOT"), tr("BATTLE_OUTCOME_NEW_RUNE_DISCOVERED")]
+	else:
+		_loot_header_label.text = tr("BATTLE_VIEW_LOOT")
 	_loot_section.visible = true
 
 

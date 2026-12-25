@@ -12,6 +12,11 @@
 [ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="10_iron_scrap"]
 [ext_resource type="Resource" path="res://data/items/eq_iron_helm.tres" id="11_iron_helm"]
 [ext_resource type="Script" path="res://scripts/core/domain/world/stage_bundle_definition.gd" id="12_bundle_def"]
+[ext_resource type="Script" path="res://scripts/core/domain/world/rune_drop_entry.gd" id="13_rune_drop"]
+[ext_resource type="Resource" path="res://data/items/rune_ember.tres" id="14_rune_ember"]
+[ext_resource type="Resource" path="res://data/items/rune_frost.tres" id="15_rune_frost"]
+[ext_resource type="Resource" path="res://data/items/rune_vampire.tres" id="16_rune_vampire"]
+[ext_resource type="Resource" path="res://data/items/rune_chain.tres" id="17_rune_chain"]
 
 [sub_resource type="Resource" id="Resource_drop_apple"]
 script = ExtResource("4_drop_entry")
@@ -57,9 +62,34 @@ boss_only = true
 min_rarity = 4
 max_rarity = 6
 
+[sub_resource type="Resource" id="Resource_rune_drop_ember"]
+script = ExtResource("13_rune_drop")
+rune_definition = ExtResource("14_rune_ember")
+exact_stage = 1
+drop_chance = 0.2
+
+[sub_resource type="Resource" id="Resource_rune_drop_frost"]
+script = ExtResource("13_rune_drop")
+rune_definition = ExtResource("15_rune_frost")
+exact_stage = 7
+drop_chance = 0.2
+
+[sub_resource type="Resource" id="Resource_rune_drop_vampire"]
+script = ExtResource("13_rune_drop")
+rune_definition = ExtResource("16_rune_vampire")
+exact_stage = 16
+drop_chance = 0.18
+
+[sub_resource type="Resource" id="Resource_rune_drop_chain"]
+script = ExtResource("13_rune_drop")
+rune_definition = ExtResource("17_rune_chain")
+exact_stage = 25
+drop_chance = 0.18
+
 [sub_resource type="Resource" id="Resource_drop_table"]
 script = ExtResource("3_drop_table")
 entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_drop_apple"), SubResource("Resource_drop_iron_scrap"), SubResource("Resource_drop_helm"), SubResource("Resource_drop_helm_boss")])
+rune_drops = Array[ExtResource("13_rune_drop")]([SubResource("Resource_rune_drop_ember"), SubResource("Resource_rune_drop_frost"), SubResource("Resource_rune_drop_vampire"), SubResource("Resource_rune_drop_chain")])
 base_roll_count = 2
 boss_bonus_rolls = 2
 

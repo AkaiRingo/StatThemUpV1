@@ -174,6 +174,13 @@ func _build_action_buttons(stack: ItemStack, dialogs_svc: DialogService) -> Arra
 			dialogs_svc.close_with_result(eq_stack)
 		)
 		actions.append(equip_action)
+	elif stack != null and stack.item is RuneItem:
+		var socket_action: ItemStackActionButtonView = ACTION_BUTTON_SCENE.instantiate() as ItemStackActionButtonView
+		socket_action.text = tr("BTN_SOCKET")
+		socket_action.pressed.connect(func() -> void:
+			dialogs_svc.close_with_result(stack)
+		)
+		actions.append(socket_action)
 	return actions
 
 

@@ -9,6 +9,7 @@ extends PanelContainer
 @onready var _stage_subtitle_label: Label = %StageSubtitleLabel
 @onready var _quantity_label: Label = %QuantityLabel
 @onready var _overall_chance_label: Label = %OverallChanceLabel
+@onready var _rarity_panel: Control = %RarityPanel
 @onready var _rarity_rows: VBoxContainer = %RarityRows
 
 var _chance_info: Dictionary = {}
@@ -60,6 +61,41 @@ func _apply_data() -> void:
 	_title_label.text = tr("WORLD_MAP_DROP_CHANCES_TITLE")
 	_clear_rarity_rows()
 
+	if bool(_chance_info.get("is_rune_drop", false)):
+		var is_disc: bool = bool(_chance_info.get("is_discovered", false))
+		_item_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stage_subtitle_label.text = _stage_subtitle
+		_stage_subtitle_label.visible = not _stage_subtitle.is_empty()
+		if not is_disc:
+			var unknown_tex: Texture2D = ResourceLoader.load("res://assets/icons/icon_rune_unknown.png") as Texture2D
+			_item_slot.init_neutral_icon(unknown_tex, Color(0.32, 0.34, 0.42, 0.88))
+			_item_name_label.text = tr("RUNE_UNKNOWN_TITLE")
+			_quantity_label.visible = false
+			_overall_chance_label.text = tr("RUNE_UNKNOWN_HINT")
+			_rarity_panel.visible = false
+			_row_count = 0
+			return
+		var r_def: ItemDefinition = _chance_info.get("definition", null) as ItemDefinition
+		_item_slot.init_neutral_definition(r_def)
+		_item_name_label.text = r_def.get_localized_name() if r_def != null else str(_chance_info.get("rune_definition_id", ""))
+		_quantity_label.text = r_def.get_localized_description() if r_def != null else ""
+		_quantity_label.visible = not _quantity_label.text.is_empty()
+		var rune_pct: float = float(_chance_info.get("overall_chance_pct", 0.0))
+		_overall_chance_label.text = tr("WORLD_MAP_DROP_RUNE_CHANCE_FMT") % ("%.1f%%" % rune_pct)
+		_rarity_panel.visible = true
+		var raw_rune_rarities: Variant = _chance_info.get("rarity_chances", [])
+		if raw_rune_rarities is Array:
+			for raw_entry: Variant in raw_rune_rarities as Array:
+				if not (raw_entry is Dictionary):
+					continue
+				var entry: Dictionary = raw_entry as Dictionary
+				var rt: ItemEnums.RarityType = int(entry.get("rarity", ItemEnums.RarityType.COMMON)) as ItemEnums.RarityType
+				var stage_pct: float = float(entry.get("stage_chance_pct", 0.0))
+				_rarity_rows.add_child(_build_rarity_row(rt, stage_pct))
+				_row_count += 1
+		return
+
+	_rarity_panel.visible = true
 	if bool(_chance_info.get("is_character_drop", false)):
 		var icon_tex: Texture2D = _chance_info.get("icon", null) as Texture2D
 		var class_id: String = str(_chance_info.get("base_class_id", "ranger"))
@@ -185,7 +221,7 @@ func _build_custom_chance_row(label_text: String, stage_pct: float, accent_color
 	pct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pct_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pct_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0, 1.0))
-	pct_lbl.text = "%.1f%%" % stage_pct
+	pct_lbl.text = ("%.2f%%" % stage_pct) if (stage_pct > 0.0 and stage_pct < 1.0) else ("%.1f%%" % stage_pct)
 	hbox.add_child(pct_lbl)
 
 	return row

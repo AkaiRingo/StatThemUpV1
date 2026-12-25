@@ -9,27 +9,35 @@ extends PanelContainer
 @onready var _cancel_button: Button = %CancelButton
 @onready var _confirm_button: Button = %ConfirmButton
 
-var _equipment: Equipment = null
-var _equipment_items: Array[Equipment] = []
+var _item: Item = null
+var _items: Array[Item] = []
 var _yield_stacks: Array[ItemStack] = []
 var _dialogs_override: DialogService = null
 
 
-func init(equipment: Equipment, yield_stacks: Array[ItemStack]) -> void:
-	_equipment = equipment
-	_equipment_items.clear()
-	if equipment != null:
-		_equipment_items.append(equipment)
+func init(item: Item, yield_stacks: Array[ItemStack]) -> void:
+	_item = item
+	_items.clear()
+	if item != null:
+		_items.append(item)
 	_yield_stacks = yield_stacks.duplicate()
 	_apply_data()
 
 
 func init_batch(equipment_items: Array[Equipment], yield_stacks: Array[ItemStack]) -> void:
-	_equipment_items.clear()
+	var casted: Array[Item] = []
 	for eq: Equipment in equipment_items:
 		if eq != null:
-			_equipment_items.append(eq)
-	_equipment = _equipment_items[0] if _equipment_items.size() == 1 else null
+			casted.append(eq)
+	init_items_batch(casted, yield_stacks)
+
+
+func init_items_batch(items: Array[Item], yield_stacks: Array[ItemStack]) -> void:
+	_items.clear()
+	for it: Item in items:
+		if it != null:
+			_items.append(it)
+	_item = _items[0] if _items.size() == 1 else null
 	_yield_stacks = yield_stacks.duplicate()
 	_apply_data()
 
@@ -38,11 +46,13 @@ func init_data(data: Variant) -> void:
 	if data is Dictionary:
 		var dict: Dictionary = data as Dictionary
 		var raw: Variant = dict.get("yield", dict.get("rewards", dict.get("items", [])))
-		if dict.has("equipment_items"):
+		if dict.has("scrap_items"):
+			init_items_batch(_to_item_array(dict.get("scrap_items", [])), _to_item_stack_array(raw))
+		elif dict.has("equipment_items"):
 			init_batch(_to_equipment_array(dict.get("equipment_items", [])), _to_item_stack_array(raw))
 		else:
-			var eq: Equipment = dict.get("equipment", null) as Equipment
-			init(eq, _to_item_stack_array(raw))
+			var single_item: Item = dict.get("item", dict.get("equipment", null)) as Item
+			init(single_item, _to_item_stack_array(raw))
 
 
 func set_dialog_service(service: DialogService) -> void:
@@ -52,11 +62,19 @@ func set_dialog_service(service: DialogService) -> void:
 
 
 func get_equipment() -> Equipment:
-	return _equipment
+	return _item as Equipment
 
 
 func get_equipment_items() -> Array[Equipment]:
-	return _equipment_items.duplicate()
+	var out: Array[Equipment] = []
+	for it: Item in _items:
+		if it is Equipment:
+			out.append(it as Equipment)
+	return out
+
+
+func get_scrap_items() -> Array[Item]:
+	return _items.duplicate()
 
 
 func get_yield_stacks() -> Array[ItemStack]:
@@ -99,20 +117,21 @@ func _apply_data() -> void:
 func _refresh_localized_texts() -> void:
 	if not is_node_ready():
 		return
-	_title_label.text = tr("SCRAP_CONFIRM_TITLE")
+	var is_single_rune: bool = (_items.size() == 1 and _item is RuneItem)
+	_title_label.text = tr("SCRAP_CONFIRM_RUNE_TITLE") if is_single_rune else tr("SCRAP_CONFIRM_TITLE")
 	_cancel_button.text = tr("BTN_CANCEL")
 	_confirm_button.text = tr("BTN_SCRAP")
-	if _equipment_items.size() > 1:
+	if _items.size() > 1:
 		var high_rarity_count: int = 0
-		for eq: Equipment in _equipment_items:
-			if eq != null and eq.rarity != null and int(eq.rarity.rarity_type) >= int(ItemEnums.RarityType.EPIC):
+		for it: Item in _items:
+			if it != null and it.rarity != null and int(it.rarity.rarity_type) >= int(ItemEnums.RarityType.EPIC):
 				high_rarity_count += 1
-		var body_text: String = tr("SCRAP_CONFIRM_BATCH_BODY") % _equipment_items.size()
+		var body_text: String = tr("SCRAP_CONFIRM_BATCH_BODY") % _items.size()
 		if high_rarity_count > 0:
 			body_text += "\n" + (tr("SCRAP_CONFIRM_HIGH_RARITY_WARN") % high_rarity_count)
 		_body_label.text = body_text
-	elif _equipment != null and _equipment.definition != null:
-		_body_label.text = tr("SCRAP_CONFIRM_BODY") % _equipment.definition.get_localized_name()
+	elif _item != null and _item.definition != null:
+		_body_label.text = tr("SCRAP_CONFIRM_BODY") % _item.definition.get_localized_name()
 	else:
 		_body_label.text = tr("SCRAP_CONFIRM_BODY_GENERIC")
 
@@ -142,6 +161,15 @@ func _to_equipment_array(raw: Variant) -> Array[Equipment]:
 		for entry: Variant in raw as Array:
 			if entry is Equipment:
 				out.append(entry as Equipment)
+	return out
+
+
+func _to_item_array(raw: Variant) -> Array[Item]:
+	var out: Array[Item] = []
+	if raw is Array:
+		for entry: Variant in raw as Array:
+			if entry is Item:
+				out.append(entry as Item)
 	return out
 
 

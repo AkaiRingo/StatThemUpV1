@@ -509,37 +509,49 @@ func test_category_filter_bar_filters_items_live_updates_and_empty_state() -> vo
 	add_child_autofree(view)
 	await get_tree().process_frame
 
-	var filter_bar: CategoryFilterBarView = view.get_node("%CategoryFilterBarView") as CategoryFilterBarView
+	var filter_btn: Button = view.get_filter_button()
 	var grid: ItemStackGridView = view.get_node("%ItemStackGridView") as ItemStackGridView
 	var empty_lbl: Label = view.get_node("%EmptyFilterLabel") as Label
 	var space_lbl: Label = view.get_node("%SpaceLabel") as Label
 
-	var buttons: Array[Button] = filter_bar.get_filter_buttons()
-	assert_eq(buttons.size(), 7)
+	assert_not_null(filter_btn)
+	assert_eq(filter_btn.text, "All")
+	assert_not_null(filter_btn.icon)
+	assert_eq(filter_btn.icon.get_size(), Vector2(24, 24))
+
+	filter_btn.pressed.emit()
+	await get_tree().process_frame
+	var filter_dialog: InventoryFilterDialogView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as InventoryFilterDialogView
+	assert_not_null(filter_dialog)
+	var buttons: Array[Button] = filter_dialog.get_filter_buttons()
+	assert_eq(buttons.size(), 8)
 	for btn: Button in buttons:
 		assert_not_null(btn.icon)
 		assert_eq(btn.icon.get_size(), Vector2(24, 24))
 
-	assert_eq(filter_bar.get_filter_button(ItemEnums.FILTER_ALL).tooltip_text, "All")
-	assert_eq(filter_bar.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).tooltip_text, "Armor")
+	assert_eq(filter_dialog.get_filter_button(ItemEnums.FILTER_ALL).text, "All")
+	assert_eq(filter_dialog.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).text, "Armor")
+	assert_eq(filter_dialog.get_filter_button(int(ItemEnums.ItemCategory.RUNE)).text, "Rune")
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq(filter_bar.get_filter_button(ItemEnums.FILTER_ALL).tooltip_text, "Alle")
-	assert_eq(filter_bar.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).tooltip_text, "Rüstung")
+	assert_eq(filter_dialog.get_filter_button(ItemEnums.FILTER_ALL).text, "Alle")
+	assert_eq(filter_dialog.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).text, "Rüstung")
+	assert_eq(filter_dialog.get_filter_button(int(ItemEnums.ItemCategory.RUNE)).text, "Rune")
 	TranslationServer.set_locale("en")
+	await get_tree().process_frame
 
 	# Default FILTER_ALL shows full capacity grid (12 slots).
 	assert_eq(view.get_selected_category_filter(), ItemEnums.FILTER_ALL)
-	assert_true(filter_bar.get_filter_button(ItemEnums.FILTER_ALL).button_pressed)
 	assert_false(empty_lbl.visible)
 	assert_true(grid.visible)
 	assert_eq(grid.get_slots().size(), 12)
 
-	# Switch to ARMOR filter => only 1 slot (Zulu Helm), SpaceLabel keeps total count.
-	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).pressed.emit()
+	# Switch to ARMOR via filter dialog => only 1 slot (Zulu Helm), SpaceLabel keeps total count.
+	filter_dialog.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(dialogs_svc.get_stack_count(), 0)
 	assert_eq(view.get_selected_category_filter(), int(ItemEnums.ItemCategory.ARMOR))
-	assert_true(filter_bar.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).button_pressed)
-	assert_false(filter_bar.get_filter_button(ItemEnums.FILTER_ALL).button_pressed)
+	assert_eq(filter_btn.text, "Armor")
 	assert_false(empty_lbl.visible)
 	assert_true(grid.visible)
 	assert_eq(grid.get_slots().size(), 1)
@@ -547,19 +559,23 @@ func test_category_filter_bar_filters_items_live_updates_and_empty_state() -> vo
 	assert_eq(space_lbl.text, "2/12")
 
 	# Switch to MATERIAL filter => only Apple.
-	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.MATERIAL)).pressed.emit()
+	filter_btn.pressed.emit()
+	await get_tree().process_frame
+	var filter_dialog_2: InventoryFilterDialogView = dialogs_svc.get_current_dialog().get_content_container().get_child(0) as InventoryFilterDialogView
+	filter_dialog_2.get_filter_button(int(ItemEnums.ItemCategory.MATERIAL)).pressed.emit()
+	await get_tree().process_frame
 	assert_false(empty_lbl.visible)
 	assert_true(grid.visible)
 	assert_eq(grid.get_slots().size(), 1)
 	assert_eq(grid.get_slots()[0].get_data().item.definition.id, "mat_apple")
 
 	# Switch to QUEST filter (0 items) => EmptyFilterLabel shown, grid hidden.
-	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.QUEST)).pressed.emit()
+	view.set_category_filter(int(ItemEnums.ItemCategory.QUEST))
 	assert_true(empty_lbl.visible)
 	assert_false(grid.visible)
 
 	# Switch back to ARMOR, then remove last armor => live update shows EmptyFilterLabel.
-	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).pressed.emit()
+	view.set_category_filter(int(ItemEnums.ItemCategory.ARMOR))
 	assert_false(empty_lbl.visible)
 	assert_eq(grid.get_slots().size(), 1)
 	inv.try_remove_item(ItemQuantityPair.new(helm, 1))
@@ -567,7 +583,7 @@ func test_category_filter_bar_filters_items_live_updates_and_empty_state() -> vo
 	assert_false(grid.visible)
 
 	# Switching back to FILTER_ALL restores the full 12-slot grid cleanly.
-	filter_bar.get_filter_button(ItemEnums.FILTER_ALL).pressed.emit()
+	view.set_category_filter(ItemEnums.FILTER_ALL)
 	assert_false(empty_lbl.visible)
 	assert_true(grid.visible)
 	assert_eq(grid.get_slots().size(), 12)
@@ -641,7 +657,6 @@ func test_batch_scrap_selection_quick_presets_preview_and_confirm_flow() -> void
 	await get_tree().process_frame
 
 	var grid: ItemStackGridView = view.get_node("%ItemStackGridView") as ItemStackGridView
-	var filter_bar: CategoryFilterBarView = view.get_node("%CategoryFilterBarView") as CategoryFilterBarView
 	var batch_btn: Button = view.get_node("%BatchScrapButton") as Button
 	var batch_bar: BatchSelectionBarView = view.get_node("%BatchSelectionBarView") as BatchSelectionBarView
 	var sort_opts: SortOptionsView = view.get_node("%SortOptionsView") as SortOptionsView
@@ -652,7 +667,7 @@ func test_batch_scrap_selection_quick_presets_preview_and_confirm_flow() -> void
 	assert_eq(batch_btn.text, "Scrap")
 
 	# Starting batch scrap while viewing Materials switches category filter to All automatically.
-	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.MATERIAL)).pressed.emit()
+	view.set_category_filter(int(ItemEnums.ItemCategory.MATERIAL))
 	assert_eq(view.get_selected_category_filter(), int(ItemEnums.ItemCategory.MATERIAL))
 	batch_btn.pressed.emit()
 	assert_true(view.is_batch_scrap_mode())
@@ -699,13 +714,13 @@ func test_batch_scrap_selection_quick_presets_preview_and_confirm_flow() -> void
 	assert_true(batch_bar.get_confirm_button().disabled)
 
 	# Quick-select respects active category filter (Armor only => Common Helm + Rare Shield).
-	filter_bar.get_filter_button(int(ItemEnums.ItemCategory.ARMOR)).pressed.emit()
+	view.set_category_filter(int(ItemEnums.ItemCategory.ARMOR))
 	batch_bar.get_rarity_button(ItemEnums.RarityType.RARE).pressed.emit()
 	assert_eq(view.get_selected_batch_stacks().size(), 2)
 	assert_eq((batch_bar.get_node("%PreviewLabel") as Label).text, "-> Iron Scrap x12")
 
 	# Back to All keeps selection, then manually tap Epic Helm slot (total 5 + 7 + 8 = 20).
-	filter_bar.get_filter_button(ItemEnums.FILTER_ALL).pressed.emit()
+	view.set_category_filter(ItemEnums.FILTER_ALL)
 	assert_eq(view.get_selected_batch_stacks().size(), 2)
 	for slot: SlotButtonView in grid.get_slots():
 		if slot.get_data() != null and slot.get_data().item.id == "batch_helm_e":

@@ -45,6 +45,22 @@ corner_radius_top_right = 6
 corner_radius_bottom_left = 6
 corner_radius_bottom_right = 6
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_slot_btn"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_btn_hover"]
+bg_color = Color(1, 0.96, 0.85, 0.08)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_btn_pressed"]
+bg_color = Color(0, 0, 0, 0.18)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
 [node name="SkillDetailView" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 300)
 anchors_preset = 15
@@ -225,12 +241,36 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_rune_slot_locked")
 
+[node name="SlotIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot0"]
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="SlotLabel" type="Label" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot0"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.58, 0.62, 0.72, 1)
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SlotButton" type="Button" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot0"]
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 1
+theme_override_styles/normal = SubResource("StyleBoxEmpty_slot_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_slot_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_slot_btn_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_slot_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_slot_btn")
 
 [node name="RuneSlot1" type="PanelContainer" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow"]
 unique_name_in_owner = true
@@ -239,12 +279,36 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_rune_slot_locked")
 
+[node name="SlotIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot1"]
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="SlotLabel" type="Label" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot1"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.58, 0.62, 0.72, 1)
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SlotButton" type="Button" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot1"]
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 1
+theme_override_styles/normal = SubResource("StyleBoxEmpty_slot_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_slot_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_slot_btn_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_slot_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_slot_btn")
 
 [node name="RuneSlot2" type="PanelContainer" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow"]
 unique_name_in_owner = true
@@ -253,9 +317,33 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_rune_slot_locked")
 
+[node name="SlotIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot2"]
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="SlotLabel" type="Label" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot2"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.58, 0.62, 0.72, 1)
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SlotButton" type="Button" parent="MarginContainer/VBoxContainer/RuneSlotsSection/RuneSlotsRow/RuneSlot2"]
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 1
+theme_override_styles/normal = SubResource("StyleBoxEmpty_slot_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_slot_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_slot_btn_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_slot_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_slot_btn")

@@ -5,6 +5,7 @@ extends Resource
 
 @export var entries: Array[StageDropEntry] = []
 @export var character_drops: Array[CharacterDropEntry] = []
+@export var rune_drops: Array[RuneDropEntry] = []
 @export_range(1, 20, 1) var base_roll_count: int = 2
 @export_range(0, 20, 1) var boss_bonus_rolls: int = 2
 
@@ -13,12 +14,15 @@ func _init(
 	p_entries: Array[StageDropEntry] = [],
 	p_base_roll_count: int = 2,
 	p_boss_bonus_rolls: int = 2,
-	p_character_drops: Array[CharacterDropEntry] = []
+	p_character_drops: Array[CharacterDropEntry] = [],
+	p_rune_drops: Array[RuneDropEntry] = []
 ) -> void:
 	if not p_entries.is_empty():
 		entries = p_entries.duplicate()
 	if not p_character_drops.is_empty():
 		character_drops = p_character_drops.duplicate()
+	if not p_rune_drops.is_empty():
+		rune_drops = p_rune_drops.duplicate()
 	base_roll_count = maxi(1, p_base_roll_count)
 	boss_bonus_rolls = maxi(0, p_boss_bonus_rolls)
 
@@ -282,6 +286,110 @@ func roll_character_drops(
 			var dropped: Character = c_entry.create_dropped_character(local_rng, int(rolled_rarity), registry)
 			if dropped != null:
 				out.append(dropped)
+	return out
+
+
+func get_eligible_rune_drops(stage_number: int) -> Array[RuneDropEntry]:
+	var out: Array[RuneDropEntry] = []
+	for r_entry: RuneDropEntry in rune_drops:
+		if r_entry != null and r_entry.is_eligible(stage_number):
+			out.append(r_entry)
+	return out
+
+
+func get_rune_drop_previews(
+	registry: ItemRegistry,
+	stage_number: int,
+	is_boss: bool,
+	discovered_rune_ids: Dictionary = {}
+) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var weights: Dictionary = GameConfiguration.get_rune_rarity_weights()
+	var total_w: float = 0.0
+	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
+		total_w += maxf(0.0, float(weights.get(rt, 0.0)))
+
+	for r_entry: RuneDropEntry in get_eligible_rune_drops(stage_number):
+		var rune_id: String = r_entry.rune_definition_id
+		var rune_def: RuneDefinition = r_entry.rune_definition
+		if rune_def == null and registry != null:
+			rune_def = registry.get_definition(rune_id) as RuneDefinition
+		if rune_def == null:
+			rune_def = SkillModifierResolver.resolve_rune_definition(rune_id, registry)
+		if rune_def == null:
+			continue
+
+		var eff_chance: float = r_entry.get_effective_drop_chance(is_boss)
+		var rarity_chances: Array[Dictionary] = []
+		for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
+			var w: float = maxf(0.0, float(weights.get(rt, 0.0)))
+			var share: float = (w / total_w) if total_w > 0.0 else 0.0
+			var p_rt: float = eff_chance * share
+			rarity_chances.append({
+				"rarity": rt,
+				"per_roll_pct": p_rt * 100.0,
+				"stage_chance_pct": p_rt * 100.0,
+			})
+
+		out.append({
+			"is_rune_drop": true,
+			"rune_definition_id": rune_id,
+			"item_definition_id": rune_id,
+			"definition": rune_def,
+			"is_discovered": discovered_rune_ids.has(rune_id),
+			"exact_stage": r_entry.exact_stage,
+			"overall_chance_pct": eff_chance * 100.0,
+			"roll_count": 1,
+			"rarity_chances": rarity_chances,
+		})
+	return out
+
+
+func roll_rune_drops(
+	registry: ItemRegistry,
+	stage_number: int,
+	is_boss: bool,
+	rng: RandomNumberGenerator = null
+) -> Array[ItemQuantityPair]:
+	var out: Array[ItemQuantityPair] = []
+	var eligible: Array[RuneDropEntry] = get_eligible_rune_drops(stage_number)
+	if eligible.is_empty():
+		return out
+	var local_rng: RandomNumberGenerator = rng
+	if local_rng == null:
+		local_rng = RandomNumberGenerator.new()
+		local_rng.randomize()
+
+	var weights: Dictionary = GameConfiguration.get_rune_rarity_weights()
+	for r_entry: RuneDropEntry in eligible:
+		if local_rng.randf() >= r_entry.get_effective_drop_chance(is_boss):
+			continue
+		var rolled_rarity: ItemEnums.RarityType = _pick_rarity_for_bounds(
+			ItemEnums.RarityType.COMMON,
+			ItemEnums.RarityType.MYTHIC,
+			weights,
+			local_rng
+		)
+		var rune_id: String = r_entry.rune_definition_id
+		var rune_item: Item = null
+		if registry != null and registry.has_definition(rune_id):
+			rune_item = registry.create_item_from_record(
+				GameConfig.generate_id(),
+				rune_id,
+				rolled_rarity,
+				{}
+			)
+		elif r_entry.rune_definition != null:
+			var rarity_obj: Rarity = (
+				r_entry.rune_definition.rarity_profile.get_rarity_by_type(rolled_rarity)
+				if r_entry.rune_definition.rarity_profile != null
+				else null
+			)
+			if rarity_obj == null:
+				rarity_obj = Rarity.get_default(rolled_rarity)
+			rune_item = RuneItem.new(r_entry.rune_definition, rarity_obj, GameConfig.generate_id())
+		if rune_item != null:
+			out.append(ItemQuantityPair.new(rune_item, 1))
 	return out
 
 

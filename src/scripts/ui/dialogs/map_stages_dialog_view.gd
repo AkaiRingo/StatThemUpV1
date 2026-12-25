@@ -42,6 +42,7 @@ var _enemy_visuals: Array[CharacterVisuals] = []
 var _enemy_button_callbacks: Array[Dictionary] = []
 var _drop_slots: Array[SlotButtonView] = []
 var _character_drop_slots: Array[SlotButtonView] = []
+var _rune_drop_slots: Array[SlotButtonView] = []
 var _drop_slot_callbacks: Array[Dictionary] = []
 
 
@@ -135,6 +136,10 @@ func get_drop_slots() -> Array[SlotButtonView]:
 
 func get_character_drop_slots() -> Array[SlotButtonView]:
 	return _character_drop_slots.duplicate()
+
+
+func get_rune_drop_slots() -> Array[SlotButtonView]:
+	return _rune_drop_slots.duplicate()
 
 
 func get_go_to_button() -> Button:
@@ -269,6 +274,32 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_drops_row.add_child(c_slot)
 			_character_drop_slots.append(c_slot)
 			_drop_slot_callbacks.append({"slot": c_slot, "callback": c_cb})
+		var discovered_map: Dictionary = _progress.get_discovered_runes_map() if _progress != null else {}
+		var rune_drops: Array[Dictionary] = _current_encounter.drop_table.get_rune_drop_previews(
+			_registry,
+			_current_encounter.stage_number,
+			_current_encounter.is_boss_stage,
+			discovered_map
+		)
+		for rune_info: Dictionary in rune_drops:
+			var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+			r_slot.custom_minimum_size = Vector2(96.0, 96.0)
+			var is_disc: bool = bool(rune_info.get("is_discovered", false))
+			if is_disc:
+				var r_def: ItemDefinition = rune_info.get("definition", null) as ItemDefinition
+				if r_def != null:
+					r_slot.init_neutral_definition(r_def)
+			else:
+				var unknown_tex: Texture2D = ResourceLoader.load("res://assets/icons/icon_rune_unknown.png") as Texture2D
+				r_slot.init_neutral_icon(unknown_tex, Color(0.32, 0.34, 0.42, 0.88))
+				var tex_btn: TextureButton = r_slot.get_node_or_null("%TextureButton") as TextureButton
+				if tex_btn != null:
+					tex_btn.modulate = Color(0.75, 0.78, 0.86, 0.92)
+			var r_cb: Callable = _on_drop_slot_pressed.bind(rune_info)
+			r_slot.pressed.connect(r_cb)
+			_drops_row.add_child(r_slot)
+			_rune_drop_slots.append(r_slot)
+			_drop_slot_callbacks.append({"slot": r_slot, "callback": r_cb})
 
 	var stage_unlocked: bool = _progress == null or _progress.is_stage_unlocked(map_def.id, _selected_stage)
 	_go_to_button.disabled = not stage_unlocked
@@ -554,6 +585,7 @@ func _clear_drop_slots() -> void:
 	_drop_slot_callbacks.clear()
 	_drop_slots.clear()
 	_character_drop_slots.clear()
+	_rune_drop_slots.clear()
 	if _drops_row != null:
 		_clear_container(_drops_row)
 
