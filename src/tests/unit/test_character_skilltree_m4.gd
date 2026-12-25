@@ -308,7 +308,7 @@ func test_tree_reset_safe_runes_frozen_exp_and_sqlite_v15_persistence() -> void:
 
 	assert_true(db.open(15), "Upgrading DB to v15 failed: %s" % db.last_error)
 	assert_eq(db.get_schema_version(), 15)
-	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 15)
+	assert_gte(DatabaseMigrations.LATEST_SCHEMA_VERSION, 15)
 	var v15_tables: Array[Dictionary] = db.fetch_all(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('character_skill_tree_nodes', 'character_equipped_skills');"
 	)

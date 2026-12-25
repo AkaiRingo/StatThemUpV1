@@ -576,6 +576,8 @@ func _connect_inventory_signals() -> void:
 		return
 	if not _inventory.changed.is_connected(_on_inventory_changed):
 		_inventory.changed.connect(_on_inventory_changed)
+	if not _inventory.unseen_changed.is_connected(_on_inventory_changed):
+		_inventory.unseen_changed.connect(_on_inventory_changed)
 	if _inventory.wallet != null and not _inventory.wallet.aurum_changed.is_connected(_on_aurum_changed):
 		_inventory.wallet.aurum_changed.connect(_on_aurum_changed)
 
@@ -585,6 +587,8 @@ func _disconnect_inventory_signals() -> void:
 		return
 	if _inventory.changed.is_connected(_on_inventory_changed):
 		_inventory.changed.disconnect(_on_inventory_changed)
+	if _inventory.unseen_changed.is_connected(_on_inventory_changed):
+		_inventory.unseen_changed.disconnect(_on_inventory_changed)
 	if _inventory.wallet != null and _inventory.wallet.aurum_changed.is_connected(_on_aurum_changed):
 		_inventory.wallet.aurum_changed.disconnect(_on_aurum_changed)
 

@@ -380,3 +380,90 @@ func test_inventory_batch_scrap_merged_yield_chunking_and_eligibility() -> void:
 		assert_eq(s.item.definition.id, "mat_iron")
 		total_iron += s.quantity
 	assert_eq(total_iron, 9)
+
+
+func test_item_container_unseen_new_flags_stacking_and_mark_seen() -> void:
+	var r_data: Dictionary = _make_rarities()
+	var common: Rarity = r_data["common"] as Rarity
+	var profile: RarityProfile = r_data["profile"] as RarityProfile
+
+	var herb_def: MaterialDefinition = MaterialDefinition.new("mat_herb_new", "Herb", "Green", 10, 2, 5, "", profile)
+	var stone_def: MaterialDefinition = MaterialDefinition.new("mat_stone_new", "Stone", "Grey", 10, 1, 2, "", profile)
+	var helm_def: ArmorDefinition = ArmorDefinition.new(
+		"eq_helm_new", "Helm", "Iron helm", 1, 50, 100, "", null, ItemEnums.EquipmentSlot.HEAD, "", profile
+	)
+
+	var container: ItemContainer = Inventory.new(8, null, [], "inv_unseen")
+	var unseen_events: Array[int] = [0]
+	container.unseen_changed.connect(func() -> void:
+		unseen_events[0] += 1
+	)
+
+	assert_false(container.has_unseen_items())
+	assert_eq(container.get_unseen_stack_count(), 0)
+
+	# Default try_add_item leaves new stacks seen (is_new = false) and does not emit unseen_changed.
+	var herb_a: MaterialItem = MaterialItem.new(herb_def, common, "herb_a")
+	assert_true(container.try_add_item(ItemQuantityPair.new(herb_a, 2)).is_success)
+	assert_eq(container.stacks.size(), 1)
+	assert_false(container.stacks[0].is_new)
+	assert_eq(container.get_unseen_stack_count(), 0)
+	assert_eq(unseen_events[0], 0)
+
+	# Adding with mark_new = true to an existing seen stackable stack flips is_new to true.
+	var herb_b: MaterialItem = MaterialItem.new(herb_def, common, "herb_b")
+	assert_true(container.try_add_item(ItemQuantityPair.new(herb_b, 3), true).is_success)
+	assert_eq(container.stacks.size(), 1)
+	assert_eq(container.stacks[0].quantity, 5)
+	assert_true(container.stacks[0].is_new)
+	assert_true(container.has_unseen_items())
+	assert_eq(container.get_unseen_stack_count(), 1)
+	assert_eq(unseen_events[0], 1)
+
+	# Default try_add_item on an already unseen stack must NOT clear is_new.
+	assert_true(container.try_add_item(ItemQuantityPair.new(MaterialItem.new(herb_def, common, "herb_c"), 1)).is_success)
+	assert_true(container.stacks[0].is_new)
+	assert_eq(unseen_events[0], 1)
+
+	# Adding equipment and batch items with mark_new = true marks each created stack unseen.
+	var helm_1: Armor = Armor.new(helm_def, common, null, "helm_new_1")
+	assert_true(container.try_add_item(ItemQuantityPair.new(helm_1, 1), true).is_success)
+	assert_true(container.stacks[1] is EquipmentStack)
+	assert_true(container.stacks[1].is_new)
+	assert_eq(container.get_unseen_stack_count(), 2)
+	assert_eq(unseen_events[0], 2)
+
+	var stone: MaterialItem = MaterialItem.new(stone_def, common, "stone_new_1")
+	var helm_2: Armor = Armor.new(helm_def, common, null, "helm_new_2")
+	assert_true(container.try_add_items([ItemQuantityPair.new(stone, 2), ItemQuantityPair.new(helm_2, 1)], true).is_success)
+	assert_eq(container.get_unseen_stack_count(), 4)
+	assert_eq(unseen_events[0], 3)
+
+	# mark_stack_seen emits only when clearing an unseen stack belonging to this container.
+	var foreign_stack: ItemStack = ItemStack.new(MaterialItem.new(stone_def, common, "foreign"), 1, "foreign_id", true)
+	assert_false(container.mark_stack_seen(foreign_stack))
+	assert_false(container.mark_stack_seen(null))
+	assert_eq(unseen_events[0], 3)
+
+	assert_true(container.mark_stack_seen(container.stacks[1]))
+	assert_false(container.stacks[1].is_new)
+	assert_eq(container.get_unseen_stack_count(), 3)
+	assert_eq(unseen_events[0], 4)
+	assert_false(container.mark_stack_seen(container.stacks[1]))
+	assert_eq(unseen_events[0], 4)
+
+	# mark_stacks_seen_by_ids clears only matching unseen stacks and emits once.
+	var cleared_by_id: int = container.mark_stacks_seen_by_ids([container.stacks[0].id, container.stacks[2].id, "missing_id"])
+	assert_eq(cleared_by_id, 2)
+	assert_eq(container.get_unseen_stack_count(), 1)
+	assert_eq(unseen_events[0], 5)
+	assert_eq(container.mark_stacks_seen_by_ids([container.stacks[0].id]), 0)
+	assert_eq(unseen_events[0], 5)
+
+	# mark_all_seen clears remaining unseen stacks and emits once.
+	assert_eq(container.mark_all_seen(), 1)
+	assert_false(container.has_unseen_items())
+	assert_eq(container.get_unseen_stack_count(), 0)
+	assert_eq(unseen_events[0], 6)
+	assert_eq(container.mark_all_seen(), 0)
+	assert_eq(unseen_events[0], 6)

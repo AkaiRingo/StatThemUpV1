@@ -821,3 +821,158 @@ func test_batch_scrap_selection_quick_presets_preview_and_confirm_flow() -> void
 	assert_eq(dialogs_svc.get_stack_count(), 1)
 	dialogs_svc.close_all()
 	await get_tree().process_frame
+
+
+func test_new_item_badges_clear_on_inspect_close_filter_and_bottom_nav_badge() -> void:
+	const ITEM_GRID_SCENE: PackedScene = preload("res://scenes/ui/components/item_grid_view.tscn")
+
+	var common: Rarity = Rarity.new(ItemEnums.RarityType.COMMON, 100.0, [], 1.0, 1.0)
+	var rare: Rarity = Rarity.new(ItemEnums.RarityType.RARE, 20.0, [], 1.5, 2.0)
+	var profile: RarityProfile = RarityProfile.new([common, rare])
+
+	var apple_def: MaterialDefinition = MaterialDefinition.new(
+		"mat_apple_nb", "Apple", "Fresh apple", 99, 5, 10, "res://icon.svg", profile
+	)
+	var helm_def: ArmorDefinition = ArmorDefinition.new(
+		"eq_helm_nb", "Iron Helm", "Heavy helm", 1, 50, 120, "res://icon.svg", null, ItemEnums.EquipmentSlot.HEAD, "", profile
+	)
+	var sword_def: EquipmentDefinition = EquipmentDefinition.new(
+		"eq_sword_nb", "Long Sword", "Steel blade", 1, ItemEnums.ItemCategory.WEAPON, 60, 140, "res://icon.svg", null, ItemEnums.EquipmentSlot.MAIN_HAND, "", profile
+	)
+
+	var inv: Inventory = Inventory.new(120, Wallet.new(0), [], "inv_new_badges")
+	var dialogs_svc: DialogService = DialogService.new()
+	var settings_svc: AppSettingsService = AppSettingsService.new(TEST_INVENTORY_DB)
+	add_child_autofree(dialogs_svc)
+	add_child_autofree(settings_svc)
+
+	var nav: BottomNavigationView = BOTTOM_NAV_SCENE.instantiate() as BottomNavigationView
+	nav.set_dialog_service(dialogs_svc)
+	nav.set_inventory(inv)
+	add_child_autofree(nav)
+	await get_tree().process_frame
+
+	var inv_nav_btn: BottomNavButton = nav.get_inventory_button()
+	assert_not_null(inv_nav_btn)
+	assert_false(inv_nav_btn.is_badge_visible())
+	assert_eq(inv_nav_btn.get_badge_count(), 0)
+
+	# Add 1 unseen material and 1 unseen armor; nav badge updates live.
+	assert_true(inv.try_add_item(ItemQuantityPair.new(MaterialItem.new(apple_def, common, "nb_apple"), 2), true).is_success)
+	assert_true(inv_nav_btn.is_badge_visible())
+	assert_eq(inv_nav_btn.get_badge_count(), 1)
+	assert_eq(inv_nav_btn.get_badge_label().text, "1")
+
+	assert_true(inv.try_add_item(ItemQuantityPair.new(Armor.new(helm_def, rare, null, "nb_helm"), 1), true).is_success)
+	assert_eq(inv_nav_btn.get_badge_count(), 2)
+	assert_eq(inv_nav_btn.get_badge_label().text, "2")
+
+	# Open InventoryView with ARMOR filter pre-selected; Apple stays unseen (hidden by filter), Helm is visible.
+	var inv_view: InventoryView = INVENTORY_VIEW_SCENE.instantiate() as InventoryView
+	inv_view.set_services(dialogs_svc, settings_svc)
+	inv_view.set_category_filter(int(ItemEnums.ItemCategory.ARMOR))
+	inv_view.init(inv)
+	dialogs_svc.open(inv_view, false)
+	await get_tree().process_frame
+
+	var grid: ItemStackGridView = inv_view.get_node("%ItemStackGridView") as ItemStackGridView
+	assert_eq(grid.get_slots().size(), 1)
+	var helm_slot: SlotButtonView = grid.get_slots()[0]
+	assert_true(helm_slot.is_new_badge_visible())
+	assert_eq(helm_slot.get_new_badge_label().text, "NEW")
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	helm_slot = grid.get_slots()[0]
+	assert_eq(helm_slot.get_new_badge_label().text, "NEU")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	# Closing InventoryView clears only the displayed unseen item (Helm); filtered-out Apple stays new.
+	dialogs_svc.close_all()
+	await get_tree().process_frame
+	assert_eq(inv.get_unseen_stack_count(), 1)
+	assert_true(inv.stacks[0].is_new, "Apple hidden by category filter must remain unseen.")
+	assert_false(inv.stacks[1].is_new, "Displayed Helm must be marked seen on close.")
+	assert_eq(inv_nav_btn.get_badge_count(), 1)
+
+	# Reopen InventoryView showing ALL: clicking an unseen slot clears NEW badge in-place without rebuilding slots.
+	var inv_view_2: InventoryView = INVENTORY_VIEW_SCENE.instantiate() as InventoryView
+	inv_view_2.set_services(dialogs_svc, settings_svc)
+	inv_view_2.init(inv)
+	dialogs_svc.open(inv_view_2, false)
+	await get_tree().process_frame
+
+	var grid_2: ItemStackGridView = inv_view_2.get_node("%ItemStackGridView") as ItemStackGridView
+	var apple_slot: SlotButtonView = grid_2.get_slots()[0]
+	assert_eq(apple_slot.get_data().item.definition.id, "mat_apple_nb")
+	assert_true(apple_slot.is_new_badge_visible())
+	(apple_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+
+	assert_true(is_instance_valid(apple_slot), "Clicking an unseen stack must NOT rebuild grid slots.")
+	assert_false(apple_slot.is_new_badge_visible())
+	assert_eq(inv.get_unseen_stack_count(), 0)
+	assert_false(inv_nav_btn.is_badge_visible())
+	assert_eq(dialogs_svc.get_stack_count(), 2)
+
+	# An item dropped while ItemStackDetailView is covering InventoryView stays unseen if closed via close_all().
+	assert_true(inv.try_add_item(ItemQuantityPair.new(Equipment.new(sword_def, common, null, "nb_sword_covered"), 1), true).is_success)
+	await get_tree().process_frame
+	assert_eq(inv.get_unseen_stack_count(), 1)
+	dialogs_svc.close_all()
+	await get_tree().process_frame
+	assert_eq(inv.get_unseen_stack_count(), 1, "Sword dropped behind detail dialog must remain unseen on close_all().")
+
+	# Returning via close_current() reveals InventoryView so it records the Sword and clears it on close.
+	var inv_view_3: InventoryView = INVENTORY_VIEW_SCENE.instantiate() as InventoryView
+	inv_view_3.set_services(dialogs_svc, settings_svc)
+	inv_view_3.init(inv)
+	dialogs_svc.open(inv_view_3, false)
+	await get_tree().process_frame
+	var grid_3: ItemStackGridView = inv_view_3.get_node("%ItemStackGridView") as ItemStackGridView
+	(grid_3.get_slots()[0].get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(dialogs_svc.get_stack_count(), 2)
+
+	var late_sword: Equipment = Equipment.new(sword_def, rare, null, "nb_sword_late")
+	assert_true(inv.try_add_item(ItemQuantityPair.new(late_sword, 1), true).is_success)
+	await get_tree().process_frame
+	dialogs_svc.close_current()
+	await get_tree().process_frame
+	assert_eq(dialogs_svc.get_stack_count(), 1)
+	dialogs_svc.close_all()
+	await get_tree().process_frame
+	assert_eq(inv.get_unseen_stack_count(), 0, "Returning to InventoryView before closing should mark newly revealed items seen.")
+
+	# ItemGridView picker shows NEW badge and clears is_new on click.
+	var picker_sword: Equipment = Equipment.new(sword_def, rare, null, "nb_sword_picker")
+	assert_true(inv.try_add_item(ItemQuantityPair.new(picker_sword, 1), true).is_success)
+	var picker_stack: ItemStack = inv.stacks[inv.stacks.size() - 1]
+	assert_true(picker_stack.is_new)
+
+	var picker_grid: ItemGridView = ITEM_GRID_SCENE.instantiate() as ItemGridView
+	picker_grid.set_dialog_service(dialogs_svc)
+	picker_grid.set_inventory(inv)
+	picker_grid.init([picker_stack], 0, "Select Weapon", null, true)
+	dialogs_svc.open(picker_grid, false)
+	await get_tree().process_frame
+	var picker_slot: SlotButtonView = picker_grid.get_slots()[0]
+	assert_true(picker_slot.is_new_badge_visible())
+	(picker_slot.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	assert_false(picker_stack.is_new)
+	assert_false(picker_slot.is_new_badge_visible())
+	dialogs_svc.close_all()
+	await get_tree().process_frame
+
+	# 100 unseen stacks renders "99+" on BottomNavButton badge and signals disconnect cleanly on remove_child.
+	for i: int in range(100):
+		inv.try_add_item(ItemQuantityPair.new(Equipment.new(sword_def, common, null, "nb_cap_%d" % i), 1), true)
+	assert_eq(inv_nav_btn.get_badge_count(), 100)
+	assert_eq(inv_nav_btn.get_badge_label().text, "99+")
+
+	remove_child(nav)
+	assert_false(inv.changed.is_connected(Callable(nav, "_refresh_inventory_badge")))
+	assert_false(inv.unseen_changed.is_connected(Callable(nav, "_refresh_inventory_badge")))
+	nav.queue_free()

@@ -5,6 +5,7 @@ extends RefCounted
 
 signal changed()
 signal item_added()
+signal unseen_changed()
 
 const ERROR_CONTAINER_FULL: String = "ItemContainer.Full"
 const ERROR_INSUFFICIENT_QUANTITY: String = "ItemContainer.InsufficientQuantity"
@@ -25,19 +26,21 @@ func _init(
 	stacks = p_stacks.duplicate()
 
 
-func try_add_item(pair: ItemQuantityPair) -> DomainResult:
+func try_add_item(pair: ItemQuantityPair, mark_new: bool = false) -> DomainResult:
 	if pair == null or pair.item == null or pair.quantity <= 0:
 		return DomainResult.fail(ERROR_INVALID_QUANTITY, "Item quantity must be greater than zero.")
 	if not has_space_for([pair]):
 		return DomainResult.fail(ERROR_CONTAINER_FULL, "The container is full.")
 
-	_internal_add_item(pair)
+	_internal_add_item(pair, mark_new)
 	changed.emit()
 	item_added.emit()
+	if mark_new:
+		unseen_changed.emit()
 	return DomainResult.ok(true)
 
 
-func try_add_items(pairs: Array[ItemQuantityPair]) -> DomainResult:
+func try_add_items(pairs: Array[ItemQuantityPair], mark_new: bool = false) -> DomainResult:
 	for pair: ItemQuantityPair in pairs:
 		if pair == null or pair.item == null or pair.quantity <= 0:
 			return DomainResult.fail(ERROR_INVALID_QUANTITY, "Item quantity must be greater than zero.")
@@ -45,10 +48,12 @@ func try_add_items(pairs: Array[ItemQuantityPair]) -> DomainResult:
 		return DomainResult.fail(ERROR_CONTAINER_FULL, "The container is full.")
 
 	for pair: ItemQuantityPair in pairs:
-		_internal_add_item(pair)
+		_internal_add_item(pair, mark_new)
 
 	changed.emit()
 	item_added.emit()
+	if mark_new and not pairs.is_empty():
+		unseen_changed.emit()
 	return DomainResult.ok(true)
 
 
@@ -309,9 +314,59 @@ func sort_stacks(
 	changed.emit()
 
 
-func _internal_add_item(pair: ItemQuantityPair) -> void:
+func get_unseen_stack_count() -> int:
+	var count: int = 0
+	for s: ItemStack in stacks:
+		if s != null and s.is_new:
+			count += 1
+	return count
+
+
+func has_unseen_items() -> bool:
+	return get_unseen_stack_count() > 0
+
+
+func mark_stack_seen(stack: ItemStack) -> bool:
+	if stack == null or not stack.is_new or not stacks.has(stack):
+		return false
+	stack.is_new = false
+	unseen_changed.emit()
+	return true
+
+
+func mark_stacks_seen_by_ids(stack_ids: Array[String]) -> int:
+	if stack_ids.is_empty():
+		return 0
+	var id_set: Dictionary = {}
+	for raw_id: String in stack_ids:
+		if not raw_id.is_empty():
+			id_set[raw_id] = true
+	if id_set.is_empty():
+		return 0
+	var cleared: int = 0
+	for s: ItemStack in stacks:
+		if s != null and s.is_new and id_set.has(s.id):
+			s.is_new = false
+			cleared += 1
+	if cleared > 0:
+		unseen_changed.emit()
+	return cleared
+
+
+func mark_all_seen() -> int:
+	var cleared: int = 0
+	for s: ItemStack in stacks:
+		if s != null and s.is_new:
+			s.is_new = false
+			cleared += 1
+	if cleared > 0:
+		unseen_changed.emit()
+	return cleared
+
+
+func _internal_add_item(pair: ItemQuantityPair, mark_new: bool = false) -> void:
 	var item_obj: Item = pair.item
-	var rest_quantity: int = _fill_existing_stacks(pair)
+	var rest_quantity: int = _fill_existing_stacks(pair, mark_new)
 	if rest_quantity <= 0:
 		return
 
@@ -320,14 +375,14 @@ func _internal_add_item(pair: ItemQuantityPair) -> void:
 
 	while rest_quantity > 0:
 		var amount_to_add: int = mini(rest_quantity, max_sz)
-		var slot: ItemStack = EquipmentStack.new(current_item_to_use as Equipment) if current_item_to_use is Equipment else ItemStack.new(current_item_to_use, amount_to_add)
+		var slot: ItemStack = EquipmentStack.new(current_item_to_use as Equipment, "", mark_new) if current_item_to_use is Equipment else ItemStack.new(current_item_to_use, amount_to_add, "", mark_new)
 		stacks.append(slot)
 		rest_quantity -= amount_to_add
 		if rest_quantity > 0:
 			current_item_to_use = item_obj.clone_item()
 
 
-func _fill_existing_stacks(pair: ItemQuantityPair) -> int:
+func _fill_existing_stacks(pair: ItemQuantityPair, mark_new: bool = false) -> int:
 	var item_obj: Item = pair.item
 	if item_obj == null or item_obj.definition == null:
 		return pair.quantity
@@ -345,6 +400,8 @@ func _fill_existing_stacks(pair: ItemQuantityPair) -> int:
 			var space_left: int = max_sz - s.quantity
 			var amount_to_stack: int = mini(space_left, remaining)
 			s.quantity += amount_to_stack
+			if mark_new and amount_to_stack > 0:
+				s.is_new = true
 			remaining -= amount_to_stack
 			if remaining <= 0:
 				break

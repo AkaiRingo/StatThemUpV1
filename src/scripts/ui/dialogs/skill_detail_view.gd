@@ -568,6 +568,7 @@ func _select_compatible_rune_from_inventory(available: Array[ItemStack]) -> Rune
 		return null
 	var grid_view: ItemGridView = ITEM_GRID_SCENE.instantiate() as ItemGridView
 	grid_view.set_dialog_service(dialogs_svc)
+	grid_view.set_inventory(_resolve_inventory())
 	grid_view.init(available, 0, tr("SKILL_SELECT_RUNE_TITLE"), null, true)
 	var selected: Variant = await dialogs_svc.open_and_wait(grid_view, false, Callable(), null)
 	if selected is ItemStack and (selected as ItemStack).item is RuneItem:

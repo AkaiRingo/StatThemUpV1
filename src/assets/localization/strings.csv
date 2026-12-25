@@ -579,3 +579,8 @@ LIBRARY_TREE_RESET_CONFIRM_TITLE,Reset Skill Tree?,Skilltree zurücksetzen?
 LIBRARY_TREE_RESET_CONFIRM_BODY_FMT,"Reset %s's skill tree?\nRefunded points: %d\nCost: %s Aurum\nSkill EXP remains frozen.","Skilltree von %s zurücksetzen?\nErstattete Punkte: %d\nKosten: %s Aurum\nSkill-EP bleiben eingefroren."
 TOAST_LIBRARY_TREE_RESET_DONE_FMT,"Reset %s's skill tree! +%d point(s).","Skilltree von %s zurückgesetzt! +%d Punkt(e)."
 TOAST_LIBRARY_TREE_RESET_INV_FULL,"Not enough inventory space to return all socketed runes.","Nicht genug Inventarplatz für die Rückgabe aller gesockelten Runen."
+ITEM_NEW_BADGE,NEW,NEU
+BATTLE_SILENT_VICTORY_TOAST_FMT,"Victory! +%d EXP, +%d Aurum","Sieg! +%d EP, +%d Aurum"
+BATTLE_SILENT_VICTORY_LOOT_TOAST_FMT,"Victory! +%d EXP, +%d Aurum · +%d Loot","Sieg! +%d EP, +%d Aurum · +%d Beute"
+BATTLE_SILENT_DEFEAT_TOAST,"Battle ended: Defeat","Kampf beendet: Niederlage"
+BATTLE_SILENT_TIMEOUT_TOAST,"Battle ended: Time expired!","Kampf beendet: Zeit abgelaufen!"

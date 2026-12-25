@@ -2452,6 +2452,199 @@ func test_hud_row_auto_removed_icons_and_zero_content_shift() -> void:
 	await get_tree().process_frame
 
 
+func test_battle_loop_skips_outcome_dialog_when_another_dialog_is_open_and_marks_loot_new() -> void:
+	const INV_SCENE: PackedScene = preload("res://scenes/ui/dialogs/inventory_view.tscn")
+
+	var team: Team = Team.new([
+		Member.new(Character.new("bl_new_0", "Mona", 2000, "", -1, "knight"), true, 0),
+		Member.new(Character.new("bl_new_1", "Aria", 2000, "", -1, "mage"), true, 1),
+	])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0), [], "inv_bl_new")
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+	var local_toasts: ToastService = ToastService.new()
+	local_toasts.set_animation_duration(0.0)
+	add_child_autofree(local_toasts)
+	var settings_svc: AppSettingsService = AppSettingsService.new(TEST_DB)
+	add_child_autofree(settings_svc)
+
+	var host: VBoxContainer = VBoxContainer.new()
+	host.custom_minimum_size = Vector2(1040.0, 1920.0)
+	host.size = Vector2(1040.0, 1920.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var party_bar: PartyBarView = PARTY_BAR_SCENE.instantiate() as PartyBarView
+	party_bar.set_dialog_service(local_dialogs)
+	party_bar.set_team(team)
+	host.add_child(battle_stage)
+	host.add_child(party_bar)
+	await get_tree().process_frame
+
+	battle_stage.set_toast_service(local_toasts)
+	battle_stage.bind_services(party_bar, null, local_dialogs, team, inv, reg, prog)
+	var starts: Array[int] = [0]
+	battle_stage.battle_started.connect(func(_mid: String, _st: int) -> void:
+		starts[0] += 1
+	)
+
+	# 1. Auto-Loop ON + InventoryView open -> victory skips BattleOutcomeDialogView, settles loot as is_new, updates InventoryView live, silently restarts
+	var inv_view: InventoryView = INV_SCENE.instantiate() as InventoryView
+	inv_view.set_services(local_dialogs, settings_svc)
+	inv_view.init(inv)
+	local_dialogs.open(inv_view, false)
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	battle_stage.set_auto_loop(true)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	var exp_before: int = team.active_members[0].character.progression.experience
+	var aurum_before: int = inv.wallet.aurum
+	var safety: int = 0
+	while battle_stage.get_engine().outcome == CombatResult.Outcome.ONGOING and safety < 180:
+		battle_stage.step_battle_turn()
+		safety += 1
+	await get_tree().process_frame
+
+	assert_eq(local_dialogs.get_stack_count(), 1, "Outcome dialog must NOT open while InventoryView is open.")
+	assert_true(local_dialogs.get_current_dialog().get_content_container().get_child(0) is InventoryView)
+	assert_null(battle_stage.get_last_outcome_dialog())
+	var first_res: CombatResult = battle_stage.get_last_result()
+	assert_true(local_toasts.is_showing(), "Silent victory must show a compact toast.")
+	var first_loot_cnt: int = first_res.granted_stacks.size() + first_res.recruited_characters.size()
+	var expected_vic_toast: String = (
+		tr("BATTLE_SILENT_VICTORY_LOOT_TOAST_FMT") % [first_res.exp_awarded, first_res.aurum_awarded, first_loot_cnt]
+		if first_loot_cnt > 0
+		else tr("BATTLE_SILENT_VICTORY_TOAST_FMT") % [first_res.exp_awarded, first_res.aurum_awarded]
+	)
+	assert_eq(local_toasts.get_active_message(), expected_vic_toast)
+	local_toasts.clear()
+	assert_gt(team.active_members[0].character.progression.experience, exp_before)
+	assert_gt(inv.wallet.aurum, aurum_before)
+	assert_gt(inv.stacks.size(), 0)
+	for st: ItemStack in inv.stacks:
+		assert_true(st.is_new, "Loot dropped by combat must be marked is_new.")
+	assert_eq(inv.get_unseen_stack_count(), inv.stacks.size())
+
+	var inv_grid: ItemStackGridView = inv_view.get_node("%ItemStackGridView") as ItemStackGridView
+	var seen_new_badge_count: int = 0
+	for slot: SlotButtonView in inv_grid.get_slots():
+		if slot.get_data() != null and slot.is_new_badge_visible():
+			seen_new_badge_count += 1
+	assert_eq(seen_new_badge_count, inv.stacks.size(), "Open InventoryView must live-update NEW badges for combat loot.")
+
+	# Silent restart delay ticks cleanly and restarts next battle without disturbing open dialog
+	assert_true(battle_stage.is_silent_loop_restart_pending())
+	assert_almost_eq(battle_stage.get_silent_loop_restart_remaining(), BattleStageView.AUTO_LOOP_CLOSE_DELAY_SEC, 0.05)
+	battle_stage._process(2.0)
+	assert_true(battle_stage.is_silent_loop_restart_pending())
+	assert_false(battle_stage.is_running())
+	assert_eq(starts[0], 0)
+
+	battle_stage._process(3.1)
+	await get_tree().process_frame
+	assert_false(battle_stage.is_silent_loop_restart_pending())
+	assert_true(battle_stage.is_running())
+	assert_eq(starts[0], 1)
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_true(local_dialogs.get_current_dialog().get_content_container().get_child(0) is InventoryView)
+
+	# Disabling Auto-Loop during silent restart delay cancels restart cleanly
+	battle_stage.pause_battle()
+	safety = 0
+	while battle_stage.get_engine().outcome == CombatResult.Outcome.ONGOING and safety < 180:
+		battle_stage.step_battle_turn()
+		safety += 1
+	await get_tree().process_frame
+	assert_true(battle_stage.is_silent_loop_restart_pending())
+	battle_stage.set_auto_loop(false)
+	assert_false(battle_stage.is_silent_loop_restart_pending())
+	local_toasts.clear()
+	battle_stage._process(6.0)
+	assert_false(battle_stage.is_running())
+	assert_eq(starts[0], 1)
+
+	# 2. Auto-Loop OFF + dialog open -> victory skips outcome dialog and does NOT schedule silent restart
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	safety = 0
+	while battle_stage.get_engine().outcome == CombatResult.Outcome.ONGOING and safety < 180:
+		battle_stage.step_battle_turn()
+		safety += 1
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_null(battle_stage.get_last_outcome_dialog())
+	assert_false(battle_stage.is_silent_loop_restart_pending())
+	local_toasts.clear()
+
+	# 3. Auto-Loop ON + dialog open on timeout/defeat -> disables auto-loop, skips outcome dialog, no silent restart
+	battle_stage.set_auto_loop(true)
+	battle_stage.start_battle("map_whispering_woods", 1)
+	battle_stage._process(120.0)
+	await get_tree().process_frame
+	assert_false(battle_stage.is_auto_loop_enabled())
+	assert_false(battle_stage.is_running())
+	assert_false(battle_stage.is_silent_loop_restart_pending())
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_null(battle_stage.get_last_outcome_dialog())
+	assert_true(local_toasts.is_showing(), "Silent timeout must show a warning toast.")
+	assert_eq(local_toasts.get_active_message(), tr("BATTLE_SILENT_TIMEOUT_TOAST"))
+	local_toasts.clear()
+
+	# Verify German localization strings for silent outcome toasts
+	TranslationServer.set_locale("de")
+	assert_eq(tr("BATTLE_SILENT_VICTORY_TOAST_FMT"), "Sieg! +%d EP, +%d Aurum")
+	assert_eq(tr("BATTLE_SILENT_VICTORY_LOOT_TOAST_FMT"), "Sieg! +%d EP, +%d Aurum · +%d Beute")
+	assert_eq(tr("BATTLE_SILENT_DEFEAT_TOAST"), "Kampf beendet: Niederlage")
+	assert_eq(tr("BATTLE_SILENT_TIMEOUT_TOAST"), "Kampf beendet: Zeit abgelaufen!")
+	TranslationServer.set_locale("en")
+
+	# Close InventoryView; now with NO dialog open, Auto-Loop victory opens BattleOutcomeDialogView normally
+	# and its display loot tiles do NOT show NEW badges while inventory stacks DO have is_new == true.
+	local_dialogs.close_all()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 0)
+	var pre_open_inv_count: int = inv.stacks.size()
+
+	battle_stage.set_auto_loop(true)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	safety = 0
+	while battle_stage.get_engine().outcome == CombatResult.Outcome.ONGOING and safety < 180:
+		battle_stage.step_battle_turn()
+		safety += 1
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+	assert_false(local_toasts.is_showing(), "No redundant toast should show when BattleOutcomeDialogView opens normally.")
+	var outcome_view: BattleOutcomeDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_not_null(outcome_view)
+	assert_true(outcome_view.is_auto_close_active())
+	var outcome_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_gt(outcome_slots.size(), 0)
+	for o_slot: SlotButtonView in outcome_slots:
+		assert_false(o_slot.is_new_badge_visible(), "BattleOutcomeDialogView loot tiles must not show redundant NEW badges.")
+	assert_gte(inv.stacks.size(), pre_open_inv_count)
+	assert_gt(inv.get_unseen_stack_count(), 0, "Combat drops after closing InventoryView must be marked is_new.")
+	for g_stack: ItemStack in outcome_view.get_result().granted_stacks:
+		if g_stack == null or g_stack.item == null or g_stack.item.definition == null:
+			continue
+		var g_rarity: int = int(g_stack.item.rarity.rarity_type) if g_stack.item.rarity != null else 0
+		var found_new: bool = false
+		for inv_st: ItemStack in inv.stacks:
+			if inv_st == null or inv_st.item == null or inv_st.item.definition == null:
+				continue
+			var inv_rarity: int = int(inv_st.item.rarity.rarity_type) if inv_st.item.rarity != null else 0
+			if inv_st.item.definition.id == g_stack.item.definition.id and inv_rarity == g_rarity and inv_st.is_new:
+				found_new = true
+				break
+		assert_true(found_new, "Matching inventory stack for granted loot '%s' must be marked is_new." % g_stack.item.definition.id)
+
+	local_dialogs.close_all()
+	await get_tree().process_frame
+
+
 
 
 

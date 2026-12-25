@@ -27,10 +27,13 @@ var _dialogs_override: DialogService = null
 var _settings_override: AppSettingsService = null
 var _toasts_override: ToastService = null
 var _team_override: Team = null
+var _viewed_new_stack_ids: Dictionary = {}
+var _connected_dialogs: DialogService = null
 
 
 func init(data: Inventory) -> void:
 	_disconnect_inventory_signals()
+	_viewed_new_stack_ids.clear()
 	_data = data
 	_apply_data()
 
@@ -50,6 +53,9 @@ func init_data(data: Variant) -> void:
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+	if is_node_ready():
+		_connect_dialogs_signal()
+		_record_currently_displayed_if_top()
 
 
 func set_team(team: Team) -> void:
@@ -68,7 +74,9 @@ func set_services(
 	if team_svc != null:
 		_team_override = team_svc
 	if is_node_ready():
+		_connect_dialogs_signal()
 		_apply_data()
+		_record_currently_displayed_if_top()
 
 
 func get_data() -> Inventory:
@@ -172,6 +180,7 @@ func _ready() -> void:
 		_batch_selection_bar.confirm_pressed.connect(_on_batch_confirm_pressed)
 	if not _sort_options_view.sort_options_changed.is_connected(_on_sort_options_changed):
 		_sort_options_view.sort_options_changed.connect(_on_sort_options_changed)
+	_connect_dialogs_signal()
 	_apply_data()
 
 
@@ -207,7 +216,9 @@ func _exit_tree() -> void:
 	if _sort_options_view != null and is_instance_valid(_sort_options_view) \
 	and _sort_options_view.sort_options_changed.is_connected(_on_sort_options_changed):
 		_sort_options_view.sort_options_changed.disconnect(_on_sort_options_changed)
+	_disconnect_dialogs_signal()
 	_disconnect_inventory_signals()
+	_mark_viewed_stacks_seen()
 
 
 func _apply_data() -> void:
@@ -283,6 +294,7 @@ func _refresh_grid() -> void:
 		_empty_filter_label.visible = false
 		_item_stack_grid_view.visible = true
 		_item_stack_grid_view.init(_data.stacks, _data.size)
+		_record_currently_displayed_if_top()
 		return
 
 	var filtered: Array[ItemStack] = _get_filtered_stacks()
@@ -294,6 +306,7 @@ func _refresh_grid() -> void:
 		_empty_filter_label.visible = false
 		_item_stack_grid_view.visible = true
 		_item_stack_grid_view.init(filtered, 0)
+		_record_currently_displayed_if_top()
 
 
 func _connect_inventory_signals() -> void:
@@ -361,6 +374,9 @@ func _on_aurum_changed(_delta: int) -> void:
 func _on_item_stack_clicked(stack: ItemStack) -> void:
 	if stack == null or stack.item == null:
 		return
+	if _data != null and stack.is_new:
+		_data.mark_stack_seen(stack)
+		_viewed_new_stack_ids.erase(stack.id)
 	var dialogs_svc: DialogService = _get_dialogs()
 	if dialogs_svc == null:
 		return
@@ -613,6 +629,77 @@ func _sync_batch_ui() -> void:
 			preview_text,
 			cumulative_counts
 		)
+
+
+func _connect_dialogs_signal() -> void:
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == _connected_dialogs:
+		if _connected_dialogs != null and is_instance_valid(_connected_dialogs) and not _connected_dialogs.stack_changed.is_connected(_on_dialogs_stack_changed):
+			_connected_dialogs.stack_changed.connect(_on_dialogs_stack_changed)
+		return
+	_disconnect_dialogs_signal()
+	_connected_dialogs = dialogs_svc
+	if _connected_dialogs != null and is_instance_valid(_connected_dialogs) and not _connected_dialogs.stack_changed.is_connected(_on_dialogs_stack_changed):
+		_connected_dialogs.stack_changed.connect(_on_dialogs_stack_changed)
+
+
+func _disconnect_dialogs_signal() -> void:
+	if _connected_dialogs != null and is_instance_valid(_connected_dialogs) and _connected_dialogs.stack_changed.is_connected(_on_dialogs_stack_changed):
+		_connected_dialogs.stack_changed.disconnect(_on_dialogs_stack_changed)
+	_connected_dialogs = null
+
+
+func _find_host_dialog() -> DialogView:
+	var node: Node = get_parent()
+	while node != null:
+		if node is DialogView:
+			return node as DialogView
+		node = node.get_parent()
+	return null
+
+
+func _is_inventory_top_dialog() -> bool:
+	var host: DialogView = _find_host_dialog()
+	if host == null:
+		return true
+	var dialogs_svc: DialogService = _get_dialogs()
+	return dialogs_svc != null and dialogs_svc.is_open() and dialogs_svc.get_current_dialog() == host
+
+
+func _get_currently_displayed_stacks() -> Array[ItemStack]:
+	if _data == null:
+		var empty: Array[ItemStack] = []
+		return empty
+	if _selected_category_filter == ItemEnums.FILTER_ALL:
+		return _data.stacks
+	return _get_filtered_stacks()
+
+
+func _record_viewed_new_stacks(stacks: Array[ItemStack]) -> void:
+	for s: ItemStack in stacks:
+		if s != null and s.is_new and not s.id.is_empty():
+			_viewed_new_stack_ids[s.id] = true
+
+
+func _record_currently_displayed_if_top() -> void:
+	if is_node_ready() and _data != null and _item_stack_grid_view.visible and _is_inventory_top_dialog():
+		_record_viewed_new_stacks(_get_currently_displayed_stacks())
+
+
+func _on_dialogs_stack_changed(depth: int) -> void:
+	if depth <= 0:
+		return
+	_record_currently_displayed_if_top()
+
+
+func _mark_viewed_stacks_seen() -> void:
+	if _data == null or _viewed_new_stack_ids.is_empty():
+		return
+	var ids: Array[String] = []
+	for raw_key: Variant in _viewed_new_stack_ids.keys():
+		ids.append(str(raw_key))
+	_viewed_new_stack_ids.clear()
+	_data.mark_stacks_seen_by_ids(ids)
 
 
 func _get_dialogs() -> DialogService:

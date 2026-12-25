@@ -16,8 +16,11 @@ const CHECKBOX_UNCHECKED_TEX: Texture2D = preload("res://assets/sprites/ui_check
 @onready var _selection_highlight: Panel = %SelectionHighlight
 @onready var _selection_badge: TextureRect = %SelectionBadge
 @onready var _empty_slot_hint_icon: TextureRect = %EmptySlotHintIcon
+@onready var _new_badge: PanelContainer = %NewBadge
+@onready var _new_badge_label: Label = %NewBadgeLabel
 
 var _data: ItemStack = null
+var _connected_data: ItemStack = null
 var _character: Character = null
 var _neutral_definition: ItemDefinition = null
 var _neutral_icon_texture: Texture2D = null
@@ -31,14 +34,17 @@ var _empty_slot_hint_count: int = 0
 
 
 func init(data: ItemStack) -> void:
+	_disconnect_data_signal()
 	_data = data
 	_character = null
 	_neutral_definition = null
 	_neutral_icon_texture = null
+	_connect_data_signal()
 	_apply_data()
 
 
 func init_character(character: Character) -> void:
+	_disconnect_data_signal()
 	_data = null
 	_character = character
 	_neutral_definition = null
@@ -51,6 +57,7 @@ func get_character() -> Character:
 
 
 func init_neutral_definition(def: ItemDefinition) -> void:
+	_disconnect_data_signal()
 	_data = null
 	_character = null
 	_neutral_definition = def
@@ -62,6 +69,7 @@ func init_neutral_icon(
 	icon_tex: Texture2D,
 	border_color: Color = Color(0.88, 0.72, 0.32, 0.95)
 ) -> void:
+	_disconnect_data_signal()
 	_data = null
 	_character = null
 	_neutral_definition = null
@@ -135,6 +143,18 @@ func get_empty_slot_hint_icon() -> TextureRect:
 	return _empty_slot_hint_icon
 
 
+func is_new_badge_visible() -> bool:
+	return _new_badge != null and _new_badge.visible
+
+
+func get_new_badge() -> PanelContainer:
+	return _new_badge
+
+
+func get_new_badge_label() -> Label:
+	return _new_badge_label
+
+
 func _ready() -> void:
 	ButtonFeedback.attach(_texture_button, "ui_click", HapticsService.Preset.TAP)
 	if not _texture_button.pressed.is_connected(_on_texture_button_pressed):
@@ -142,7 +162,13 @@ func _ready() -> void:
 	_apply_data()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_apply_new_badge_visuals()
+
+
 func _exit_tree() -> void:
+	_disconnect_data_signal()
 	if _texture_button != null and is_instance_valid(_texture_button) and _texture_button.pressed.is_connected(_on_texture_button_pressed):
 		_texture_button.pressed.disconnect(_on_texture_button_pressed)
 
@@ -150,6 +176,7 @@ func _exit_tree() -> void:
 func _apply_data() -> void:
 	if not is_node_ready():
 		return
+	_connect_data_signal()
 	if _data != null and _data.item != null and _data.item.definition != null:
 		_init_visuals()
 		return
@@ -186,6 +213,7 @@ func _init_neutral_icon_visuals() -> void:
 	icon_style.corner_radius_bottom_right = 8
 	_background.add_theme_stylebox_override(&"panel", icon_style)
 	_apply_selection_visuals()
+	_apply_new_badge_visuals()
 
 
 func _init_neutral_visuals() -> void:
@@ -211,6 +239,7 @@ func _init_neutral_visuals() -> void:
 	neutral_style.corner_radius_bottom_right = 8
 	_background.add_theme_stylebox_override(&"panel", neutral_style)
 	_apply_selection_visuals()
+	_apply_new_badge_visuals()
 
 
 func _init_visuals() -> void:
@@ -227,6 +256,7 @@ func _init_visuals() -> void:
 	_background.add_theme_stylebox_override(&"panel", RarityColorMapper.create_panel_style(_data.item.rarity))
 	_apply_placeholder_visuals()
 	_apply_selection_visuals()
+	_apply_new_badge_visuals()
 
 
 func _init_character_visuals() -> void:
@@ -242,6 +272,7 @@ func _init_character_visuals() -> void:
 	_background.add_theme_stylebox_override(&"panel", RarityColorMapper.create_panel_style(_character.get_rarity()))
 	_apply_placeholder_visuals()
 	_apply_selection_visuals()
+	_apply_new_badge_visuals()
 
 
 func _resolve_character_crest_texture(character: Character) -> Texture2D:
@@ -278,6 +309,7 @@ func _reset_visuals() -> void:
 	empty_style.corner_radius_bottom_right = 8
 	_background.add_theme_stylebox_override(&"panel", empty_style)
 	_apply_selection_visuals()
+	_apply_new_badge_visuals()
 
 
 func _apply_selection_visuals() -> void:
@@ -329,6 +361,47 @@ func _apply_placeholder_visuals() -> void:
 	var has_content: bool = (_data != null and _data.item != null and _data.item.definition != null) or (_character != null)
 	_placeholder_icon.texture = _placeholder_texture
 	_placeholder_icon.visible = (not has_content) and (_placeholder_texture != null)
+
+
+func _apply_new_badge_visuals() -> void:
+	if not is_node_ready():
+		return
+	var show_new: bool = (
+		_data != null
+		and _data.item != null
+		and _data.item.definition != null
+		and _data.is_new
+	)
+	if _new_badge != null:
+		_new_badge.visible = show_new
+	if _new_badge_label != null:
+		_new_badge_label.text = tr("ITEM_NEW_BADGE")
+
+
+func _connect_data_signal() -> void:
+	if _data == _connected_data:
+		if _connected_data != null and is_instance_valid(_connected_data) and not _connected_data.changed.is_connected(_on_data_changed):
+			_connected_data.changed.connect(_on_data_changed)
+		return
+	_disconnect_data_signal()
+	_connected_data = _data
+	if _connected_data != null and is_instance_valid(_connected_data) and not _connected_data.changed.is_connected(_on_data_changed):
+		_connected_data.changed.connect(_on_data_changed)
+
+
+func _disconnect_data_signal() -> void:
+	if _connected_data != null and is_instance_valid(_connected_data) and _connected_data.changed.is_connected(_on_data_changed):
+		_connected_data.changed.disconnect(_on_data_changed)
+	_connected_data = null
+
+
+func _on_data_changed() -> void:
+	if not is_node_ready():
+		return
+	if _data != null and _data.item != null and _data.item.definition != null:
+		_quantity_control.visible = _data.item.definition.is_stackable() and _data.quantity > 1
+		_quantity_label.text = str(_data.quantity)
+	_apply_new_badge_visuals()
 
 
 func _on_texture_button_pressed() -> void:

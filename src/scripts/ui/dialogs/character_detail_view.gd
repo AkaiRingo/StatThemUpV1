@@ -685,6 +685,7 @@ func _select_equipment_from_inventory(
 		return null
 	var grid_view: ItemGridView = ITEM_GRID_SCENE.instantiate() as ItemGridView
 	grid_view.set_dialog_service(dialogs_svc)
+	grid_view.set_inventory(_equipment_controller.get_inventory())
 	var heading: String = tr("CHARACTER_SELECT_SLOT") % ItemEnums.get_slot_name(slot)
 	grid_view.init(available, 0, heading, compare_item, true)
 	var selected: Variant = await dialogs_svc.open_and_wait(grid_view, false, Callable(), null)

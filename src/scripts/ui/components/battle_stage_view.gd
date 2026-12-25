@@ -35,6 +35,7 @@ const HERO_WALKABLE_MAX_X_RATIO: float = 0.44
 const ENEMY_WALKABLE_MIN_X_RATIO: float = 0.56
 const ENEMY_WALKABLE_MAX_X_RATIO: float = 0.92
 const AUTO_LOOP_CLOSE_DELAY_SEC: float = BattleOutcomeDialogView.DEFAULT_AUTO_LOOP_DELAY_SEC
+const AUTO_LOOP_SILENT_RESTART_DELAY_SEC: float = AUTO_LOOP_CLOSE_DELAY_SEC
 const TIMER_NORMAL_COLOR: Color = Color(0.92, 0.95, 1.0, 1.0)
 const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 
@@ -64,6 +65,7 @@ var _engine: CombatEngine = null
 var _party_bar: PartyBarView = null
 var _game_state: GameStateService = null
 var _dialogs_override: DialogService = null
+var _toasts_override: ToastService = null
 var _team_override: Team = null
 var _inventory_override: Inventory = null
 var _registry_override: ItemRegistry = null
@@ -92,10 +94,16 @@ var _defer_state_sync_for_impact: bool = false
 var _pending_finish_active: bool = false
 var _pending_finish_participants: Array[Dictionary] = []
 var _auto_loop_enabled: bool = false
+var _pending_silent_loop_restart: bool = false
+var _silent_loop_restart_remaining: float = 0.0
 var _meter_rate_refresh_accum: float = 0.0
 var _backdrop_atmo_material: ShaderMaterial = null
 var _foreground_atmo_material: ShaderMaterial = null
 var _current_lighting_cfg: Dictionary = {}
+
+
+func set_toast_service(service: ToastService) -> void:
+	_toasts_override = service
 
 
 func bind_services(
@@ -126,6 +134,7 @@ func bind_services(
 
 
 func load_stage_preview(map_id: String, stage_number: int) -> void:
+	_cancel_silent_loop_restart()
 	_running = false
 	_post_action_cooldown = 0.0
 	_last_result = null
@@ -166,6 +175,7 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 
 
 func start_battle(map_id: String = "", stage_number: int = -1) -> void:
+	_cancel_silent_loop_restart()
 	_close_active_outcome_dialog_if_open()
 	if not map_id.is_empty():
 		var target_stage: int = stage_number if stage_number > 0 else 1
@@ -203,14 +213,24 @@ func set_auto_loop(enabled: bool) -> void:
 	if is_node_ready() and _loop_button != null:
 		_loop_button.set_pressed_no_signal(_auto_loop_enabled)
 		_sync_loop_button_ui()
-	if not _auto_loop_enabled and _active_outcome_view != null and is_instance_valid(_active_outcome_view):
-		_active_outcome_view.cancel_auto_close()
+	if not _auto_loop_enabled:
+		_cancel_silent_loop_restart()
+		if _active_outcome_view != null and is_instance_valid(_active_outcome_view):
+			_active_outcome_view.cancel_auto_close()
 	if changed:
 		auto_loop_changed.emit(_auto_loop_enabled)
 
 
 func is_auto_loop_enabled() -> bool:
 	return _auto_loop_enabled
+
+
+func is_silent_loop_restart_pending() -> bool:
+	return _pending_silent_loop_restart
+
+
+func get_silent_loop_restart_remaining() -> float:
+	return _silent_loop_restart_remaining
 
 
 func flee_battle() -> void:
@@ -407,6 +427,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_cancel_silent_loop_restart()
 	_running = false
 	_active_outcome_view = null
 	_clear_combat_visuals()
@@ -468,6 +489,16 @@ func _process(delta: float) -> void:
 	_tick_floating_numbers(delta)
 	_tick_token_motions(delta)
 	_tick_projectiles(delta)
+	if _pending_silent_loop_restart:
+		if not _auto_loop_enabled:
+			_cancel_silent_loop_restart()
+		else:
+			_silent_loop_restart_remaining = maxf(0.0, _silent_loop_restart_remaining - delta)
+			if _silent_loop_restart_remaining <= 0.0:
+				_cancel_silent_loop_restart()
+				if _auto_loop_enabled and is_inside_tree():
+					start_battle(_current_map_id, _current_stage)
+				return
 	_tick_delayed_callbacks(delta, speed_mult)
 
 	if _action_in_progress and not _has_pending_choreography():
@@ -1066,6 +1097,11 @@ func _open_outcome_dialog(participants: Array[Dictionary]) -> void:
 	if dialogs_svc == null:
 		return
 	_close_active_outcome_dialog_if_open()
+	if dialogs_svc.is_open():
+		_show_silent_outcome_toast()
+		if _auto_loop_enabled and _last_result.outcome == CombatResult.Outcome.VICTORY:
+			_schedule_silent_loop_restart()
+		return
 	var outcome_view: BattleOutcomeDialogView = BATTLE_OUTCOME_DIALOG_SCENE.instantiate() as BattleOutcomeDialogView
 	outcome_view.init(_last_result, participants, dialogs_svc)
 	outcome_view.auto_close_completed.connect(_on_outcome_auto_close_completed)
@@ -1074,6 +1110,36 @@ func _open_outcome_dialog(participants: Array[Dictionary]) -> void:
 	dialogs_svc.open(outcome_view, false)
 	if _auto_loop_enabled and _last_result.outcome == CombatResult.Outcome.VICTORY:
 		outcome_view.enable_auto_close(AUTO_LOOP_CLOSE_DELAY_SEC)
+
+
+func _show_silent_outcome_toast() -> void:
+	if _last_result == null:
+		return
+	var toasts_svc: ToastService = _resolve_toasts()
+	if toasts_svc == null:
+		return
+	if _last_result.outcome == CombatResult.Outcome.VICTORY:
+		var loot_count: int = _last_result.granted_stacks.size() + _last_result.recruited_characters.size()
+		var msg: String = (
+			tr("BATTLE_SILENT_VICTORY_LOOT_TOAST_FMT") % [_last_result.exp_awarded, _last_result.aurum_awarded, loot_count]
+			if loot_count > 0
+			else tr("BATTLE_SILENT_VICTORY_TOAST_FMT") % [_last_result.exp_awarded, _last_result.aurum_awarded]
+		)
+		toasts_svc.show_success(msg, 2.0)
+	elif _last_result.timed_out:
+		toasts_svc.show_warning(tr("BATTLE_SILENT_TIMEOUT_TOAST"), 2.6)
+	else:
+		toasts_svc.show_warning(tr("BATTLE_SILENT_DEFEAT_TOAST"), 2.6)
+
+
+func _schedule_silent_loop_restart(delay_seconds: float = AUTO_LOOP_SILENT_RESTART_DELAY_SEC) -> void:
+	_pending_silent_loop_restart = true
+	_silent_loop_restart_remaining = maxf(0.05, delay_seconds)
+
+
+func _cancel_silent_loop_restart() -> void:
+	_pending_silent_loop_restart = false
+	_silent_loop_restart_remaining = 0.0
 
 
 func _close_active_outcome_dialog_if_open() -> void:
@@ -1865,6 +1931,16 @@ func _resolve_dialogs() -> DialogService:
 		if node != null:
 			return node
 	return DialogService.instance
+
+
+func _resolve_toasts() -> ToastService:
+	if _toasts_override != null:
+		return _toasts_override
+	if is_inside_tree():
+		var node: ToastService = get_node_or_null("/root/Toasts") as ToastService
+		if node != null:
+			return node
+	return ToastService.instance
 
 
 func _resolve_team() -> Team:

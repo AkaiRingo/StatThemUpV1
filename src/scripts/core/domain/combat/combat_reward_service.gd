@@ -66,7 +66,7 @@ static func settle_victory(
 			if pair == null or pair.item == null or pair.quantity <= 0:
 				continue
 			if inventory != null:
-				var add_res: DomainResult = inventory.try_add_item(pair)
+				var add_res: DomainResult = inventory.try_add_item(pair, true)
 				if add_res.is_failure():
 					overflow_count += 1
 					continue

@@ -277,7 +277,7 @@ static func claim_rewards(
 	var overflow_count: int = 0
 	for pair: ItemQuantityPair in combined_pairs:
 		if inventory != null:
-			var add_res: DomainResult = inventory.try_add_item(pair)
+			var add_res: DomainResult = inventory.try_add_item(pair, true)
 			if add_res.is_failure():
 				overflow_count += 1
 				continue

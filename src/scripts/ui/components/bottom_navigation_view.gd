@@ -41,6 +41,8 @@ var _inventory: Inventory = null
 var _team: Team = null
 var _game_state_override: GameStateService = null
 var _active_map_view: WorldMapView = null
+var _connected_inventory: Inventory = null
+var _connected_game_state: GameStateService = null
 
 
 func set_dialog_service(service: DialogService) -> void:
@@ -49,6 +51,8 @@ func set_dialog_service(service: DialogService) -> void:
 
 func set_inventory(inventory: Inventory) -> void:
 	_inventory = inventory
+	if is_node_ready():
+		_bind_inventory_badge_sources()
 
 
 func set_team(team: Team) -> void:
@@ -57,6 +61,12 @@ func set_team(team: Team) -> void:
 
 func set_game_state(service: GameStateService) -> void:
 	_game_state_override = service
+	if is_node_ready():
+		_bind_inventory_badge_sources()
+
+
+func get_inventory_button() -> BottomNavButton:
+	return _inventory_button
 
 
 func open_team(team: Team = null) -> DialogView:
@@ -143,9 +153,11 @@ func _ready() -> void:
 		ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
 		if not btn.pressed.is_connected(handler):
 			btn.pressed.connect(handler)
+	_bind_inventory_badge_sources()
 
 
 func _exit_tree() -> void:
+	_disconnect_inventory_badge_sources()
 	_disconnect_active_map_view()
 	for entry: Dictionary in _get_button_bindings():
 		var btn: BaseButton = entry["button"] as BaseButton
@@ -265,6 +277,54 @@ func _disconnect_active_map_view() -> void:
 		if _active_map_view.stage_go_to_requested.is_connected(_on_world_map_stage_go_to_requested):
 			_active_map_view.stage_go_to_requested.disconnect(_on_world_map_stage_go_to_requested)
 	_active_map_view = null
+
+
+func _bind_inventory_badge_sources() -> void:
+	_disconnect_inventory_badge_sources()
+	if _inventory == null:
+		var gs: GameStateService = _get_game_state()
+		if gs != null and is_instance_valid(gs):
+			_connected_game_state = gs
+			if not _connected_game_state.inventory_loaded.is_connected(_on_game_state_inventory_loaded):
+				_connected_game_state.inventory_loaded.connect(_on_game_state_inventory_loaded)
+	var target_inv: Inventory = _inventory
+	if target_inv == null and _connected_game_state != null and is_instance_valid(_connected_game_state):
+		target_inv = _connected_game_state.get_inventory()
+	if target_inv != null and is_instance_valid(target_inv):
+		_connected_inventory = target_inv
+		if not _connected_inventory.changed.is_connected(_refresh_inventory_badge):
+			_connected_inventory.changed.connect(_refresh_inventory_badge)
+		if not _connected_inventory.unseen_changed.is_connected(_refresh_inventory_badge):
+			_connected_inventory.unseen_changed.connect(_refresh_inventory_badge)
+	_refresh_inventory_badge()
+
+
+func _disconnect_inventory_badge_sources() -> void:
+	if _connected_inventory != null and is_instance_valid(_connected_inventory):
+		if _connected_inventory.changed.is_connected(_refresh_inventory_badge):
+			_connected_inventory.changed.disconnect(_refresh_inventory_badge)
+		if _connected_inventory.unseen_changed.is_connected(_refresh_inventory_badge):
+			_connected_inventory.unseen_changed.disconnect(_refresh_inventory_badge)
+	_connected_inventory = null
+	if _connected_game_state != null and is_instance_valid(_connected_game_state):
+		if _connected_game_state.inventory_loaded.is_connected(_on_game_state_inventory_loaded):
+			_connected_game_state.inventory_loaded.disconnect(_on_game_state_inventory_loaded)
+	_connected_game_state = null
+
+
+func _on_game_state_inventory_loaded(_inv: Inventory) -> void:
+	_bind_inventory_badge_sources()
+
+
+func _refresh_inventory_badge() -> void:
+	if _inventory_button == null or not is_instance_valid(_inventory_button):
+		return
+	var target_inv: Inventory = _inventory
+	if target_inv == null:
+		var gs: GameStateService = _get_game_state()
+		if gs != null and is_instance_valid(gs):
+			target_inv = gs.get_inventory()
+	_inventory_button.set_badge_count(target_inv.get_unseen_stack_count() if target_inv != null else 0)
 
 
 func _on_world_map_stage_go_to_requested(map_id: String, stage_number: int) -> void:

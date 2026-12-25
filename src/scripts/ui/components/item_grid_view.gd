@@ -24,6 +24,7 @@ var _allow_actions: bool = true
 var _grid_min_height: float = -1.0
 var _slot_alignment: FlowContainer.AlignmentMode = FlowContainer.ALIGNMENT_BEGIN
 var _dialogs_override: DialogService = null
+var _inventory_override: Inventory = null
 
 
 func init(
@@ -62,6 +63,10 @@ func init_data(data: Variant) -> void:
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+
+
+func set_inventory(inventory: Inventory) -> void:
+	_inventory_override = inventory
 
 
 func set_grid_min_height(height: float) -> void:
@@ -133,6 +138,12 @@ func _on_character_clicked(character: Character) -> void:
 func _on_item_stack_clicked(stack: ItemStack) -> void:
 	if stack == null:
 		return
+	if stack.is_new:
+		var inv: Inventory = _get_inventory()
+		if inv != null and inv.stacks.has(stack):
+			inv.mark_stack_seen(stack)
+		else:
+			stack.is_new = false
 	item_stack_clicked.emit(stack)
 
 	var dialogs_svc: DialogService = _get_dialogs()
@@ -194,6 +205,13 @@ func _get_dialogs() -> DialogService:
 func _get_game_state() -> GameStateService:
 	var node: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
 	return node if node != null else GameStateService.instance
+
+
+func _get_inventory() -> Inventory:
+	if _inventory_override != null:
+		return _inventory_override
+	var gs: GameStateService = _get_game_state()
+	return gs.get_inventory() if gs != null else null
 
 
 func _get_toasts() -> ToastService:

@@ -8,6 +8,7 @@ signal changed()
 var id: String = ""
 var item: Item = null
 var _quantity: int = 1
+var _is_new: bool = false
 
 var quantity: int:
 	get:
@@ -16,10 +17,20 @@ var quantity: int:
 		_quantity = value
 		changed.emit()
 
+var is_new: bool:
+	get:
+		return _is_new
+	set(value):
+		if _is_new == value:
+			return
+		_is_new = value
+		changed.emit()
 
-func _init(p_item: Item = null, p_quantity: int = 1, p_id: String = "") -> void:
+
+func _init(p_item: Item = null, p_quantity: int = 1, p_id: String = "", p_is_new: bool = false) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
 	item = p_item
+	_is_new = p_is_new
 
 	var max_sz: int = GameConfig.ITEM_MAX_STACK_SIZE
 	if item != null and item.definition != null:

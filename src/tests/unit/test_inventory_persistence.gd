@@ -724,3 +724,88 @@ func test_starter_inventory_upgrades_legacy_empty_db_and_respects_emptied_invent
 	assert_eq(inv_c.wallet.aurum, 123)
 	assert_eq(inv_c.stacks.size(), 0)
 	assert_eq(settings_c.get_database().get_value("inventory.starter_seeded.player_inventory", ""), "1")
+
+
+func test_sqlite_v15_to_v16_migration_and_is_new_persistence_round_trip() -> void:
+	var data: Dictionary = _build_registry_and_defs()
+	var registry: ItemRegistry = data["registry"] as ItemRegistry
+	var apple_def: MaterialDefinition = data["apple_def"] as MaterialDefinition
+	var helm_def: ArmorDefinition = data["helm_def"] as ArmorDefinition
+	var common: Rarity = data["common"] as Rarity
+	var epic: Rarity = data["epic"] as Rarity
+
+	# 1. Seed a v15 database (before is_new column existed) with 1 stackable + 1 equipment stack.
+	var db_v15: DatabaseService = DatabaseService.new(TEST_DB)
+	assert_true(db_v15.open(15), "Opening DB at v15 failed: %s" % db_v15.last_error)
+	assert_eq(db_v15.get_schema_version(), 15)
+	var legacy_inv: Inventory = Inventory.new(12, Wallet.new(50), [], "legacy_v15_inv")
+	legacy_inv.try_add_item(ItemQuantityPair.new(MaterialItem.new(apple_def, common, "v15_apple"), 3), true)
+	legacy_inv.try_add_item(ItemQuantityPair.new(Armor.new(helm_def, epic, null, "v15_helm"), 1), true)
+	assert_true(InventoryRepository.save_inventory(db_v15, legacy_inv))
+	db_v15.close()
+
+	# 2. Upgrade to latest schema (v16+) and verify legacy rows default to is_new == false.
+	var db_v16: DatabaseService = DatabaseService.new(TEST_DB)
+	assert_true(db_v16.open(), "Upgrading DB to latest schema failed: %s" % db_v16.last_error)
+	assert_gte(db_v16.get_schema_version(), 16)
+	var migrated_inv: Inventory = InventoryRepository.load_inventory(db_v16, registry, "legacy_v15_inv")
+	assert_not_null(migrated_inv)
+	assert_eq(migrated_inv.stacks.size(), 2)
+	assert_false(migrated_inv.stacks[0].is_new)
+	assert_false(migrated_inv.stacks[1].is_new)
+	assert_eq(migrated_inv.get_unseen_stack_count(), 0)
+	db_v16.close()
+
+	# 3. Verify starter inventory seeds with 0 unseen stacks.
+	DatabaseService.remove_database_files(TEST_DB)
+	var catalog: ItemCatalog = ResourceLoader.load("res://data/item_catalog.tres") as ItemCatalog
+	var starter: StarterInventoryConfig = ResourceLoader.load("res://data/starter_inventory.tres") as StarterInventoryConfig
+	var catalog_reg: ItemRegistry = ItemRegistry.from_catalog(catalog)
+
+	var settings_s: AppSettingsService = AppSettingsService.new(TEST_DB)
+	var gs_s: GameStateService = GameStateService.new(settings_s, catalog_reg, "starter_seen_inv", starter)
+	add_child_autofree(settings_s)
+	add_child_autofree(gs_s)
+	assert_eq(gs_s.get_inventory().get_unseen_stack_count(), 0)
+	remove_child(gs_s)
+	remove_child(settings_s)
+
+	# 4. Verify mark_new and mark_stack_seen auto-save and round-trip through GameStateService.
+	DatabaseService.remove_database_files(TEST_DB)
+	var settings_a: AppSettingsService = AppSettingsService.new(TEST_DB)
+	var gs_a: GameStateService = GameStateService.new(settings_a, registry, "new_flag_inv")
+	add_child_autofree(settings_a)
+	add_child_autofree(gs_a)
+
+	var inv_a: Inventory = gs_a.get_inventory()
+	assert_true(inv_a.try_add_item(ItemQuantityPair.new(MaterialItem.new(apple_def, common, "new_apple"), 4), true).is_success)
+	assert_true(inv_a.try_add_item(ItemQuantityPair.new(Armor.new(helm_def, epic, null, "new_helm"), 1), true).is_success)
+	assert_false(gs_a.is_dirty(), "Adding unseen items must auto-save.")
+	remove_child(gs_a)
+	remove_child(settings_a)
+
+	var settings_b: AppSettingsService = AppSettingsService.new(TEST_DB)
+	var gs_b: GameStateService = GameStateService.new(settings_b, registry, "new_flag_inv")
+	add_child_autofree(settings_b)
+	add_child_autofree(gs_b)
+
+	var inv_b: Inventory = gs_b.get_inventory()
+	assert_eq(inv_b.stacks.size(), 2)
+	assert_eq(inv_b.get_unseen_stack_count(), 2)
+	assert_true(inv_b.stacks[0].is_new)
+	assert_true(inv_b.stacks[1].is_new)
+
+	assert_true(inv_b.mark_stack_seen(inv_b.stacks[0]))
+	assert_false(gs_b.is_dirty(), "mark_stack_seen must auto-save via unseen_changed.")
+	remove_child(gs_b)
+	remove_child(settings_b)
+
+	var settings_c: AppSettingsService = AppSettingsService.new(TEST_DB)
+	var gs_c: GameStateService = GameStateService.new(settings_c, registry, "new_flag_inv")
+	add_child_autofree(settings_c)
+	add_child_autofree(gs_c)
+
+	var inv_c: Inventory = gs_c.get_inventory()
+	assert_eq(inv_c.get_unseen_stack_count(), 1)
+	assert_false(inv_c.stacks[0].is_new)
+	assert_true(inv_c.stacks[1].is_new)
