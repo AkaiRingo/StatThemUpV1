@@ -13,6 +13,11 @@ var _body_text: String = "CONFIRM_DEMO_BODY"
 var _confirm_text: String = "BTN_CONFIRM"
 var _cancel_text: String = "BTN_CANCEL"
 var _destructive: bool = false
+var _dialogs_override: DialogService = null
+
+
+func set_dialog_service(service: DialogService) -> void:
+	_dialogs_override = service
 
 
 func init_data(data: Dictionary) -> void:
@@ -74,12 +79,19 @@ func _apply_destructive_style() -> void:
 
 
 func _on_cancel_pressed() -> void:
-	var service: DialogService = DialogService.instance
+	var service: DialogService = _get_dialogs()
 	if service != null:
 		service.close_with_result(false)
 
 
 func _on_confirm_pressed() -> void:
-	var service: DialogService = DialogService.instance
+	var service: DialogService = _get_dialogs()
 	if service != null:
 		service.close_with_result(true)
+
+
+func _get_dialogs() -> DialogService:
+	if _dialogs_override != null:
+		return _dialogs_override
+	var node: DialogService = (get_node_or_null("/root/Dialogs") as DialogService) if is_inside_tree() else null
+	return node if node != null else DialogService.instance

@@ -8,6 +8,7 @@ const SKILL_EFFECT_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/
 const ITEM_STACK_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
 const ITEM_GRID_SCENE: PackedScene = preload("res://scenes/ui/components/item_grid_view.tscn")
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
+const MASTERY_INVEST_SCENE: PackedScene = preload("res://scenes/ui/dialogs/mastery_invest_dialog_view.tscn")
 
 @onready var _skill_icon: TextureRect = %SkillIcon
 @onready var _target_label: Label = %TargetLabel
@@ -23,6 +24,7 @@ const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/ite
 @onready var _skill_scaling_bonus_label: Label = %SkillScalingBonusLabel
 @onready var _skill_exp_text_label: Label = %SkillExpTextLabel
 @onready var _skill_exp_bar: ProgressBar = %SkillExpBar
+@onready var _invest_mastery_button: Button = %InvestMasteryButton
 @onready var _rune_slots_section: VBoxContainer = %RuneSlotsSection
 @onready var _rune_slots_header_label: Label = %RuneSlotsHeaderLabel
 @onready var _rune_slot_nodes: Array[PanelContainer] = [
@@ -37,6 +39,8 @@ var _dialogs_override: DialogService = null
 var _inventory_override: Inventory = null
 var _toasts_override: ToastService = null
 var _registry_override: ItemRegistry = null
+var _account_state_override: AccountState = null
+var _connected_account_state: AccountState = null
 var _rune_controller: CharacterRuneController = CharacterRuneController.new()
 var _rune_slot_callbacks: Array[Dictionary] = []
 
@@ -71,16 +75,24 @@ func set_services(
 	dialogs_svc: DialogService,
 	inventory: Inventory = null,
 	toasts_svc: ToastService = null,
-	registry: ItemRegistry = null
+	registry: ItemRegistry = null,
+	account_state: AccountState = null
 ) -> void:
+	_disconnect_account_signals()
 	_dialogs_override = dialogs_svc
 	_inventory_override = inventory
 	_toasts_override = toasts_svc
 	_registry_override = registry
+	_account_state_override = account_state
 	_rune_controller.set_inventory(inventory)
 	_rune_controller.set_registry(registry)
+	_connect_account_signals()
 	if is_node_ready():
 		_apply_data()
+
+
+func get_invest_mastery_button() -> Button:
+	return _invest_mastery_button
 
 
 func get_rune_slot_button(slot_index: int) -> Button:
@@ -140,13 +152,20 @@ func select_status_effect(status_id: String) -> DialogView:
 func _ready() -> void:
 	if not _description_rich_text.meta_clicked.is_connected(_on_description_meta_clicked):
 		_description_rich_text.meta_clicked.connect(_on_description_meta_clicked)
+	ButtonFeedback.attach(_invest_mastery_button, "ui_click", HapticsService.Preset.TAP)
+	if not _invest_mastery_button.pressed.is_connected(_on_invest_mastery_button_pressed):
+		_invest_mastery_button.pressed.connect(_on_invest_mastery_button_pressed)
+	_connect_account_signals()
 	_connect_rune_slot_buttons()
 	_apply_data()
 
 
 func _exit_tree() -> void:
 	_disconnect_owner_signals()
+	_disconnect_account_signals()
 	_disconnect_rune_slot_buttons()
+	if _invest_mastery_button != null and is_instance_valid(_invest_mastery_button) and _invest_mastery_button.pressed.is_connected(_on_invest_mastery_button_pressed):
+		_invest_mastery_button.pressed.disconnect(_on_invest_mastery_button_pressed)
 	if _description_rich_text != null and is_instance_valid(_description_rich_text) and _description_rich_text.meta_clicked.is_connected(_on_description_meta_clicked):
 		_description_rich_text.meta_clicked.disconnect(_on_description_meta_clicked)
 
@@ -246,6 +265,13 @@ func _apply_skill_progress_ui() -> void:
 		_skill_scaling_bonus_label.text = ""
 		_skill_scaling_bonus_label.visible = false
 
+	_connect_account_signals()
+	var acct: AccountState = _resolve_account_state()
+	var can_invest: bool = (not is_max and acct != null and acct.mastery_exp_pool > 0)
+	_invest_mastery_button.visible = can_invest
+	if can_invest:
+		_invest_mastery_button.text = tr("SKILL_INVEST_ESSENCE_BTN_FMT") % acct.format_mastery_exp()
+
 	_rune_slots_header_label.text = tr("SKILL_RUNE_SLOTS_HEADER_FMT") % [unlocked_slots, SkillProgression.MAX_RUNE_SLOTS]
 	var empty_pad_style: StyleBoxEmpty = StyleBoxEmpty.new()
 	var icon_pad_style: StyleBoxEmpty = StyleBoxEmpty.new()
@@ -337,6 +363,39 @@ func _disconnect_owner_signals() -> void:
 
 func _on_owner_changed() -> void:
 	_apply_data()
+
+
+func _connect_account_signals() -> void:
+	var acct: AccountState = _resolve_account_state()
+	if acct == _connected_account_state:
+		return
+	_disconnect_account_signals()
+	_connected_account_state = acct
+	if _connected_account_state != null and not _connected_account_state.changed.is_connected(_on_owner_changed):
+		_connected_account_state.changed.connect(_on_owner_changed)
+
+
+func _disconnect_account_signals() -> void:
+	if _connected_account_state != null and is_instance_valid(_connected_account_state) and _connected_account_state.changed.is_connected(_on_owner_changed):
+		_connected_account_state.changed.disconnect(_on_owner_changed)
+	_connected_account_state = null
+
+
+func _on_invest_mastery_button_pressed() -> void:
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	var acct: AccountState = _resolve_account_state()
+	if dialogs_svc == null or _owner_character == null or _skill == null or acct == null:
+		return
+	var invest_view: MasteryInvestDialogView = MASTERY_INVEST_SCENE.instantiate() as MasteryInvestDialogView
+	invest_view.set_services(dialogs_svc, _resolve_toasts())
+	invest_view.init(_owner_character, _skill, acct)
+	dialogs_svc.open(invest_view, false)
+
+
+func _resolve_account_state() -> AccountState:
+	if _account_state_override != null:
+		return _account_state_override
+	return GameStateService.instance.get_account_state() if GameStateService.instance != null else null
 
 
 func _on_description_meta_clicked(meta: Variant) -> void:

@@ -11,6 +11,7 @@ signal team_saved(team: Team)
 signal world_progress_loaded(progress: WorldMapProgress)
 signal afk_state_loaded(afk_state: AfkState)
 signal afk_offline_session_ended(added_seconds: int, victories_ready: int)
+signal account_state_loaded(account_state: AccountState)
 signal state_reset()
 
 const DEFAULT_GAME_CONFIG_PATH: String = GameConfiguration.DEFAULT_CONFIG_PATH
@@ -36,18 +37,22 @@ var _inventory_id: String = InventoryRepository.PLAYER_INVENTORY_ID
 var _team_id: String = TeamRepository.PLAYER_TEAM_ID
 var _world_id: String = WorldAfkRepository.PLAYER_WORLD_ID
 var _afk_id: String = WorldAfkRepository.PLAYER_AFK_ID
+var _account_id: String = AccountStateRepository.PLAYER_ACCOUNT_ID
 var _inventory: Inventory = null
 var _team: Team = null
 var _world_map_progress: WorldMapProgress = WorldMapProgress.new()
 var _afk_state: AfkState = AfkState.new()
+var _account_state: AccountState = AccountState.new()
 var _is_loading: bool = false
 var _is_team_loading: bool = false
 var _is_world_loading: bool = false
 var _is_afk_loading: bool = false
+var _is_account_loading: bool = false
 var _dirty: bool = false
 var _team_dirty: bool = false
 var _world_dirty: bool = false
 var _afk_dirty: bool = false
+var _account_dirty: bool = false
 var _clock_provider: Callable = Callable()
 var _has_pending_offline_popup: bool = false
 
@@ -110,6 +115,7 @@ func _ready() -> void:
 	load_or_create_team()
 	load_or_create_world_progress()
 	load_or_create_afk_state()
+	load_or_create_account_state()
 
 
 func _exit_tree() -> void:
@@ -126,10 +132,13 @@ func _exit_tree() -> void:
 		save_world_progress()
 	if _afk_dirty and _get_db() != null:
 		save_afk_state()
+	if _account_dirty and _get_db() != null:
+		save_account_state()
 	_disconnect_inventory_signals()
 	_disconnect_team_signals()
 	_disconnect_world_signals()
 	_disconnect_afk_signals()
+	_disconnect_account_signals()
 	if instance == self:
 		instance = null
 
@@ -176,6 +185,10 @@ func get_afk_state() -> AfkState:
 	return _afk_state
 
 
+func get_account_state() -> AccountState:
+	return _account_state
+
+
 func is_dirty() -> bool:
 	return _dirty
 
@@ -190,6 +203,10 @@ func is_world_dirty() -> bool:
 
 func is_afk_dirty() -> bool:
 	return _afk_dirty
+
+
+func is_account_dirty() -> bool:
+	return _account_dirty
 
 
 func set_clock_provider(provider: Callable) -> void:
@@ -220,6 +237,8 @@ func handle_app_paused(now_utc: int = -1) -> bool:
 		save_team()
 	if _world_dirty and _get_db() != null:
 		save_world_progress()
+	if _account_dirty and _get_db() != null:
+		save_account_state()
 	if _get_db() != null:
 		save_afk_state()
 	if _settings != null and is_instance_valid(_settings):
@@ -419,11 +438,43 @@ func save_afk_state() -> bool:
 	return ok
 
 
+func load_or_create_account_state() -> AccountState:
+	_disconnect_account_signals()
+	_is_account_loading = true
+
+	var db: DatabaseService = _get_db()
+	var loaded: AccountState = AccountStateRepository.load_account_state(db, _account_id)
+	if loaded == null:
+		loaded = AccountState.new(0, _account_id)
+		if db != null:
+			AccountStateRepository.save_account_state(db, loaded, _account_id)
+
+	_account_state = loaded
+	_connect_account_signals()
+	_is_account_loading = false
+	_account_dirty = false
+	account_state_loaded.emit(_account_state)
+	return _account_state
+
+
+func save_account_state() -> bool:
+	if _account_state == null:
+		return false
+	var db: DatabaseService = _get_db()
+	if db == null:
+		return false
+	var ok: bool = AccountStateRepository.save_account_state(db, _account_state, _account_id)
+	if ok:
+		_account_dirty = false
+	return ok
+
+
 func reset_game_state() -> bool:
 	_disconnect_inventory_signals()
 	_disconnect_team_signals()
 	_disconnect_world_signals()
 	_disconnect_afk_signals()
+	_disconnect_account_signals()
 	var db: DatabaseService = _get_db()
 	var ok: bool = true
 	if db != null:
@@ -431,20 +482,24 @@ func reset_game_state() -> bool:
 		ok = TeamRepository.delete_team(db, _team_id) and ok
 		ok = WorldAfkRepository.delete_world_progress(db, _world_id) and ok
 		ok = WorldAfkRepository.delete_afk_state(db, _afk_id) and ok
+		ok = AccountStateRepository.delete_account_state(db, _account_id) and ok
 
 	_is_loading = true
 	_is_team_loading = true
 	_is_world_loading = true
 	_is_afk_loading = true
+	_is_account_loading = true
 	_inventory = _create_initial_inventory()
 	_team = _create_initial_team()
 	_world_map_progress = WorldMapProgress.new()
 	_afk_state = AfkState.new()
+	_account_state = AccountState.new(0, _account_id)
 	if db != null:
 		ok = InventoryRepository.save_inventory(db, _inventory) and ok
 		ok = TeamRepository.save_team(db, _team) and ok
 		ok = WorldAfkRepository.save_world_progress(db, _world_map_progress, _world_id) and ok
 		ok = WorldAfkRepository.save_afk_state(db, _afk_state, _afk_id) and ok
+		ok = AccountStateRepository.save_account_state(db, _account_state, _account_id) and ok
 		if _has_starter_content():
 			ok = db.set_value(_starter_seeded_key(), "1") and ok
 		if _has_starter_team_content():
@@ -453,19 +508,23 @@ func reset_game_state() -> bool:
 	_connect_team_signals()
 	_connect_world_signals()
 	_connect_afk_signals()
+	_connect_account_signals()
 	_is_loading = false
 	_is_team_loading = false
 	_is_world_loading = false
 	_is_afk_loading = false
+	_is_account_loading = false
 	_dirty = false
 	_team_dirty = false
 	_world_dirty = false
 	_afk_dirty = false
+	_account_dirty = false
 	_has_pending_offline_popup = false
 	inventory_loaded.emit(_inventory)
 	team_loaded.emit(_team)
 	world_progress_loaded.emit(_world_map_progress)
 	afk_state_loaded.emit(_afk_state)
+	account_state_loaded.emit(_account_state)
 	state_reset.emit()
 	return ok
 
@@ -614,6 +673,24 @@ func _on_afk_state_changed() -> void:
 	_afk_dirty = true
 	if auto_save:
 		save_afk_state()
+
+
+func _connect_account_signals() -> void:
+	if _account_state != null and not _account_state.changed.is_connected(_on_account_state_changed):
+		_account_state.changed.connect(_on_account_state_changed)
+
+
+func _disconnect_account_signals() -> void:
+	if _account_state != null and _account_state.changed.is_connected(_on_account_state_changed):
+		_account_state.changed.disconnect(_on_account_state_changed)
+
+
+func _on_account_state_changed() -> void:
+	if _is_account_loading:
+		return
+	_account_dirty = true
+	if auto_save:
+		save_account_state()
 
 
 func _on_settings_data_reset() -> void:

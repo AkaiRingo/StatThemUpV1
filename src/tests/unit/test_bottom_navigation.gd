@@ -268,10 +268,12 @@ func test_city_view_layout_localization_and_dialog_buttons() -> void:
 	TranslationServer.set_locale("en")
 	assert_eq(TranslationServer.translate("MENU_TAVERN"), "Tavern")
 	assert_eq(TranslationServer.translate("MENU_SMITH"), "Smith")
+	assert_eq(TranslationServer.translate("MENU_LIBRARY"), "Library")
 
 	TranslationServer.set_locale("de")
 	assert_eq(TranslationServer.translate("MENU_TAVERN"), "Taverne")
 	assert_eq(TranslationServer.translate("MENU_SMITH"), "Schmied")
+	assert_eq(TranslationServer.translate("MENU_LIBRARY"), "Bibliothek")
 	TranslationServer.set_locale("en")
 
 	var local_dialogs: DialogService = DialogService.new()
@@ -295,9 +297,9 @@ func test_city_view_layout_localization_and_dialog_buttons() -> void:
 	var city_names: Array[String] = []
 	for child: Node in city_buttons.get_children():
 		city_names.append(child.name)
-	assert_eq(city_names, ["TavernButton", "SmithButton"])
+	assert_eq(city_names, ["TavernButton", "SmithButton", "LibraryButton"])
 
-	for btn_path: String in ["%TavernButton", "%SmithButton"]:
+	for btn_path: String in ["%TavernButton", "%SmithButton", "%LibraryButton"]:
 		var btn: Button = city_view.get_node(btn_path) as Button
 		assert_not_null(btn)
 		assert_not_null(btn.get_node_or_null("ButtonFeedback"), "ButtonFeedback should be attached to %s." % btn_path)
@@ -314,6 +316,12 @@ func test_city_view_layout_localization_and_dialog_buttons() -> void:
 			"signal": "smith_requested",
 			"class": SmithView,
 			"title_key": "MENU_SMITH",
+		},
+		{
+			"node": "%LibraryButton",
+			"signal": "library_requested",
+			"class": LibraryView,
+			"title_key": "MENU_LIBRARY",
 		},
 	]
 
@@ -333,9 +341,11 @@ func test_city_view_layout_localization_and_dialog_buttons() -> void:
 
 	var tavern_btn: Button = city_view.get_node("%TavernButton") as Button
 	var smith_btn: Button = city_view.get_node("%SmithButton") as Button
+	var library_btn: Button = city_view.get_node("%LibraryButton") as Button
 
 	city_view.get_parent().remove_child(city_view)
 	assert_false(tavern_btn.pressed.is_connected(Callable(city_view, "_on_tavern_button_pressed")))
 	assert_false(smith_btn.pressed.is_connected(Callable(city_view, "_on_smith_button_pressed")))
+	assert_false(library_btn.pressed.is_connected(Callable(city_view, "_on_library_button_pressed")))
 	city_view.queue_free()
 	local_dialogs.close_all()

@@ -46,3 +46,10 @@ custom_minimum_size = Vector2(120, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "MENU_SMITH"
+
+[node name="LibraryButton" type="Button" parent="MarginContainer/VBoxContainer/CityButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "MENU_LIBRARY"

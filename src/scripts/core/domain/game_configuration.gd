@@ -45,6 +45,17 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(0.0, 100.0, 0.1) var rune_rarity_weight_legendary: float = 1.0
 @export_range(0.0, 100.0, 0.1) var rune_rarity_weight_mythic: float = 0.3
 
+@export_group("Library & Mastery")
+@export_range(0.0, 1.0, 0.05) var skill_reset_refund_ratio: float = 0.80
+@export_range(0.0, 10.0, 0.05) var skill_reset_aurum_per_exp: float = 0.25
+@export_range(0, 100000, 10) var skill_reset_min_aurum_cost: int = 50
+@export_range(2, 10, 1) var rune_fusion_required_count: int = 3
+@export_range(0, 1000000, 50) var rune_fusion_cost_common_to_uncommon: int = 100
+@export_range(0, 1000000, 50) var rune_fusion_cost_uncommon_to_rare: int = 300
+@export_range(0, 1000000, 50) var rune_fusion_cost_rare_to_epic: int = 900
+@export_range(0, 1000000, 100) var rune_fusion_cost_epic_to_legendary: int = 2500
+@export_range(0, 1000000, 100) var rune_fusion_cost_legendary_to_mythic: int = 7500
+
 static var _active: GameConfiguration = null
 
 
@@ -175,6 +186,42 @@ static func get_rune_rarity_weights() -> Dictionary:
 		ItemEnums.RarityType.LEGENDARY: maxf(0.0, cfg.rune_rarity_weight_legendary),
 		ItemEnums.RarityType.MYTHIC: maxf(0.0, cfg.rune_rarity_weight_mythic),
 	}
+
+
+static func get_skill_reset_refund_ratio() -> float:
+	var cfg: GameConfiguration = get_active()
+	return clampf(cfg.skill_reset_refund_ratio if cfg != null else 0.80, 0.0, 1.0)
+
+
+static func get_skill_reset_aurum_per_exp() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.skill_reset_aurum_per_exp if cfg != null else 0.25)
+
+
+static func get_skill_reset_min_aurum_cost() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(0, cfg.skill_reset_min_aurum_cost if cfg != null else 50)
+
+
+static func get_rune_fusion_required_count() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(2, cfg.rune_fusion_required_count if cfg != null else 3)
+
+
+static func get_rune_fusion_aurum_cost(source_rarity: ItemEnums.RarityType) -> int:
+	var cfg: GameConfiguration = get_active()
+	match source_rarity:
+		ItemEnums.RarityType.COMMON:
+			return maxi(0, cfg.rune_fusion_cost_common_to_uncommon if cfg != null else 100)
+		ItemEnums.RarityType.UNCOMMON:
+			return maxi(0, cfg.rune_fusion_cost_uncommon_to_rare if cfg != null else 300)
+		ItemEnums.RarityType.RARE:
+			return maxi(0, cfg.rune_fusion_cost_rare_to_epic if cfg != null else 900)
+		ItemEnums.RarityType.EPIC:
+			return maxi(0, cfg.rune_fusion_cost_epic_to_legendary if cfg != null else 2500)
+		ItemEnums.RarityType.LEGENDARY:
+			return maxi(0, cfg.rune_fusion_cost_legendary_to_mythic if cfg != null else 7500)
+	return -1
 
 
 static func reset_active() -> void:

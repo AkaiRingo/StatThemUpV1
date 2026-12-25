@@ -393,3 +393,40 @@ RUNE_UNKNOWN_TITLE,Unknown Rune,Unbekannte Rune
 RUNE_UNKNOWN_HINT,"Unknown Rune — Find it on this stage to unlock details.","Unbekannte Rune — Finde sie auf dieser Stage, um Details freizuschalten."
 WORLD_MAP_DROP_RUNE_CHANCE_FMT,"Rune drop chance / victory: %s","Runen-Dropchance / Sieg: %s"
 BATTLE_OUTCOME_NEW_RUNE_DISCOVERED,New Rune!,Neue Rune!
+MENU_LIBRARY,Library,Bibliothek
+LIBRARY_TAB_SKILL_RESET,Skill Reset,Skill-Reset
+LIBRARY_TAB_RUNE_FUSION,Rune Fusion,Runen-Fusion
+LIBRARY_MASTERY_POOL_FMT,"Mastery Essence: %s","Meisterschafts-Essenz: %s"
+LIBRARY_CHARACTER_LABEL,Hero,Held
+LIBRARY_NO_CHARACTERS,No heroes available.,Keine Helden verfügbar.
+LIBRARY_SKILL_RESET_BTN,Reset,Zurücksetzen
+LIBRARY_SKILL_INVEST_BTN,Invest,Investieren
+LIBRARY_RESET_PREVIEW_FMT,"Refund: +%s Essence · Cost: %s Aurum","Erstattung: +%s Essenz · Kosten: %s Aurum"
+LIBRARY_RESET_RUNES_RETURN_FMT,"%d rune(s) returned","%d Rune(n) zurück"
+LIBRARY_RESET_AT_MIN_HINT,"Skill is at Lv. 1 (0 EXP).","Skill ist auf Lv. 1 (0 EP)."
+LIBRARY_RESET_INVENTORY_FULL_HINT,"Not enough inventory space to return socketed runes.","Nicht genug Inventarplatz für die Rückgabe gesockelter Runen."
+LIBRARY_RESET_LOW_AURUM_HINT,"Not enough Aurum.","Nicht genug Aurum."
+LIBRARY_RESET_CONFIRM_TITLE,Reset Skill?,Skill zurücksetzen?
+LIBRARY_RESET_CONFIRM_BODY_FMT,"Reset %s to Lv. 1?\nRefund: +%s Mastery Essence (80%%)\nCost: %s Aurum","%s auf Lv. 1 zurücksetzen?\nErstattung: +%s Meisterschafts-Essenz (80%%)\nKosten: %s Aurum"
+LIBRARY_RESET_CONFIRM_RUNES_FMT,"%d socketed rune(s) will be returned to your inventory.","%d gesockelte Rune(n) werden ins Inventar zurückgelegt."
+TOAST_LIBRARY_RESET_DONE_FMT,"Reset %s! +%s Mastery Essence.","%s zurückgesetzt! +%s Meisterschafts-Essenz."
+TOAST_LIBRARY_RESET_INVENTORY_FULL,"Not enough inventory space to return socketed runes.","Nicht genug Inventarplatz für gesockelte Runen."
+TOAST_INSUFFICIENT_AURUM,Not enough Aurum.,Nicht genug Aurum.
+MASTERY_INVEST_TITLE,Invest Mastery Essence,Meisterschafts-Essenz investieren
+MASTERY_INVEST_POOL_FMT,"Available: %s Essence","Verfügbar: %s Essenz"
+MASTERY_INVEST_PREVIEW_SAME_FMT,"Lv. %d · %s / %s EXP","Lv. %d · %s / %s EP"
+MASTERY_INVEST_PREVIEW_LEVELUP_FMT,"Lv. %d -> Lv. %d","Lv. %d -> Lv. %d"
+MASTERY_INVEST_SLOT_UNLOCK_ONE,+1 Rune Slot unlocked!,+1 Runen-Slot freigeschaltet!
+MASTERY_INVEST_SLOT_UNLOCK_MANY_FMT,+%d Rune Slots unlocked!,+%d Runen-Slots freigeschaltet!
+MASTERY_INVEST_NEXT_LV,Next Lv.,Nächstes Lv.
+MASTERY_INVEST_MAX,Max,Max
+MASTERY_INVEST_CONFIRM_FMT,"Invest %s EXP","%s EP investieren"
+SKILL_INVEST_ESSENCE_BTN_FMT,"Invest Essence (%s)","Essenz investieren (%s)"
+TOAST_MASTERY_INVESTED_FMT,"Invested %s EXP into %s (Lv. %d)!","%s EP in %s investiert (Lv. %d)!"
+LIBRARY_FUSION_EMPTY,"No upgradeable runes in inventory.","Keine aufwertbaren Runen im Inventar."
+LIBRARY_FUSION_COUNT_FMT,"%d / %d","%d / %d"
+LIBRARY_FUSION_NEED_MORE_FMT,"Requires %d identical runes.","Benötigt %d identische Runen."
+LIBRARY_FUSION_BTN_FMT,"Fuse · %s Aurum","Verschmelzen · %s Aurum"
+LIBRARY_FUSION_MAX,Max,Max
+LIBRARY_FUSION_INVENTORY_FULL_HINT,"Not enough inventory space for fused rune.","Nicht genug Inventarplatz für die verschmolzene Rune."
+TOAST_RUNE_FUSED_FMT,"Fused %dx %s (%s)!","%dx %s (%s) verschmolzen!"

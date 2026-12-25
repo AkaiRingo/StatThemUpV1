@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 13
+const LATEST_SCHEMA_VERSION: int = 14
 
 
 static func get_default_migrations() -> Dictionary:
@@ -21,6 +21,7 @@ static func get_default_migrations() -> Dictionary:
 		11: _v11_statements(),
 		12: _v12_statements(),
 		13: _v13_statements(),
+		14: _v14_statements(),
 	}
 
 
@@ -284,5 +285,15 @@ static func _v13_statements() -> Array[String]:
 		"""CREATE TABLE IF NOT EXISTS discovered_runes (
 			rune_definition_id TEXT PRIMARY KEY,
 			discovered_at_utc INTEGER NOT NULL
+		);""",
+	]
+
+
+static func _v14_statements() -> Array[String]:
+	return [
+		"""CREATE TABLE IF NOT EXISTS account_state (
+			id TEXT PRIMARY KEY,
+			mastery_exp_pool INTEGER NOT NULL DEFAULT 0,
+			updated_at_utc INTEGER NOT NULL
 		);""",
 	]

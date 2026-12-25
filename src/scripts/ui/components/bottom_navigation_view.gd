@@ -102,7 +102,12 @@ func open_inventory(inventory: Inventory = null) -> DialogView:
 
 func open_city() -> DialogView:
 	city_requested.emit()
-	return _open_dialog(city_dialog_scene)
+	var dialog: DialogView = _open_dialog(city_dialog_scene)
+	if dialog != null and dialog.get_content_container().get_child_count() > 0:
+		var city_view: CityView = dialog.get_content_container().get_child(0) as CityView
+		if city_view != null and _game_state_override != null:
+			city_view.set_game_state(_game_state_override)
+	return dialog
 
 
 func open_map(progress: WorldMapProgress = null) -> DialogView:

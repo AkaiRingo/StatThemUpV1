@@ -402,7 +402,7 @@ func test_sqlite_v12_to_v13_migration_roundtrip_and_reset() -> void:
 
 	assert_true(db.open(13), "Upgrading DB to v13 failed: %s" % db.last_error)
 	assert_eq(db.get_schema_version(), 13)
-	assert_eq(DatabaseMigrations.LATEST_SCHEMA_VERSION, 13)
+	assert_gte(DatabaseMigrations.LATEST_SCHEMA_VERSION, 13)
 	var v13_tables: Array[Dictionary] = db.fetch_all(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('character_skill_runes', 'discovered_runes');"
 	)
