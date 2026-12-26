@@ -115,6 +115,8 @@ func sync_backdrop(map_def: MapDefinition) -> void:
 	if _foreground_atmo_material != null:
 		_foreground_atmo_material.set_shader_parameter(&"ray_color", light_col)
 		_foreground_atmo_material.set_shader_parameter(&"mote_color", mote_col)
+		if bg_tex != null:
+			_foreground_atmo_material.set_shader_parameter(&"pixel_grid", bg_tex.get_size())
 	_apply_arena_lighting_to_tokens()
 
 

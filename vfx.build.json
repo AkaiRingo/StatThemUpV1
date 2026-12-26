@@ -80,6 +80,14 @@
       "no_actor": true
     },
     {
+      "name": "vfx_proj_slime_purple",
+      "effect": "custom/pixel-proj-poison",
+      "fps": 12,
+      "seed": 3,
+      "no_actor": true,
+      "palette": ["#311c2b", "#5e396e", "#8f5ba8", "#c79be0", "#f1dcff"]
+    },
+    {
       "name": "vfx_proj_arcane",
       "effect": "custom/pixel-proj-arcane",
       "fps": 12,
@@ -164,6 +172,14 @@
       "no_actor": true
     },
     {
+      "name": "vfx_slime_purple_splash",
+      "effect": "custom/pixel-poison-splash",
+      "fps": 14,
+      "seed": 2,
+      "no_actor": true,
+      "palette": ["#311c2b", "#5e396e", "#8f5ba8", "#c79be0", "#f1dcff"]
+    },
+    {
       "name": "vfx_fire_burst",
       "effect": "custom/pixel-fire-burst",
       "fps": 14,
@@ -173,6 +189,13 @@
     {
       "name": "vfx_boss_cataclysm",
       "effect": "custom/pixel-boss-cataclysm",
+      "fps": 14,
+      "seed": 9,
+      "no_actor": true
+    },
+    {
+      "name": "vfx_boss_slime_slam",
+      "effect": "custom/pixel-boss-slime-slam",
       "fps": 14,
       "seed": 9,
       "no_actor": true

@@ -500,14 +500,37 @@ func test_100_stage_support_and_resource_stage_skipping() -> void:
 		"tier": 1,
 		"chapters": chapters,
 	})
+	var next_stages: Array[StageDefinition] = []
+	for next_s: int in range(1, 11):
+		next_stages.append(StageDefinition.new({
+			"stage_number": next_s,
+			"stage_type": StageDefinition.TYPE_BATTLE,
+			"is_boss": (next_s == 10),
+			"enemy_spawns": [EnemySpawnSpec.new({"enemy_id": "boss_briar_warlord" if (next_s == 10) else "goblin_raider"})],
+		}))
+	var next_chapter: StageChapterDefinition = StageChapterDefinition.new({
+		"schema_version": 1,
+		"map_id": "map_hundred_next",
+		"chapter_id": "hn_ch01",
+		"chapter_index": 1,
+		"default_drop_table": default_dt,
+		"stages": next_stages,
+	})
+	var map_hundred_next: MapDefinition = MapDefinition.new({
+		"id": "map_hundred_next",
+		"order_index": 1,
+		"tier": 2,
+		"chapters": [next_chapter],
+	})
 	var map_cat: MapCatalog = MapCatalog.new()
-	map_cat.maps = [map_100]
+	map_cat.maps = [map_100, map_hundred_next]
 	var cfg: GameConfiguration = GameConfiguration.load_default().duplicate(false) as GameConfiguration
 	cfg.map_catalog = map_cat
 	GameConfiguration.set_active(cfg)
 
 	assert_eq(map_100.get_effective_stage_count(), 100)
 	assert_eq(map_100.stage_count, 100)
+	assert_eq(map_100.get_unlock_next_map_stage(), 50)
 
 	var w_30: Dictionary = default_dt.get_rarity_weights_for_stage(1, 30, false, 100)
 	var w_50: Dictionary = default_dt.get_rarity_weights_for_stage(1, 50, false, 100)
@@ -529,6 +552,12 @@ func test_100_stage_support_and_resource_stage_skipping() -> void:
 	var afk_state: AfkState = AfkState.new()
 	assert_true(afk_state.begin_offline_session("map_hundred", 75, 1000))
 	assert_eq(afk_state.target_stage, 75)
+	prog.mark_stage_cleared("map_hundred", 49)
+	assert_false(prog.is_map_unlocked("map_hundred_next"))
+	prog.mark_stage_cleared("map_hundred", 50)
+	assert_true(prog.is_map_unlocked("map_hundred_next"))
+	assert_true(prog.is_stage_unlocked("map_hundred_next", 1))
+	assert_true(prog.is_stage_unlocked("map_hundred", 51))
 	prog.mark_stage_cleared("map_hundred", 100)
 	assert_true(prog.is_stage_cleared("map_hundred", 100))
 

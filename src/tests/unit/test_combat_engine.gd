@@ -233,7 +233,7 @@ func test_status_ticks_shield_cleanse_victory_defeat_and_reward_settlement() -> 
 
 	# Overwhelming boss vs single Lv.1 hero -> Defeat
 	var solo_lvl1: Member = Member.new(Character.new("weak", "Novice", 0, "", 0, "mage"), true, 0)
-	var boss_enc: StageEncounter = MapDefinition.get_by_id("map_obsidian_citadel").build_encounter(30)
+	var boss_enc: StageEncounter = MapDefinition.get_by_id("map_stone_mountains").build_encounter(30)
 	var lose_engine: CombatEngine = CombatEngine.new()
 	lose_engine.setup([solo_lvl1], boss_enc, rng)
 	var lose_res: CombatResult = lose_engine.run_to_completion(200)
@@ -597,14 +597,16 @@ func test_dot_and_hot_events_emit_status_metadata_and_localized_summaries() -> v
 	assert_eq(emitted[0].kind, CombatActionEvent.Kind.DOT_TICK)
 	assert_eq(emitted[0].status_id, "poison")
 	assert_eq(emitted[0].status_stacks, 2)
-	assert_eq(emitted[0].summary, "Briar Archer: Poison x2 -28 HP")
+	assert_eq(emitted[0].actor_name, "#1 Briar Archer")
+	assert_eq(emitted[0].summary, "#1 Briar Archer: Poison x2 -28 HP")
 
 	TranslationServer.set_locale("de")
 	enemy_u.display_name = "Dornen-Schütze"
 	emitted.clear()
 	engine.tick_debug_statuses(enemy_u)
 	assert_eq(emitted.size(), 1)
-	assert_eq(emitted[0].summary, "Dornen-Schütze: Gift x2 -28 LP")
+	assert_eq(emitted[0].actor_name, "#1 Dornen-Schütze")
+	assert_eq(emitted[0].summary, "#1 Dornen-Schütze: Gift x2 -28 LP")
 
 	# Burn with partial shield, Burn with full shield, and Regen HoT each emit separately
 	TranslationServer.set_locale("en")

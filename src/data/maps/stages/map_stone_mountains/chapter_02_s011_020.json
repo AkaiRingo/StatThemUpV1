@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "map_id": "map_ashen_crypt",
-  "chapter_id": "crypt_ch02",
+  "map_id": "map_stone_mountains",
+  "chapter_id": "stone_mountains_ch02",
   "chapter_index": 2,
-  "name_key": "CHAPTER_CRYPT_02_NAME",
+  "name_key": "CHAPTER_STONE_MOUNTAINS_02_NAME",
   "defaults": {
     "scale_base": 1.0,
     "scale_step": 0.10,
     "boss_scale_multiplier": 1.35,
     "base_roll_count": 2,
     "boss_bonus_rolls": 2,
-    "drop_table_ids": ["dt_t2_crypt_standard"]
+    "drop_table_ids": ["dt_t2_stone_mountains_standard"]
   },
   "stages": [
     { "stage": 11, "type": "battle", "enemies": ["skeleton_guard", "crypt_assassin", "ash_pyromancer"] },
-    { "stage": 12, "type": "battle", "enemies": ["skeleton_guard", "crypt_assassin", "ash_pyromancer"] },
+    { "stage": 12, "type": "battle", "enemies": ["skeleton_guard", "crypt_assassin", "ash_pyromancer"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_frost", "drop_chance": 0.20 }] } },
     { "stage": 13, "type": "battle", "enemies": ["skeleton_guard", "crypt_assassin", "ash_pyromancer"] },
     { "stage": 14, "type": "battle", "enemies": ["ash_pyromancer", "crypt_assassin", "ash_pyromancer"] },
     { "stage": 15, "type": "battle", "enemies": ["skeleton_guard", "ash_pyromancer", "ash_pyromancer"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_duration", "drop_chance": 0.20 }] } },
     { "stage": 16, "type": "battle", "enemies": ["skeleton_guard", "crypt_assassin", "ash_pyromancer", "ash_pyromancer"] },
     { "stage": 17, "type": "battle", "enemies": ["ash_pyromancer", "crypt_assassin", "ash_pyromancer", "ash_pyromancer"] },
-    { "stage": 18, "type": "battle", "enemies": ["skeleton_guard", "ash_pyromancer", "ash_pyromancer", "ash_pyromancer"] },
+    { "stage": 18, "type": "battle", "enemies": ["skeleton_guard", "ash_pyromancer", "ash_pyromancer", "ash_pyromancer"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_vampire", "drop_chance": 0.18 }] } },
     { "stage": 19, "type": "battle", "enemies": ["skeleton_guard", "crypt_assassin", "ash_pyromancer", "ash_pyromancer"] },
-    { "stage": 20, "type": "battle", "is_boss": true, "enemies": ["boss_ash_lich", "skeleton_guard", "crypt_assassin"], "drop_table_ids": ["dt_t2_crypt_standard", "dt_t2_boss_bonus"] }
+    { "stage": 20, "type": "battle", "is_boss": true, "enemies": ["boss_ash_lich", "skeleton_guard", "crypt_assassin"], "drop_table_ids": ["dt_t2_stone_mountains_standard", "dt_t2_boss_bonus"] }
   ]
 }

@@ -404,12 +404,19 @@ func _rebuild_full_log() -> void:
 	if _log_panel == null:
 		return
 	_log_panel.clear_logs(tr("BATTLE_READY_HINT"))
+	var unit_names_by_uid: Dictionary = {}
+	for h_unit: CombatUnit in _player.heroes:
+		if h_unit != null and not h_unit.uid.is_empty():
+			unit_names_by_uid[h_unit.uid] = h_unit.get_battle_log_name()
+	for e_unit: CombatUnit in _player.enemies:
+		if e_unit != null and not e_unit.uid.is_empty():
+			unit_names_by_uid[e_unit.uid] = e_unit.get_battle_log_name()
 	var events: Array[CombatActionEvent] = _player.get_all_events()
 	for i: int in range(events.size()):
 		var ev: CombatActionEvent = events[i]
 		if ev == null:
 			continue
-		var text: String = CombatLogFormatter.format_event_summary(ev)
+		var text: String = CombatLogFormatter.format_event_summary(ev, unit_names_by_uid)
 		if text.is_empty():
 			continue
 		var col: Color = CombatLogFormatter.get_event_color(ev)

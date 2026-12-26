@@ -276,18 +276,19 @@ func step_turn() -> CombatActionEvent:
 	if actor.is_stunned():
 		actor.tick_status_durations()
 		_tick_team_buffs()
+		var actor_log_name: String = actor.get_battle_log_name()
 		var stun_evt: CombatActionEvent = CombatActionEvent.new({
 			"kind": CombatActionEvent.Kind.STUN_SKIP,
 			"turn_number": turn_number,
 			"elapsed_seconds": elapsed_battle_seconds,
 			"actor_uid": actor.uid,
-			"actor_name": actor.display_name,
+			"actor_name": actor_log_name,
 			"source_uid": actor.uid,
 			"source_id": "status:stun",
 			"status_id": "stun",
 			"hit_count": 0,
-			"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "shield_absorbed": 0, "shield_granted": 0, "heal": 0, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
-			"summary": "%s (%s)" % [actor.display_name, TranslationServer.translate("BATTLE_STUNNED")],
+			"targets": [{"uid": actor.uid, "name": actor_log_name, "damage": 0, "shield_absorbed": 0, "shield_granted": 0, "heal": 0, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
+			"summary": "%s (%s)" % [actor_log_name, TranslationServer.translate("BATTLE_STUNNED")],
 		})
 		var res_stun: CombatResult.Outcome = _check_battle_end()
 		update_auto_reservations()
@@ -500,20 +501,21 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 				var dot_src: CombatUnit = get_unit_by_uid(inst.source_id)
 				if dot_src != null:
 					dot_src.record_damage_done(dot_total, dot_src_key)
+				var dot_actor_name: String = actor.get_battle_log_name()
 				var dot_evt: CombatActionEvent = CombatActionEvent.new({
 					"kind": CombatActionEvent.Kind.DOT_TICK,
 					"turn_number": turn_number,
 					"elapsed_seconds": elapsed_battle_seconds,
 					"actor_uid": actor.uid,
-					"actor_name": actor.display_name,
+					"actor_name": dot_actor_name,
 					"source_uid": inst.source_id,
 					"source_id": dot_src_key,
 					"skill_id": inst.source_skill_id,
 					"status_id": inst.definition.id,
 					"status_stacks": inst.stacks,
 					"hit_count": 1,
-					"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": dot_hp, "shield_absorbed": dot_shield, "shield_granted": 0, "heal": 0, "damage_type": int(dot_dmg_type), "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
-					"summary": _format_dot_summary(actor.display_name, inst, dot_hp, dot_shield, killed),
+					"targets": [{"uid": actor.uid, "name": dot_actor_name, "damage": dot_hp, "shield_absorbed": dot_shield, "shield_granted": 0, "heal": 0, "damage_type": int(dot_dmg_type), "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": killed}],
+					"summary": _format_dot_summary(dot_actor_name, inst, dot_hp, dot_shield, killed),
 				})
 				last_event = dot_evt
 				if actor.is_alive():
@@ -530,20 +532,21 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 					hot_src.record_healing_done(hot_healed, hot_src_key)
 				else:
 					actor.record_healing_done(hot_healed, hot_src_key)
+				var hot_actor_name: String = actor.get_battle_log_name()
 				var hot_evt: CombatActionEvent = CombatActionEvent.new({
 					"kind": CombatActionEvent.Kind.HOT_TICK,
 					"turn_number": turn_number,
 					"elapsed_seconds": elapsed_battle_seconds,
 					"actor_uid": actor.uid,
-					"actor_name": actor.display_name,
+					"actor_name": hot_actor_name,
 					"source_uid": inst.source_id if not inst.source_id.is_empty() else actor.uid,
 					"source_id": hot_src_key,
 					"skill_id": inst.source_skill_id,
 					"status_id": inst.definition.id,
 					"status_stacks": inst.stacks,
 					"hit_count": 1,
-					"targets": [{"uid": actor.uid, "name": actor.display_name, "damage": 0, "shield_absorbed": 0, "shield_granted": 0, "heal": hot_healed, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
-					"summary": _format_hot_summary(actor.display_name, inst, hot_healed),
+					"targets": [{"uid": actor.uid, "name": hot_actor_name, "damage": 0, "shield_absorbed": 0, "shield_granted": 0, "heal": hot_healed, "is_crit": false, "is_dodged": false, "is_blocked": false, "statuses_applied": [], "cleansed": 0, "killed": false}],
+					"summary": _format_hot_summary(hot_actor_name, inst, hot_healed),
 				})
 				last_event = hot_evt
 				action_resolved.emit(hot_evt)
@@ -659,7 +662,9 @@ func _execute_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 	if landed_hits > 0 and target.is_alive():
 		target.gain_mana(ON_HIT_MANA_GAIN)
 
-	var summary_text: String = "%s -> %s" % [actor.display_name, target.display_name]
+	var actor_log_name: String = actor.get_battle_log_name()
+	var target_log_name: String = target.get_battle_log_name()
+	var summary_text: String = "%s -> %s" % [actor_log_name, target_log_name]
 	if all_dodged:
 		summary_text += " (%s)" % TranslationServer.translate("BATTLE_DODGE")
 	else:
@@ -674,13 +679,13 @@ func _execute_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 		"turn_number": turn_number,
 		"elapsed_seconds": elapsed_battle_seconds,
 		"actor_uid": actor.uid,
-		"actor_name": actor.display_name,
+		"actor_name": actor_log_name,
 		"source_uid": actor.uid,
 		"source_id": CombatUnit.BASIC_ATTACK_SOURCE_ID,
 		"hit_count": hits,
 		"targets": [{
 			"uid": target.uid,
-			"name": target.display_name,
+			"name": target_log_name,
 			"damage": total_hp_damage,
 			"shield_absorbed": total_shield_absorbed,
 			"shield_granted": 0,
@@ -834,7 +839,7 @@ func _execute_skill_cast(
 		total_dealt_damage += t_dmg + t_shield_abs
 		target_records.append({
 			"uid": tgt.uid,
-			"name": tgt.display_name,
+			"name": tgt.get_battle_log_name(),
 			"damage": t_dmg,
 			"shield_absorbed": t_shield_abs,
 			"shield_granted": t_shield_granted,
@@ -908,7 +913,7 @@ func _execute_skill_cast(
 			total_dealt_damage += s_dmg + s_shield_abs
 			target_records.append({
 				"uid": splash_tgt.uid,
-				"name": splash_tgt.display_name,
+				"name": splash_tgt.get_battle_log_name(),
 				"damage": s_dmg,
 				"shield_absorbed": s_shield_abs,
 				"shield_granted": 0,
@@ -936,7 +941,7 @@ func _execute_skill_cast(
 			if not updated_actor_record:
 				target_records.append({
 					"uid": actor.uid,
-					"name": actor.display_name,
+					"name": actor.get_battle_log_name(),
 					"damage": 0,
 					"shield_absorbed": 0,
 					"shield_granted": 0,
@@ -956,19 +961,20 @@ func _execute_skill_cast(
 			actor.gain_mana(actor.get_passive_crit_bonus_mana())
 
 	var skill_label: String = skill.get_localized_name()
+	var actor_skill_name: String = actor.get_battle_log_name()
 	return CombatActionEvent.new({
 		"kind": CombatActionEvent.Kind.SKILL_CAST,
 		"turn_number": turn_number,
 		"elapsed_seconds": elapsed_battle_seconds,
 		"actor_uid": actor.uid,
-		"actor_name": actor.display_name,
+		"actor_name": actor_skill_name,
 		"source_uid": actor.uid,
 		"source_id": skill.id,
 		"skill_id": skill.id,
 		"skill_name": skill_label,
 		"hit_count": 1,
 		"targets": target_records,
-		"summary": "%s: %s" % [actor.display_name, skill_label],
+		"summary": "%s: %s" % [actor_skill_name, skill_label],
 	})
 
 
@@ -1157,19 +1163,20 @@ func _check_low_hp_passive_triggers(damaged_unit: CombatUnit) -> void:
 					damaged_unit.apply_status(st_def, st_dur, 0, damaged_unit.uid, p.id)
 					self_statuses.append(st_def.id)
 			if self_healed > 0 or not self_statuses.is_empty():
+				var damaged_log_name: String = damaged_unit.get_battle_log_name()
 				var self_evt: CombatActionEvent = CombatActionEvent.new({
 					"kind": CombatActionEvent.Kind.PASSIVE_TRIGGER,
 					"turn_number": turn_number,
 					"elapsed_seconds": elapsed_battle_seconds,
 					"actor_uid": damaged_unit.uid,
-					"actor_name": damaged_unit.display_name,
+					"actor_name": damaged_log_name,
 					"source_uid": damaged_unit.uid,
 					"source_id": p.id,
 					"passive_id": p.id,
 					"hit_count": 0,
 					"targets": [{
 						"uid": damaged_unit.uid,
-						"name": damaged_unit.display_name,
+						"name": damaged_log_name,
 						"damage": 0,
 						"shield_absorbed": 0,
 						"shield_granted": 0,
@@ -1209,14 +1216,14 @@ func _check_low_hp_passive_triggers(damaged_unit: CombatUnit) -> void:
 						"turn_number": turn_number,
 						"elapsed_seconds": elapsed_battle_seconds,
 						"actor_uid": ally.uid,
-						"actor_name": ally.display_name,
+						"actor_name": ally.get_battle_log_name(),
 						"source_uid": ally.uid,
 						"source_id": p.id,
 						"passive_id": p.id,
 						"hit_count": 0,
 						"targets": [{
 							"uid": damaged_unit.uid,
-							"name": damaged_unit.display_name,
+							"name": damaged_unit.get_battle_log_name(),
 							"damage": 0,
 							"shield_absorbed": 0,
 							"shield_granted": 0,

@@ -130,6 +130,8 @@ SKILL_ENEMY_DARK_MEND_NAME,Dark Mend,Dunkle Heilung
 SKILL_ENEMY_DARK_MEND_DESC,"Heals the lowest-HP ally for {val_0} and grants {status:atk_up} ({dur_1}).","Heilt den Verbündeten mit den wenigsten LP um {val_0} und gewährt {status:atk_up} ({dur_1})."
 SKILL_ENEMY_CATACLYSM_NAME,Boss Cataclysm,Kataklysmus
 SKILL_ENEMY_CATACLYSM_DESC,"Deals {elmdmg_0} to all enemies, inflicts {status:burn} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Verursacht {elmdmg_0} an allen Gegnern, bewirkt {status:burn} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
+SKILL_ENEMY_SLIME_SLAM_NAME,Slime Quake,Schleimbeben
+SKILL_ENEMY_SLIME_SLAM_DESC,"Slams into all enemies for {elmdmg_0}, inflicts {status:poison} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Schmettert auf alle Gegner für {elmdmg_0}, bewirkt {status:poison} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
 STATUS_TAUNT_NAME,Taunt,Spott
 STATUS_TAUNT_DESC,"Forces single-target enemies to attack this unit. +15% Phys. & Magic Defense.","Zwingt Einzelziel-Gegner, diese Einheit anzugreifen. +15% Phys. & Mag. Abwehr."
 STATUS_DEF_UP_NAME,Defense Up,Abwehr +
@@ -177,12 +179,13 @@ ENEMY_OBSIDIAN_SENTINEL_NAME,Obsidian Sentinel,Obsidian-Wächter
 ENEMY_BOSS_BRIAR_WARLORD_NAME,Briar Warlord,Dornen-Kriegsherr
 ENEMY_BOSS_ASH_LICH_NAME,Ashen Lich,Asche-Lich
 ENEMY_BOSS_OBSIDIAN_TYRANT_NAME,Obsidian Tyrant,Obsidian-Tyrann
+ENEMY_GREEN_SLIME_NAME,Green Slime,Grüner Schleim
+ENEMY_PURPLE_SLIME_NAME,Toxic Slime,Giftschleim
+ENEMY_BOSS_SLIME_KING_NAME,Slime King,Schleimkönig
 MAP_WHISPERING_WOODS_NAME,Whispering Woods,Flüsterwald
 MAP_WHISPERING_WOODS_DESC,"Sun-dappled forest trails overrun by raiders and briar beasts.","Sonnige Waldpfade voller Plünderer und Dornenbestien."
-MAP_ASHEN_CRYPT_NAME,Ashen Crypt,Aschekrypta
-MAP_ASHEN_CRYPT_DESC,"Cinder-choked catacombs guarded by undead blades and pyromancers.","Veraschete Katakomben voller Untoter und Pyromanten."
-MAP_OBSIDIAN_CITADEL_NAME,Obsidian Citadel,Obsidian-Zitadelle
-MAP_OBSIDIAN_CITADEL_DESC,"A volcanic fortress crowning the abyss where the Tyrant reigns.","Vulkanfestung über dem Abgrund, beherrscht vom Tyrannen."
+MAP_STONE_MOUNTAINS_NAME,Stone Mountains,Steingebirge
+MAP_STONE_MOUNTAINS_DESC,"Craggy mountain passes and deep mines rich in ore, stone, and crystals.","Zerklüftete Bergpässe und tiefe Minen voller Erze, Steine und Kristalle."
 WORLD_MAP_STAGE_FMT,Stage %s-%d,Abschnitt %s-%d
 WORLD_MAP_BOSS_BADGE,BOSS,BOSS
 WORLD_MAP_RECOMMENDED_LV,Rec. Lv. %d,Empf. Lv. %d

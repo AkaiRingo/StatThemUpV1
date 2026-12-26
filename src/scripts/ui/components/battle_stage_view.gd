@@ -1097,7 +1097,7 @@ func _get_previous_stage_location() -> Dictionary:
 	var prev_idx: int = map_def.order_index - 1
 	if prev_idx >= 0 and prev_idx < all_maps.size():
 		var prev_map: MapDefinition = all_maps[prev_idx]
-		return {"map_id": prev_map.id, "stage_number": maxi(1, prev_map.get_effective_stage_count())}
+		return {"map_id": prev_map.id, "stage_number": maxi(1, prev_map.get_unlock_next_map_stage())}
 	return {}
 
 

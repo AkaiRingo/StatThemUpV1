@@ -21,6 +21,7 @@ enum DeliveryMode {
 
 const MAX_STATUS_OVERLAYS_PER_UNIT: int = 3
 const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker"]
+const POISON_SPITTER_ENEMY_IDS: Array[String] = ["purple_slime"]
 const IMPACT_CENTER_VFX_NAMES: Array[String] = [
 	"spark_burst",
 	"vfx_impact_hit",
@@ -393,6 +394,19 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.3,
 		"impact_tint": Color(1.0, 0.56, 0.28, 1.0),
 	},
+	"enemy_boss_slime_slam": {
+		"delivery": DeliveryMode.MELEE_CENTER_CLEAVE,
+		"cast_accent_color": Color(0.48, 0.96, 0.36, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.55,
+		"cast_vfx": "vfx_boss_slime_slam",
+		"cast_scale": 2.65,
+		"cast_speed_scale": 1.0,
+		"cast_additive": false,
+		"impact_vfx": "vfx_poison_splash",
+		"impact_scale": 2.2,
+		"impact_speed_scale": 1.0,
+	},
 }
 
 const _STATUS_LOOP_SPECS: Dictionary = {
@@ -537,6 +551,24 @@ static func get_basic_attack_spec(actor: CombatUnit) -> Dictionary:
 			"impact_scale": 2.5,
 		}
 
+	if actor != null and actor.enemy_def != null and POISON_SPITTER_ENEMY_IDS.has(actor.enemy_def.id):
+		return {
+			"delivery": DeliveryMode.PROJECTILE,
+			"projectile_vfx": "vfx_proj_slime_purple",
+			"projectile_scale": 2.5,
+			"projectile_arc": 22.0,
+			"projectile_additive": false,
+			"projectile_duration": 0.34,
+			"trail_color": Color(0.68, 0.44, 0.92, 1.0),
+			"trail_width": 6.0,
+			"cast_accent_color": Color(0.76, 0.54, 0.96, 1.0),
+			"muzzle_vfx": "spark_burst",
+			"muzzle_scale": 1.15,
+			"impact_vfx": "vfx_slime_purple_splash",
+			"impact_scale": 2.4,
+			"impact_speed_scale": 1.0,
+		}
+
 	var cls_id: String = get_unit_class_id(actor)
 	match cls_id:
 		"mage":
@@ -594,7 +626,13 @@ static func get_basic_attack_spec(actor: CombatUnit) -> Dictionary:
 
 static func get_skill_spec(skill_id: String, actor: CombatUnit) -> Dictionary:
 	if _SKILL_SPECS.has(skill_id):
-		return (_SKILL_SPECS[skill_id] as Dictionary).duplicate()
+		var spec: Dictionary = (_SKILL_SPECS[skill_id] as Dictionary).duplicate()
+		if skill_id == "enemy_poison_spit" and actor != null and actor.enemy_def != null and POISON_SPITTER_ENEMY_IDS.has(actor.enemy_def.id):
+			spec["projectile_vfx"] = "vfx_proj_slime_purple"
+			spec["trail_color"] = Color(0.68, 0.44, 0.92, 1.0)
+			spec["cast_accent_color"] = Color(0.76, 0.54, 0.96, 1.0)
+			spec["impact_vfx"] = "vfx_slime_purple_splash"
+		return spec
 	return get_basic_attack_spec(actor)
 
 

@@ -13,6 +13,7 @@ const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components
 const ENEMY_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn")
 const ITEM_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
 const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
+const ENEMY_ICON_SLOT_SIZE: Vector2 = Vector2(96.0, 96.0)
 
 @onready var _map_title_label: Label = %MapTitleLabel
 @onready var _map_progress_label: Label = %MapProgressLabel
@@ -20,7 +21,7 @@ const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/cha
 @onready var _recommended_level_label: Label = %RecommendedLevelLabel
 @onready var _enemies_header_label: Label = %EnemiesHeaderLabel
 @onready var _enemies_tap_hint_label: Label = %EnemiesTapHintLabel
-@onready var _enemies_list: GridContainer = %EnemiesList
+@onready var _enemies_list: HFlowContainer = %EnemiesList
 @onready var _rewards_label: Label = %RewardsLabel
 @onready var _first_clear_section: VBoxContainer = %FirstClearSection
 @onready var _first_clear_header_label: Label = %FirstClearHeaderLabel
@@ -357,14 +358,17 @@ func _rebuild_stage_grid(map_def: MapDefinition, total_stages: int) -> void:
 func _build_enemy_card(enemy: EnemyDefinition, enemy_idx: int) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "EnemyCard_%d" % enemy_idx
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = ENEMY_ICON_SLOT_SIZE
+	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	card.clip_contents = true
 	var card_style: StyleBoxFlat = StyleBoxFlat.new()
-	card_style.set_corner_radius_all(6)
-	card_style.set_border_width_all(2)
-	card_style.content_margin_left = 6.0
-	card_style.content_margin_top = 6.0
-	card_style.content_margin_right = 6.0
-	card_style.content_margin_bottom = 6.0
+	card_style.set_corner_radius_all(8)
+	card_style.set_border_width_all(3 if enemy.is_boss else 2)
+	card_style.content_margin_left = 0.0
+	card_style.content_margin_top = 0.0
+	card_style.content_margin_right = 0.0
+	card_style.content_margin_bottom = 0.0
 	if enemy.is_boss:
 		card_style.bg_color = Color(0.20, 0.11, 0.13, 0.96)
 		card_style.border_color = Color(0.95, 0.45, 0.34, 0.95)
@@ -373,94 +377,48 @@ func _build_enemy_card(enemy: EnemyDefinition, enemy_idx: int) -> PanelContainer
 		card_style.border_color = Color(0.28, 0.33, 0.45, 0.90)
 	card.add_theme_stylebox_override(&"panel", card_style)
 
-	var content_row: HBoxContainer = HBoxContainer.new()
-	content_row.name = "ContentRow"
-	content_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content_row.add_theme_constant_override(&"separation", 10)
-	card.add_child(content_row)
-
-	var portrait_frame: PanelContainer = PanelContainer.new()
-	portrait_frame.name = "PortraitFrame"
-	portrait_frame.custom_minimum_size = Vector2(68.0, 68.0)
-	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	portrait_frame.clip_contents = true
-	portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var portrait_style: StyleBoxFlat = StyleBoxFlat.new()
-	portrait_style.set_corner_radius_all(5)
-	portrait_style.set_border_width_all(2)
-	portrait_style.content_margin_left = 2.0
-	portrait_style.content_margin_top = 2.0
-	portrait_style.content_margin_right = 2.0
-	portrait_style.content_margin_bottom = 2.0
-	if enemy.is_boss:
-		portrait_style.bg_color = Color(0.15, 0.08, 0.10, 0.95)
-		portrait_style.border_color = Color(0.95, 0.45, 0.34, 0.90)
-	else:
-		portrait_style.bg_color = Color(0.08, 0.09, 0.14, 0.95)
-		portrait_style.border_color = Color(0.32, 0.38, 0.50, 0.85)
-	portrait_frame.add_theme_stylebox_override(&"panel", portrait_style)
-	content_row.add_child(portrait_frame)
+	var icon_margin: MarginContainer = MarginContainer.new()
+	icon_margin.name = "IconMargin"
+	icon_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_margin.add_theme_constant_override(&"margin_left", 4)
+	icon_margin.add_theme_constant_override(&"margin_top", 4)
+	icon_margin.add_theme_constant_override(&"margin_right", 4)
+	icon_margin.add_theme_constant_override(&"margin_bottom", 4)
+	card.add_child(icon_margin)
 
 	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
 	visuals.name = "EnemyVisuals"
 	visuals.auto_play = false
 	visuals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visuals.modulate = enemy.visual_tint
-	portrait_frame.add_child(visuals)
-	var proxy: Character = Character.new(
-		"stage_preview_%s_%d" % [enemy.id, enemy_idx],
-		enemy.get_localized_name(),
-		0,
-		"",
-		0,
-		enemy.archetype_class_id
-	)
-	visuals.init(proxy)
+	icon_margin.add_child(visuals)
+	if enemy.sprite_texture != null:
+		visuals.init_static_sprite(enemy.sprite_texture)
+	else:
+		var proxy: Character = Character.new(
+			"stage_preview_%s_%d" % [enemy.id, enemy_idx],
+			enemy.get_localized_name(),
+			0,
+			"",
+			0,
+			enemy.archetype_class_id
+		)
+		visuals.init(proxy)
 	_enemy_visuals.append(visuals)
-
-	var text_vbox: VBoxContainer = VBoxContainer.new()
-	text_vbox.name = "TextVBox"
-	text_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	text_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text_vbox.add_theme_constant_override(&"separation", 0)
-	content_row.add_child(text_vbox)
-
-	var name_lbl: Label = Label.new()
-	name_lbl.name = "EnemyNameLabel"
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var boss_prefix: String = "[%s] " % tr("WORLD_MAP_BOSS_BADGE") if enemy.is_boss else ""
-	name_lbl.text = "%s%s" % [boss_prefix, enemy.get_localized_name()]
-	name_lbl.clip_text = true
-	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_lbl.add_theme_color_override(
-		&"font_color",
-		Color(0.98, 0.56, 0.42, 1) if enemy.is_boss else Color(0.92, 0.94, 0.98, 1)
-	)
-	text_vbox.add_child(name_lbl)
-
-	var pref_lbl: Label = Label.new()
-	pref_lbl.name = "TargetPrefLabel"
-	pref_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pref_lbl.text = CombatEnums.get_target_preference_name(enemy.target_preference)
-	pref_lbl.clip_text = true
-	pref_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	pref_lbl.add_theme_color_override(&"font_color", Color(0.70, 0.76, 0.88, 1))
-	pref_lbl.add_theme_font_size_override(&"font_size", 32)
-	text_vbox.add_child(pref_lbl)
 
 	var btn: Button = Button.new()
 	btn.name = "EnemyCardButton"
+	btn.tooltip_text = enemy.get_localized_name()
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var empty_style: StyleBoxEmpty = StyleBoxEmpty.new()
 	var hover_style: StyleBoxFlat = StyleBoxFlat.new()
 	hover_style.bg_color = Color(1.0, 0.96, 0.85, 0.08)
-	hover_style.set_corner_radius_all(5)
+	hover_style.set_corner_radius_all(8)
 	var pressed_style: StyleBoxFlat = StyleBoxFlat.new()
 	pressed_style.bg_color = Color(0.0, 0.0, 0.0, 0.16)
-	pressed_style.set_corner_radius_all(5)
+	pressed_style.set_corner_radius_all(8)
 	btn.add_theme_stylebox_override(&"normal", empty_style)
 	btn.add_theme_stylebox_override(&"focus", empty_style)
 	btn.add_theme_stylebox_override(&"hover", hover_style)

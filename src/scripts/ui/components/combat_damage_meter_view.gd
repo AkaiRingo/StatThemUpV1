@@ -462,7 +462,7 @@ func _build_column_data(units: Array[CombatUnit]) -> Dictionary:
 			max_val = val
 		raw_entries.append({
 			"uid": unit.uid,
-			"name": unit.display_name,
+			"name": unit.get_battle_log_name(),
 			"value": val,
 			"rate": float(val) / denom,
 			"percent": 0,
@@ -559,16 +559,14 @@ func _build_row_node(
 	margin.add_child(hbox)
 
 	var name_lbl: Label = Label.new()
+	name_lbl.name = "UnitNameLabel"
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.clip_text = true
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var alive: bool = bool(entry["is_alive"])
 	name_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 1.0, 1.0) if alive else Color(0.58, 0.62, 0.70, 0.9))
-	var display_txt: String = str(entry["name"])
-	if bool(entry["is_boss"]):
-		display_txt = "[BOSS] %s" % display_txt
-	name_lbl.text = display_txt
+	name_lbl.text = str(entry["name"])
 	hbox.add_child(name_lbl)
 
 	var val: int = int(entry["value"])

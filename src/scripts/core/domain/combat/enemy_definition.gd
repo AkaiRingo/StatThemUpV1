@@ -9,6 +9,7 @@ const DEFAULT_CATALOG_PATH: String = "res://data/enemy_catalog.tres"
 @export var name_key: String = ""
 @export_enum("knight", "mage", "ranger", "cleric") var archetype_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
 @export var visual_tint: Color = Color(1, 1, 1, 1)
+@export var sprite_texture: Texture2D = null
 @export var is_boss: bool = false
 @export var target_preference: CombatEnums.TargetPreference = CombatEnums.TargetPreference.FRONT_FIRST
 @export_enum("front", "mid", "back") var formation_role: String = "front"
@@ -30,6 +31,9 @@ func _init(p_config: Dictionary = {}) -> void:
 	var tint_val: Variant = p_config.get("visual_tint", Color(1, 1, 1, 1))
 	if tint_val is Color:
 		visual_tint = tint_val as Color
+	var sprite_val: Variant = p_config.get("sprite_texture", null)
+	if sprite_val is Texture2D:
+		sprite_texture = sprite_val as Texture2D
 	is_boss = bool(p_config.get("is_boss", false))
 	target_preference = int(p_config.get("target_preference", CombatEnums.TargetPreference.FRONT_FIRST)) as CombatEnums.TargetPreference
 	var raw_stats: Variant = p_config.get("base_stats", {})

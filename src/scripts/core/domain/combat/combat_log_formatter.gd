@@ -20,10 +20,13 @@ const COLOR_VICTORY: Color = Color(0.98, 0.84, 0.38, 1.0)
 const COLOR_DEFEAT: Color = Color(0.95, 0.38, 0.38, 1.0)
 
 
-static func format_event_summary(event: CombatActionEvent) -> String:
+static func format_event_summary(event: CombatActionEvent, unit_names_by_uid: Dictionary = {}) -> String:
 	if event == null:
 		return ""
-	if event.actor_name.is_empty() and event.kind != CombatActionEvent.Kind.BATTLE_ENDED and not event.summary.is_empty():
+	var resolved_actor_name: String = str(unit_names_by_uid.get(event.actor_uid, event.actor_name))
+	if resolved_actor_name.is_empty():
+		resolved_actor_name = event.actor_name
+	if resolved_actor_name.is_empty() and event.kind != CombatActionEvent.Kind.BATTLE_ENDED and not event.summary.is_empty():
 		return event.summary
 
 	match event.kind:
@@ -31,11 +34,14 @@ static func format_event_summary(event: CombatActionEvent) -> String:
 			if event.targets.is_empty():
 				return event.summary
 			var tgt: Dictionary = event.targets[0]
-			var target_name: String = str(tgt.get("name", ""))
+			var target_uid: String = str(tgt.get("uid", ""))
+			var target_name: String = str(unit_names_by_uid.get(target_uid, tgt.get("name", "")))
+			if target_name.is_empty():
+				target_name = str(tgt.get("name", ""))
 			var total_dmg: int = int(tgt.get("damage", 0)) + int(tgt.get("shield_absorbed", 0))
 			var all_dodged: bool = bool(tgt.get("is_dodged", false))
 			var any_crit: bool = bool(tgt.get("is_crit", false))
-			var text: String = "%s -> %s" % [event.actor_name, target_name]
+			var text: String = "%s -> %s" % [resolved_actor_name, target_name]
 			if all_dodged:
 				text += " (%s)" % TranslationServer.translate("BATTLE_DODGE")
 			else:
@@ -62,8 +68,8 @@ static func format_event_summary(event: CombatActionEvent) -> String:
 				total_heal += int(tgt_dict.get("heal", 0))
 				total_shield += int(tgt_dict.get("shield_granted", 0))
 			if total_damage == 0 and total_heal == 0 and total_shield > 0:
-				return TranslationServer.translate("BATTLE_LOG_SHIELD_FMT") % [event.actor_name, skill_label, total_shield]
-			return "%s: %s" % [event.actor_name, skill_label]
+				return TranslationServer.translate("BATTLE_LOG_SHIELD_FMT") % [resolved_actor_name, skill_label, total_shield]
+			return "%s: %s" % [resolved_actor_name, skill_label]
 
 		CombatActionEvent.Kind.DOT_TICK:
 			var dot_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id(event.status_id)
@@ -80,11 +86,11 @@ static func format_event_summary(event: CombatActionEvent) -> String:
 				killed = bool(dot_tgt.get("killed", false))
 			var dot_text: String = ""
 			if sh_abs > 0 and hp_dmg > 0:
-				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_PARTIAL_FMT") % [event.actor_name, dot_name, hp_dmg, sh_abs]
+				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_PARTIAL_FMT") % [resolved_actor_name, dot_name, hp_dmg, sh_abs]
 			elif sh_abs > 0:
-				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_ONLY_FMT") % [event.actor_name, dot_name, sh_abs]
+				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_ONLY_FMT") % [resolved_actor_name, dot_name, sh_abs]
 			else:
-				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_FMT") % [event.actor_name, dot_name, hp_dmg]
+				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_FMT") % [resolved_actor_name, dot_name, hp_dmg]
 			if killed:
 				dot_text += " (%s)" % TranslationServer.translate("BATTLE_DEFEATED_TAG")
 			return dot_text
@@ -95,19 +101,25 @@ static func format_event_summary(event: CombatActionEvent) -> String:
 			if event.status_stacks > 1:
 				hot_name = "%s x%d" % [hot_name, event.status_stacks]
 			var healed_amt: int = int(event.targets[0].get("heal", 0)) if not event.targets.is_empty() else 0
-			return TranslationServer.translate("BATTLE_LOG_HOT_FMT") % [event.actor_name, hot_name, healed_amt]
+			return TranslationServer.translate("BATTLE_LOG_HOT_FMT") % [resolved_actor_name, hot_name, healed_amt]
 
 		CombatActionEvent.Kind.STUN_SKIP:
-			return "%s (%s)" % [event.actor_name, TranslationServer.translate("BATTLE_STUNNED")]
+			return "%s (%s)" % [resolved_actor_name, TranslationServer.translate("BATTLE_STUNNED")]
 
 		CombatActionEvent.Kind.PASSIVE_TRIGGER:
 			var passive_def: PassiveDefinition = PassiveDefinition.get_by_id(event.passive_id)
 			var passive_name: String = passive_def.get_localized_name() if passive_def != null else event.passive_id
 			var p_heal: int = int(event.targets[0].get("heal", 0)) if not event.targets.is_empty() else 0
-			var p_target_name: String = str(event.targets[0].get("name", event.actor_name)) if not event.targets.is_empty() else event.actor_name
+			var p_target_name: String = resolved_actor_name
+			if not event.targets.is_empty():
+				var p_target_uid: String = str(event.targets[0].get("uid", ""))
+				var p_fallback: String = str(event.targets[0].get("name", resolved_actor_name))
+				p_target_name = str(unit_names_by_uid.get(p_target_uid, p_fallback))
+				if p_target_name.is_empty():
+					p_target_name = p_fallback
 			if p_heal > 0:
-				return TranslationServer.translate("BATTLE_LOG_PASSIVE_HEAL_FMT") % [event.actor_name, passive_name, p_target_name, p_heal]
-			return TranslationServer.translate("BATTLE_LOG_PASSIVE_FMT") % [event.actor_name, passive_name]
+				return TranslationServer.translate("BATTLE_LOG_PASSIVE_HEAL_FMT") % [resolved_actor_name, passive_name, p_target_name, p_heal]
+			return TranslationServer.translate("BATTLE_LOG_PASSIVE_FMT") % [resolved_actor_name, passive_name]
 
 		CombatActionEvent.Kind.BATTLE_ENDED:
 			if event.outcome == int(CombatResult.Outcome.VICTORY):

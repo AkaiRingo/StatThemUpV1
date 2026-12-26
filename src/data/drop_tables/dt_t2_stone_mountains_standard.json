@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "dt_t2_crypt_standard",
+  "id": "dt_t2_stone_mountains_standard",
   "entries": [
     { "item_id": "mat_apple", "weight": 4.0, "min_quantity": 1, "max_quantity": 3, "min_rarity": "common", "max_rarity": "rare" },
     { "item_id": "mat_iron_scrap", "weight": 3.0, "min_quantity": 1, "max_quantity": 3, "min_rarity": "common", "max_rarity": "epic" },

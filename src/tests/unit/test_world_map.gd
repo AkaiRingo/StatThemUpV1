@@ -9,8 +9,8 @@ const WORLD_MAP_SCENE: PackedScene = preload("res://scenes/ui/dialogs/world_map_
 
 func test_map_definitions_boss_every_10_stages_and_encounters() -> void:
 	var maps: Array[MapDefinition] = MapDefinition.all_maps()
-	assert_eq(maps.size(), 3)
-	var expected_boss_ids: Array[String] = ["boss_briar_warlord", "boss_ash_lich", "boss_obsidian_tyrant"]
+	assert_eq(maps.size(), 2)
+	var expected_boss_ids: Array[String] = ["boss_slime_king", "boss_ash_lich"]
 
 	for m_idx: int in range(maps.size()):
 		var map_def: MapDefinition = maps[m_idx]
@@ -55,7 +55,7 @@ func test_stage_chapters_load_explicit_waves_and_drop_modes() -> void:
 	var enc_s11: StageEncounter = woods.build_encounter(11)
 	var enc_s21: StageEncounter = woods.build_encounter(21)
 	assert_eq(enc_s1.enemies.size(), 1)
-	assert_eq(enc_s1.enemies[0].id, "goblin_raider")
+	assert_eq(enc_s1.enemies[0].id, "green_slime")
 	assert_gt(enc_s7.enemies.size(), enc_s1.enemies.size())
 	assert_eq(enc_s11.enemies[0].id, "forest_archer")
 	assert_eq(enc_s21.enemies[0].id, "swamp_shaman")
@@ -220,8 +220,9 @@ func test_stage_drop_table_rarity_progression_and_real_item_rolling() -> void:
 func test_world_map_progress_unlocks_and_serialization() -> void:
 	var progress: WorldMapProgress = WorldMapProgress.new()
 	assert_true(progress.is_map_unlocked("map_whispering_woods"))
-	assert_false(progress.is_map_unlocked("map_ashen_crypt"))
-	assert_false(progress.is_map_unlocked("map_obsidian_citadel"))
+	assert_false(progress.is_map_unlocked("map_stone_mountains"))
+	assert_null(MapDefinition.get_by_id("map_ashen_crypt"))
+	assert_null(MapDefinition.get_by_id("map_obsidian_citadel"))
 	assert_true(progress.is_stage_unlocked("map_whispering_woods", 1))
 	assert_false(progress.is_stage_unlocked("map_whispering_woods", 2))
 	assert_false(progress.select_stage("map_whispering_woods", 2))
@@ -233,14 +234,13 @@ func test_world_map_progress_unlocks_and_serialization() -> void:
 
 	# Clearing all 30 stages of chapter 1 unlocks chapter 2 stage 1
 	progress.mark_stage_cleared("map_whispering_woods", 30)
-	assert_true(progress.is_map_unlocked("map_ashen_crypt"))
-	assert_true(progress.is_stage_unlocked("map_ashen_crypt", 1))
-	assert_false(progress.is_map_unlocked("map_obsidian_citadel"))
+	assert_true(progress.is_map_unlocked("map_stone_mountains"))
+	assert_true(progress.is_stage_unlocked("map_stone_mountains", 1))
 
 	var snapshot: Dictionary = progress.to_dict()
 	var restored: WorldMapProgress = WorldMapProgress.from_dict(snapshot)
 	assert_eq(restored.get_highest_cleared_stage("map_whispering_woods"), 30)
-	assert_true(restored.is_map_unlocked("map_ashen_crypt"))
+	assert_true(restored.is_map_unlocked("map_stone_mountains"))
 	assert_eq(restored.selected_map_id, "map_whispering_woods")
 	assert_eq(restored.selected_stage, 2)
 
@@ -271,10 +271,15 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_null(view.get_node_or_null("%CurrentMapDescLabel"))
 	assert_null(view.get_node_or_null("%SelectMapHintLabel"))
 	assert_lte(view.get_combined_minimum_size().y, 1550.0)
+	var all_maps: Array[MapDefinition] = MapDefinition.all_maps()
+	assert_eq(all_maps.size(), 2)
+	assert_not_null(all_maps[0].battle_background)
+	assert_not_null(all_maps[1].battle_background)
+	assert_ne(all_maps[0].battle_background, all_maps[1].battle_background)
 	var map_buttons: Array[Button] = view.get_map_buttons()
-	assert_eq(map_buttons.size(), 3)
-	var expected_map_names: Array[String] = ["Whispering Woods", "Ashen Crypt", "Obsidian Citadel"]
-	var expected_progress_texts: Array[String] = ["0/30 Cleared", "Locked", "Locked"]
+	assert_eq(map_buttons.size(), 2)
+	var expected_map_names: Array[String] = ["Whispering Woods", "Stone Mountains"]
+	var expected_progress_texts: Array[String] = ["0/30 Cleared", "Locked"]
 	for i: int in range(map_buttons.size()):
 		var map_btn: Button = map_buttons[i]
 		assert_eq(map_btn.mouse_filter, Control.MOUSE_FILTER_PASS)
@@ -282,7 +287,8 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 		assert_gte(map_btn.custom_minimum_size.y, 180.0)
 		var bg_rect: TextureRect = map_btn.get_node_or_null("BackgroundClip/BackgroundRect") as TextureRect
 		assert_not_null(bg_rect)
-		assert_eq(bg_rect.texture, WorldMapView.FALLBACK_MAP_BACKGROUND)
+		var expected_bg: Texture2D = all_maps[i].battle_background if all_maps[i].battle_background != null else WorldMapView.FALLBACK_MAP_BACKGROUND
+		assert_eq(bg_rect.texture, expected_bg)
 		assert_eq(bg_rect.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
 		assert_eq(bg_rect.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 		var found_labels: Array[Node] = map_btn.find_children("*", "Label", true, false)
@@ -296,7 +302,6 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 		assert_eq(progress_lbl.text, expected_progress_texts[i])
 	assert_false(map_buttons[0].disabled)
 	assert_true(map_buttons[1].disabled)
-	assert_true(map_buttons[2].disabled)
 
 	# 2. Tap Map 0 -> opens MapStagesDialogView stacked on DialogService
 	progress.mark_stage_cleared("map_whispering_woods", 9)
@@ -338,7 +343,7 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_true(stages_view.select_stage(10))
 	await get_tree().process_frame
 	assert_true((stages_view.get_node("%StageHeaderLabel") as Label).text.contains("BOSS"))
-	assert_gt((stages_view.get_node("%EnemiesList") as GridContainer).get_child_count(), 0)
+	assert_gt((stages_view.get_node("%EnemiesList") as HFlowContainer).get_child_count(), 0)
 
 	# 3. Neutral icon-only drop slots -> tapping opens DropChancesDialogView
 	var drop_slots: Array[SlotButtonView] = stages_view.get_drop_slots()
@@ -432,13 +437,20 @@ func test_map_stages_dialog_enemy_portraits_open_enemy_detail_view() -> void:
 	var enc_10: StageEncounter = stages_view.get_current_encounter()
 	assert_not_null(enc_10)
 	assert_eq(enc_10.enemies.size(), 3)
+	assert_true(stages_view.get_node("%EnemiesList") is HFlowContainer)
 	var enemy_btns: Array[Button] = stages_view.get_enemy_buttons()
 	var enemy_vis: Array[CharacterVisuals] = stages_view.get_enemy_visuals()
 	assert_eq(enemy_btns.size(), 3)
 	assert_eq(enemy_vis.size(), 3)
 	for i: int in range(enemy_vis.size()):
+		var enemy_card: Control = enemy_btns[i].get_parent() as Control
+		assert_eq(enemy_card.custom_minimum_size, MapStagesDialogView.ENEMY_ICON_SLOT_SIZE)
+		assert_null(enemy_card.find_child("EnemyNameLabel", true, false))
+		assert_null(enemy_card.find_child("TargetPrefLabel", true, false))
 		assert_false(enemy_vis[i].auto_play)
 		assert_not_null(enemy_vis[i].get_layer_texture("body"))
+		assert_eq(enemy_vis[i].get_layer_texture("body"), enc_10.enemies[i].sprite_texture)
+		assert_null(enemy_vis[i].get_layer_texture("head"))
 		assert_eq(enemy_vis[i].modulate, enc_10.enemies[i].visual_tint)
 
 	var hint_lbl: Label = stages_view.get_node("%EnemiesTapHintLabel") as Label
@@ -459,8 +471,10 @@ func test_map_stages_dialog_enemy_portraits_open_enemy_detail_view() -> void:
 	assert_true(boss_dlg.is_back_button_visible())
 	var boss_detail: EnemyDetailView = boss_dlg.get_content_container().get_child(0) as EnemyDetailView
 	assert_not_null(boss_detail)
+	assert_eq((boss_detail.get_node("%PortraitPanel") as Control).custom_minimum_size, Vector2(168.0, 168.0))
+	assert_false((boss_detail.get_node("%ActiveEffectsSection") as Control).visible)
 	assert_true(boss_detail.get_unit().is_boss)
-	assert_eq(boss_detail.get_unit().enemy_def.id, "boss_briar_warlord")
+	assert_eq(boss_detail.get_unit().enemy_def.id, "boss_slime_king")
 	var expected_boss_unit: CombatUnit = CombatUnit.from_enemy(enc_10.enemies[0], enc_10.map_tier, enc_10.stage_number, 0, enc_10.recommended_level)
 	assert_eq(boss_detail.get_unit().max_hp, expected_boss_unit.max_hp)
 
@@ -476,7 +490,7 @@ func test_map_stages_dialog_enemy_portraits_open_enemy_detail_view() -> void:
 	var minion_detail: EnemyDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as EnemyDetailView
 	assert_not_null(minion_detail)
 	assert_false(minion_detail.get_unit().is_boss)
-	assert_eq(minion_detail.get_unit().enemy_def.id, "goblin_raider")
+	assert_eq(minion_detail.get_unit().enemy_def.id, "green_slime")
 
 	local_dialogs.close_current()
 	await get_tree().process_frame

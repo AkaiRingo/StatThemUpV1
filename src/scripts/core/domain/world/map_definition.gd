@@ -4,10 +4,12 @@ extends Resource
 ## World map definition backed by explicit 10-stage chapter JSON files.
 
 const DEFAULT_CATALOG_PATH: String = "res://data/map_catalog.tres"
+const DEFAULT_UNLOCK_NEXT_MAP_STAGE: int = 50
 
 @export var id: String = ""
 @export_range(0, 999, 1) var order_index: int = 0
 @export_range(1, 99, 1) var tier: int = 1
+@export_range(0, 999, 1) var unlock_next_map_stage: int = DEFAULT_UNLOCK_NEXT_MAP_STAGE
 @export var name_key: String = ""
 @export var description_key: String = ""
 @export_range(1, 999, 1) var min_recommended_level: int = 1
@@ -46,6 +48,7 @@ func _init(p_config: Dictionary = {}) -> void:
 	id = str(p_config.get("id", ""))
 	order_index = maxi(0, int(p_config.get("order_index", 0)))
 	tier = maxi(1, int(p_config.get("tier", 1)))
+	unlock_next_map_stage = maxi(0, int(p_config.get("unlock_next_map_stage", DEFAULT_UNLOCK_NEXT_MAP_STAGE)))
 	name_key = str(p_config.get("name_key", ""))
 	description_key = str(p_config.get("description_key", ""))
 	min_recommended_level = maxi(1, int(p_config.get("min_recommended_level", 1)))
@@ -142,6 +145,15 @@ func get_effective_stage_count() -> int:
 		if chapter != null:
 			total += chapter.get_stage_count()
 	return total
+
+
+func get_unlock_next_map_stage() -> int:
+	var total_stages: int = get_effective_stage_count()
+	if total_stages <= 0:
+		return 0
+	if unlock_next_map_stage <= 0:
+		return total_stages
+	return mini(unlock_next_map_stage, total_stages)
 
 
 func get_chapter_for_stage(stage_number: int) -> StageChapterDefinition:

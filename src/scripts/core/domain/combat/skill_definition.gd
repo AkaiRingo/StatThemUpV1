@@ -540,6 +540,22 @@ static func _ensure_catalog() -> void:
 				SkillEffectData.apply_status("slow", 2, 0.75),
 			],
 		},
+		{
+			"id": "enemy_boss_slime_slam",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_SLIME_SLAM_NAME",
+			"description_key": "SKILL_ENEMY_SLIME_SLAM_DESC",
+			"icon_path": "res://assets/icons/icon_skill_toxic_trap.png",
+			"mana_cost": 35,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.ALL_ENEMIES,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.POISON, StatEnums.Type.P_DAMAGE, 0.90),
+				SkillEffectData.apply_status("poison", 2, 1.0),
+				SkillEffectData.apply_status("slow", 2, 0.75),
+			],
+		},
 	]
 
 	for e_cfg: Dictionary in enemy_configs:

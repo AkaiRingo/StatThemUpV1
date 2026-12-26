@@ -1,0 +1,171 @@
+{
+ "frames": [
+  {
+   "filename": "pixel-proj-poison 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-poison 1",
+   "frame": {
+    "x": 36,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-poison 2",
+   "frame": {
+    "x": 0,
+    "y": 22,
+    "w": 36,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-poison 3",
+   "frame": {
+    "x": 36,
+    "y": 22,
+    "w": 36,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-poison 4",
+   "frame": {
+    "x": 0,
+    "y": 44,
+    "w": 36,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "pixel-proj-poison 5",
+   "frame": {
+    "x": 36,
+    "y": 44,
+    "w": 36,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 22
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_proj_slime_purple.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 72,
+   "h": 66
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "pixel-proj-poison",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/pixel-proj-poison",
+   "name": "Pixel poison spit",
+   "fps": 12,
+   "loop": true,
+   "frames": 6,
+   "frameSize": [
+    36,
+    22
+   ],
+   "pivot": [
+    26,
+    11
+   ],
+   "columns": 2
+  }
+ }
+}

@@ -117,7 +117,29 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 			break
 	assert_not_null(boss_token)
 	assert_gt(boss_token.get_hp_bar().max_value, 100.0)
-	assert_eq((boss_token.get_node("%NameLabel") as Label).text, EnemyDefinition.get_by_id("boss_briar_warlord").get_localized_name())
+	assert_eq((boss_token.get_node("%NameLabel") as Label).text, "#%d" % (boss_token.get_unit().slot_index + 1))
+	for tok: BattleUnitToken in battle_stage.get_enemy_tokens():
+		assert_eq((tok.get_node("%NameLabel") as Label).text, "#%d" % (tok.get_unit().slot_index + 1))
+	for h_tok: BattleUnitToken in battle_stage.get_hero_tokens():
+		assert_eq((h_tok.get_node("%NameLabel") as Label).text, h_tok.get_unit().display_name)
+	var boss_meter: CombatDamageMeterView = battle_stage.get_damage_meter()
+	var boss_meter_entries: Array[Dictionary] = boss_meter.get_enemy_entry_dicts()
+	var expected_boss_log_name: String = "#%d %s" % [boss_token.get_unit().slot_index + 1, boss_token.get_unit().display_name]
+	var found_boss_entry: bool = false
+	for e_entry: Dictionary in boss_meter_entries:
+		if str(e_entry.get("uid", "")) == boss_token.get_unit().uid:
+			assert_eq(str(e_entry.get("name", "")), expected_boss_log_name)
+			found_boss_entry = true
+	assert_true(found_boss_entry)
+	var enemies_rows_ctrl: VBoxContainer = boss_meter.get_node("%EnemiesRows") as VBoxContainer
+	var found_boss_row_label: bool = false
+	for row_node: Node in enemies_rows_ctrl.get_children():
+		var row_name_lbl: Label = row_node.find_child("UnitNameLabel", true, false) as Label
+		assert_not_null(row_name_lbl)
+		assert_false(row_name_lbl.text.contains("[BOSS]"))
+		if row_name_lbl.text == expected_boss_log_name:
+			found_boss_row_label = true
+	assert_true(found_boss_row_label)
 
 	# Step deterministic turns -> updates Action Gauge, combat meter, and unit / PartyBar vitals
 	for _i: int in range(6):
@@ -981,6 +1003,21 @@ func test_combat_visual_profile_attack_styles_and_skill_overrides() -> void:
 	assert_eq(CombatVisualProfile.get_unit_attack_style(archer), CombatVisualProfile.AttackStyle.RANGED)
 	assert_eq(CombatVisualProfile.get_unit_attack_style(pyromancer), CombatVisualProfile.AttackStyle.RANGED)
 
+	var green_slime: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("green_slime"), 1, 1, 0)
+	var purple_slime: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("purple_slime"), 1, 1, 1)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(green_slime), CombatVisualProfile.AttackStyle.MELEE)
+	assert_eq(int(CombatVisualProfile.get_basic_attack_spec(green_slime)["delivery"]), CombatVisualProfile.DeliveryMode.MELEE_LEAP)
+	assert_eq(CombatVisualProfile.get_unit_attack_style(purple_slime), CombatVisualProfile.AttackStyle.RANGED)
+	var purple_basic: Dictionary = CombatVisualProfile.get_basic_attack_spec(purple_slime)
+	assert_eq(str(purple_basic["projectile_vfx"]), "vfx_proj_slime_purple")
+	assert_eq(str(purple_basic["impact_vfx"]), "vfx_slime_purple_splash")
+	var purple_skill: Dictionary = CombatVisualProfile.get_skill_spec("enemy_poison_spit", purple_slime)
+	assert_eq(str(purple_skill["projectile_vfx"]), "vfx_proj_slime_purple")
+	assert_eq(str(purple_skill["impact_vfx"]), "vfx_slime_purple_splash")
+	var assassin_skill: Dictionary = CombatVisualProfile.get_skill_spec("enemy_poison_spit", assassin)
+	assert_eq(str(assassin_skill["projectile_vfx"]), "vfx_proj_poison")
+	assert_eq(str(assassin_skill["impact_vfx"]), "vfx_poison_splash")
+
 	assert_eq(int(CombatVisualProfile.get_skill_spec("enemy_poison_spit", assassin)["delivery"]), CombatVisualProfile.DeliveryMode.PROJECTILE)
 	assert_eq(int(CombatVisualProfile.get_skill_spec("knight_valiant_cleave", knight_unit)["delivery"]), CombatVisualProfile.DeliveryMode.MELEE_CENTER_CLEAVE)
 	assert_eq(int(CombatVisualProfile.get_skill_spec("ranger_venom_volley", ranger_unit)["delivery"]), CombatVisualProfile.DeliveryMode.PROJECTILE_VOLLEY)
@@ -996,6 +1033,23 @@ func test_combat_visual_profile_attack_styles_and_skill_overrides() -> void:
 	assert_eq(str(CombatVisualProfile.get_skill_spec("cleric_radiant_aegis", cleric_unit)["aoe_vfx"]), "vfx_radiant_aegis")
 	assert_eq(str(CombatVisualProfile.get_skill_spec("cleric_sanctuary_light", cleric_unit)["aoe_vfx"]), "vfx_heal_aoe")
 	assert_eq(str(CombatVisualProfile.get_skill_spec("enemy_boss_cataclysm", goblin)["aoe_vfx"]), "vfx_boss_cataclysm")
+	var boss_slime: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("boss_slime_king"), 1, 10, 0)
+	assert_true(boss_slime.enemy_def.skill_ids.has("enemy_boss_slime_slam"))
+	assert_false(boss_slime.enemy_def.skill_ids.has("enemy_boss_cataclysm"))
+	var slime_slam_spec: Dictionary = CombatVisualProfile.get_skill_spec("enemy_boss_slime_slam", boss_slime)
+	assert_eq(int(slime_slam_spec["delivery"]), CombatVisualProfile.DeliveryMode.MELEE_CENTER_CLEAVE)
+	assert_eq(str(slime_slam_spec["cast_vfx"]), "vfx_boss_slime_slam")
+	assert_eq(str(slime_slam_spec["impact_vfx"]), "vfx_poison_splash")
+	var slime_slam_def: SkillDefinition = SkillDefinition.get_by_id("enemy_boss_slime_slam")
+	assert_not_null(slime_slam_def)
+	var prev_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	assert_eq(slime_slam_def.get_localized_name(), "Slime Quake")
+	assert_false(slime_slam_def.get_localized_description().contains("{"))
+	TranslationServer.set_locale("de")
+	assert_eq(slime_slam_def.get_localized_name(), "Schleimbeben")
+	assert_false(slime_slam_def.get_localized_description().contains("{"))
+	TranslationServer.set_locale(prev_locale)
 	assert_almost_eq(float(CombatVisualProfile.get_status_loop_spec(CombatEnums.StatusKind.SHIELD)["scale"]), 2.5, 0.001)
 	assert_true(CombatVisualProfile.uses_impact_center_anchor("vfx_impact_hit"))
 	assert_true(CombatVisualProfile.uses_impact_center_anchor("vfx_fire_burst"))
@@ -1820,6 +1874,7 @@ func test_enemy_detail_view_neutral_stats_target_badge_and_active_effects() -> v
 	assert_eq(target_lbl.text, CombatEnums.get_target_preference_name(boss_def.target_preference))
 
 	# Active effects chips render for buff, debuff, and shield & open stacked SkillEffectDetailView dialogs on click
+	assert_true((view.get_node("%ActiveEffectsSection") as Control).visible)
 	assert_eq(view.get_active_effect_chip_count(), 3)
 	assert_false((view.get_node("%NoActiveEffectsLabel") as Label).visible)
 	var chips: Array[PanelContainer] = view.get_active_effect_chips()
@@ -1864,6 +1919,13 @@ func test_enemy_detail_view_neutral_stats_target_badge_and_active_effects() -> v
 	assert_eq(burn_view.get_status_id(), "burn")
 	assert_false(burn_view.get_description_label().text.is_empty())
 
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	unit.status_effects.clear()
+	view.refresh()
+	assert_eq(view.get_active_effect_chip_count(), 0)
+	assert_false((view.get_node("%ActiveEffectsSection") as Control).visible)
+
 	local_dialogs.close_all()
 	await get_tree().process_frame
 	TranslationServer.set_locale(prev_locale)
@@ -1871,12 +1933,13 @@ func test_enemy_detail_view_neutral_stats_target_badge_and_active_effects() -> v
 
 func test_arena_backdrop_uses_map_battle_background_with_fallback() -> void:
 	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
-	var crypt: MapDefinition = MapDefinition.get_by_id("map_ashen_crypt")
+	var mountains: MapDefinition = MapDefinition.get_by_id("map_stone_mountains")
 	assert_not_null(woods)
-	assert_not_null(crypt)
+	assert_not_null(mountains)
 	assert_not_null(woods.battle_background)
 	assert_eq(woods.battle_background.get_size(), Vector2(498.0, 214.0))
-	assert_null(crypt.battle_background)
+	assert_not_null(mountains.battle_background)
+	assert_eq(mountains.battle_background.get_size(), Vector2(479.0, 205.0))
 
 	var host: Control = Control.new()
 	host.custom_minimum_size = Vector2(1040.0, 900.0)
@@ -1901,7 +1964,13 @@ func test_arena_backdrop_uses_map_battle_background_with_fallback() -> void:
 	assert_true(backdrop_tex.visible)
 	assert_eq(backdrop_tex.texture, woods.battle_background)
 
-	battle_stage.load_stage_preview("map_ashen_crypt", 1)
+	battle_stage.load_stage_preview("map_stone_mountains", 1)
+	await get_tree().process_frame
+	assert_true(backdrop_tex.visible)
+	assert_eq(backdrop_tex.texture, mountains.battle_background)
+
+	var arena: BattleArenaView = battle_stage.get_node("MarginContainer/RootVBox/ArenaPanel") as BattleArenaView
+	arena.sync_backdrop(MapDefinition.new({"id": "fallback_no_bg"}))
 	await get_tree().process_frame
 	assert_false(backdrop_tex.visible)
 	assert_null(backdrop_tex.texture)
@@ -1909,11 +1978,11 @@ func test_arena_backdrop_uses_map_battle_background_with_fallback() -> void:
 
 func test_arena_ground_shadow_lighting_and_atmosphere_layers() -> void:
 	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
-	var crypt: MapDefinition = MapDefinition.get_by_id("map_ashen_crypt")
+	var mountains: MapDefinition = MapDefinition.get_by_id("map_stone_mountains")
 	assert_not_null(woods)
-	assert_not_null(crypt)
+	assert_not_null(mountains)
 	assert_true(woods.arena_lighting_enabled)
-	assert_false(crypt.arena_lighting_enabled)
+	assert_true(mountains.arena_lighting_enabled)
 
 	var team: Team = Team.new([Member.new(Character.new("al0", "Mona", 400, "", 0, "knight"), true, 0)])
 	var inv: Inventory = Inventory.new(20, Wallet.new(0))
@@ -1986,8 +2055,17 @@ func test_arena_ground_shadow_lighting_and_atmosphere_layers() -> void:
 	assert_eq(hero_shadow.scale, Vector2.ONE)
 	assert_false(hero_tok.is_cast_ring_visible())
 
+	# Stone Mountains enables atmosphere & unit arena lighting with ground shadow visible
+	battle_stage.load_stage_preview("map_stone_mountains", 1)
+	await get_tree().process_frame
+	assert_true(backdrop_atmo.visible)
+	assert_true(fg_atmo.visible)
+	assert_true(battle_stage.get_hero_tokens()[0].get_ground_shadow().visible)
+	assert_true((battle_stage.get_hero_tokens()[0].get_node("%CharacterVisuals") as CharacterVisuals).is_arena_lighting_enabled())
+
 	# Fallback map disables atmosphere & unit arena lighting while keeping ground shadow visible
-	battle_stage.load_stage_preview("map_ashen_crypt", 1)
+	var arena: BattleArenaView = battle_stage.get_node("MarginContainer/RootVBox/ArenaPanel") as BattleArenaView
+	arena.sync_backdrop(MapDefinition.new({"id": "fallback_no_lighting", "arena_lighting_enabled": false}))
 	await get_tree().process_frame
 	assert_false(backdrop_atmo.visible)
 	assert_false(fg_atmo.visible)

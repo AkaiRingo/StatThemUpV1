@@ -49,10 +49,10 @@ func is_map_unlocked(map_id: String) -> bool:
 	if prev_idx < 0 or prev_idx >= maps.size():
 		return false
 	var prev_map: MapDefinition = maps[prev_idx]
-	var prev_total: int = prev_map.get_effective_stage_count()
-	if prev_total <= 0:
+	var unlock_stage: int = prev_map.get_unlock_next_map_stage()
+	if unlock_stage <= 0:
 		return false
-	return get_highest_cleared_stage(prev_map.id) >= prev_total
+	return get_highest_cleared_stage(prev_map.id) >= unlock_stage
 
 
 func is_stage_unlocked(map_id: String, stage_number: int) -> bool:

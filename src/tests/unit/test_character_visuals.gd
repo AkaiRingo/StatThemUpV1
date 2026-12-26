@@ -627,6 +627,44 @@ func test_eq_iron_helm_visual_resource_and_sqlite_v4_equipment_persistence() -> 
 	assert_eq(mona_reloaded.equipment_group.get_by_slot(ItemEnums.EquipmentSlot.OFF_HAND).definition.id, "eq_viking_shield")
 
 
+func test_static_sprite_mode_renders_single_texture_idle_bobs_and_supports_arena_lighting() -> void:
+	var slime_tex: Texture2D = ResourceLoader.load("res://assets/sprites/enemies/enemy_green_slime.png") as Texture2D
+	assert_not_null(slime_tex)
+	assert_eq(slime_tex.get_size(), Vector2(64.0, 64.0))
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(160.0, 160.0)
+	host.size = Vector2(160.0, 160.0)
+	add_child_autofree(host)
+
+	var vis: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
+	vis.auto_play = true
+	host.add_child(vis)
+	vis.init_static_sprite(slime_tex)
+	await get_tree().process_frame
+
+	assert_eq(vis.get_static_sprite_texture(), slime_tex)
+	assert_eq(vis.get_layer_texture("body"), slime_tex)
+	for hidden_layer: String in ["head", "chest", "hair", "body_outline", "main_hand", "off_hand"]:
+		assert_null(vis.get_layer_texture(hidden_layer))
+
+	vis.set_animation_frame(0)
+	assert_eq(vis.get_layer_offset("body"), Vector2.ZERO)
+	vis.set_animation_frame(1)
+	assert_gt(vis.get_layer_offset("body").y, 0.0)
+
+	vis.set_animation_frame(0)
+	vis._process(0.60)
+	assert_gt(vis.get_layer_offset("body").y, 0.0)
+
+	vis.set_arena_lighting(true, {"enabled": true}, 0.10)
+	assert_true(vis.is_arena_lighting_enabled())
+	var body_mat: ShaderMaterial = (vis.get_node("%BodyLayer") as TextureRect).material as ShaderMaterial
+	assert_not_null(body_mat)
+	assert_false(bool(body_mat.get_shader_parameter(&"enabled")))
+	assert_true(bool(body_mat.get_shader_parameter(&"arena_light_enabled")))
+
+
 func _layers_by_id(layers: Array[Dictionary]) -> Dictionary:
 	var out: Dictionary = {}
 	for entry: Dictionary in layers:

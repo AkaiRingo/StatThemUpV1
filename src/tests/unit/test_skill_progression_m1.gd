@@ -152,7 +152,7 @@ func test_victory_defeat_dead_hero_and_afk_skill_exp_settlement() -> void:
 
 	# Defeat awards 0 skill EXP (no CombatRewardService settlement)
 	var solo_weak: Member = Member.new(Character.new("sk_lose", "Novice", 0, "", 0, "mage"), true, 0)
-	var boss_enc: StageEncounter = MapDefinition.get_by_id("map_obsidian_citadel").build_encounter(30)
+	var boss_enc: StageEncounter = MapDefinition.get_by_id("map_stone_mountains").build_encounter(30)
 	var lose_engine: CombatEngine = CombatEngine.new()
 	lose_engine.setup([solo_weak], boss_enc, rng)
 	var lose_res: CombatResult = lose_engine.run_to_completion(200)

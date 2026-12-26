@@ -328,8 +328,8 @@ func test_stage_exclusive_rune_drops_all_6_rarities_and_discovery_battle_and_afk
 				assert_false(seen_runes.has(rid), "Rune %s must be assigned to only 1 stage" % rid)
 				seen_runes[rid] = "%s:%d" % [map_def.id, stage_num]
 
-	assert_eq(seen_runes.size(), 14, "All 14 starter runes must be uniquely mapped across the 3 maps")
-	assert_eq(str(seen_runes.get("rune_ember", "")), "map_obsidian_citadel:1", "Spec example: Glut-Rune on Stage 3-1")
+	assert_eq(seen_runes.size(), 14, "All 14 starter runes must be uniquely mapped across the 2 active maps")
+	assert_eq(str(seen_runes.get("rune_ember", "")), "map_stone_mountains:6", "Glut-Rune relocated to Map 2 Stage 2-6")
 
 	# Stage 1-2 has rune_might with ALL 6 rarities > 0
 	var enc_1_2: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(2)

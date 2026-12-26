@@ -417,11 +417,11 @@ func test_character_drop_rarity_bounds_combat_and_afk_services() -> void:
 
 	# CombatRewardService & AfkService pass map_tier and registry so recruited characters receive rarity
 	var enc_t3: StageEncounter = StageEncounter.new({
-		"map_id": "map_obsidian_citadel",
+		"map_id": "map_tier3_test",
 		"map_tier": 3,
 		"stage_number": 30,
 		"is_boss_stage": true,
-		"enemies": MapDefinition.get_by_id("map_obsidian_citadel").build_encounter(30).enemies,
+		"enemies": MapDefinition.get_by_id("map_stone_mountains").build_encounter(30).enemies,
 		"drop_table": t3_table,
 	})
 	var team: Team = Team.new([Member.new(Character.new("lead_r", "Mona", 0, "", 0, "knight"), true, 0)])

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MapDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/world/map_definition.gd" id="1_map_def"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/bg_stone_mountains.png" id="2_battle_bg"]
+
+[resource]
+script = ExtResource("1_map_def")
+id = "map_stone_mountains"
+order_index = 1
+tier = 2
+name_key = "MAP_STONE_MOUNTAINS_NAME"
+description_key = "MAP_STONE_MOUNTAINS_DESC"
+min_recommended_level = 16
+level_per_stage = 0.6
+stage_chapter_files = Array[String](["res://data/maps/stages/map_stone_mountains/chapter_01_s001_010.json", "res://data/maps/stages/map_stone_mountains/chapter_02_s011_020.json", "res://data/maps/stages/map_stone_mountains/chapter_03_s021_030.json"])
+accent_color = Color(0.58, 0.68, 0.78, 1)
+battle_background = ExtResource("2_battle_bg")
+arena_lighting_enabled = true
+unit_ambient_tint = Color(0.84, 0.87, 0.94, 1)
+unit_ground_shadow_tint = Color(0.38, 0.4, 0.46, 1)
+unit_ground_shadow_strength = 0.52
+unit_sky_fill_color = Color(0.56, 0.7, 0.88, 1)
+unit_sky_fill_strength = 0.16
+unit_depth_mist_color = Color(0.24, 0.31, 0.42, 1)
+unit_depth_mist_strength = 0.12
+ground_shadow_color = Color(0.03, 0.04, 0.06, 1)
+atmosphere_light_color = Color(0.56, 0.7, 0.88, 1)
+atmosphere_mote_color = Color(0.68, 0.86, 0.98, 1)

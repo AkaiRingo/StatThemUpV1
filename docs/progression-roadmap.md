@@ -23,7 +23,7 @@ Diese Roadmap hält die übergeordnete Welt-Struktur, Feature-Unlocks, Professio
 | **Map 3** | **Sonnendüne** *(Wüste & Oase)* | Sandstein, Gold, Bernstein, Palmenholz, Datteln, Gewürze | Wüsten- & Ruinenmonster (Skorpione, …) |
 | **Map 4** | **Schattenfestung / Vulkan** | Obsidian, verkohltes Holz, dunkle Essenzen | Festungs-, Schatten- & Vulkanmonster |
 
-> **Hinweis:** Die bisherigen Maps `map_ashen_crypt` und `map_obsidian_citadel` gelten als Platzhalter und werden in **Phase 1** durch diese 4-Biom-Struktur abgelöst bzw. neu eingeordnet.
+> **Hinweis:** Aktuell sind **Map 1 (`map_whispering_woods`)** und **Map 2 (`map_stone_mountains`)** in `map_catalog.tres` aktiv (sie lösen die früheren Platzhalter `map_ashen_crypt` und `map_obsidian_citadel` ab). **Map 3 *(Sonnendüne)*** und **Map 4 *(Schattenfestung / Vulkan)*** werden später hinzugefügt.
 
 ### Stage- & Übergangsregel
 

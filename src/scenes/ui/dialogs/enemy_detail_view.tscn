@@ -43,17 +43,19 @@ layout_mode = 2
 theme_override_constants/separation = 14
 
 [node name="PortraitPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer/HeaderRow"]
-custom_minimum_size = Vector2(88, 88)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 168)
+clip_contents = true
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 theme_type_variation = &"InsetPanel"
 
 [node name="PortraitMargin" type="MarginContainer" parent="MarginContainer/VBoxContainer/HeaderRow/PortraitPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
 
 [node name="EnemyVisuals" parent="MarginContainer/VBoxContainer/HeaderRow/PortraitPanel/PortraitMargin" instance=ExtResource("2_char_visuals")]
 unique_name_in_owner = true

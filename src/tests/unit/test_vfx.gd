@@ -246,8 +246,10 @@ func test_combat_and_status_pixelfx_sheets_load_cleanly() -> void:
 		"vfx_frost_nova",
 		"vfx_arcane_burst",
 		"vfx_poison_splash",
+		"vfx_slime_purple_splash",
 		"vfx_fire_burst",
 		"vfx_boss_cataclysm",
+		"vfx_boss_slime_slam",
 	]
 	for effect_name: String in one_shot_names:
 		var def: VfxDefinition = VfxSheetLoader.load_by_name(effect_name)
@@ -263,6 +265,7 @@ func test_combat_and_status_pixelfx_sheets_load_cleanly() -> void:
 		"vfx_proj_venom_arrow",
 		"vfx_proj_fireball",
 		"vfx_proj_poison",
+		"vfx_proj_slime_purple",
 		"vfx_proj_arcane",
 		"vfx_proj_holy",
 		"vfx_status_stunned",

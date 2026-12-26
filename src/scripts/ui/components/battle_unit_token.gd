@@ -609,7 +609,7 @@ func _apply_binding() -> void:
 	if not is_node_ready() or _unit == null:
 		return
 
-	_name_label.text = _unit.display_name
+	_name_label.text = _unit.get_battlefield_label()
 	var is_left_side: bool = (_unit.battle_side == CombatUnit.BattleSide.LEFT)
 	if _hp_fill_style != null:
 		if is_left_side:
@@ -637,25 +637,30 @@ func _apply_binding() -> void:
 	else:
 		var arch_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
 		var tint_color: Color = Color.WHITE
-		if _unit.enemy_def != null:
-			arch_class_id = _unit.enemy_def.archetype_class_id
-			tint_color = _unit.enemy_def.visual_tint
+		if _unit.enemy_def != null and _unit.enemy_def.sprite_texture != null:
+			_base_visual_modulate = _unit.enemy_def.visual_tint
+			_character_visuals.modulate = _base_visual_modulate
+			_character_visuals.init_static_sprite(_unit.enemy_def.sprite_texture)
 		else:
-			if not _unit.fallback_archetype_class_id.is_empty():
-				arch_class_id = _unit.fallback_archetype_class_id
-			tint_color = _unit.fallback_visual_tint
-		_base_visual_modulate = tint_color
-		_character_visuals.modulate = _base_visual_modulate
-		if _enemy_proxy_character == null:
-			_enemy_proxy_character = Character.new(
-				_unit.uid,
-				_unit.display_name,
-				0,
-				"",
-				0,
-				arch_class_id
-			)
-		_character_visuals.init(_enemy_proxy_character)
+			if _unit.enemy_def != null:
+				arch_class_id = _unit.enemy_def.archetype_class_id
+				tint_color = _unit.enemy_def.visual_tint
+			else:
+				if not _unit.fallback_archetype_class_id.is_empty():
+					arch_class_id = _unit.fallback_archetype_class_id
+				tint_color = _unit.fallback_visual_tint
+			_base_visual_modulate = tint_color
+			_character_visuals.modulate = _base_visual_modulate
+			if _enemy_proxy_character == null:
+				_enemy_proxy_character = Character.new(
+					_unit.uid,
+					_unit.display_name,
+					0,
+					"",
+					0,
+					arch_class_id
+				)
+			_character_visuals.init(_enemy_proxy_character)
 	_update_ground_shadow(Vector2.ZERO, 0.0)
 
 

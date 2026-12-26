@@ -29,6 +29,7 @@ const STAT_VALUE_COLOR: Color = Color(0.92, 0.94, 0.98, 1.0)
 @onready var _rewards_label: Label = %RewardsLabel
 @onready var _stats_header_label: Label = %StatsHeaderLabel
 @onready var _stats_grid: GridContainer = %StatsGrid
+@onready var _active_effects_section: VBoxContainer = %ActiveEffectsSection
 @onready var _active_effects_header_label: Label = %ActiveEffectsHeaderLabel
 @onready var _no_active_effects_label: Label = %NoActiveEffectsLabel
 @onready var _active_effects_row: HFlowContainer = %ActiveEffectsRow
@@ -177,7 +178,8 @@ func _apply_data() -> void:
 		_target_pref_badge.visible = false
 		_rewards_label.text = ""
 		_rewards_label.visible = false
-		_no_active_effects_label.visible = true
+		_active_effects_section.visible = false
+		_no_active_effects_label.visible = false
 		_active_effects_row.visible = false
 		_no_skills_label.visible = false
 		return
@@ -193,17 +195,20 @@ func _apply_data() -> void:
 		var aurum_val: int = edef.calculate_aurum_reward(_map_tier, _stage_number)
 		_rewards_label.text = tr("ENEMY_INFO_REWARDS_FMT") % [exp_val, aurum_val]
 		_rewards_label.visible = true
-		if _proxy_character == null:
-			_proxy_character = Character.new(
-				_unit.uid,
-				_unit.display_name,
-				0,
-				"",
-				0,
-				edef.archetype_class_id
-			)
 		_enemy_visuals.modulate = edef.visual_tint
-		_enemy_visuals.init(_proxy_character)
+		if edef.sprite_texture != null:
+			_enemy_visuals.init_static_sprite(edef.sprite_texture)
+		else:
+			if _proxy_character == null:
+				_proxy_character = Character.new(
+					_unit.uid,
+					_unit.display_name,
+					0,
+					"",
+					0,
+					edef.archetype_class_id
+				)
+			_enemy_visuals.init(_proxy_character)
 	else:
 		if not _unit.is_hero:
 			_target_pref_label.text = CombatEnums.get_target_preference_name(CombatEnums.TargetPreference.FRONT_FIRST)
@@ -287,10 +292,12 @@ func _build_active_effects_list() -> void:
 			active.append(inst)
 
 	if active.is_empty():
-		_no_active_effects_label.visible = true
+		_active_effects_section.visible = false
+		_no_active_effects_label.visible = false
 		_active_effects_row.visible = false
 		return
 
+	_active_effects_section.visible = true
 	_no_active_effects_label.visible = false
 	_active_effects_row.visible = true
 	for inst: StatusEffectInstance in active:

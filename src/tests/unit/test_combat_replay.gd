@@ -442,6 +442,13 @@ func test_battle_stage_outcome_replay_button_history_tab_flee_and_viewer() -> vo
 	var slider_ctrl: Control = replay_view.get_node("%TimelineSlider") as Control
 	var transport_row: Control = body_vbox.get_node("TransportRow") as Control
 	var meter_ctrl: Control = replay_view.get_node("%ReplayDamageMeter") as Control
+	var replay_enemies_rows: VBoxContainer = meter_ctrl.get_node("%EnemiesRows") as VBoxContainer
+	assert_gt(replay_enemies_rows.get_child_count(), 0)
+	for r_row: Node in replay_enemies_rows.get_children():
+		var r_name_lbl: Label = r_row.find_child("UnitNameLabel", true, false) as Label
+		assert_not_null(r_name_lbl)
+		assert_true(r_name_lbl.text.begins_with("#"))
+		assert_false(r_name_lbl.text.contains("[BOSS]"))
 	assert_lt(arena_ctrl.get_index(), party_slot.get_index())
 	assert_lt(party_slot.get_index(), r_log_panel.get_index())
 	assert_lt(r_log_panel.get_index(), meter_ctrl.get_index())
@@ -713,6 +720,30 @@ func test_combat_log_panel_icons_and_formatting() -> void:
 	assert_eq(regen_icon.texture, StatusEffectDefinition.get_by_id("regen").get_icon_texture())
 	assert_false(sys_icon.visible)
 	assert_eq((log_panel.get_row_control(2).find_child("LogLabel", true, false) as Label).text, "[T3] Briar Archer: Poison x2 -29 HP")
+
+	# Legacy unnumbered replay events resolve enemy actor/target names via unit_names_by_uid
+	var legacy_names: Dictionary = {"h0": "Mona", "e0": "#1 Briar Archer"}
+	var legacy_dot_ev: CombatActionEvent = CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.DOT_TICK,
+		"turn_number": 3,
+		"actor_uid": "e0",
+		"actor_name": "Briar Archer",
+		"status_id": "poison",
+		"status_stacks": 2,
+		"targets": [{"uid": "e0", "name": "Briar Archer", "damage": 29, "damage_type": int(CombatEnums.DamageType.POISON)}],
+		"summary": "Briar Archer: Poison x2 -29 HP",
+	})
+	var legacy_basic_ev: CombatActionEvent = CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.BASIC_ATTACK,
+		"turn_number": 1,
+		"actor_uid": "h0",
+		"actor_name": "Mona",
+		"hit_count": 1,
+		"targets": [{"uid": "e0", "name": "Briar Archer", "damage": 15, "shield_absorbed": 0, "is_crit": false, "is_dodged": false}],
+		"summary": "Mona -> Briar Archer -15",
+	})
+	assert_eq(CombatLogFormatter.format_event_summary(legacy_dot_ev, legacy_names), "#1 Briar Archer: Poison x2 -29 HP")
+	assert_eq(CombatLogFormatter.format_event_summary(legacy_basic_ev, legacy_names), "Mona -> #1 Briar Archer -15")
 
 
 func test_isolated_battle_stage_does_not_leak_to_global_gamestate_and_history_refreshes() -> void:

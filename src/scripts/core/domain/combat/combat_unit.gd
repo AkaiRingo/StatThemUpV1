@@ -150,6 +150,20 @@ static func from_enemy(
 	return unit
 
 
+func get_battlefield_label() -> String:
+	if is_hero:
+		return display_name
+	return "#%d" % (slot_index + 1)
+
+
+func get_battle_log_name() -> String:
+	if is_hero:
+		return display_name
+	if display_name.is_empty():
+		return "#%d" % (slot_index + 1)
+	return "#%d %s" % [slot_index + 1, display_name]
+
+
 static func _compute_enemy_formation_pos(enemy: EnemyDefinition, idx: int) -> Vector2:
 	var x_coord: float = 0.22
 	if enemy != null:

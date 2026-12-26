@@ -22,6 +22,7 @@ const UNIT_ARENA_LIGHTING_SHADER: Shader = preload("res://assets/shaders/unit_ar
 @onready var _off_hand_layer: TextureRect = %OffHandLayer
 
 var _character: Character = null
+var _static_sprite_texture: Texture2D = null
 var _layer_map: Dictionary = {}
 var _body_material: ShaderMaterial = null
 var _hair_material: ShaderMaterial = null
@@ -36,9 +37,21 @@ var _elapsed: float = 0.0
 
 func init(character: Character) -> void:
 	_disconnect_character_signals()
+	_static_sprite_texture = null
 	_character = character
 	_connect_character_signals()
 	_apply_data()
+
+
+func init_static_sprite(texture: Texture2D) -> void:
+	_disconnect_character_signals()
+	_character = null
+	_static_sprite_texture = texture
+	_apply_data()
+
+
+func get_static_sprite_texture() -> Texture2D:
+	return _static_sprite_texture
 
 
 func init_data(data: Variant) -> void:
@@ -155,7 +168,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if not auto_play or _character == null or _frames.size() <= 1:
+	if not auto_play or (_character == null and _static_sprite_texture == null) or _frames.size() <= 1:
 		return
 	var current_frame: Dictionary = _frames[_frame_index]
 	var dur: float = maxf(0.01, float(current_frame.get("duration", 0.5)))
@@ -183,8 +196,37 @@ func _apply_data() -> void:
 func _apply_current_frame() -> void:
 	if not is_node_ready():
 		return
-	var layers: Array[Dictionary] = CharacterVisualResolver.resolve_layers(_character, animation_state, _frame_index)
 	var px_step: float = _compute_pixel_step()
+	if _static_sprite_texture != null:
+		var body_offset: Vector2i = Vector2i.ZERO
+		if not _frames.is_empty():
+			var frame: Dictionary = _frames[posmod(_frame_index, _frames.size())]
+			var anchors: Variant = frame.get("anchors", {})
+			if anchors is Dictionary:
+				var raw_offset: Variant = (anchors as Dictionary).get("body", Vector2i.ZERO)
+				if raw_offset is Vector2i:
+					body_offset = raw_offset as Vector2i
+		for raw_lid: Variant in _layer_map.keys():
+			var lid: String = str(raw_lid)
+			var layer_rect: TextureRect = _layer_map.get(lid, null) as TextureRect
+			if layer_rect == null:
+				continue
+			if lid == "body":
+				layer_rect.texture = _static_sprite_texture
+				layer_rect.visible = true
+				layer_rect.offset_transform_enabled = true
+				layer_rect.offset_transform_position = Vector2(
+					roundf(float(body_offset.x) * px_step),
+					roundf(float(body_offset.y) * px_step)
+				)
+			else:
+				layer_rect.texture = null
+				layer_rect.visible = false
+				layer_rect.offset_transform_position = Vector2.ZERO
+		if _body_material != null:
+			_body_material.set_shader_parameter(&"enabled", false)
+		return
+	var layers: Array[Dictionary] = CharacterVisualResolver.resolve_layers(_character, animation_state, _frame_index)
 
 	for layer_spec: Dictionary in layers:
 		var layer_id: String = str(layer_spec.get("id", ""))

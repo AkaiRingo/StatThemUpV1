@@ -18,7 +18,7 @@
       "type": "battle",
       "recommended_level": 1,
       "scale_multiplier": 0.80,
-      "enemies": ["goblin_raider"],
+      "enemies": ["green_slime"],
       "drop_table_ids": ["dt_t1_materials"],
       "first_clear_rewards": {
         "aurum": 25,
@@ -32,7 +32,7 @@
       "type": "battle",
       "recommended_level": 1,
       "scale_multiplier": 0.95,
-      "enemies": ["goblin_raider", "goblin_raider"],
+      "enemies": ["green_slime", "green_slime"],
       "drop_table_ids": ["dt_t1_materials"],
       "extra_drops": {
         "rune_drops": [
@@ -45,7 +45,7 @@
       "type": "battle",
       "recommended_level": 2,
       "scale_multiplier": 0.80,
-      "enemies": ["goblin_raider", "forest_archer"],
+      "enemies": ["green_slime", "purple_slime"],
       "first_clear_rewards": {
         "aurum": 40,
         "items": [
@@ -58,14 +58,14 @@
       "type": "battle",
       "recommended_level": 3,
       "scale_multiplier": 0.86,
-      "enemies": ["goblin_raider", "goblin_raider", "forest_archer"]
+      "enemies": ["green_slime", "green_slime", "purple_slime"]
     },
     {
       "stage": 5,
       "type": "battle",
       "recommended_level": 3,
       "scale_multiplier": 0.80,
-      "enemies": ["goblin_raider", "forest_archer", "forest_archer"],
+      "enemies": ["green_slime", "purple_slime", "purple_slime"],
       "extra_drops": {
         "rune_drops": [
           { "rune_id": "rune_focus", "drop_chance": 0.25 }
@@ -83,7 +83,7 @@
       "type": "battle",
       "recommended_level": 4,
       "scale_multiplier": 0.90,
-      "enemies": ["goblin_raider", "goblin_raider", "forest_archer", "forest_archer"],
+      "enemies": ["green_slime", "green_slime", "purple_slime", "purple_slime"],
       "first_clear_rewards": {
         "aurum": 50,
         "items": [
@@ -96,14 +96,14 @@
       "type": "battle",
       "recommended_level": 5,
       "scale_multiplier": 0.92,
-      "enemies": ["forest_archer", "goblin_raider", "forest_archer", "forest_archer"]
+      "enemies": ["purple_slime", "green_slime", "purple_slime", "purple_slime"]
     },
     {
       "stage": 8,
       "type": "battle",
       "recommended_level": 5,
       "scale_multiplier": 0.99,
-      "enemies": ["goblin_raider", "forest_archer", "forest_archer", "forest_archer"],
+      "enemies": ["green_slime", "purple_slime", "purple_slime", "purple_slime"],
       "extra_drops": {
         "rune_drops": [
           { "rune_id": "rune_blessing", "drop_chance": 0.25 }
@@ -121,7 +121,7 @@
       "type": "battle",
       "recommended_level": 6,
       "scale_multiplier": 0.98,
-      "enemies": ["goblin_raider", "goblin_raider", "forest_archer", "forest_archer"]
+      "enemies": ["green_slime", "green_slime", "purple_slime", "purple_slime"]
     },
     {
       "stage": 10,
@@ -130,9 +130,9 @@
       "recommended_level": 6,
       "scale_multiplier": 1.0,
       "enemies": [
-        { "id": "boss_briar_warlord", "scale_mult": 1.0, "formation_pos": [0.22, 0.50] },
-        { "id": "goblin_raider", "scale_mult": 0.90 },
-        { "id": "goblin_raider", "scale_mult": 0.90 }
+        { "id": "boss_slime_king", "scale_mult": 1.0, "formation_pos": [0.90, 0.50] },
+        { "id": "green_slime", "scale_mult": 0.90 },
+        { "id": "green_slime", "scale_mult": 0.90 }
       ],
       "drop_table_ids": ["dt_t1_materials", "dt_woods_gear_ch1", "dt_t1_boss_bonus"],
       "extra_drops": {
