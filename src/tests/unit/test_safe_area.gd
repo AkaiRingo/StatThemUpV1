@@ -135,5 +135,5 @@ func test_main_scene_bottom_navigation_avoids_double_safe_area_and_party_bar_ove
 	assert_true((1920.0 - nav_rect.end.y) <= 84.0 + 24.0, "BottomNavigation must sit directly above the bottom safe area inset.")
 	assert_almost_eq(nav_rect.position.x, stage_rect.position.x, 2.0)
 	assert_almost_eq(nav_rect.end.x, stage_rect.end.x, 2.0)
-	assert_almost_eq(party_rect.position.x - nav_rect.position.x, 48.0, 2.0)
-	assert_almost_eq(nav_rect.end.x - party_rect.end.x, 48.0, 2.0)
+	assert_almost_eq(party_rect.position.x - nav_rect.position.x, 16.0, 2.0)
+	assert_almost_eq(nav_rect.end.x - party_rect.end.x, 16.0, 2.0)

@@ -12,6 +12,9 @@ signal status_effects_pressed(character: Character)
 const SKILL_SLOT_COUNT: int = 3
 const MAX_VISIBLE_STATUS_ICONS: int = 3
 const LONG_PRESS_DRAG_CANCEL_PX: float = 24.0
+const CONTENT_PADDING_PX: float = 8.0
+const ACTIVE_TURN_BORDER_WIDTH: int = 3
+const ACTIVE_TURN_CORNER_RADIUS: int = 12
 
 @export var long_press_duration_sec: float = 0.4
 const BUFF_SLOT_BG: Color = Color(0.11, 0.22, 0.15, 0.95)
@@ -66,6 +69,8 @@ var _long_press_timer: Timer = null
 var _long_press_slot: int = -1
 var _long_press_origin: Vector2 = Vector2.ZERO
 var _suppressed_press_slot: int = -1
+var _active_turn_highlighted: bool = false
+var _default_card_frame_style: StyleBox = null
 
 
 func init(character: Character) -> void:
@@ -75,6 +80,7 @@ func init(character: Character) -> void:
 	if character_changed:
 		_cancel_long_press()
 		_suppressed_press_slot = -1
+		_active_turn_highlighted = false
 		_has_hp_override = false
 		_has_mana_override = false
 		_shield_current = 0
@@ -217,6 +223,15 @@ func get_card_frame() -> PanelContainer:
 	return _card_frame
 
 
+func set_active_turn_highlight(active: bool) -> void:
+	_active_turn_highlighted = active
+	_update_active_turn_highlight_ui()
+
+
+func is_active_turn_highlighted() -> bool:
+	return _active_turn_highlighted
+
+
 func get_character_visuals() -> CharacterVisuals:
 	return _character_visuals
 
@@ -243,6 +258,8 @@ func get_skill_slot_node(slot_index: int) -> PanelContainer:
 
 func _ready() -> void:
 	clip_contents = false
+	if _card_frame != null:
+		_default_card_frame_style = _card_frame.get_theme_stylebox(&"panel")
 	_character_visuals.auto_play = false
 	ButtonFeedback.attach(_portrait_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_status_click_button, "ui_click", HapticsService.Preset.TAP)
@@ -500,6 +517,23 @@ func _apply_data() -> void:
 	_update_action_gauge_ui()
 	_update_status_ui()
 	_update_skills_ui()
+	_update_active_turn_highlight_ui()
+
+
+func _update_active_turn_highlight_ui() -> void:
+	if not is_node_ready() or _card_frame == null:
+		return
+	if _active_turn_highlighted and _character != null:
+		var highlight_style: StyleBoxFlat = StyleBoxFlat.new()
+		highlight_style.bg_color = Color(0.18, 0.16, 0.12, 0.98)
+		highlight_style.border_color = Color(0.98, 0.84, 0.36, 1.0)
+		highlight_style.set_border_width_all(ACTIVE_TURN_BORDER_WIDTH)
+		highlight_style.set_corner_radius_all(ACTIVE_TURN_CORNER_RADIUS)
+		_card_frame.add_theme_stylebox_override(&"panel", highlight_style)
+	elif _default_card_frame_style != null:
+		_card_frame.add_theme_stylebox_override(&"panel", _default_card_frame_style)
+	elif _card_frame.has_theme_stylebox_override(&"panel"):
+		_card_frame.remove_theme_stylebox_override(&"panel")
 
 
 func _resolve_crest_texture(character: Character) -> Texture2D:

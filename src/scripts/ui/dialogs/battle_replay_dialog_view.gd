@@ -267,6 +267,7 @@ func _apply_record() -> void:
 	_syncing_slider = false
 
 	_bind_party_bar()
+	_set_active_turn_actor("")
 	_rebuild_full_log()
 	_update_header_ui()
 	_update_transport_ui()
@@ -307,6 +308,8 @@ func _on_player_action_resolved(event: CombatActionEvent) -> void:
 		return
 	if event.kind == CombatActionEvent.Kind.BATTLE_ENDED:
 		return
+	if event.kind != CombatActionEvent.Kind.PASSIVE_TRIGGER:
+		_set_active_turn_actor(event.actor_uid)
 	var is_attack_or_skill: bool = (
 		event.kind == CombatActionEvent.Kind.BASIC_ATTACK
 		or event.kind == CombatActionEvent.Kind.SKILL_CAST
@@ -336,6 +339,7 @@ func _on_player_cursor_changed(event_index: int, _total_events: int, _turn_numbe
 func _on_player_finished() -> void:
 	_playing = false
 	_step_target_cursor = -1
+	_set_active_turn_actor("")
 	_update_transport_ui()
 
 
@@ -346,7 +350,21 @@ func _seek_to_event(target_index: int) -> void:
 		_arena.clear_combat_visuals()
 		_arena.release_all_floating_numbers()
 	_player.seek_to_event(target_index)
+	if target_index < 0:
+		_set_active_turn_actor("")
 	_sync_visuals(true)
+
+
+func _set_active_turn_actor(actor_uid: String) -> void:
+	if _arena != null:
+		_arena.set_active_actor_uid(actor_uid)
+	if _party_bar != null and is_instance_valid(_party_bar):
+		var actor_char: Character = null
+		if not actor_uid.is_empty():
+			var actor_unit: CombatUnit = _player.get_unit_by_uid(actor_uid)
+			if actor_unit != null and actor_unit.is_hero:
+				actor_char = actor_unit.character
+		_party_bar.set_active_character(actor_char)
 
 
 func _sync_visuals(immediate_bars: bool) -> void:

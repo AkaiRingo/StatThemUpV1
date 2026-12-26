@@ -91,6 +91,7 @@ func bind_services(
 ) -> void:
 	_disconnect_service_signals()
 	if _party_bar != null and is_instance_valid(_party_bar):
+		_party_bar.set_active_character(null)
 		_party_bar.set_has_combat_status_provider(false)
 	_party_bar = party_bar
 	if _party_bar != null and is_instance_valid(_party_bar):
@@ -131,6 +132,7 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 		_arena.clear_combat_visuals()
 		_arena.release_all_floating_numbers()
 		_arena.reset_floating_jitter()
+	_set_active_turn_actor("")
 	_close_active_outcome_dialog_if_open()
 
 	var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
@@ -417,6 +419,7 @@ func _exit_tree() -> void:
 	_disconnect_engine_signals()
 	_disconnect_service_signals()
 	if _party_bar != null and is_instance_valid(_party_bar):
+		_party_bar.set_active_character(null)
 		_party_bar.set_has_combat_status_provider(false)
 	if _speed_button != null and is_instance_valid(_speed_button) and _speed_button.pressed.is_connected(_on_speed_button_pressed):
 		_speed_button.pressed.disconnect(_on_speed_button_pressed)
@@ -739,6 +742,8 @@ func _on_engine_action_resolved(event: CombatActionEvent) -> void:
 		return
 	if event.kind == CombatActionEvent.Kind.BATTLE_ENDED:
 		return
+	if event.kind != CombatActionEvent.Kind.PASSIVE_TRIGGER:
+		_set_active_turn_actor(event.actor_uid)
 
 	var is_attack_or_skill: bool = (
 		event.kind == CombatActionEvent.Kind.BASIC_ATTACK
@@ -763,6 +768,7 @@ func _on_engine_action_resolved(event: CombatActionEvent) -> void:
 
 func _on_engine_battle_finished(result: CombatResult) -> void:
 	_running = false
+	_set_active_turn_actor("")
 	if result == null or result.outcome != CombatResult.Outcome.VICTORY:
 		if _auto_loop_enabled:
 			set_auto_loop(false)
@@ -895,6 +901,18 @@ func _layout_meter_area() -> void:
 		_meter_spacer.offset_right = 0.0
 		_meter_spacer.offset_top = 0.0
 		_meter_spacer.offset_bottom = -meter_h
+
+
+func _set_active_turn_actor(actor_uid: String) -> void:
+	if _arena != null:
+		_arena.set_active_actor_uid(actor_uid)
+	if _party_bar != null and is_instance_valid(_party_bar):
+		var actor_char: Character = null
+		if not actor_uid.is_empty() and _engine != null:
+			var actor_unit: CombatUnit = _engine.get_unit_by_uid(actor_uid)
+			if actor_unit != null and actor_unit.is_hero:
+				actor_char = actor_unit.character
+		_party_bar.set_active_character(actor_char)
 
 
 func _sync_party_bar(immediate: bool = false) -> void:

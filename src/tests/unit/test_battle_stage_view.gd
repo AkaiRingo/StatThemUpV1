@@ -117,11 +117,16 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 			break
 	assert_not_null(boss_token)
 	assert_gt(boss_token.get_hp_bar().max_value, 100.0)
+	assert_false(boss_token.get_hp_bar().visible)
 	assert_eq((boss_token.get_node("%NameLabel") as Label).text, "#%d" % (boss_token.get_unit().slot_index + 1))
 	for tok: BattleUnitToken in battle_stage.get_enemy_tokens():
+		assert_true((tok.get_node("%NameLabel") as Label).visible)
 		assert_eq((tok.get_node("%NameLabel") as Label).text, "#%d" % (tok.get_unit().slot_index + 1))
+		assert_false(tok.get_hp_bar().visible)
 	for h_tok: BattleUnitToken in battle_stage.get_hero_tokens():
-		assert_eq((h_tok.get_node("%NameLabel") as Label).text, h_tok.get_unit().display_name)
+		assert_false((h_tok.get_node("%NameLabel") as Label).visible)
+		assert_false((h_tok.get_node("%GaugeBar") as ProgressBar).visible)
+		assert_false(h_tok.get_hp_bar().visible)
 	var boss_meter: CombatDamageMeterView = battle_stage.get_damage_meter()
 	var boss_meter_entries: Array[Dictionary] = boss_meter.get_enemy_entry_dicts()
 	var expected_boss_log_name: String = "#%d %s" % [boss_token.get_unit().slot_index + 1, boss_token.get_unit().display_name]
@@ -500,8 +505,8 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_gt(meter.global_position.y, party_bar.global_position.y)
 	assert_gt(hud_row.global_position.y, meter.global_position.y)
 	assert_lt(hud_row.global_position.y, bottom_nav.global_position.y)
-	assert_almost_eq(party_bar.global_position.x, arena_panel.global_position.x + 48.0, 0.5)
-	assert_almost_eq(party_bar.size.x, arena_panel.size.x - 96.0, 0.5)
+	assert_almost_eq(party_bar.global_position.x, arena_panel.global_position.x + 16.0, 0.5)
+	assert_almost_eq(party_bar.size.x, arena_panel.size.x - 32.0, 0.5)
 	assert_almost_eq(party_bar.global_position.y - (arena_panel.global_position.y + arena_panel.size.y), 20.0, 1.0)
 	assert_almost_eq(meter_area.global_position.y - (party_bar.global_position.y + party_bar.size.y), 20.0, 1.0)
 	assert_gt(meter_spacer.size.y, 0.0)
@@ -607,7 +612,7 @@ func test_main_hud_damage_meter_and_party_card_font_sizes_match_button_scale() -
 
 	var hero_tokens: Array[BattleUnitToken] = battle_stage.get_hero_tokens()
 	assert_gt(hero_tokens.size(), 0)
-	assert_gte((hero_tokens[0].get_node("%NameLabel") as Label).get_theme_font_size(&"font_size"), btn_font_sz)
+	assert_false((hero_tokens[0].get_node("%NameLabel") as Label).visible)
 
 	var party_bar: PartyBarView = main_inst.get_node("%PartyBar") as PartyBarView
 	var card0: PartyUnitCard = party_bar.get_card_at(0)
@@ -651,6 +656,7 @@ func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highli
 			break
 	var token_bar: DeltaProgressBar = boss_token.get_hp_bar()
 	assert_not_null(token_bar)
+	assert_false(token_bar.visible)
 	assert_false(token_bar.is_delta_visible())
 	token_bar.trail_hold_sec = 0.02
 	token_bar.trail_decay_sec = 0.04
@@ -662,6 +668,7 @@ func test_delta_progress_bar_boss_and_token_damage_trail_and_level_up_exp_highli
 	battle_stage.get_engine().state_changed.emit()
 	await get_tree().process_frame
 
+	assert_true(token_bar.visible)
 	assert_true(token_bar.is_delta_visible())
 	assert_eq(token_bar.get_delta_mode(), DeltaProgressBar.DeltaMode.DAMAGE_TRAIL)
 	assert_almost_eq(token_bar.get_delta_to(), float(orig_hp), 0.1)
@@ -1203,7 +1210,7 @@ func test_ranged_projectile_flight_defers_impact_and_cleans_up() -> void:
 	assert_true(battle_stage.get_active_floating_numbers().is_empty())
 
 	# Tick until projectile arrives and clears
-	for _i: int in range(12):
+	for _i: int in range(24):
 		battle_stage._process(0.04)
 		if battle_stage.get_active_projectiles().is_empty():
 			break
@@ -2154,6 +2161,27 @@ func test_ranged_attack_windup_step_in_cast_ring_muzzle_and_projectile_trail() -
 	assert_almost_eq(enemy_pivot.rotation, 0.0, 0.001)
 	assert_eq(enemy_pivot.z_index, 0)
 
+	# Constant-speed projectiles & unified 0.90 pace + distance-scaled melee leaps
+	assert_almost_eq(CombatVisualProfile.PROJECTILE_PACE_SCALE, 0.90, 0.001)
+	assert_almost_eq(CombatVisualProfile.ABILITY_PACE_SCALE, 0.90, 0.001)
+	var near_dur: float = BattleProjectile.compute_travel_duration(Vector2.ZERO, Vector2(220.0, 0.0), 0.34, 1.0)
+	var far_dur: float = BattleProjectile.compute_travel_duration(Vector2.ZERO, Vector2(660.0, 0.0), 0.34, 1.0)
+	assert_almost_eq(far_dur / near_dur, 3.0, 0.02, "Projectile duration must scale linearly with distance for constant speed.")
+	var slow_ref_dur: float = BattleProjectile.compute_travel_duration(Vector2.ZERO, Vector2(440.0, 0.0), 0.34, CombatVisualProfile.PROJECTILE_PACE_SCALE)
+	var base_ref_dur: float = BattleProjectile.compute_travel_duration(Vector2.ZERO, Vector2(440.0, 0.0), 0.34, 1.0)
+	assert_almost_eq(slow_ref_dur / base_ref_dur, 1.0 / 0.90, 0.01, "0.90 pace scale must take ~1.111x longer.")
+
+	assert_lt(BattleUnitToken.compute_melee_leap_duration(200.0, false), BattleUnitToken.compute_melee_leap_duration(400.0, false))
+	assert_lt(BattleUnitToken.compute_melee_leap_duration(360.0, true), BattleUnitToken.compute_melee_leap_duration(360.0, false))
+
+	var slow_releases: Array[int] = [0]
+	hero_tok.start_ranged_cast(1.0, Color.WHITE, func() -> void: slow_releases[0] += 1, CombatVisualProfile.ABILITY_PACE_SCALE)
+	hero_tok.tick_motion(0.102)
+	assert_eq(slow_releases[0], 0, "Slowed ability windup should not release at normal 0.10s timing.")
+	hero_tok.tick_motion(0.015)
+	assert_eq(slow_releases[0], 1, "Slowed ability windup releases at ~0.111s (0.10 / 0.90).")
+	hero_tok.reset_motion_immediate()
+
 	# 2. BattleProjectile windup delay stays invisible, fires on_launch once, populates trails, and cleans up
 	var test_proj: BattleProjectile = BattleProjectile.new()
 	host.add_child(test_proj)
@@ -2194,6 +2222,7 @@ func test_ranged_attack_windup_step_in_cast_ring_muzzle_and_projectile_trail() -
 	await get_tree().process_frame
 
 	# 3. End-to-end BattleStageView ranger & mage basic attacks: enlarged projectiles, muzzle VFX, deferred impact, clean reset
+	var captured_durations: Array[float] = []
 	for hero_idx: int in range(2):
 		battle_stage.load_stage_preview("map_whispering_woods", 1)
 		battle_stage.get_engine().set_auto_battle(false)
@@ -2211,7 +2240,8 @@ func test_ranged_attack_windup_step_in_cast_ring_muzzle_and_projectile_trail() -
 		var projs: Array[BattleProjectile] = battle_stage.get_active_projectiles()
 		assert_gte(projs.size(), 1)
 		assert_gte(projs[0].get_scale_magnitude(), 1.8)
-		assert_gte(projs[0].get_duration(), 0.30)
+		assert_gte(projs[0].get_duration(), BattleProjectile.MIN_FLIGHT_DURATION_SEC)
+		captured_durations.append(projs[0].get_duration())
 		assert_eq(battle_stage.get_active_oneshot_vfx_count(), 0, "Muzzle flash waits for windup release.")
 
 		# Step past windup -> muzzle VFX spawned while projectile is mid-flight with trail & no floating damage yet
@@ -2227,6 +2257,8 @@ func test_ranged_attack_windup_step_in_cast_ring_muzzle_and_projectile_trail() -
 		assert_true(battle_stage.get_active_projectiles().is_empty())
 		assert_eq(battle_stage.get_active_oneshot_vfx_count(), 0)
 		assert_false(battle_stage.is_action_in_progress())
+	assert_eq(captured_durations.size(), 2)
+	assert_gt(captured_durations[1], captured_durations[0], "Farther mage projectile must take longer than closer ranger projectile for constant speed.")
 
 
 func test_stage_detail_question_button_in_arena_bottom_right_opens_current_stage_details() -> void:
@@ -2667,6 +2699,144 @@ func test_battle_loop_skips_outcome_dialog_when_another_dialog_is_open_and_marks
 
 	local_dialogs.close_all()
 	await get_tree().process_frame
+
+
+func test_battlefield_mini_hud_auto_hide_anti_overlap_and_active_turn_highlight() -> void:
+	var m0: Member = Member.new(Character.new("mh0", "Mona", 400, "", 0, "knight"), true, 0, Vector2(0.5, 0.45))
+	var m1: Member = Member.new(Character.new("mh1", "Anna", 400, "", 1, "mage"), true, 1, Vector2(0.5, 0.48))
+	var team: Team = Team.new([m0, m1])
+	var inv: Inventory = Inventory.new(20, Wallet.new(0))
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var prog: WorldMapProgress = WorldMapProgress.new()
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1200.0)
+	host.size = Vector2(1040.0, 1200.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var party_bar: PartyBarView = PARTY_BAR_SCENE.instantiate() as PartyBarView
+	party_bar.auto_bind_game_state = false
+	host.add_child(battle_stage)
+	host.add_child(party_bar)
+	await get_tree().process_frame
+
+	battle_stage.bind_services(party_bar, null, null, team, inv, reg, prog)
+	party_bar.set_team(team)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+
+	var h_toks: Array[BattleUnitToken] = battle_stage.get_hero_tokens()
+	var e_toks: Array[BattleUnitToken] = battle_stage.get_enemy_tokens()
+	assert_eq(h_toks.size(), 2)
+	assert_gt(e_toks.size(), 0)
+
+	# 1. At 100% HP (no shield): hero HUD completely hidden; enemy shows only #badge at z_index 12
+	for h_tok: BattleUnitToken in h_toks:
+		assert_false(h_tok.has_visible_hud())
+		assert_false(h_tok.get_hp_bar().visible)
+		assert_false((h_tok.get_node("%NameLabel") as Label).visible)
+		assert_false((h_tok.get_node("%GaugeBar") as ProgressBar).visible)
+		assert_eq((h_tok.get_node("%TopHudContainer") as Control).z_index, 12)
+	for e_tok: BattleUnitToken in e_toks:
+		assert_true(e_tok.has_visible_hud())
+		assert_true((e_tok.get_node("%NameLabel") as Label).visible)
+		assert_gte((e_tok.get_node("%NameLabel") as Label).get_theme_font_size(&"font_size"), 36)
+		assert_eq((e_tok.get_node("%NameLabel") as Label).text, "#%d" % (e_tok.get_unit().slot_index + 1))
+		assert_false(e_tok.get_hp_bar().visible)
+		assert_false((e_tok.get_node("%GaugeBar") as ProgressBar).visible)
+		assert_eq((e_tok.get_node("%TopHudContainer") as Control).z_index, 12)
+
+	# 2. Damage & shields reveal HP bars; anti-overlap separates stacked damaged heroes
+	var h0_bar: DeltaProgressBar = h_toks[0].get_hp_bar()
+	var h1_bar: DeltaProgressBar = h_toks[1].get_hp_bar()
+	h0_bar.heal_hold_sec = 0.02
+	h0_bar.heal_fill_sec = 0.04
+	h_toks[0].get_unit().current_hp = maxi(1, h_toks[0].get_unit().max_hp - 30)
+	h_toks[1].get_unit().current_hp = maxi(1, h_toks[1].get_unit().max_hp - 25)
+	battle_stage.get_engine().state_changed.emit()
+	await get_tree().process_frame
+
+	assert_true(h_toks[0].has_visible_hud())
+	assert_true(h_toks[1].has_visible_hud())
+	assert_true(h0_bar.visible)
+	assert_true(h1_bar.visible)
+	var rect_a: Rect2 = h_toks[0].get_hud_arena_rect()
+	var rect_b: Rect2 = h_toks[1].get_hud_arena_rect()
+	assert_false(rect_a.intersects(rect_b), "Stacked hero HP bars must be separated by anti-overlap.")
+
+	# Healing h0 back to 100% hides its HP bar once heal preview finishes
+	h_toks[0].get_unit().current_hp = h_toks[0].get_unit().max_hp
+	battle_stage.get_engine().state_changed.emit()
+	await get_tree().process_frame
+	assert_true(h0_bar.visible, "HP bar should remain visible during heal preview.")
+	await get_tree().create_timer(0.14).timeout
+	assert_false(h0_bar.visible, "HP bar should auto-hide once healed to 100% and delta completes.")
+
+	# Shield on full-HP unit reveals HP bar
+	var shield_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("shield")
+	h_toks[0].get_unit().apply_status(shield_def, 2, 50, h_toks[0].get_unit().uid)
+	battle_stage.get_engine().state_changed.emit()
+	await get_tree().process_frame
+	assert_true(h0_bar.visible, "Full-HP hero with shield must show HP bar.")
+
+	# 3. Stepping turns activates turn ring on actor and highlights matching PartyUnitCard for heroes
+	var saw_hero_highlight: bool = false
+	var saw_any_actor_highlight: bool = false
+	for _s: int in range(8):
+		var ev: CombatActionEvent = battle_stage.step_battle_turn()
+		await get_tree().process_frame
+		if ev == null:
+			break
+		if ev.kind == CombatActionEvent.Kind.PASSIVE_TRIGGER or ev.kind == CombatActionEvent.Kind.BATTLE_ENDED:
+			continue
+		saw_any_actor_highlight = true
+		var arena_node: BattleArenaView = battle_stage.get_node("%ArenaPanel") as BattleArenaView
+		assert_eq(arena_node.get_active_actor_uid(), ev.actor_uid)
+		var actor_unit: CombatUnit = battle_stage.get_engine().get_unit_by_uid(ev.actor_uid)
+		if actor_unit != null and actor_unit.is_hero:
+			var active_card: PartyUnitCard = party_bar.get_card_for_character(actor_unit.character)
+			assert_not_null(active_card)
+			assert_true(active_card.is_active_turn_highlighted())
+			saw_hero_highlight = true
+			break
+	assert_true(saw_any_actor_highlight)
+	assert_true(saw_hero_highlight)
+
+	var saw_hero_gauge: bool = false
+	for h_tok: BattleUnitToken in battle_stage.get_hero_tokens():
+		if h_tok.get_unit() != null and h_tok.get_unit().is_alive() and h_tok.get_unit().action_gauge > 0.0:
+			assert_true((h_tok.get_node("%GaugeBar") as ProgressBar).visible, "Hero with action_gauge > 0 must show battlefield GaugeBar.")
+			assert_true(h_tok.has_visible_hud())
+			saw_hero_gauge = true
+	assert_true(saw_hero_gauge, "Expected at least one hero with positive action gauge during battle.")
+
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	assert_eq((battle_stage.get_node("%ArenaPanel") as BattleArenaView).get_active_actor_uid(), "")
+	assert_null(party_bar.get_active_character())
+	for c: PartyUnitCard in party_bar.get_cards():
+		if c != null:
+			assert_false(c.is_active_turn_highlighted())
+
+	# 4. Boss Stage 1-10: scaled boss sprite places #1 cleanly above crown and clamped inside arena
+	battle_stage.load_stage_preview("map_whispering_woods", 10)
+	await get_tree().process_frame
+	var boss_tok: BattleUnitToken = null
+	var minion_tok: BattleUnitToken = null
+	for tok: BattleUnitToken in battle_stage.get_enemy_tokens():
+		if tok.get_unit() != null and tok.get_unit().is_boss:
+			boss_tok = tok
+		elif tok.get_unit() != null and minion_tok == null:
+			minion_tok = tok
+	assert_not_null(boss_tok)
+	assert_not_null(minion_tok)
+	var boss_hud: Control = boss_tok.get_node("%TopHudContainer") as Control
+	var minion_hud: Control = minion_tok.get_node("%TopHudContainer") as Control
+	assert_lt(boss_hud.position.y, 0.0, "Boss #1 badge must sit above scaled sprite crown.")
+	assert_lt(boss_hud.position.y, minion_hud.position.y, "Boss HUD must sit higher than shorter slime HUD.")
+	assert_gte(boss_tok.get_hud_arena_rect().position.y, 4.0, "Boss HUD must remain clamped inside arena top bound.")
 
 
 

@@ -20,6 +20,8 @@ enum DeliveryMode {
 }
 
 const MAX_STATUS_OVERLAYS_PER_UNIT: int = 3
+const PROJECTILE_PACE_SCALE: float = 0.90
+const ABILITY_PACE_SCALE: float = 0.90
 const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker"]
 const POISON_SPITTER_ENEMY_IDS: Array[String] = ["purple_slime"]
 const IMPACT_CENTER_VFX_NAMES: Array[String] = [

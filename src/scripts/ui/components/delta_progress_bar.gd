@@ -4,6 +4,8 @@ extends ProgressBar
 ## ProgressBar extension rendering white damage trails, green heal previews,
 ## gain highlights, and steel-silver shield segments for combat HP bars.
 
+signal delta_finished()
+
 const HATCH_TILE_SIZE: int = 10
 const HATCH_STRIPE_WIDTH: int = 3
 const THIN_BAR_HEIGHT_THRESHOLD: float = 18.0
@@ -162,6 +164,7 @@ func get_target_value() -> float:
 
 func clear_delta() -> void:
 	_kill_trail_tween()
+	var had_delta: bool = (_mode != DeltaMode.NONE)
 	_mode = DeltaMode.NONE
 	_trail_value = value
 	_target_value = value
@@ -169,6 +172,8 @@ func clear_delta() -> void:
 	_delta_to = value
 	_update_delta_visual()
 	_update_shield_visual()
+	if had_delta:
+		delta_finished.emit()
 
 
 func is_delta_visible() -> bool:
@@ -354,6 +359,7 @@ func _on_trail_tween_finished() -> void:
 		_delta_to = value
 		_update_delta_visual()
 		_update_shield_visual()
+		delta_finished.emit()
 
 
 func _on_heal_tween_step(v: float) -> void:
@@ -374,6 +380,7 @@ func _on_heal_tween_finished() -> void:
 		_delta_to = value
 		_update_delta_visual()
 		_update_shield_visual()
+		delta_finished.emit()
 
 
 func _kill_trail_tween() -> void:

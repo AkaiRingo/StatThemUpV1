@@ -4,12 +4,22 @@ extends Control
 ## On-field animated pixel-art fighter token displaying HP bar, Action Gauge, status pips,
 ## sprite-only melee leap / ranged cast motions, and looping status VFX overlays.
 
+signal hud_visibility_changed()
+
 const GROUND_SHADOW_SHADER: Shader = preload("res://assets/shaders/arena_ground_shadow.gdshader")
 const HERO_HP_COLOR: Color = Color(0.11, 0.51, 0.23, 1)
 const ENEMY_HP_COLOR: Color = Color(0.88, 0.24, 0.26, 1)
 const BOSS_HP_COLOR: Color = Color(0.96, 0.42, 0.20, 1)
-const BUFF_PIP_COLOR: Color = Color(0.32, 0.88, 0.48, 1)
-const DEBUFF_PIP_COLOR: Color = Color(0.94, 0.32, 0.34, 1)
+const HUD_HEAD_GAP_PX: float = 6.0
+const DEFAULT_CHIBI_TOP_RATIO: float = 0.22
+const ENEMY_HUD_BADGE_HEIGHT: float = 36.0
+const ENEMY_HUD_BADGE_WIDTH: float = 40.0
+const HERO_HUD_HEIGHT: float = 14.0
+const HERO_BAR_SIZE: Vector2 = Vector2(72.0, 8.0)
+const BOSS_BAR_SIZE: Vector2 = Vector2(84.0, 9.0)
+const ENEMY_GAUGE_HEIGHT: float = 4.0
+const TURN_RING_HERO_COLOR: Color = Color(0.98, 0.84, 0.36, 0.90)
+const TURN_RING_ENEMY_COLOR: Color = Color(1.0, 0.50, 0.32, 0.90)
 const BASE_VISUAL_PIVOT_POS: Vector2 = Vector2(0.0, 12.0)
 const BASE_SHADOW_POS: Vector2 = Vector2(40.0, 145.0)
 const BOSS_SHADOW_Y_OFFSET: float = 15.0
@@ -19,6 +29,12 @@ const MELEE_WINDUP_DURATION: float = 0.10
 const MELEE_PULLBACK_PX: float = 14.0
 const MELEE_LEAP_IN_DURATION: float = 0.18
 const MELEE_LEAP_BACK_DURATION: float = 0.17
+const MELEE_LEAP_IN_SPEED_PX_PER_SEC: float = 1350.0
+const MELEE_LEAP_BACK_SPEED_PX_PER_SEC: float = 1600.0
+const MELEE_LEAP_IN_MIN_DURATION: float = 0.14
+const MELEE_LEAP_IN_MAX_DURATION: float = 0.32
+const MELEE_LEAP_BACK_MIN_DURATION: float = 0.13
+const MELEE_LEAP_BACK_MAX_DURATION: float = 0.28
 const RANGED_WINDUP_DURATION: float = 0.10
 const RANGED_RELEASE_DURATION: float = 0.14
 const RANGED_RECOVER_DURATION: float = 0.16
@@ -38,7 +54,8 @@ enum MotionState {
 	MELEE_WINDUP = 7,
 }
 
-@onready var _status_dots_row: HBoxContainer = %StatusDotsRow
+@onready var _top_hud_container: HBoxContainer = %TopHudContainer
+@onready var _bars_vbox: VBoxContainer = %BarsVBox
 @onready var _hp_bar: DeltaProgressBar = %HpBar
 @onready var _gauge_bar: ProgressBar = %GaugeBar
 @onready var _ground_shadow: ColorRect = %GroundShadow
@@ -48,12 +65,18 @@ enum MotionState {
 @onready var _status_front_vfx_layer: Node2D = %StatusFrontVfxLayer
 @onready var _name_label: Label = %NameLabel
 
+static var _sprite_top_ratio_cache: Dictionary = {}
+
 var _unit: CombatUnit = null
 var _enemy_proxy_character: Character = null
 var _hit_tween: Tween = null
 var _hp_fill_style: StyleBoxFlat = null
 var _shadow_material: ShaderMaterial = null
 var _cast_ring: Line2D = null
+var _turn_ring: Line2D = null
+var _active_turn_highlighted: bool = false
+var _base_hud_y: float = 24.0
+var _hud_vertical_offset: float = 0.0
 var _base_shadow_pos: Vector2 = BASE_SHADOW_POS
 var _base_shadow_scale: Vector2 = Vector2.ONE
 var _base_visual_scale: Vector2 = Vector2.ONE
@@ -68,9 +91,12 @@ var _motion_state: MotionState = MotionState.NONE
 var _motion_elapsed: float = 0.0
 var _motion_duration: float = 0.0
 var _motion_speed_mult: float = 1.0
+var _motion_pace_scale: float = 1.0
 var _leap_start_pivot_pos: Vector2 = BASE_VISUAL_PIVOT_POS
 var _leap_end_pivot_pos: Vector2 = BASE_VISUAL_PIVOT_POS
 var _leap_arc_height: float = 30.0
+var _leap_in_duration: float = MELEE_LEAP_IN_DURATION
+var _leap_back_duration: float = MELEE_LEAP_BACK_DURATION
 var _strike_hits_remaining: int = 0
 var _strike_sub_elapsed: float = 0.0
 var _strike_sub_interval: float = 0.09
@@ -123,8 +149,9 @@ func sync_from_unit(immediate: bool = false) -> void:
 		_character_visuals.auto_play = false
 		reset_motion_immediate()
 
-	_rebuild_status_pips()
 	_sync_status_vfx_overlays()
+	_update_hud_visibility(true)
+	_update_turn_ring_visual()
 
 
 func start_melee_leap(
@@ -135,7 +162,8 @@ func start_melee_leap(
 	on_strike_extra: Callable = Callable(),
 	on_finished: Callable = Callable(),
 	cast_accent_color: Color = Color(1.0, 0.90, 0.58, 1.0),
-	on_windup_release: Callable = Callable()
+	on_windup_release: Callable = Callable(),
+	pace_scale: float = 1.0
 ) -> void:
 	if not is_node_ready() or _unit == null:
 		return
@@ -143,7 +171,11 @@ func start_melee_leap(
 
 	var resting_center: Vector2 = get_impact_center()
 	var travel_delta: Vector2 = target_landing_center - resting_center
-	_motion_speed_mult = maxf(0.1, speed_mult)
+	var travel_dist: float = travel_delta.length()
+	_leap_in_duration = compute_melee_leap_duration(travel_dist, false)
+	_leap_back_duration = compute_melee_leap_duration(travel_dist, true)
+	_motion_pace_scale = maxf(0.1, pace_scale)
+	_motion_speed_mult = maxf(0.1, speed_mult) * _motion_pace_scale
 	_strike_lunge_dir = 1.0 if _unit.battle_side == CombatUnit.BattleSide.LEFT else -1.0
 	_leap_start_pivot_pos = BASE_VISUAL_PIVOT_POS + Vector2(-MELEE_PULLBACK_PX * _strike_lunge_dir, 0.0)
 	_leap_end_pivot_pos = BASE_VISUAL_PIVOT_POS + travel_delta
@@ -172,13 +204,15 @@ func start_melee_leap(
 func start_ranged_cast(
 	speed_mult: float = 1.0,
 	cast_accent_color: Color = Color(1.0, 0.94, 0.72, 1.0),
-	on_release: Callable = Callable()
+	on_release: Callable = Callable(),
+	pace_scale: float = 1.0
 ) -> void:
 	if not is_node_ready() or _unit == null:
 		return
 	if is_leaping():
 		return
-	_motion_speed_mult = maxf(0.1, speed_mult)
+	_motion_pace_scale = maxf(0.1, pace_scale)
+	_motion_speed_mult = maxf(0.1, speed_mult) * _motion_pace_scale
 	_strike_lunge_dir = 1.0 if _unit.battle_side == CombatUnit.BattleSide.LEFT else -1.0
 	_cast_accent_color = cast_accent_color
 	_on_ranged_release = on_release
@@ -216,7 +250,7 @@ func tick_motion(delta: float) -> void:
 				_on_melee_launch = Callable()
 				_motion_state = MotionState.LEAP_IN
 				_motion_elapsed = 0.0
-				_motion_duration = MELEE_LEAP_IN_DURATION
+				_motion_duration = _leap_in_duration
 				_character_visuals.play_animation(CharacterRigData.AnimState.WALK, true)
 				if launch_cb.is_valid():
 					launch_cb.call()
@@ -272,7 +306,7 @@ func tick_motion(delta: float) -> void:
 			if _motion_elapsed >= _motion_duration:
 				_motion_state = MotionState.LEAP_BACK
 				_motion_elapsed = 0.0
-				_motion_duration = MELEE_LEAP_BACK_DURATION
+				_motion_duration = _leap_back_duration
 				if _hit_tween == null or not _hit_tween.is_valid():
 					_character_visuals.modulate = _base_visual_modulate
 				_character_visuals.play_animation(CharacterRigData.AnimState.WALK, true)
@@ -345,6 +379,7 @@ func reset_motion_immediate() -> void:
 	_motion_state = MotionState.NONE
 	_motion_elapsed = 0.0
 	_motion_duration = 0.0
+	_motion_pace_scale = 1.0
 	_strike_hits_remaining = 0
 	_strike_sub_elapsed = 0.0
 	_on_leap_impact = Callable()
@@ -392,7 +427,7 @@ func play_hit_anim(knockback_dir: float = 0.0) -> void:
 func set_vfx_speed_scale(mult: float) -> void:
 	_vfx_speed_scale = maxf(0.1, mult)
 	if is_leaping() or is_ranged_casting():
-		_motion_speed_mult = _vfx_speed_scale
+		_motion_speed_mult = _vfx_speed_scale * _motion_pace_scale
 	for vfx_name: Variant in _status_vfx_players.keys():
 		var player: VfxPlayer = _status_vfx_players[vfx_name] as VfxPlayer
 		if player != null and is_instance_valid(player):
@@ -483,16 +518,58 @@ func get_active_status_vfx_names() -> Array[String]:
 	return names
 
 
+func has_visible_hud() -> bool:
+	return is_node_ready() and _top_hud_container != null and _top_hud_container.visible
+
+
+func set_hud_vertical_offset(dy: float) -> void:
+	_hud_vertical_offset = dy
+	if is_node_ready() and _top_hud_container != null:
+		_top_hud_container.position.y = _base_hud_y + _hud_vertical_offset
+
+
+func get_hud_vertical_offset() -> float:
+	return _hud_vertical_offset
+
+
+func get_hud_arena_rect() -> Rect2:
+	var bar_w: float = (BOSS_BAR_SIZE.x if (_unit != null and _unit.is_boss) else HERO_BAR_SIZE.x) if (is_node_ready() and _bars_vbox.visible) else 0.0
+	var badge_w: float = ENEMY_HUD_BADGE_WIDTH if (is_node_ready() and _name_label.visible) else 0.0
+	var gap: float = 6.0 if (badge_w > 0.0 and bar_w > 0.0) else 0.0
+	var w: float = maxf(28.0, badge_w + gap + bar_w)
+	var hp_h: float = (BOSS_BAR_SIZE.y if (_unit != null and _unit.is_boss) else HERO_BAR_SIZE.y) if (is_node_ready() and _hp_bar.visible) else 0.0
+	var gauge_h: float = 0.0
+	if is_node_ready() and _gauge_bar.visible:
+		gauge_h = (ENEMY_GAUGE_HEIGHT + 2.0) if _hp_bar.visible else ENEMY_GAUGE_HEIGHT
+	var bar_h: float = hp_h + gauge_h
+	var h: float = maxf(bar_h, ENEMY_HUD_BADGE_HEIGHT if (is_node_ready() and _name_label.visible) else HERO_HUD_HEIGHT)
+	return Rect2(position.x + 80.0 - w * 0.5, position.y + _base_hud_y + _hud_vertical_offset, w, h)
+
+
+func set_active_turn_highlight(active: bool) -> void:
+	_active_turn_highlighted = active
+	_update_turn_ring_visual()
+
+
+func is_active_turn_highlighted() -> bool:
+	return _active_turn_highlighted
+
+
 func _ready() -> void:
 	_hp_fill_style = StyleBoxFlat.new()
 	_hp_fill_style.set_corner_radius_all(2)
 	_hp_bar.add_theme_stylebox_override("fill", _hp_fill_style)
+	if not _hp_bar.delta_finished.is_connected(_on_hp_bar_delta_finished):
+		_hp_bar.delta_finished.connect(_on_hp_bar_delta_finished)
 	_shadow_material = ShaderMaterial.new()
 	_shadow_material.shader = GROUND_SHADOW_SHADER
 	_ground_shadow.material = _shadow_material
+	_turn_ring = _create_turn_ring()
+	add_child(_turn_ring)
+	move_child(_turn_ring, _ground_shadow.get_index() + 1)
 	_cast_ring = _create_cast_ring()
 	add_child(_cast_ring)
-	move_child(_cast_ring, _ground_shadow.get_index() + 1)
+	move_child(_cast_ring, _turn_ring.get_index() + 1)
 	_apply_binding()
 	if not _arena_lighting_cfg.is_empty():
 		apply_arena_lighting(_arena_lighting_cfg, _arena_depth_mist)
@@ -500,9 +577,13 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _hp_bar != null and is_instance_valid(_hp_bar) and _hp_bar.delta_finished.is_connected(_on_hp_bar_delta_finished):
+		_hp_bar.delta_finished.disconnect(_on_hp_bar_delta_finished)
 	_kill_hit_tween()
 	_clear_status_vfx_overlays()
 	_hide_cast_ring()
+	if _turn_ring != null and is_instance_valid(_turn_ring):
+		_turn_ring.visible = false
 	_motion_state = MotionState.NONE
 	_on_leap_impact = Callable()
 	_on_leap_strike_extra = Callable()
@@ -515,6 +596,7 @@ func _finish_leap_motion() -> void:
 	_motion_state = MotionState.NONE
 	_motion_elapsed = 0.0
 	_motion_duration = 0.0
+	_motion_pace_scale = 1.0
 	_strike_hits_remaining = 0
 	_hide_cast_ring()
 	if is_node_ready():
@@ -540,6 +622,7 @@ func _finish_ranged_motion() -> void:
 	_motion_state = MotionState.NONE
 	_motion_elapsed = 0.0
 	_motion_duration = 0.0
+	_motion_pace_scale = 1.0
 	_on_ranged_release = Callable()
 	_hide_cast_ring()
 	if is_node_ready():
@@ -552,6 +635,36 @@ func _finish_ranged_motion() -> void:
 		if _hit_tween == null or not _hit_tween.is_valid():
 			_character_visuals.modulate = _base_visual_modulate
 		_character_visuals.play_animation(CharacterRigData.AnimState.IDLE, false)
+
+
+func _create_turn_ring() -> Line2D:
+	var ring: Line2D = Line2D.new()
+	ring.closed = true
+	ring.width = 3.0
+	ring.joint_mode = Line2D.LINE_JOINT_SHARP
+	ring.antialiased = false
+	ring.visible = false
+	return ring
+
+
+func _update_turn_ring_visual() -> void:
+	if _turn_ring == null or not is_instance_valid(_turn_ring):
+		return
+	var should_show: bool = _active_turn_highlighted and _unit != null and _unit.is_alive()
+	if not should_show:
+		_turn_ring.visible = false
+		return
+	var eff_rx: float = 34.0 * _base_shadow_scale.x
+	var eff_ry: float = 11.0 * _base_shadow_scale.y
+	var pts: PackedVector2Array = PackedVector2Array()
+	pts.resize(CAST_RING_SEGMENTS)
+	for i: int in range(CAST_RING_SEGMENTS):
+		var angle: float = (float(i) / float(CAST_RING_SEGMENTS)) * TAU
+		pts[i] = Vector2(cos(angle) * eff_rx, sin(angle) * eff_ry)
+	_turn_ring.points = pts
+	_turn_ring.position = _base_shadow_pos + Vector2(40.0, 12.0)
+	_turn_ring.default_color = TURN_RING_HERO_COLOR if _unit.battle_side == CombatUnit.BattleSide.LEFT else TURN_RING_ENEMY_COLOR
+	_turn_ring.visible = true
 
 
 func _create_cast_ring() -> Line2D:
@@ -599,6 +712,29 @@ func _apply_cast_highlight(amount: float) -> void:
 	_character_visuals.modulate = _base_visual_modulate.lerp(flash_col, clampf(amount, 0.0, 1.0))
 
 
+static func compute_melee_leap_duration(travel_distance_px: float, is_return: bool = false) -> float:
+	var dist: float = maxf(0.0, travel_distance_px)
+	if is_return:
+		return clampf(dist / MELEE_LEAP_BACK_SPEED_PX_PER_SEC, MELEE_LEAP_BACK_MIN_DURATION, MELEE_LEAP_BACK_MAX_DURATION)
+	return clampf(dist / MELEE_LEAP_IN_SPEED_PX_PER_SEC, MELEE_LEAP_IN_MIN_DURATION, MELEE_LEAP_IN_MAX_DURATION)
+
+
+static func _get_sprite_top_ratio(tex: Texture2D, fallback: float = DEFAULT_CHIBI_TOP_RATIO) -> float:
+	if tex == null:
+		return fallback
+	var cache_key: String = tex.resource_path if not tex.resource_path.is_empty() else str(tex.get_instance_id())
+	if _sprite_top_ratio_cache.has(cache_key):
+		return float(_sprite_top_ratio_cache[cache_key])
+	var ratio: float = fallback
+	var img: Image = tex.get_image()
+	if img != null and img.get_height() > 0:
+		var used: Rect2i = img.get_used_rect()
+		if used.size.y > 0:
+			ratio = clampf(float(used.position.y) / float(img.get_height()), 0.0, 0.75)
+	_sprite_top_ratio_cache[cache_key] = ratio
+	return ratio
+
+
 func _kill_hit_tween() -> void:
 	if _hit_tween != null and _hit_tween.is_valid():
 		_hit_tween.kill()
@@ -610,6 +746,10 @@ func _apply_binding() -> void:
 		return
 
 	_name_label.text = _unit.get_battlefield_label()
+	_name_label.add_theme_color_override(&"font_color", Color(1.0, 0.96, 0.84, 1.0) if _unit.is_boss else Color(0.97, 0.98, 1.0, 1.0))
+	var bar_sz: Vector2 = BOSS_BAR_SIZE if _unit.is_boss else HERO_BAR_SIZE
+	_hp_bar.custom_minimum_size = bar_sz
+	_gauge_bar.custom_minimum_size = Vector2(bar_sz.x, ENEMY_GAUGE_HEIGHT)
 	var is_left_side: bool = (_unit.battle_side == CombatUnit.BattleSide.LEFT)
 	if _hp_fill_style != null:
 		if is_left_side:
@@ -620,6 +760,14 @@ func _apply_binding() -> void:
 			_hp_fill_style.bg_color = ENEMY_HP_COLOR
 
 	var scale_mag: float = 1.24 if _unit.is_boss else 1.0
+	var top_ratio: float = DEFAULT_CHIBI_TOP_RATIO
+	if _unit.enemy_def != null and _unit.enemy_def.sprite_texture != null:
+		top_ratio = _get_sprite_top_ratio(_unit.enemy_def.sprite_texture, 0.06 if _unit.is_boss else DEFAULT_CHIBI_TOP_RATIO)
+	var sprite_top_y: float = (BASE_VISUAL_PIVOT_POS.y + 80.0) + (160.0 * top_ratio - 80.0) * scale_mag
+	var hud_h: float = HERO_HUD_HEIGHT if _unit.is_hero else ENEMY_HUD_BADGE_HEIGHT
+	_base_hud_y = roundf(sprite_top_y - hud_h - HUD_HEAD_GAP_PX)
+	_hud_vertical_offset = 0.0
+	_top_hud_container.position.y = _base_hud_y
 	_base_visual_scale = Vector2(scale_mag if is_left_side else -scale_mag, scale_mag)
 	_visual_pivot.scale = _base_visual_scale
 	_visual_pivot.rotation = 0.0
@@ -662,6 +810,8 @@ func _apply_binding() -> void:
 				)
 			_character_visuals.init(_enemy_proxy_character)
 	_update_ground_shadow(Vector2.ZERO, 0.0)
+	_update_turn_ring_visual()
+	_update_hud_visibility(false)
 
 
 func _update_ground_shadow(ground_offset: Vector2, jump_height_px: float) -> void:
@@ -675,23 +825,35 @@ func _update_ground_shadow(ground_offset: Vector2, jump_height_px: float) -> voi
 		_shadow_material.set_shader_parameter(&"opacity", (1.0 - h_ratio * 0.48) * alive_mult)
 
 
-func _rebuild_status_pips() -> void:
-	for child: Node in _status_dots_row.get_children():
-		_status_dots_row.remove_child(child)
-		child.queue_free()
+func _on_hp_bar_delta_finished() -> void:
+	_update_hud_visibility(true)
 
-	if _unit == null:
+
+func _update_hud_visibility(emit_signal: bool = true) -> void:
+	if not is_node_ready() or _top_hud_container == null:
 		return
-	var shown: int = 0
-	for entry: Dictionary in _unit.get_status_ui_dicts():
-		if shown >= 5:
-			break
-		var pip: ColorRect = ColorRect.new()
-		pip.custom_minimum_size = Vector2(8, 8)
-		pip.color = DEBUFF_PIP_COLOR if bool(entry.get("is_debuff", false)) else BUFF_PIP_COLOR
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_status_dots_row.add_child(pip)
-		shown += 1
+	var was_visible: bool = _top_hud_container.visible
+	var prev_hp_vis: bool = _hp_bar.visible
+	var prev_gauge_vis: bool = _gauge_bar.visible
+
+	if _unit == null or not _unit.is_alive():
+		_name_label.visible = false
+		_hp_bar.visible = false
+		_gauge_bar.visible = false
+		_bars_vbox.visible = false
+		_top_hud_container.visible = false
+	else:
+		var show_hp: bool = (_unit.current_hp < _unit.max_hp) or (_unit.get_total_shield() > 0) or _hp_bar.is_delta_visible()
+		var show_gauge: bool = _unit.action_gauge > 0.0
+		var show_badge: bool = not _unit.is_hero
+		_hp_bar.visible = show_hp
+		_gauge_bar.visible = show_gauge
+		_bars_vbox.visible = show_hp or show_gauge
+		_name_label.visible = show_badge
+		_top_hud_container.visible = show_badge or show_hp or show_gauge
+
+	if emit_signal and (was_visible != _top_hud_container.visible or prev_hp_vis != _hp_bar.visible or prev_gauge_vis != _gauge_bar.visible):
+		hud_visibility_changed.emit()
 
 
 func _sync_status_vfx_overlays() -> void:

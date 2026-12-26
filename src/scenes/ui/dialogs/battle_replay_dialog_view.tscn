@@ -93,9 +93,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_left = 36
+theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 0
-theme_override_constants/margin_right = 36
+theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 0
 
 [node name="ReplayPartyBar" parent="MarginContainer/RootVBox/BodyVBox/ReplayPartyBarSlot" instance=ExtResource("4_party_bar")]

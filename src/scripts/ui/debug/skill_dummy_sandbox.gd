@@ -521,9 +521,11 @@ func _dispatch_melee_action(
 			primary_target.get_feet_anchor().y
 		)
 
+	var is_skill: bool = (event.kind == CombatActionEvent.Kind.SKILL_CAST)
+	var pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 	var cast_vfx: String = str(spec.get("cast_vfx", ""))
 	var cast_scale: float = float(spec.get("cast_scale", 1.5))
-	var cast_speed: float = float(spec.get("cast_speed_scale", 1.0))
+	var cast_speed: float = float(spec.get("cast_speed_scale", 1.0)) * pace
 	var cast_tint: Color = spec.get("cast_tint", Color.WHITE) as Color
 	var cast_add: bool = bool(spec.get("cast_additive", false))
 	var cast_accent: Color = spec.get("cast_accent_color", Color(1.0, 0.90, 0.58, 1.0)) as Color
@@ -545,9 +547,9 @@ func _dispatch_melee_action(
 	var extra_cb: Callable = func() -> void:
 		if primary_target != null and is_instance_valid(primary_target):
 			primary_target.play_hit_anim(1.0)
-			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 2.2 * primary_target.get_visual_scale_magnitude(), false, false, Color.WHITE, 1.0)
+			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 2.2 * primary_target.get_visual_scale_magnitude(), false, false, Color.WHITE, pace)
 
-	actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb, Callable(), cast_accent, launch_cb)
+	actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), get_speed_multiplier(), impact_cb, extra_cb, Callable(), cast_accent, launch_cb, pace)
 
 
 func _dispatch_projectile_action(
@@ -556,6 +558,8 @@ func _dispatch_projectile_action(
 	spec: Dictionary,
 	is_volley: bool
 ) -> void:
+	var is_skill: bool = (event.kind == CombatActionEvent.Kind.SKILL_CAST)
+	var cast_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 	var proj_vfx: String = str(spec.get("projectile_vfx", "vfx_proj_arrow"))
 	var proj_scale: float = float(spec.get("projectile_scale", 1.35))
 	var proj_arc: float = float(spec.get("projectile_arc", 0.0))
@@ -568,9 +572,9 @@ func _dispatch_projectile_action(
 	var cast_accent: Color = spec.get("cast_accent_color", trail_color) as Color
 	var muzzle_vfx: String = str(spec.get("muzzle_vfx", "spark_burst"))
 	var muzzle_scale: float = float(spec.get("muzzle_scale", 1.3))
-	var windup_sec: float = BattleUnitToken.RANGED_WINDUP_DURATION
+	var windup_sec: float = BattleUnitToken.RANGED_WINDUP_DURATION / cast_pace
 
-	actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent)
+	actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent, Callable(), cast_pace)
 
 	for idx: int in range(event.targets.size()):
 		var t_info: Dictionary = event.targets[idx]
@@ -579,7 +583,10 @@ func _dispatch_projectile_action(
 		if t_token == null:
 			continue
 		var start_pos: Vector2 = actor_token.get_projectile_origin()
-		var stagger_sec: float = float(idx) * 0.05 if is_volley else 0.0
+		var end_pos: Vector2 = t_token.get_impact_center()
+		var travel_duration: float = BattleProjectile.compute_travel_duration(start_pos, end_pos, proj_duration, CombatVisualProfile.PROJECTILE_PACE_SCALE)
+		var scaled_arc: float = BattleProjectile.compute_scaled_arc(start_pos, end_pos, proj_arc)
+		var stagger_sec: float = (float(idx) * (0.05 / cast_pace)) if is_volley else 0.0
 		var delay_sec: float = windup_sec + stagger_sec
 		var flash_scale: float = muzzle_scale if (not is_volley or idx == 0) else (muzzle_scale * 0.78)
 		var launch_cb: Callable = func() -> void:
@@ -594,9 +601,9 @@ func _dispatch_projectile_action(
 		_vfx_layer.add_child(proj)
 		proj.launch(
 			start_pos,
-			t_token.get_impact_center(),
-			proj_duration,
-			proj_arc,
+			end_pos,
+			travel_duration,
+			scaled_arc,
 			proj_vfx,
 			proj_scale,
 			proj_tint,
@@ -634,6 +641,8 @@ func _dispatch_vfx_cast_action(
 		if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
 		else _compute_centroid_feet(target_tokens, actor_token)
 	)
+	var is_skill: bool = (event.kind == CombatActionEvent.Kind.SKILL_CAST)
+	var pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 	var spawn_release_vfx: Callable = func() -> void:
 		if not muzzle_vfx.is_empty():
 			_spawn_oneshot_vfx(muzzle_vfx, muzzle_pos, muzzle_scale, false, true, cast_accent, 1.8)
@@ -645,11 +654,11 @@ func _dispatch_vfx_cast_action(
 				false,
 				bool(spec.get("aoe_additive", false)),
 				spec.get("aoe_tint", Color.WHITE) as Color,
-				float(spec.get("aoe_speed_scale", 1.0))
+				float(spec.get("aoe_speed_scale", 1.0)) * pace
 			)
 
-	actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent, spawn_release_vfx)
-	_schedule_delayed_callback(BattleUnitToken.RANGED_WINDUP_DURATION + 0.14, true, func() -> void:
+	actor_token.start_ranged_cast(get_speed_multiplier(), cast_accent, spawn_release_vfx, pace)
+	_schedule_delayed_callback((BattleUnitToken.RANGED_WINDUP_DURATION + 0.14) / pace, true, func() -> void:
 		_apply_all_targets_impact(event, spec)
 		_maybe_refill_dummies()
 		_sync_tokens_and_readout(false)

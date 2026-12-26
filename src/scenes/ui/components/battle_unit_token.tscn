@@ -39,26 +39,39 @@ offset_bottom = 184.0
 mouse_filter = 2
 script = ExtResource("1_battle_token")
 
-[node name="TopHudVBox" type="VBoxContainer" parent="."]
+[node name="TopHudContainer" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+z_index = 12
 layout_mode = 0
-offset_left = 20.0
-offset_top = -9.0
-offset_right = 140.0
-offset_bottom = 25.0
+offset_left = 0.0
+offset_top = 24.0
+offset_right = 160.0
+offset_bottom = 62.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="TopHudContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.97, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.09, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 36
+text = ""
+vertical_alignment = 1
+
+[node name="BarsVBox" type="VBoxContainer" parent="TopHudContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="StatusDotsRow" type="HBoxContainer" parent="TopHudVBox"]
+[node name="HpBar" type="ProgressBar" parent="TopHudContainer/BarsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-alignment = 1
-
-[node name="HpBar" type="ProgressBar" parent="TopHudVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 11)
+custom_minimum_size = Vector2(72, 8)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
@@ -68,9 +81,9 @@ value = 100.0
 show_percentage = false
 script = ExtResource("3_delta_bar")
 
-[node name="GaugeBar" type="ProgressBar" parent="TopHudVBox"]
+[node name="GaugeBar" type="ProgressBar" parent="TopHudContainer/BarsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 6)
+custom_minimum_size = Vector2(72, 4)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
@@ -116,20 +129,3 @@ mouse_filter = 2
 [node name="StatusFrontVfxLayer" type="Node2D" parent="VisualPivot"]
 unique_name_in_owner = true
 position = Vector2(80, 145)
-
-[node name="NameLabel" type="Label" parent="."]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = -40.0
-offset_top = 161.0
-offset_right = 200.0
-offset_bottom = 203.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
-theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.09, 1)
-theme_override_constants/outline_size = 3
-text = ""
-horizontal_alignment = 1
-vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3

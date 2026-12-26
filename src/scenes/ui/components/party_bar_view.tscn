@@ -5,20 +5,20 @@
 
 [node name="PartyBarView" type="GridContainer"]
 clip_contents = false
-custom_minimum_size = Vector2(0, 576)
+custom_minimum_size = Vector2(0, 594)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 2
-theme_override_constants/h_separation = 24
-theme_override_constants/v_separation = 24
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
 columns = 3
 script = ExtResource("1_party_bar")
 
 [node name="PartySlot0" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 276)
+custom_minimum_size = Vector2(0, 292)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -35,7 +35,7 @@ grow_vertical = 2
 [node name="PartySlot1" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 276)
+custom_minimum_size = Vector2(0, 292)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -52,7 +52,7 @@ grow_vertical = 2
 [node name="PartySlot2" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 276)
+custom_minimum_size = Vector2(0, 292)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -69,7 +69,7 @@ grow_vertical = 2
 [node name="PartySlot3" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 276)
+custom_minimum_size = Vector2(0, 292)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -86,7 +86,7 @@ grow_vertical = 2
 [node name="PartySlot4" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 276)
+custom_minimum_size = Vector2(0, 292)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
@@ -103,7 +103,7 @@ grow_vertical = 2
 [node name="PartySlot5" type="Control" parent="."]
 unique_name_in_owner = true
 clip_contents = false
-custom_minimum_size = Vector2(0, 276)
+custom_minimum_size = Vector2(0, 292)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0

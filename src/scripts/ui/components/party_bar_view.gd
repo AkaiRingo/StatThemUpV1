@@ -41,6 +41,7 @@ var _game_state: GameStateService = null
 var _team: Team = null
 var _dialogs_override: DialogService = null
 var _has_combat_status_provider: bool = false
+var _active_character: Character = null
 
 
 func set_game_state(game_state: GameStateService) -> void:
@@ -71,6 +72,17 @@ func set_dialog_service(service: DialogService) -> void:
 
 func set_has_combat_status_provider(enabled: bool) -> void:
 	_has_combat_status_provider = enabled
+
+
+func set_active_character(character: Character) -> void:
+	_active_character = character
+	for card: PartyUnitCard in _cards:
+		if card != null:
+			card.set_active_turn_highlight(_active_character != null and card.get_character() == _active_character)
+
+
+func get_active_character() -> Character:
+	return _active_character
 
 
 func get_slot_holders() -> Array[Control]:
@@ -129,6 +141,7 @@ func refresh() -> void:
 		else:
 			card.init(null)
 			card.visible = true
+		card.set_active_turn_highlight(_active_character != null and card.get_character() == _active_character)
 
 
 func _ready() -> void:

@@ -29,8 +29,8 @@ func _remove_test_db() -> void:
 
 func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> void:
 	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(340.0, 276.0)
-	host.size = Vector2(340.0, 276.0)
+	host.custom_minimum_size = Vector2(340.0, 292.0)
+	host.size = Vector2(340.0, 292.0)
 	add_child_autofree(host)
 
 	var card: PartyUnitCard = PARTY_CARD_SCENE.instantiate() as PartyUnitCard
@@ -84,15 +84,26 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 		assert_true((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).visible)
 		assert_not_null((auto_slot.get_node("SlotContent/SkillIcon") as TextureRect).texture)
 
-	# CardFrame has no outline/frame and children sit flush with card edges (no outer padding)
+	# CardFrame has no outline/frame when inactive and content is inset by CONTENT_PADDING_PX
 	assert_true(card.get_card_frame().get_theme_stylebox(&"panel") is StyleBoxEmpty)
 	var portrait_area: Control = card.get_node("%PortraitArea") as Control
-	assert_almost_eq(portrait_area.global_position.x, card.global_position.x, 0.5)
-	assert_almost_eq(portrait_area.global_position.y, card.global_position.y, 0.5)
+	var skills_row_top: Control = card.get_node("%SkillsRow") as Control
+	assert_almost_eq(portrait_area.global_position.x, card.global_position.x + PartyUnitCard.CONTENT_PADDING_PX, 0.5)
+	assert_almost_eq(portrait_area.global_position.y, card.global_position.y + PartyUnitCard.CONTENT_PADDING_PX, 0.5)
+	assert_almost_eq(skills_row_top.global_position.y + skills_row_top.size.y, card.global_position.y + card.size.y - PartyUnitCard.CONTENT_PADDING_PX, 0.5)
 
-	# Continuous blue ManaBar sits directly above continuous green HpBar and spans full card width
-	assert_almost_eq(mana_bar.global_position.x, card.global_position.x, 0.5)
-	assert_almost_eq(mana_bar.size.x, card.size.x, 0.5)
+	# Active-turn highlight border stays strictly outside padded inner outlines
+	card.set_active_turn_highlight(true)
+	var highlight_style: StyleBoxFlat = card.get_card_frame().get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_not_null(highlight_style)
+	assert_eq(highlight_style.border_width_left, PartyUnitCard.ACTIVE_TURN_BORDER_WIDTH)
+	assert_lt(float(highlight_style.border_width_left), PartyUnitCard.CONTENT_PADDING_PX)
+	card.set_active_turn_highlight(false)
+	assert_true(card.get_card_frame().get_theme_stylebox(&"panel") is StyleBoxEmpty)
+
+	# Continuous blue ManaBar sits directly above continuous green HpBar and spans padded card width
+	assert_almost_eq(mana_bar.global_position.x, card.global_position.x + PartyUnitCard.CONTENT_PADDING_PX, 0.5)
+	assert_almost_eq(mana_bar.size.x, card.size.x - PartyUnitCard.CONTENT_PADDING_PX * 2.0, 0.5)
 	assert_lt(mana_bar.global_position.y, hp_bar.global_position.y)
 
 	var mana_fill: StyleBoxFlat = mana_bar.get_theme_stylebox("fill") as StyleBoxFlat
@@ -128,12 +139,12 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	await get_tree().create_timer(0.14).timeout
 	assert_false(hp_delta.is_delta_visible())
 
-	# Action Gauge bar sits full-width below HpBar and above SkillsRow, clamps, and resets cleanly
+	# Action Gauge bar sits padded-width below HpBar and above SkillsRow, clamps, and resets cleanly
 	var gauge_bar: ProgressBar = card.get_action_gauge_bar()
 	assert_not_null(gauge_bar)
 	var skills_row: Control = card.get_node("%SkillsRow") as Control
-	assert_almost_eq(gauge_bar.global_position.x, card.global_position.x, 0.5)
-	assert_almost_eq(gauge_bar.size.x, card.size.x, 0.5)
+	assert_almost_eq(gauge_bar.global_position.x, card.global_position.x + PartyUnitCard.CONTENT_PADDING_PX, 0.5)
+	assert_almost_eq(gauge_bar.size.x, card.size.x - PartyUnitCard.CONTENT_PADDING_PX * 2.0, 0.5)
 	assert_lt(hp_bar.global_position.y, gauge_bar.global_position.y)
 	assert_lte(gauge_bar.global_position.y + gauge_bar.size.y, skills_row.global_position.y + 0.5)
 	var gauge_fill: StyleBoxFlat = gauge_bar.get_theme_stylebox("fill") as StyleBoxFlat
@@ -352,8 +363,8 @@ func test_party_bar_6_slot_2x3_grid_layout_sync_and_signals() -> void:
 	assert_almost_eq(holders[3].position.y, holders[4].position.y, 2.0)
 	assert_almost_eq(holders[4].position.y, holders[5].position.y, 2.0)
 	assert_almost_eq(holders[0].size.x, holders[5].size.x, 2.0)
-	assert_almost_eq(holders[1].position.x - (holders[0].position.x + holders[0].size.x), 24.0, 1.0)
-	assert_almost_eq(holders[3].position.y - (holders[0].position.y + holders[0].size.y), 24.0, 1.0)
+	assert_almost_eq(holders[1].position.x - (holders[0].position.x + holders[0].size.x), 12.0, 1.0)
+	assert_almost_eq(holders[3].position.y - (holders[0].position.y + holders[0].size.y), 10.0, 1.0)
 
 	# Live sync 3 -> 6
 	team.toggle_member(m3)
@@ -666,8 +677,8 @@ func test_party_unit_card_skill_long_press_opens_skill_detail_without_reserving(
 
 func test_bar_contrast_proportional_shield_hatch_and_responsive_border() -> void:
 	var host: Control = Control.new()
-	host.custom_minimum_size = Vector2(340.0, 276.0)
-	host.size = Vector2(340.0, 276.0)
+	host.custom_minimum_size = Vector2(340.0, 292.0)
+	host.size = Vector2(340.0, 292.0)
 	add_child_autofree(host)
 
 	var card: PartyUnitCard = PARTY_CARD_SCENE.instantiate() as PartyUnitCard

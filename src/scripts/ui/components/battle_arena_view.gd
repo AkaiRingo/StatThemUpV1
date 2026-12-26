@@ -45,6 +45,7 @@ var _delayed_callbacks: Array[Dictionary] = []
 var _action_in_progress: bool = false
 var _defer_state_sync_for_impact: bool = false
 var _current_speed_mult: float = 1.0
+var _active_actor_uid: String = ""
 var _backdrop_atmo_material: ShaderMaterial = null
 var _foreground_atmo_material: ShaderMaterial = null
 var _current_lighting_cfg: Dictionary = {}
@@ -134,6 +135,7 @@ func rebuild_tokens(left_units: Array[CombatUnit], right_units: Array[CombatUnit
 		var token: BattleUnitToken = TOKEN_SCENE.instantiate() as BattleUnitToken
 		_arena_canvas.add_child(token)
 		token.bind_unit(l_unit)
+		token.hud_visibility_changed.connect(resolve_hud_overlaps)
 		_hero_tokens.append(token)
 		_tokens_by_uid[l_unit.uid] = token
 
@@ -143,6 +145,7 @@ func rebuild_tokens(left_units: Array[CombatUnit], right_units: Array[CombatUnit
 		var token: BattleUnitToken = TOKEN_SCENE.instantiate() as BattleUnitToken
 		_arena_canvas.add_child(token)
 		token.bind_unit(r_unit)
+		token.hud_visibility_changed.connect(resolve_hud_overlaps)
 		_enemy_tokens.append(token)
 		_tokens_by_uid[r_unit.uid] = token
 
@@ -150,6 +153,7 @@ func rebuild_tokens(left_units: Array[CombatUnit], right_units: Array[CombatUnit
 
 
 func clear_tokens() -> void:
+	set_active_actor_uid("")
 	_hero_tokens.clear()
 	_enemy_tokens.clear()
 	_tokens_by_uid.clear()
@@ -211,6 +215,7 @@ func layout_tokens() -> void:
 		if tok != null and is_instance_valid(tok) and tok.get_parent() == _arena_canvas:
 			_arena_canvas.move_child(tok, idx)
 	_apply_arena_lighting_to_tokens()
+	resolve_hud_overlaps()
 
 
 func sync_tokens(speed_mult: float, immediate_bars: bool = false) -> void:
@@ -223,6 +228,77 @@ func sync_tokens(speed_mult: float, immediate_bars: bool = false) -> void:
 		if token != null and is_instance_valid(token):
 			token.set_vfx_speed_scale(_current_speed_mult)
 			token.sync_from_unit(immediate_bars)
+	resolve_hud_overlaps()
+
+
+func resolve_hud_overlaps() -> void:
+	_resolve_side_hud_overlaps(_hero_tokens)
+	_resolve_side_hud_overlaps(_enemy_tokens)
+
+
+func _resolve_side_hud_overlaps(tokens: Array[BattleUnitToken]) -> void:
+	var visible_toks: Array[BattleUnitToken] = []
+	for tok: BattleUnitToken in tokens:
+		if tok == null or not is_instance_valid(tok):
+			continue
+		tok.set_hud_vertical_offset(0.0)
+		if tok.has_visible_hud():
+			visible_toks.append(tok)
+	var canvas_size: Vector2 = _get_arena_canvas_size()
+	for tok: BattleUnitToken in visible_toks:
+		var r: Rect2 = tok.get_hud_arena_rect()
+		if r.position.y < 4.0:
+			tok.set_hud_vertical_offset(tok.get_hud_vertical_offset() + (4.0 - r.position.y))
+		elif r.end.y > canvas_size.y - 4.0:
+			tok.set_hud_vertical_offset(tok.get_hud_vertical_offset() - (r.end.y - (canvas_size.y - 4.0)))
+	if visible_toks.size() < 2:
+		return
+
+	visible_toks.sort_custom(func(a: BattleUnitToken, b: BattleUnitToken) -> bool:
+		var ra: Rect2 = a.get_hud_arena_rect()
+		var rb: Rect2 = b.get_hud_arena_rect()
+		if not is_equal_approx(ra.position.y, rb.position.y):
+			return ra.position.y < rb.position.y
+		return a.position.x < b.position.x
+	)
+	for _pass_idx: int in range(2):
+		for i: int in range(visible_toks.size()):
+			for j: int in range(i + 1, visible_toks.size()):
+				var ta: BattleUnitToken = visible_toks[i]
+				var tb: BattleUnitToken = visible_toks[j]
+				var ra: Rect2 = ta.get_hud_arena_rect()
+				var rb: Rect2 = tb.get_hud_arena_rect()
+				var horiz_overlap: bool = (ra.position.x - 4.0 < rb.end.x + 4.0) and (rb.position.x - 4.0 < ra.end.x + 4.0)
+				if not horiz_overlap:
+					continue
+				var overlap_y: float = (ra.end.y + 3.0) - rb.position.y
+				if overlap_y <= 0.0:
+					continue
+				var max_up: float = maxf(0.0, ra.position.y - 4.0)
+				var max_down: float = maxf(0.0, canvas_size.y - 4.0 - rb.end.y)
+				var up_push: float = minf(overlap_y * 0.5, max_up)
+				var down_push: float = minf(overlap_y - up_push, max_down)
+				var deficit: float = overlap_y - up_push - down_push
+				if deficit > 0.0:
+					up_push = minf(up_push + deficit, max_up)
+				ta.set_hud_vertical_offset(ta.get_hud_vertical_offset() - up_push)
+				tb.set_hud_vertical_offset(tb.get_hud_vertical_offset() + down_push)
+
+
+func set_active_actor_uid(uid: String) -> void:
+	_active_actor_uid = uid
+	for tok: BattleUnitToken in _hero_tokens:
+		if tok != null and is_instance_valid(tok):
+			var u: CombatUnit = tok.get_unit()
+			tok.set_active_turn_highlight(u != null and not uid.is_empty() and u.uid == uid)
+	for tok: BattleUnitToken in _enemy_tokens:
+		if tok != null and is_instance_valid(tok):
+			var u: CombatUnit = tok.get_unit()
+			tok.set_active_turn_highlight(u != null and not uid.is_empty() and u.uid == uid)
+
+
+func get_active_actor_uid() -> String:
+	return _active_actor_uid
 
 
 func play_action_event(
@@ -344,6 +420,7 @@ func propagate_speed_multiplier(mult: float) -> void:
 
 
 func clear_combat_visuals() -> void:
+	set_active_actor_uid("")
 	_action_in_progress = false
 	_defer_state_sync_for_impact = false
 	_delayed_callbacks.clear()
@@ -582,9 +659,11 @@ func _dispatch_melee_action(
 			primary_target.get_feet_anchor().y
 		)
 
+	var is_skill: bool = (event.kind == CombatActionEvent.Kind.SKILL_CAST)
+	var pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 	var cast_vfx: String = str(spec.get("cast_vfx", ""))
 	var cast_scale: float = float(spec.get("cast_scale", 1.5))
-	var cast_speed: float = float(spec.get("cast_speed_scale", 1.0))
+	var cast_speed: float = float(spec.get("cast_speed_scale", 1.0)) * pace
 	var cast_tint: Color = spec.get("cast_tint", Color.WHITE) as Color
 	var cast_add: bool = bool(spec.get("cast_additive", false))
 	var cast_accent: Color = spec.get("cast_accent_color", Color(1.0, 0.90, 0.58, 1.0)) as Color
@@ -609,12 +688,12 @@ func _dispatch_melee_action(
 		if primary_target != null and is_instance_valid(primary_target):
 			var kb_dir: float = 1.0 if actor_is_left else -1.0
 			primary_target.play_hit_anim(kb_dir)
-			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 2.2 * primary_target.get_visual_scale_magnitude(), not actor_is_left, false, Color.WHITE, 1.0)
+			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 2.2 * primary_target.get_visual_scale_magnitude(), not actor_is_left, false, Color.WHITE, pace)
 
 	if is_choreographed:
-		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), _current_speed_mult, impact_cb, extra_cb, Callable(), cast_accent, launch_cb)
+		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), _current_speed_mult, impact_cb, extra_cb, Callable(), cast_accent, launch_cb, pace)
 	else:
-		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), _current_speed_mult, Callable(), Callable(), Callable(), cast_accent)
+		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), _current_speed_mult, Callable(), Callable(), Callable(), cast_accent, Callable(), pace)
 		if not cast_vfx.is_empty():
 			_spawn_oneshot_vfx(cast_vfx, slash_pos, cast_scale, flip_slash, cast_add, cast_tint, cast_speed)
 		_apply_all_targets_impact(event, spec, true)
@@ -628,6 +707,8 @@ func _dispatch_projectile_action(
 	is_choreographed: bool,
 	on_impact_sync: Callable
 ) -> void:
+	var is_skill: bool = (event.kind == CombatActionEvent.Kind.SKILL_CAST)
+	var cast_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 	var proj_vfx: String = str(spec.get("projectile_vfx", "vfx_proj_arrow"))
 	var proj_scale: float = float(spec.get("projectile_scale", 1.35))
 	var proj_arc: float = float(spec.get("projectile_arc", 0.0))
@@ -642,12 +723,12 @@ func _dispatch_projectile_action(
 	var muzzle_scale: float = float(spec.get("muzzle_scale", 1.3))
 	var impact_vfx: String = str(spec.get("impact_vfx", "vfx_impact_hit"))
 	var impact_scale: float = float(spec.get("impact_scale", 1.3))
-	var impact_speed: float = float(spec.get("impact_speed_scale", 1.0))
+	var impact_speed: float = float(spec.get("impact_speed_scale", 1.0)) * cast_pace
 	var impact_tint: Color = spec.get("impact_tint", Color.WHITE) as Color
 	var impact_add: bool = bool(spec.get("impact_additive", false))
 	var actor_is_left: bool = (actor_token.get_unit() == null or actor_token.get_unit().battle_side == CombatUnit.BattleSide.LEFT)
 
-	actor_token.start_ranged_cast(_current_speed_mult, cast_accent)
+	actor_token.start_ranged_cast(_current_speed_mult, cast_accent, Callable(), cast_pace)
 
 	var valid_entries: Array[Dictionary] = []
 	for t_info: Dictionary in event.targets:
@@ -665,7 +746,7 @@ func _dispatch_projectile_action(
 
 	var remaining_primary: Array[int] = [valid_entries.size()]
 	var multi_bolts: int = 1 if (is_volley or valid_entries.size() > 1) else clampi(event.hit_count, 1, 3)
-	var windup_sec: float = BattleUnitToken.RANGED_WINDUP_DURATION if is_choreographed else 0.0
+	var windup_sec: float = (BattleUnitToken.RANGED_WINDUP_DURATION / cast_pace) if is_choreographed else 0.0
 
 	for idx: int in range(valid_entries.size()):
 		var entry: Dictionary = valid_entries[idx]
@@ -674,10 +755,12 @@ func _dispatch_projectile_action(
 		var t_uid: String = str(t_info.get("uid", ""))
 		var start_pos: Vector2 = actor_token.get_projectile_origin()
 		var end_pos: Vector2 = t_token.get_impact_center()
+		var travel_duration: float = BattleProjectile.compute_travel_duration(start_pos, end_pos, proj_duration, CombatVisualProfile.PROJECTILE_PACE_SCALE)
+		var scaled_arc: float = BattleProjectile.compute_scaled_arc(start_pos, end_pos, proj_arc)
 		var kb_dir: float = 1.0 if actor_is_left else -1.0
 
 		for b_idx: int in range(multi_bolts):
-			var stagger_sec: float = float(idx) * 0.05 if is_volley else float(b_idx) * 0.075
+			var stagger_sec: float = (float(idx) * (0.05 / cast_pace)) if is_volley else (float(b_idx) * 0.075)
 			var delay_sec: float = windup_sec + stagger_sec
 			var flash_scale: float = muzzle_scale if (b_idx == 0 and (not is_volley or idx == 0)) else (muzzle_scale * 0.78)
 			var launch_cb: Callable = func() -> void:
@@ -705,8 +788,8 @@ func _dispatch_projectile_action(
 			proj.launch(
 				start_pos,
 				end_pos,
-				proj_duration,
-				proj_arc,
+				travel_duration,
+				scaled_arc,
 				proj_vfx,
 				proj_scale,
 				proj_tint,
@@ -750,6 +833,8 @@ func _dispatch_vfx_cast_action(
 		if delivery == CombatVisualProfile.DeliveryMode.SELF_VFX
 		else _compute_centroid_feet(target_tokens, actor_token)
 	)
+	var is_skill: bool = (event.kind == CombatActionEvent.Kind.SKILL_CAST)
+	var pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 	var spawn_release_vfx: Callable = func() -> void:
 		if not muzzle_vfx.is_empty():
 			_spawn_oneshot_vfx(muzzle_vfx, muzzle_pos, muzzle_scale, not actor_is_left, true, cast_accent, 1.8)
@@ -761,22 +846,22 @@ func _dispatch_vfx_cast_action(
 				false,
 				bool(spec.get("aoe_additive", false)),
 				spec.get("aoe_tint", Color.WHITE) as Color,
-				float(spec.get("aoe_speed_scale", 1.0))
+				float(spec.get("aoe_speed_scale", 1.0)) * pace
 			)
 
 	if is_choreographed:
-		actor_token.start_ranged_cast(_current_speed_mult, cast_accent, spawn_release_vfx)
-		schedule_delayed_callback(BattleUnitToken.RANGED_WINDUP_DURATION + 0.14, true, true, func() -> void:
+		actor_token.start_ranged_cast(_current_speed_mult, cast_accent, spawn_release_vfx, pace)
+		schedule_delayed_callback((BattleUnitToken.RANGED_WINDUP_DURATION + 0.14) / pace, true, true, func() -> void:
 			_apply_all_targets_impact(event, spec, true)
 			_defer_state_sync_for_impact = false
 			if on_impact_sync.is_valid():
 				on_impact_sync.call()
 		)
-		schedule_delayed_callback(BattleUnitToken.RANGED_WINDUP_DURATION + 0.30, true, true, func() -> void:
+		schedule_delayed_callback((BattleUnitToken.RANGED_WINDUP_DURATION + 0.30) / pace, true, true, func() -> void:
 			pass
 		)
 	else:
-		actor_token.start_ranged_cast(_current_speed_mult, cast_accent)
+		actor_token.start_ranged_cast(_current_speed_mult, cast_accent, Callable(), pace)
 		spawn_release_vfx.call()
 		_apply_all_targets_impact(event, spec, true)
 
@@ -836,7 +921,8 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 		_spawn_floating_number(anchor, txt, num_color, is_crit, icon_tex, icon_tint)
 
 		if play_vfx:
-			_spawn_damage_impact_vfx(t_token, spec, is_crit, is_blocked, is_left_target, actor_is_left)
+			var dmg_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if event.kind == CombatActionEvent.Kind.SKILL_CAST else 1.0
+			_spawn_damage_impact_vfx(t_token, spec, is_crit, is_blocked, is_left_target, actor_is_left, dmg_pace)
 
 	var heal_amt: int = int(t_info.get("heal", 0))
 	if heal_amt > 0:
@@ -850,6 +936,7 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 			Color.WHITE
 		)
 		if play_vfx:
+			var impact_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if event.kind == CombatActionEvent.Kind.SKILL_CAST else 1.0
 			var heal_vfx: String = str(spec.get("impact_vfx", "vfx_holy_heal"))
 			if not heal_vfx.is_empty():
 				_spawn_oneshot_vfx(
@@ -859,9 +946,10 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 					false,
 					bool(spec.get("impact_additive", false)),
 					spec.get("impact_tint", Color.WHITE) as Color,
-					float(spec.get("impact_speed_scale", 1.0))
+					float(spec.get("impact_speed_scale", 1.0)) * impact_pace
 				)
 	elif total_dmg == 0 and play_vfx:
+		var buff_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if event.kind == CombatActionEvent.Kind.SKILL_CAST else 1.0
 		var buff_vfx: String = str(spec.get("impact_vfx", ""))
 		if not buff_vfx.is_empty():
 			_spawn_oneshot_vfx(
@@ -871,7 +959,7 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 				false,
 				bool(spec.get("impact_additive", false)),
 				spec.get("impact_tint", Color.WHITE) as Color,
-				float(spec.get("impact_speed_scale", 1.0))
+				float(spec.get("impact_speed_scale", 1.0)) * buff_pace
 			)
 
 
@@ -881,7 +969,8 @@ func _spawn_damage_impact_vfx(
 	is_crit: bool,
 	is_blocked: bool,
 	is_left_target: bool,
-	actor_is_left: bool
+	actor_is_left: bool,
+	pace: float = 1.0
 ) -> void:
 	var unit_scale: float = t_token.get_visual_scale_magnitude()
 	if is_blocked:
@@ -893,7 +982,7 @@ func _spawn_damage_impact_vfx(
 	var p_scale: float = (2.5 if is_crit else float(spec.get("impact_scale", 2.5))) * unit_scale
 	var p_add: bool = false if is_crit else bool(spec.get("impact_additive", false))
 	var p_tint: Color = Color.WHITE if is_crit else (spec.get("impact_tint", Color.WHITE) as Color)
-	var p_spd: float = 1.0 if is_crit else float(spec.get("impact_speed_scale", 1.0))
+	var p_spd: float = (1.0 if is_crit else float(spec.get("impact_speed_scale", 1.0))) * pace
 	_spawn_oneshot_vfx(vfx_name, _resolve_vfx_anchor(t_token, vfx_name), p_scale, not actor_is_left, p_add, p_tint, p_spd)
 
 

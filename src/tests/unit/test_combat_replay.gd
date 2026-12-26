@@ -399,6 +399,10 @@ func test_battle_stage_outcome_replay_button_history_tab_flee_and_viewer() -> vo
 	assert_true(outcome_view.is_auto_close_active())
 	var replay_btn: Button = outcome_view.get_replay_button()
 	assert_true(replay_btn.visible)
+	assert_eq(replay_btn.custom_minimum_size.y, outcome_view.get_confirm_button().custom_minimum_size.y)
+	assert_eq(replay_btn.custom_minimum_size.y, outcome_view.get_stop_loop_button().custom_minimum_size.y)
+	assert_gte(replay_btn.custom_minimum_size.y, 76.0)
+	assert_true(replay_btn.offset_transform_enabled)
 
 	# Clicking Replay stops auto-loop and opens BattleReplayDialogView
 	replay_btn.pressed.emit()

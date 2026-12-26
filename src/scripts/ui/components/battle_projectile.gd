@@ -6,6 +6,27 @@ extends Node2D
 
 const TRAIL_SPAN: float = 0.24
 const TRAIL_SEGMENTS: int = 6
+const REFERENCE_DISTANCE_PX: float = 440.0
+const MIN_FLIGHT_DURATION_SEC: float = 0.14
+const MAX_FLIGHT_DURATION_SEC: float = 0.90
+
+
+static func compute_travel_duration(
+	start_pos: Vector2,
+	end_pos: Vector2,
+	reference_duration: float,
+	pace_scale: float = 1.0
+) -> float:
+	var dist: float = start_pos.distance_to(end_pos)
+	var base_dur: float = maxf(0.04, reference_duration) / maxf(0.1, pace_scale)
+	return clampf(base_dur * (dist / REFERENCE_DISTANCE_PX), MIN_FLIGHT_DURATION_SEC, MAX_FLIGHT_DURATION_SEC)
+
+
+static func compute_scaled_arc(start_pos: Vector2, end_pos: Vector2, base_arc: float) -> float:
+	if is_zero_approx(base_arc):
+		return 0.0
+	var dist: float = start_pos.distance_to(end_pos)
+	return base_arc * clampf(dist / REFERENCE_DISTANCE_PX, 0.45, 1.35)
 
 var _start: Vector2 = Vector2.ZERO
 var _end: Vector2 = Vector2.ZERO

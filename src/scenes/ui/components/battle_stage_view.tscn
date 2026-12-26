@@ -276,9 +276,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_left = 48
+theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 0
-theme_override_constants/margin_right = 48
+theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 0
 
 [node name="MeterArea" type="Control" parent="MarginContainer/RootVBox"]
