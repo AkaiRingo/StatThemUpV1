@@ -10,8 +10,8 @@ const NORMAL_MARGIN_TOP: int = 8
 const NORMAL_MARGIN_BOTTOM: int = 12
 const PRESSED_MARGIN_TOP: int = 12
 const PRESSED_MARGIN_BOTTOM: int = 8
-const BADGE_NORMAL_TOP: float = 6.0
-const BADGE_NORMAL_BOTTOM: float = 38.0
+const BADGE_NORMAL_TOP: float = 8.0
+const BADGE_NORMAL_BOTTOM: float = 46.0
 const BADGE_PRESSED_OFFSET_Y: float = 4.0
 
 @export var icon_texture: Texture2D = null:
@@ -29,10 +29,10 @@ const BADGE_PRESSED_OFFSET_Y: float = 4.0
 @onready var _content_margin: MarginContainer = %ContentMargin
 @onready var _icon_rect: TextureRect = %IconRect
 @onready var _text_label: Label = %TextLabel
-@onready var _badge_panel: PanelContainer = %BadgePanel
-@onready var _badge_label: Label = %BadgeLabel
+@onready var _badge_icon: TextureRect = %BadgeIcon
 
 var _badge_count: int = 0
+var _badge_visible: bool = false
 
 
 func get_icon_rect() -> TextureRect:
@@ -43,8 +43,17 @@ func get_label() -> Label:
 	return _text_label
 
 
+func set_badge_visible(visible_flag: bool) -> void:
+	_badge_visible = visible_flag
+	if not _badge_visible:
+		_badge_count = 0
+	if is_node_ready():
+		_apply_visuals()
+
+
 func set_badge_count(count: int) -> void:
 	_badge_count = maxi(0, count)
+	_badge_visible = (_badge_count > 0)
 	if is_node_ready():
 		_apply_visuals()
 
@@ -54,15 +63,11 @@ func get_badge_count() -> int:
 
 
 func is_badge_visible() -> bool:
-	return _badge_panel != null and _badge_panel.visible
+	return _badge_icon != null and _badge_icon.visible
 
 
-func get_badge_panel() -> PanelContainer:
-	return _badge_panel
-
-
-func get_badge_label() -> Label:
-	return _badge_label
+func get_badge_icon() -> TextureRect:
+	return _badge_icon
 
 
 func _ready() -> void:
@@ -87,10 +92,8 @@ func _apply_visuals() -> void:
 		_icon_rect.visible = icon_texture != null
 	if _text_label != null:
 		_text_label.text = label_text
-	if _badge_panel != null:
-		_badge_panel.visible = (_badge_count > 0)
-	if _badge_label != null:
-		_badge_label.text = "99+" if _badge_count > 99 else str(_badge_count)
+	if _badge_icon != null:
+		_badge_icon.visible = _badge_visible
 
 
 func _set_pressed_content_offset(is_pressed_offset: bool) -> void:
@@ -104,10 +107,10 @@ func _set_pressed_content_offset(is_pressed_offset: bool) -> void:
 		&"margin_bottom",
 		PRESSED_MARGIN_BOTTOM if is_pressed_offset else NORMAL_MARGIN_BOTTOM
 	)
-	if _badge_panel != null:
+	if _badge_icon != null:
 		var y_shift: float = BADGE_PRESSED_OFFSET_Y if is_pressed_offset else 0.0
-		_badge_panel.offset_top = BADGE_NORMAL_TOP + y_shift
-		_badge_panel.offset_bottom = BADGE_NORMAL_BOTTOM + y_shift
+		_badge_icon.offset_top = BADGE_NORMAL_TOP + y_shift
+		_badge_icon.offset_bottom = BADGE_NORMAL_BOTTOM + y_shift
 
 
 func _on_button_down() -> void:

@@ -683,3 +683,188 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	assert_true((frozen_card.find_child("SkillNameLabel", true, false) as Label).text.contains("Eingefroren"))
 	local_dialogs.close_all()
 	await get_tree().process_frame
+
+
+func test_passive_percentage_scaling_min_floor_equipment_sync_and_ui() -> void:
+	# 1. Catalog & Localization checks across all 24 passives
+	var rate_stats: Array[StatEnums.Type] = [
+		StatEnums.Type.BLOCK_CHANCE,
+		StatEnums.Type.CRIT_DAMAGE,
+		StatEnums.Type.ATTACK_SPEED,
+		StatEnums.Type.MANA_REGENERATION,
+	]
+	for p: PassiveDefinition in PassiveDefinition.all_passives():
+		var flats: Dictionary = p.get_stat_bonuses_typed()
+		var pcts: Dictionary = p.get_stat_percent_bonuses_typed()
+		assert_false(flats.has(StatEnums.Type.FIRE_DAMAGE), "Unused FIRE_DAMAGE must be removed from %s." % p.id)
+		assert_false(flats.has(StatEnums.Type.POISON_DAMAGE), "Unused POISON_DAMAGE must be removed from %s." % p.id)
+		assert_false(pcts.has(StatEnums.Type.FIRE_DAMAGE), "Unused FIRE_DAMAGE must be removed from %s." % p.id)
+		assert_false(pcts.has(StatEnums.Type.POISON_DAMAGE), "Unused POISON_DAMAGE must be removed from %s." % p.id)
+		for rs: StatEnums.Type in rate_stats:
+			assert_false(pcts.has(rs), "Rate/fixed stat %d must remain flat on %s." % [int(rs), p.id])
+		for loc: String in ["en", "de"]:
+			TranslationServer.set_locale(loc)
+			var summary: String = p.format_stat_bonuses_summary()
+			assert_false(summary.contains("%d") or summary.contains("%s"), "Unresolved format token in %s (%s): %s" % [p.id, loc, summary])
+
+	var bulwark: PassiveDefinition = PassiveDefinition.get_by_id("passive_knight_bulwark")
+	assert_not_null(bulwark)
+	TranslationServer.set_locale("en")
+	assert_true(bulwark.format_stat_bonuses_summary().contains("(min. +12)"))
+	TranslationServer.set_locale("de")
+	assert_true(bulwark.format_stat_bonuses_summary().contains("(mind. +12)"))
+	TranslationServer.set_locale("en")
+
+	# 2. Early-game minimum floor vs. endgame percentage scaling
+	var early_knight: Character = Character.new("m4_pct_early", "Early", 0, "", 0, "knight", null, null, {}, [], {}, null, {}, {}, [], [], ["passive_knight_bulwark"])
+	var early_pdef_with: int = early_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value()
+	var early_mdef_with: int = early_knight.get_total_stats().get_by_type(StatEnums.Type.M_DEFENSE).get_value()
+	assert_eq(int(early_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_contributions().get(StatEnums.ModifierCategory.PASSIVE, 0)), 12)
+	assert_eq(int(early_knight.get_total_stats().get_by_type(StatEnums.Type.M_DEFENSE).get_contributions().get(StatEnums.ModifierCategory.PASSIVE, 0)), 8)
+	assert_true(bulwark.format_stat_bonuses_summary(early_knight).contains("(min. +12)"))
+	assert_true(early_knight.unequip_passive_skill(0))
+	assert_eq(early_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value(), early_pdef_with - 12)
+	assert_eq(early_knight.get_total_stats().get_by_type(StatEnums.Type.M_DEFENSE).get_value(), early_mdef_with - 8)
+
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var mythic_r: Rarity = reg.get_rarity(ItemEnums.RarityType.MYTHIC)
+	var chest_def: EquipmentDefinition = reg.get_definition("eq_viking_chest") as EquipmentDefinition
+	var mythic_chest: Equipment = Equipment.new(chest_def, mythic_r, null, "m4_mythic_chest")
+	var endgame_knight: Character = Character.new(
+		"m4_pct_end",
+		"Titan",
+		ExpTable.get_xp_for_level(50),
+		"",
+		10,
+		"knight",
+		null,
+		EquipmentGroup.new([mythic_chest]),
+		{StatEnums.Type.ENDURANCE: 150, StatEnums.Type.STRENGTH: 100},
+		[],
+		{},
+		mythic_r
+	)
+	var pre_pdef: int = endgame_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value()
+	var pre_mdef: int = endgame_knight.get_total_stats().get_by_type(StatEnums.Type.M_DEFENSE).get_value()
+	var expected_pdef_bonus: int = PassiveDefinition.compute_percent_bonus_value(pre_pdef, 0.15, 12)
+	var expected_mdef_bonus: int = PassiveDefinition.compute_percent_bonus_value(pre_mdef, 0.12, 8)
+	assert_gt(expected_pdef_bonus, 12, "Endgame Knight P.Def bonus must scale above min_flat.")
+
+	endgame_knight.unlock_skill_node_internal("knight_base_active_1", false, false)
+	endgame_knight.unlock_skill_node_internal("knight_base_passive_1", false, false)
+	assert_true(endgame_knight.equip_passive_skill("passive_knight_bulwark", -1))
+	var pdef_with_bulwark: int = endgame_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value()
+	var mdef_with_bulwark: int = endgame_knight.get_total_stats().get_by_type(StatEnums.Type.M_DEFENSE).get_value()
+	assert_eq(pdef_with_bulwark, pre_pdef + expected_pdef_bonus)
+	assert_eq(mdef_with_bulwark, pre_mdef + expected_mdef_bonus)
+	assert_true(bulwark.format_stat_bonuses_summary(endgame_knight).contains("(+%s)" % GameConfig.format_number(expected_pdef_bonus)))
+
+	# 3. Reactive equipment sync (dequip/re-equip chest dynamically updates PASSIVE contribution)
+	var passive_pdef_with_chest: int = int(endgame_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_contributions().get(StatEnums.ModifierCategory.PASSIVE, 0))
+	assert_eq(passive_pdef_with_chest, expected_pdef_bonus)
+	var removed_chest: Equipment = endgame_knight.equipment_group.dequip_by_slot(ItemEnums.EquipmentSlot.CHEST)
+	assert_not_null(removed_chest)
+	var passive_pdef_no_chest: int = int(endgame_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_contributions().get(StatEnums.ModifierCategory.PASSIVE, 0))
+	var pdef_no_chest_basis: int = endgame_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value() - passive_pdef_no_chest
+	assert_lt(passive_pdef_no_chest, passive_pdef_with_chest)
+	assert_eq(passive_pdef_no_chest, PassiveDefinition.compute_percent_bonus_value(pdef_no_chest_basis, 0.15, 12))
+	endgame_knight.equipment_group.swap_or_add_equipment(removed_chest)
+	assert_eq(endgame_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value(), pdef_with_bulwark)
+	assert_eq(int(endgame_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_contributions().get(StatEnums.ModifierCategory.PASSIVE, 0)), passive_pdef_with_chest)
+
+	# Unequipping restores exact pre-passive P.Def and M.Def with zero drift
+	assert_true(endgame_knight.unequip_passive_skill(0))
+	assert_eq(endgame_knight.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value(), pre_pdef)
+	assert_eq(endgame_knight.get_total_stats().get_by_type(StatEnums.Type.M_DEFENSE).get_value(), pre_mdef)
+
+	# 4. Additive stacking across multiple percentage passives (early floor & endgame percent)
+	var stack_early: Character = Character.new("m4_stack_e", "StackEarly", 0, "", 0, "knight", null, null, {}, [], {}, null, {}, {}, [], [], ["passive_knight_battle_vigor", "passive_knight_crushing_momentum"])
+	assert_eq(int(stack_early.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_contributions().get(StatEnums.ModifierCategory.PASSIVE, 0)), 18)
+
+	var pre_str: int = endgame_knight.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value()
+	var expected_str_bonus: int = PassiveDefinition.compute_percent_bonus_value(pre_str, 0.12, 10) + PassiveDefinition.compute_percent_bonus_value(pre_str, 0.10, 8)
+	endgame_knight.unlock_skill_node_internal("knight_base_passive_2", false, false)
+	endgame_knight.unlock_skill_node_internal("knight_vanguard_passive_1", false, false)
+	assert_true(endgame_knight.equip_passive_skill("passive_knight_battle_vigor", -1))
+	assert_true(endgame_knight.equip_passive_skill("passive_knight_crushing_momentum", -1))
+	assert_eq(endgame_knight.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), pre_str + expected_str_bonus)
+	endgame_knight.unequip_passive_skill(1)
+	endgame_knight.unequip_passive_skill(0)
+
+	# 5. Primary -> Secondary synergy, stat-spending projections, and flat STAT_BONUS nodes
+	var synergy_hero: Character = Character.new(
+		"m4_syn",
+		"Bastion",
+		ExpTable.get_xp_for_level(50),
+		"",
+		10,
+		"knight",
+		null,
+		EquipmentGroup.new([mythic_chest]),
+		{StatEnums.Type.ENDURANCE: 150},
+		[],
+		{},
+		mythic_r,
+		{},
+		{},
+		["knight_base_active_1", "knight_base_passive_1", "knight_bastion_passive_2"],
+		[],
+		["passive_knight_bulwark", "passive_knight_unyielding"]
+	)
+	var end_before_spend: int = synergy_hero.get_total_stats().get_by_type(StatEnums.Type.ENDURANCE).get_value()
+	var pdef_before_spend: int = synergy_hero.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value()
+	var proj_end_delta: int = synergy_hero.get_projected_primary_stat_delta(StatEnums.Type.ENDURANCE, 10)
+	var proj_pdef_sec_delta: int = synergy_hero.get_projected_secondary_passive_delta(StatEnums.Type.P_DEFENSE, {StatEnums.Type.ENDURANCE: 10})
+	var expected_pdef_delta: int = int(round(float(proj_end_delta) * 1.2)) + proj_pdef_sec_delta
+	assert_true(synergy_hero.spend_stat_point(StatEnums.Type.ENDURANCE, 10))
+	assert_eq(synergy_hero.get_total_stats().get_by_type(StatEnums.Type.ENDURANCE).get_value() - end_before_spend, proj_end_delta)
+	assert_almost_eq(float(synergy_hero.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value() - pdef_before_spend), float(expected_pdef_delta), 1.0)
+
+	# Flat STAT_BONUS node stays flat (+15 P.Def, +12 END)
+	var node_end_before: int = synergy_hero.get_total_stats().get_by_type(StatEnums.Type.ENDURANCE).get_value()
+	var node_pdef_before: int = synergy_hero.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value()
+	var stat_node: SkillTreeNodeDefinition = synergy_hero.get_skill_tree().get_node_by_id("knight_base_stat_1")
+	assert_eq(int(stat_node.get_stat_bonuses_typed().get(StatEnums.Type.P_DEFENSE, 0)), 15)
+	assert_eq(int(stat_node.get_stat_bonuses_typed().get(StatEnums.Type.ENDURANCE, 0)), 12)
+	synergy_hero.unlock_skill_node_internal("knight_base_stat_1", false, true)
+	assert_gt(synergy_hero.get_total_stats().get_by_type(StatEnums.Type.ENDURANCE).get_value(), node_end_before + 12)
+	assert_gt(synergy_hero.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).get_value(), node_pdef_before + 15)
+
+	# 6. UI live display verification (PassiveDetailDialogView & AbilityPickerDialogView)
+	var passive_detail_scene: PackedScene = ResourceLoader.load("res://scenes/ui/dialogs/passive_detail_dialog_view.tscn") as PackedScene
+	var ability_picker_scene: PackedScene = ResourceLoader.load("res://scenes/ui/dialogs/ability_picker_dialog_view.tscn") as PackedScene
+	assert_true(endgame_knight.equip_passive_skill("passive_knight_bulwark", -1))
+
+	var detail_end: PassiveDetailDialogView = passive_detail_scene.instantiate() as PassiveDetailDialogView
+	detail_end.init(bulwark, endgame_knight)
+	add_child_autofree(detail_end)
+	await get_tree().process_frame
+	assert_true(detail_end.get_stats_label().text.contains("(+%s)" % GameConfig.format_number(expected_pdef_bonus)))
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_true(detail_end.get_stats_label().text.contains("(+%s)" % GameConfig.format_number(expected_pdef_bonus)))
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	var detail_early: PassiveDetailDialogView = passive_detail_scene.instantiate() as PassiveDetailDialogView
+	detail_early.init(bulwark, early_knight)
+	add_child_autofree(detail_early)
+	await get_tree().process_frame
+	assert_true(detail_early.get_stats_label().text.contains("(min. +12)"))
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_true(detail_early.get_stats_label().text.contains("(mind. +12)"))
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	var picker: AbilityPickerDialogView = ability_picker_scene.instantiate() as AbilityPickerDialogView
+	picker.init_passives([bulwark], "Select Passive", "", endgame_knight)
+	add_child_autofree(picker)
+	await get_tree().process_frame
+	var picker_labels: Array[Node] = picker.find_children("*", "Label", true, false)
+	var found_live_picker_text: bool = false
+	for lbl_node: Node in picker_labels:
+		if lbl_node is Label and (lbl_node as Label).text.contains("(+%s)" % GameConfig.format_number(expected_pdef_bonus)):
+			found_live_picker_text = true
+			break
+	assert_true(found_live_picker_text, "AbilityPickerDialogView must show live scaled passive stat value.")

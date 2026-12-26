@@ -413,7 +413,7 @@ func _populate_passive_slots() -> void:
 			slot_btn.set_placeholder_icon(p.get_icon_texture())
 			slot_btn.set_empty_slot_hint(false, 0)
 			if tex_btn != null:
-				var stat_line: String = p.format_stat_bonuses_summary()
+				var stat_line: String = p.format_stat_bonuses_summary(_character)
 				tex_btn.tooltip_text = (
 					"%s\n%s\n%s" % [p.get_localized_name(), stat_line, p.get_localized_description()]
 					if not stat_line.is_empty()
@@ -549,7 +549,7 @@ func _on_passive_slot_pressed(slot_index: int) -> void:
 		_on_replace_passive_pressed.bind(slot_index, dialogs_svc),
 		not available_unequipped.is_empty()
 	)
-	detail_view.init(p)
+	detail_view.init(p, _character)
 	dialogs_svc.open(detail_view, false)
 
 
@@ -581,7 +581,7 @@ func _pick_and_equip_passive(slot_index: int) -> void:
 		return
 	var picker: AbilityPickerDialogView = ABILITY_PICKER_SCENE.instantiate() as AbilityPickerDialogView
 	picker.set_dialog_service(dialogs_svc)
-	picker.init_passives(available, tr("CHARACTER_SELECT_PASSIVE"))
+	picker.init_passives(available, tr("CHARACTER_SELECT_PASSIVE"), "", _character)
 	var selected: Variant = await dialogs_svc.open_and_wait(picker, false, Callable(), "")
 	if not is_instance_valid(self) or _character == null:
 		return

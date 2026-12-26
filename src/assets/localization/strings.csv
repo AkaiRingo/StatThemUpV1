@@ -619,3 +619,5 @@ WORLD_MAP_FIRST_CLEAR_TITLE,First Clear Bonus,Erstabschluss-Bonus
 WORLD_MAP_FIRST_CLEAR_CLAIMED,Claimed,Erhalten
 WORLD_MAP_FIRST_CLEAR_GUARANTEED_HINT,Guaranteed once,Einmalig garantiert
 BATTLE_OUTCOME_FIRST_CLEAR_TITLE,First Clear Bonus!,Erstabschluss-Bonus!
+PASSIVE_STAT_PCT_MIN_FMT,"+%d%% %s (min. +%s)","+%d%% %s (mind. +%s)"
+PASSIVE_STAT_PCT_LIVE_FMT,"+%d%% %s (+%s)","+%d%% %s (+%s)"

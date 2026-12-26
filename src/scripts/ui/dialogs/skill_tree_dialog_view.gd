@@ -121,7 +121,7 @@ func open_node_detail(node_id: String) -> DialogView:
 			if p == null:
 				return null
 			var passive_view: PassiveDetailDialogView = PASSIVE_DETAIL_SCENE.instantiate() as PassiveDetailDialogView
-			passive_view.init(p)
+			passive_view.init(p, _character)
 			passive_view.configure_skill_tree_node(_character, _tree, node, unlock_cb)
 			content = passive_view
 		_:

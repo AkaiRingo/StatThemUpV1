@@ -29,9 +29,13 @@ var _skill_tree_node: SkillTreeNodeDefinition = null
 var _on_skill_tree_unlock: Callable = Callable()
 
 
-func init(passive: PassiveDefinition) -> void:
+func init(passive: PassiveDefinition, owner: Character = null) -> void:
 	_passive = passive
 	_stat_bonus_node = null
+	if owner != null:
+		_disconnect_owner_signals()
+		_owner_character = owner
+		_connect_owner_signals()
 	_apply_data()
 
 
@@ -134,7 +138,7 @@ func _apply_data() -> void:
 		_type_label.text = tr("SKILLTREE_TYPE_PASSIVE")
 		_passive_icon.texture = _passive.get_icon_texture()
 		_name_label.text = _passive.get_localized_name()
-		var summary: String = _passive.format_stat_bonuses_summary()
+		var summary: String = _passive.format_stat_bonuses_summary(_owner_character)
 		_stats_label.text = summary
 		_stats_label.visible = not summary.is_empty()
 		var desc_text: String = _passive.get_localized_description()

@@ -119,7 +119,7 @@ theme_override_constants/separation = 12
 
 [node name="ReplayButton" type="Button" parent="MarginContainer/VBoxContainer/ReplayRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 76)
+custom_minimum_size = Vector2(0, 90)
 layout_mode = 2
 size_flags_horizontal = 3
 offset_transform_enabled = true

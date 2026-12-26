@@ -165,10 +165,51 @@ func get_projected_primary_stat_delta(stat_type: StatEnums.Type, pending_points:
 	var job_stat: Stat = job_stats.get_by_type(stat_type) if job_stats != null else null
 	var job_val: int = job_stat.get_value() if job_stat != null else 0
 	var base_and_job: int = base_val + job_val
-	return pending_points + (
+	var base_delta: int = pending_points + (
 		_compute_stat_rarity_delta(stat_type, base_and_job + pending_points)
 		- _compute_stat_rarity_delta(stat_type, base_and_job)
 	)
+	if _equipped_passive_skill_ids.is_empty():
+		return base_delta
+	var cur_totals: Dictionary = _compute_passive_stat_breakdown()["totals"] as Dictionary
+	var proj_totals: Dictionary = _compute_passive_stat_breakdown({stat_type: pending_points})["totals"] as Dictionary
+	return base_delta + (int(proj_totals.get(stat_type, 0)) - int(cur_totals.get(stat_type, 0)))
+
+
+func get_projected_secondary_passive_delta(stat_type: StatEnums.Type, pending_primary_points: Dictionary) -> int:
+	if pending_primary_points.is_empty() or _equipped_passive_skill_ids.is_empty():
+		return 0
+	var cur_totals: Dictionary = _compute_passive_stat_breakdown()["totals"] as Dictionary
+	var proj_totals: Dictionary = _compute_passive_stat_breakdown(pending_primary_points)["totals"] as Dictionary
+	return int(proj_totals.get(stat_type, 0)) - int(cur_totals.get(stat_type, 0))
+
+
+func compute_passive_percent_stat_bonus(passive: PassiveDefinition, stat_type: StatEnums.Type) -> int:
+	if passive == null:
+		return 0
+	var pct_typed: Dictionary = passive.get_stat_percent_bonuses_typed()
+	if not pct_typed.has(stat_type):
+		return 0
+	var entry: Dictionary = pct_typed[stat_type] as Dictionary
+	var breakdown: Dictionary = _compute_passive_stat_breakdown()
+	var basis_map: Dictionary = (
+		breakdown["primary_basis"] as Dictionary
+		if StatEnums.get_category(stat_type) == StatEnums.Category.PRIMARY
+		else breakdown["secondary_basis"] as Dictionary
+	)
+	var basis: int = int(basis_map.get(stat_type, 0))
+	return PassiveDefinition.compute_percent_bonus_value(
+		basis,
+		float(entry.get("percent", 0.0)),
+		int(entry.get("min_flat", 0))
+	)
+
+
+func compute_passive_stat_bonus(passive: PassiveDefinition, stat_type: StatEnums.Type) -> int:
+	if passive == null:
+		return 0
+	var flat_val: int = int(passive.get_stat_bonuses_typed().get(stat_type, 0))
+	return flat_val + compute_passive_percent_stat_bonus(passive, stat_type)
 
 
 func set_appearance(new_appearance: CharacterAppearance) -> void:
@@ -185,6 +226,8 @@ func set_equipment_group(new_group: EquipmentGroup) -> void:
 	_connect_equipment_signal()
 	if _total_stats != null:
 		_initialize_total_stats()
+	else:
+		_sync_passive_stats()
 	visuals_changed.emit()
 	changed.emit()
 
@@ -787,6 +830,7 @@ func spend_stat_point(stat_type: StatEnums.Type, amount: int = 1) -> bool:
 	target_stat.add(amount, StatEnums.ModifierCategory.STAT_SPENDING)
 	_spent_stats[stat_type] = int(_spent_stats.get(stat_type, 0)) + amount
 	_sync_rarity_stats()
+	_sync_passive_stats()
 	changed.emit()
 	return true
 
@@ -905,28 +949,136 @@ func _sync_rarity_stats() -> void:
 			target_stat.subtract(cur_val - target_val, StatEnums.ModifierCategory.RARITY)
 
 
-func _sync_passive_stats() -> void:
-	if _passive_stats == null:
-		_passive_stats = StatGroup.new(StatEnums.ModifierCategory.PASSIVE)
+func _collect_unlocked_stat_node_bonuses() -> Dictionary:
 	var totals: Dictionary = {}
 	var tree: SkillTreeDefinition = get_skill_tree()
-	if tree != null:
-		for nid: String in _unlocked_skill_node_ids:
-			var node: SkillTreeNodeDefinition = tree.get_node_by_id(nid)
-			if node == null or node.node_type != SkillTreeNodeDefinition.NodeType.STAT_BONUS:
-				continue
-			var bonuses: Dictionary = node.get_stat_bonuses_typed()
-			for raw_type: Variant in bonuses.keys():
-				var st: StatEnums.Type = int(raw_type) as StatEnums.Type
-				totals[st] = int(totals.get(st, 0)) + int(bonuses[raw_type])
+	if tree == null:
+		return totals
+	for nid: String in _unlocked_skill_node_ids:
+		var node: SkillTreeNodeDefinition = tree.get_node_by_id(nid)
+		if node == null or node.node_type != SkillTreeNodeDefinition.NodeType.STAT_BONUS:
+			continue
+		var bonuses: Dictionary = node.get_stat_bonuses_typed()
+		for raw_type: Variant in bonuses.keys():
+			var st: StatEnums.Type = int(raw_type) as StatEnums.Type
+			totals[st] = int(totals.get(st, 0)) + int(bonuses[raw_type])
+	return totals
+
+
+func _compute_pre_passive_direct_stats(stat_node_bonuses: Dictionary, extra_primary_spent: Dictionary = {}) -> Dictionary:
+	var out: Dictionary = {}
+	var job_stats: StatGroup = job.get_total_stats() if job != null else null
+	var equip_stats: StatGroup = equipment_group.get_total_stats() if equipment_group != null else null
+	for st: StatEnums.Type in StatEnums.all_types():
+		var base_stat: Stat = base_stats.get_by_type(st) if base_stats != null else null
+		var base_val: int = (base_stat.get_value() if base_stat != null else 0) + int(extra_primary_spent.get(st, 0))
+		var job_stat: Stat = job_stats.get_by_type(st) if job_stats != null else null
+		var job_val: int = job_stat.get_value() if job_stat != null else 0
+		var rarity_val: int = 0
+		if extra_primary_spent.has(st) and int(extra_primary_spent[st]) != 0:
+			rarity_val = _compute_stat_rarity_delta(st, base_val + job_val)
+		else:
+			var rarity_stat: Stat = _rarity_stats.get_by_type(st) if _rarity_stats != null else null
+			rarity_val = rarity_stat.get_value() if rarity_stat != null else 0
+		var equip_stat: Stat = equip_stats.get_by_type(st) if equip_stats != null else null
+		var equip_val: int = equip_stat.get_value() if equip_stat != null else 0
+		var node_val: int = int(stat_node_bonuses.get(st, 0))
+		out[st] = base_val + job_val + rarity_val + equip_val + node_val
+	return out
+
+
+func _compute_passive_stat_breakdown(extra_primary_spent: Dictionary = {}) -> Dictionary:
+	var stat_node_bonuses: Dictionary = _collect_unlocked_stat_node_bonuses()
+	var pre_direct: Dictionary = _compute_pre_passive_direct_stats(stat_node_bonuses, extra_primary_spent)
+	var totals: Dictionary = stat_node_bonuses.duplicate()
+	var equipped_primary_bonus: Dictionary = {}
+
+	# Pass 1: Primary stat flat and percentage bonuses from equipped passives.
 	for pid: String in _equipped_passive_skill_ids:
 		var p: PassiveDefinition = PassiveDefinition.get_by_id(pid)
 		if p == null:
 			continue
-		var p_bonuses: Dictionary = p.get_stat_bonuses_typed()
-		for raw_p_type: Variant in p_bonuses.keys():
+		var p_flats: Dictionary = p.get_stat_bonuses_typed()
+		for raw_f_type: Variant in p_flats.keys():
+			var f_st: StatEnums.Type = int(raw_f_type) as StatEnums.Type
+			if StatEnums.get_category(f_st) != StatEnums.Category.PRIMARY:
+				continue
+			var f_val: int = int(p_flats[raw_f_type])
+			totals[f_st] = int(totals.get(f_st, 0)) + f_val
+			equipped_primary_bonus[f_st] = int(equipped_primary_bonus.get(f_st, 0)) + f_val
+		var p_pcts: Dictionary = p.get_stat_percent_bonuses_typed()
+		for raw_p_type: Variant in p_pcts.keys():
 			var p_st: StatEnums.Type = int(raw_p_type) as StatEnums.Type
-			totals[p_st] = int(totals.get(p_st, 0)) + int(p_bonuses[raw_p_type])
+			if StatEnums.get_category(p_st) != StatEnums.Category.PRIMARY:
+				continue
+			var entry: Dictionary = p_pcts[raw_p_type] as Dictionary
+			var basis: int = int(pre_direct.get(p_st, 0))
+			var delta: int = PassiveDefinition.compute_percent_bonus_value(
+				basis,
+				float(entry.get("percent", 0.0)),
+				int(entry.get("min_flat", 0))
+			)
+			totals[p_st] = int(totals.get(p_st, 0)) + delta
+			equipped_primary_bonus[p_st] = int(equipped_primary_bonus.get(p_st, 0)) + delta
+
+	var primary_types: Array[StatEnums.Type] = [
+		StatEnums.Type.STRENGTH,
+		StatEnums.Type.ENDURANCE,
+		StatEnums.Type.INTELLIGENCE,
+		StatEnums.Type.WISDOM,
+		StatEnums.Type.DEXTERITY,
+	]
+	var effective_primaries: Dictionary = {}
+	for pr_st: StatEnums.Type in primary_types:
+		effective_primaries[pr_st] = int(pre_direct.get(pr_st, 0)) + int(equipped_primary_bonus.get(pr_st, 0))
+
+	# Pass 2: Secondary (non-primary) stat flat and percentage bonuses using derived primary scaling.
+	var scaling: StatScaling = (
+		job.definition.scaling
+		if (job != null and job.definition != null and job.definition.scaling != null)
+		else StatScaling.new()
+	)
+	var secondary_basis: Dictionary = {}
+	for st: StatEnums.Type in StatEnums.all_types():
+		if StatEnums.get_category(st) == StatEnums.Category.PRIMARY:
+			continue
+		secondary_basis[st] = int(pre_direct.get(st, 0)) + scaling.get_derived_bonus_from_primaries(st, effective_primaries)
+
+	for pid: String in _equipped_passive_skill_ids:
+		var p: PassiveDefinition = PassiveDefinition.get_by_id(pid)
+		if p == null:
+			continue
+		var p_flats: Dictionary = p.get_stat_bonuses_typed()
+		for raw_f_type: Variant in p_flats.keys():
+			var f_st: StatEnums.Type = int(raw_f_type) as StatEnums.Type
+			if StatEnums.get_category(f_st) == StatEnums.Category.PRIMARY:
+				continue
+			totals[f_st] = int(totals.get(f_st, 0)) + int(p_flats[raw_f_type])
+		var p_pcts: Dictionary = p.get_stat_percent_bonuses_typed()
+		for raw_p_type: Variant in p_pcts.keys():
+			var p_st: StatEnums.Type = int(raw_p_type) as StatEnums.Type
+			if StatEnums.get_category(p_st) == StatEnums.Category.PRIMARY:
+				continue
+			var entry: Dictionary = p_pcts[raw_p_type] as Dictionary
+			var basis: int = int(secondary_basis.get(p_st, 0))
+			var delta: int = PassiveDefinition.compute_percent_bonus_value(
+				basis,
+				float(entry.get("percent", 0.0)),
+				int(entry.get("min_flat", 0))
+			)
+			totals[p_st] = int(totals.get(p_st, 0)) + delta
+
+	return {
+		"totals": totals,
+		"primary_basis": pre_direct,
+		"secondary_basis": secondary_basis,
+	}
+
+
+func _sync_passive_stats() -> void:
+	if _passive_stats == null:
+		_passive_stats = StatGroup.new(StatEnums.ModifierCategory.PASSIVE)
+	var totals: Dictionary = _compute_passive_stat_breakdown()["totals"] as Dictionary
 
 	for stat_type: StatEnums.Type in StatEnums.all_types():
 		var target_stat: Stat = _passive_stats.get_by_type(stat_type)
@@ -977,13 +1129,13 @@ func _disconnect_appearance_signal() -> void:
 
 
 func _connect_equipment_signal() -> void:
-	if equipment_group != null and not equipment_group.changed.is_connected(_on_visuals_source_changed):
-		equipment_group.changed.connect(_on_visuals_source_changed)
+	if equipment_group != null and not equipment_group.changed.is_connected(_on_equipment_source_changed):
+		equipment_group.changed.connect(_on_equipment_source_changed)
 
 
 func _disconnect_equipment_signal() -> void:
-	if equipment_group != null and equipment_group.changed.is_connected(_on_visuals_source_changed):
-		equipment_group.changed.disconnect(_on_visuals_source_changed)
+	if equipment_group != null and equipment_group.changed.is_connected(_on_equipment_source_changed):
+		equipment_group.changed.disconnect(_on_equipment_source_changed)
 
 
 func _connect_progression_signals() -> void:
@@ -992,6 +1144,12 @@ func _connect_progression_signals() -> void:
 			progression.exp_changed.connect(_on_progression_changed)
 		if not progression.stat_points_changed.is_connected(_on_progression_changed):
 			progression.stat_points_changed.connect(_on_progression_changed)
+
+
+func _on_equipment_source_changed() -> void:
+	_sync_passive_stats()
+	visuals_changed.emit()
+	changed.emit()
 
 
 func _on_visuals_source_changed() -> void:

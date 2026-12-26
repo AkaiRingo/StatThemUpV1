@@ -52,7 +52,8 @@ func init_active_skills(
 func init_passives(
 	passives: Array[PassiveDefinition],
 	title_text: String,
-	empty_text: String = ""
+	empty_text: String = "",
+	owner: Character = null
 ) -> void:
 	_title_text = title_text
 	_empty_text = empty_text if not empty_text.is_empty() else tr("CHARACTER_NO_UNLOCKED_PASSIVES")
@@ -60,7 +61,7 @@ func init_passives(
 	for p: PassiveDefinition in passives:
 		if p == null:
 			continue
-		var stats_summary: String = p.format_stat_bonuses_summary()
+		var stats_summary: String = p.format_stat_bonuses_summary(owner)
 		_entries.append({
 			"id": p.id,
 			"title": p.get_localized_name(),

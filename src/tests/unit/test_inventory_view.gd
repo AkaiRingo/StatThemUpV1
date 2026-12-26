@@ -854,18 +854,34 @@ func test_new_item_badges_clear_on_inspect_close_filter_and_bottom_nav_badge() -
 
 	var inv_nav_btn: BottomNavButton = nav.get_inventory_button()
 	assert_not_null(inv_nav_btn)
+	assert_null(inv_nav_btn.get_node_or_null("%BadgePanel"))
+	assert_null(inv_nav_btn.get_node_or_null("%BadgeLabel"))
+	var nav_badge_icon: TextureRect = inv_nav_btn.get_badge_icon()
+	assert_not_null(nav_badge_icon)
+	assert_false(nav_badge_icon.visible)
+	assert_not_null(nav_badge_icon.texture)
+	assert_eq(nav_badge_icon.texture.resource_path, "res://assets/icons/icon_hint_exclamation.png")
+	assert_eq(nav_badge_icon.texture.get_size(), Vector2(24.0, 24.0))
+	assert_eq(nav_badge_icon.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_eq(nav_badge_icon.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	assert_false(inv_nav_btn.is_badge_visible())
 	assert_eq(inv_nav_btn.get_badge_count(), 0)
 
 	# Add 1 unseen material and 1 unseen armor; nav badge updates live.
 	assert_true(inv.try_add_item(ItemQuantityPair.new(MaterialItem.new(apple_def, common, "nb_apple"), 2), true).is_success)
 	assert_true(inv_nav_btn.is_badge_visible())
+	assert_true(nav_badge_icon.visible)
 	assert_eq(inv_nav_btn.get_badge_count(), 1)
-	assert_eq(inv_nav_btn.get_badge_label().text, "1")
 
 	assert_true(inv.try_add_item(ItemQuantityPair.new(Armor.new(helm_def, rare, null, "nb_helm"), 1), true).is_success)
+	assert_true(nav_badge_icon.visible)
 	assert_eq(inv_nav_btn.get_badge_count(), 2)
-	assert_eq(inv_nav_btn.get_badge_label().text, "2")
+
+	# Pressed state shifts the exclamation badge icon downward matching the beveled sprite.
+	inv_nav_btn.button_down.emit()
+	assert_eq(nav_badge_icon.offset_top, BottomNavButton.BADGE_NORMAL_TOP + BottomNavButton.BADGE_PRESSED_OFFSET_Y)
+	inv_nav_btn.button_up.emit()
+	assert_eq(nav_badge_icon.offset_top, BottomNavButton.BADGE_NORMAL_TOP)
 
 	# Open InventoryView with ARMOR filter pre-selected; Apple stays unseen (hidden by filter), Helm is visible.
 	var inv_view: InventoryView = INVENTORY_VIEW_SCENE.instantiate() as InventoryView
@@ -878,15 +894,17 @@ func test_new_item_badges_clear_on_inspect_close_filter_and_bottom_nav_badge() -
 	var grid: ItemStackGridView = inv_view.get_node("%ItemStackGridView") as ItemStackGridView
 	assert_eq(grid.get_slots().size(), 1)
 	var helm_slot: SlotButtonView = grid.get_slots()[0]
+	assert_null(helm_slot.get_node_or_null("%NewBadge"))
+	assert_null(helm_slot.get_node_or_null("%NewBadgeLabel"))
 	assert_true(helm_slot.is_new_badge_visible())
-	assert_eq(helm_slot.get_new_badge_label().text, "NEW")
-
-	TranslationServer.set_locale("de")
-	await get_tree().process_frame
-	helm_slot = grid.get_slots()[0]
-	assert_eq(helm_slot.get_new_badge_label().text, "NEU")
-	TranslationServer.set_locale("en")
-	await get_tree().process_frame
+	var helm_new_icon: TextureRect = helm_slot.get_new_badge_icon()
+	assert_not_null(helm_new_icon)
+	assert_true(helm_new_icon.visible)
+	assert_not_null(helm_new_icon.texture)
+	assert_eq(helm_new_icon.texture.resource_path, "res://assets/icons/icon_hint_exclamation.png")
+	assert_eq(helm_new_icon.texture.get_size(), Vector2(24.0, 24.0))
+	assert_eq(helm_new_icon.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_eq(helm_new_icon.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 
 	# Closing InventoryView clears only the displayed unseen item (Helm); filtered-out Apple stays new.
 	dialogs_svc.close_all()
@@ -966,11 +984,12 @@ func test_new_item_badges_clear_on_inspect_close_filter_and_bottom_nav_badge() -
 	dialogs_svc.close_all()
 	await get_tree().process_frame
 
-	# 100 unseen stacks renders "99+" on BottomNavButton badge and signals disconnect cleanly on remove_child.
+	# 100 unseen stacks keeps BottomNavButton exclamation icon visible and signals disconnect cleanly on remove_child.
 	for i: int in range(100):
 		inv.try_add_item(ItemQuantityPair.new(Equipment.new(sword_def, common, null, "nb_cap_%d" % i), 1), true)
 	assert_eq(inv_nav_btn.get_badge_count(), 100)
-	assert_eq(inv_nav_btn.get_badge_label().text, "99+")
+	assert_true(inv_nav_btn.is_badge_visible())
+	assert_true(nav_badge_icon.visible)
 
 	remove_child(nav)
 	assert_false(inv.changed.is_connected(Callable(nav, "_refresh_inventory_badge")))

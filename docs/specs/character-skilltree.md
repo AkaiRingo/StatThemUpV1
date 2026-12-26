@@ -47,8 +47,8 @@ Jeder Baum besteht aus drei klar abgegrenzten Knotentypen (alle `0/1` für `1` S
 | **`PASSIVE_SKILL`** | Schaltet eine passive Fähigkeit (`PassiveDefinition`) frei | Ja — einer der **3 passiven Slots** | **Keine** (keine Skill-EXP, keine Level, keine Runen-Slots) |
 | **`STAT_BONUS`** *(Zwischenknoten)* | Klassenspezifischer **Flat-Stat-Increase** (z. B. `+INT`, `+END`, `+STR`, `+WIS`, `+DEX` oder Sekundär-Flats wie `+Max Mana`, `+P-DEF`) | **Nein** — wirkt sofort & permanent nach Freischaltung | **Keine** |
 
-- **`PASSIVE_SKILL`:** Wirkt über `StatEnums.ModifierCategory.PASSIVE` und/oder kompakte Kampf-Hooks in `src/scripts/core/domain/combat/combat_engine.gd`.
-- **`STAT_BONUS`:** Fließt nach Freischaltung automatisch über `StatEnums.ModifierCategory.PASSIVE` in `Character.get_total_stats()` ein.
+- **`PASSIVE_SKILL`:** Wirkt über `StatEnums.ModifierCategory.PASSIVE` und/oder kompakte Kampf-Hooks in `src/scripts/core/domain/combat/combat_engine.gd`. Skalierende Stats (z. B. Primärstats, `P/M_DEFENSE`, `P/M_DAMAGE`, `MAX_MANA`, `CRIT_CHANCE`, `AIM`, `EVASION`, `INITIATIVE`) nutzen Prozentwerte mit Early-Game-Flat-Minimum (`max(min_flat, round(basis * percent))`), während feste Rate-/Mana-Stats (`BLOCK_CHANCE`, `CRIT_DAMAGE`, `ATTACK_SPEED`, `MANA_REGENERATION`) weiterhin flat bleiben.
+- **`STAT_BONUS`:** Fließt nach Freischaltung automatisch als Flat-Bonus über `StatEnums.ModifierCategory.PASSIVE` in `Character.get_total_stats()` ein (bewusst flat gehalten).
 - **Tuning-Hinweis (Stat-Knoten):** Da Charaktere bereits `5` freie Stat-Punkte pro Level erhalten (`GameConfig.CHARACTER_STATS_PER_LEVEL`), sollten die Flat-Werte der `STAT_BONUS`-Knoten in den Baum-Ressourcen beim späteren Balancing spürbar dimensioniert werden (statt zu kleiner Werte, die neben `15` Level-Up-Punkten pro 3 Level untergehen).
 
 ---

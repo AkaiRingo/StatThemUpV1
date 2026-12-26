@@ -16,8 +16,7 @@ const CHECKBOX_UNCHECKED_TEX: Texture2D = preload("res://assets/sprites/ui_check
 @onready var _selection_highlight: Panel = %SelectionHighlight
 @onready var _selection_badge: TextureRect = %SelectionBadge
 @onready var _empty_slot_hint_icon: TextureRect = %EmptySlotHintIcon
-@onready var _new_badge: PanelContainer = %NewBadge
-@onready var _new_badge_label: Label = %NewBadgeLabel
+@onready var _new_badge_icon: TextureRect = %NewBadgeIcon
 
 var _data: ItemStack = null
 var _connected_data: ItemStack = null
@@ -144,15 +143,11 @@ func get_empty_slot_hint_icon() -> TextureRect:
 
 
 func is_new_badge_visible() -> bool:
-	return _new_badge != null and _new_badge.visible
+	return _new_badge_icon != null and _new_badge_icon.visible
 
 
-func get_new_badge() -> PanelContainer:
-	return _new_badge
-
-
-func get_new_badge_label() -> Label:
-	return _new_badge_label
+func get_new_badge_icon() -> TextureRect:
+	return _new_badge_icon
 
 
 func _ready() -> void:
@@ -160,11 +155,6 @@ func _ready() -> void:
 	if not _texture_button.pressed.is_connected(_on_texture_button_pressed):
 		_texture_button.pressed.connect(_on_texture_button_pressed)
 	_apply_data()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		_apply_new_badge_visuals()
 
 
 func _exit_tree() -> void:
@@ -372,10 +362,8 @@ func _apply_new_badge_visuals() -> void:
 		and _data.item.definition != null
 		and _data.is_new
 	)
-	if _new_badge != null:
-		_new_badge.visible = show_new
-	if _new_badge_label != null:
-		_new_badge_label.text = tr("ITEM_NEW_BADGE")
+	if _new_badge_icon != null:
+		_new_badge_icon.visible = show_new
 
 
 func _connect_data_signal() -> void:
