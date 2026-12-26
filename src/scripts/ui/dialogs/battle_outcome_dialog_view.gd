@@ -30,6 +30,9 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _heroes_section: VBoxContainer = %HeroesSection
 @onready var _heroes_header_label: Label = %HeroesHeaderLabel
 @onready var _heroes_list: VBoxContainer = %HeroesList
+@onready var _first_clear_section: VBoxContainer = %FirstClearSection
+@onready var _first_clear_header_label: Label = %FirstClearHeaderLabel
+@onready var _first_clear_loot_grid: ItemGridView = %FirstClearLootGrid
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
@@ -107,6 +110,8 @@ func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
 	if is_node_ready() and _outcome_loot_grid != null:
 		_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
+	if is_node_ready() and _first_clear_loot_grid != null:
+		_first_clear_loot_grid.set_dialog_service(_resolve_dialogs())
 
 
 func get_result() -> CombatResult:
@@ -127,6 +132,14 @@ func get_hero_rows() -> Array[PanelContainer]:
 
 func get_loot_grid() -> ItemGridView:
 	return _outcome_loot_grid
+
+
+func get_first_clear_loot_grid() -> ItemGridView:
+	return _first_clear_loot_grid
+
+
+func is_first_clear_section_visible() -> bool:
+	return _first_clear_section != null and _first_clear_section.visible
 
 
 func get_confirm_button() -> Button:
@@ -182,6 +195,7 @@ func _ready() -> void:
 	if not _confirm_button.pressed.is_connected(_on_confirm_pressed):
 		_confirm_button.pressed.connect(_on_confirm_pressed)
 	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
+	_first_clear_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
 	_apply_data()
 
 
@@ -232,6 +246,7 @@ func _apply_data() -> void:
 		_outcome_details_label.text = ""
 		_outcome_details_label.visible = false
 		_heroes_section.visible = false
+		_clear_first_clear_section()
 		_clear_loot_section()
 		_content_vbox.visible = false
 		_update_auto_close_ui()
@@ -248,6 +263,7 @@ func _apply_data() -> void:
 		_outcome_details_label.add_theme_color_override("font_color", DETAILS_NORMAL_COLOR)
 		_outcome_details_label.text = "%s   |   %s" % [afk_exp_txt, afk_aurum_txt]
 		_outcome_details_label.visible = true
+		_clear_first_clear_section()
 		_apply_loot_stacks(_afk_result.granted_stacks, _afk_result.recruited_characters)
 	else:
 		_stage_subtitle_label.text = _format_stage_subtitle(_result.map_id, _result.stage_number)
@@ -261,6 +277,7 @@ func _apply_data() -> void:
 			_outcome_details_label.add_theme_color_override("font_color", DETAILS_NORMAL_COLOR)
 			_outcome_details_label.text = "%s   |   %s" % [exp_txt, aurum_txt]
 			_outcome_details_label.visible = true
+			_apply_first_clear_section()
 			_apply_loot_stacks(_result.granted_stacks, _result.recruited_characters)
 		else:
 			_outcome_title_label.text = tr("BATTLE_DEFEAT")
@@ -272,6 +289,7 @@ func _apply_data() -> void:
 			else:
 				_outcome_details_label.text = ""
 				_outcome_details_label.visible = false
+			_clear_first_clear_section()
 			_clear_loot_section()
 
 	var show_exp_section: bool = (_afk_result != null) or (_result != null and _result.outcome == CombatResult.Outcome.VICTORY)
@@ -284,7 +302,7 @@ func _apply_data() -> void:
 			_hero_rows.append(row)
 			_heroes_list.add_child(row)
 	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
-	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
+	_content_vbox.visible = _heroes_section.visible or _first_clear_section.visible or _loot_section.visible
 	_update_replay_button_ui()
 	_update_auto_close_ui()
 
@@ -508,6 +526,57 @@ func _clear_hero_rows() -> void:
 	for child: Node in _heroes_list.get_children():
 		_heroes_list.remove_child(child)
 		child.queue_free()
+
+
+func _apply_first_clear_section() -> void:
+	if _result == null or not _result.has_first_clear_rewards():
+		_clear_first_clear_section()
+		return
+	var header_text: String = tr("BATTLE_OUTCOME_FIRST_CLEAR_TITLE")
+	if _result.first_clear_aurum_awarded > 0:
+		header_text = "%s · %s" % [header_text, tr("WORLD_MAP_AURUM_FMT") % _result.first_clear_aurum_awarded]
+	_first_clear_header_label.text = header_text
+
+	var valid_stacks: Array[ItemStack] = []
+	for st: ItemStack in _result.first_clear_granted_stacks:
+		if st != null:
+			valid_stacks.append(st)
+	var valid_recruits: Array[Character] = []
+	for r_ch: Character in _result.first_clear_recruited_characters:
+		if r_ch != null:
+			valid_recruits.append(r_ch)
+	var total_count: int = valid_stacks.size() + valid_recruits.size()
+	if total_count > 0:
+		_first_clear_loot_grid.set_dialog_service(_resolve_dialogs())
+		_first_clear_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
+		var row_count: int = clampi(int(ceili(float(total_count) / 5.0)), 1, 2)
+		var grid_height: float = 124.0 if (_participants.size() >= 5 and row_count == 1) else (float(row_count) * 148.0 + float(maxi(0, row_count - 1)) * 14.0 + 8.0)
+		_first_clear_loot_grid.set_grid_min_height(grid_height)
+		_first_clear_loot_grid.init(
+			valid_stacks,
+			total_count,
+			"",
+			null,
+			false,
+			valid_recruits
+		)
+		_first_clear_loot_grid.visible = true
+	else:
+		var empty_stacks: Array[ItemStack] = []
+		var empty_chars: Array[Character] = []
+		_first_clear_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars)
+		_first_clear_loot_grid.visible = false
+	_first_clear_section.visible = true
+
+
+func _clear_first_clear_section() -> void:
+	if _first_clear_section != null:
+		_first_clear_section.visible = false
+	if _first_clear_loot_grid != null:
+		var empty_stacks: Array[ItemStack] = []
+		var empty_chars: Array[Character] = []
+		_first_clear_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars)
+		_first_clear_loot_grid.visible = false
 
 
 func _clear_loot_section() -> void:

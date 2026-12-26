@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "map_id": "map_obsidian_citadel",
+  "chapter_id": "citadel_ch01",
+  "chapter_index": 1,
+  "name_key": "CHAPTER_CITADEL_01_NAME",
+  "defaults": {
+    "scale_base": 1.0,
+    "scale_step": 0.10,
+    "boss_scale_multiplier": 1.35,
+    "base_roll_count": 2,
+    "boss_bonus_rolls": 2,
+    "drop_table_ids": ["dt_t3_citadel_standard"]
+  },
+  "stages": [
+    { "stage": 1, "type": "battle", "enemies": ["obsidian_sentinel", "obsidian_sentinel", "frost_stalker"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_ember", "drop_chance": 0.20 }] } },
+    { "stage": 2, "type": "battle", "enemies": ["obsidian_sentinel", "obsidian_sentinel", "frost_stalker"] },
+    { "stage": 3, "type": "battle", "enemies": ["obsidian_sentinel", "obsidian_sentinel", "frost_stalker"] },
+    { "stage": 4, "type": "battle", "enemies": ["frost_stalker", "obsidian_sentinel", "frost_stalker"] },
+    { "stage": 5, "type": "battle", "enemies": ["obsidian_sentinel", "frost_stalker", "frost_stalker"] },
+    { "stage": 6, "type": "battle", "enemies": ["obsidian_sentinel", "obsidian_sentinel", "frost_stalker", "frost_stalker"] },
+    { "stage": 7, "type": "battle", "enemies": ["frost_stalker", "obsidian_sentinel", "frost_stalker", "frost_stalker"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_frost", "drop_chance": 0.20 }] } },
+    { "stage": 8, "type": "battle", "enemies": ["obsidian_sentinel", "frost_stalker", "frost_stalker", "frost_stalker"] },
+    { "stage": 9, "type": "battle", "enemies": ["obsidian_sentinel", "obsidian_sentinel", "frost_stalker", "frost_stalker"] },
+    { "stage": 10, "type": "battle", "is_boss": true, "enemies": ["boss_obsidian_tyrant", "obsidian_sentinel", "obsidian_sentinel"], "drop_table_ids": ["dt_t3_citadel_standard", "dt_t3_boss_bonus"] }
+  ]
+}

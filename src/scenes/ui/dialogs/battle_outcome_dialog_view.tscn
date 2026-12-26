@@ -77,6 +77,23 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
+[node name="FirstClearSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FirstClearHeaderLabel" type="Label" parent="MarginContainer/VBoxContainer/ContentVBox/FirstClearSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = "BATTLE_OUTCOME_FIRST_CLEAR_TITLE"
+
+[node name="FirstClearLootGrid" parent="MarginContainer/VBoxContainer/ContentVBox/FirstClearSection" instance=ExtResource("2_item_grid")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
 [node name="LootSection" type="VBoxContainer" parent="MarginContainer/VBoxContainer/ContentVBox"]
 unique_name_in_owner = true
 visible = false

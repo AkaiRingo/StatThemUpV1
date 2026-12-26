@@ -25,6 +25,6 @@ Mobile portrait RPG built with **Godot 4.8** (`src/project.godot`, viewport `108
 
 ## Documentation & Skills
 
-- **Feature specs:** `docs/specs/` (`combat-replay.md`, `character-skilltree.md`, `skills-and-runes.md`, `map-stage-definitions.md`).
+- **Feature specs:** `docs/specs/` (`class-identities.md`, `combat-replay.md`, `character-skilltree.md`, `skills-and-runes.md`, `map-stage-definitions.md`).
 - **Ideas backlog:** `docs/features.md` — do **not** implement items from it unless explicitly instructed.
 - **Combat balancing & headless simulations:** Read `.agents/skills/combat-balancing/SKILL.md` before running simulations, exporting outlier replays, or tuning onboarding/stage pacing.

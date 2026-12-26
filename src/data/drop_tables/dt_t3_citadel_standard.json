@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "id": "dt_t3_citadel_standard",
+  "entries": [
+    { "item_id": "mat_apple", "weight": 4.0, "min_quantity": 1, "max_quantity": 4, "min_rarity": "common", "max_rarity": "rare" },
+    { "item_id": "mat_iron_scrap", "weight": 3.0, "min_quantity": 1, "max_quantity": 4, "min_rarity": "common", "max_rarity": "epic" },
+    { "item_id": "eq_iron_helm", "weight": 2.05, "min_quantity": 1, "max_quantity": 1, "min_rarity": "rare", "max_rarity": "mythic" }
+  ]
+}

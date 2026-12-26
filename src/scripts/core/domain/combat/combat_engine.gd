@@ -75,10 +75,45 @@ func setup(
 
 	enemies.clear()
 	if encounter != null:
-		for e_idx: int in range(encounter.enemies.size()):
-			var enemy_def: EnemyDefinition = encounter.enemies[e_idx]
-			if enemy_def != null:
-				enemies.append(CombatUnit.from_enemy(enemy_def, encounter.map_tier, encounter.stage_number, e_idx, encounter.recommended_level))
+		if not encounter.enemy_spawns.is_empty():
+			var e_slot: int = 0
+			for spec: EnemySpawnSpec in encounter.enemy_spawns:
+				if spec == null:
+					continue
+				var resolved_def: EnemyDefinition = spec.resolve_enemy_def()
+				if resolved_def == null:
+					continue
+				enemies.append(CombatUnit.from_enemy(
+					resolved_def,
+					encounter.map_tier,
+					encounter.stage_number,
+					e_slot,
+					encounter.recommended_level,
+					spec,
+					encounter.stage_scale_multiplier,
+					encounter.stage_effective_scale,
+					encounter.boss_scale_multiplier,
+					encounter.scale_base,
+					encounter.scale_step
+				))
+				e_slot += 1
+		else:
+			for e_idx: int in range(encounter.enemies.size()):
+				var enemy_def: EnemyDefinition = encounter.enemies[e_idx]
+				if enemy_def != null:
+					enemies.append(CombatUnit.from_enemy(
+						enemy_def,
+						encounter.map_tier,
+						encounter.stage_number,
+						e_idx,
+						encounter.recommended_level,
+						null,
+						encounter.stage_scale_multiplier,
+						encounter.stage_effective_scale,
+						encounter.boss_scale_multiplier,
+						encounter.scale_base,
+						encounter.scale_step
+					))
 
 	_apply_battle_start_passives()
 	update_auto_reservations()

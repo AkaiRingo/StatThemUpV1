@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "map_id": "map_obsidian_citadel",
+  "chapter_id": "citadel_ch02",
+  "chapter_index": 2,
+  "name_key": "CHAPTER_CITADEL_02_NAME",
+  "defaults": {
+    "scale_base": 1.0,
+    "scale_step": 0.10,
+    "boss_scale_multiplier": 1.35,
+    "base_roll_count": 2,
+    "boss_bonus_rolls": 2,
+    "drop_table_ids": ["dt_t3_citadel_standard"]
+  },
+  "stages": [
+    { "stage": 11, "type": "battle", "enemies": ["obsidian_sentinel", "frost_stalker", "ash_pyromancer"] },
+    { "stage": 12, "type": "battle", "enemies": ["obsidian_sentinel", "frost_stalker", "ash_pyromancer"] },
+    { "stage": 13, "type": "battle", "enemies": ["obsidian_sentinel", "frost_stalker", "ash_pyromancer"] },
+    { "stage": 14, "type": "battle", "enemies": ["ash_pyromancer", "frost_stalker", "ash_pyromancer"] },
+    { "stage": 15, "type": "battle", "enemies": ["obsidian_sentinel", "ash_pyromancer", "ash_pyromancer"] },
+    { "stage": 16, "type": "battle", "enemies": ["obsidian_sentinel", "frost_stalker", "ash_pyromancer", "ash_pyromancer"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_vampire", "drop_chance": 0.18 }] } },
+    { "stage": 17, "type": "battle", "enemies": ["ash_pyromancer", "frost_stalker", "ash_pyromancer", "ash_pyromancer"] },
+    { "stage": 18, "type": "battle", "enemies": ["obsidian_sentinel", "ash_pyromancer", "ash_pyromancer", "ash_pyromancer"] },
+    { "stage": 19, "type": "battle", "enemies": ["obsidian_sentinel", "frost_stalker", "ash_pyromancer", "ash_pyromancer"] },
+    { "stage": 20, "type": "battle", "is_boss": true, "enemies": ["boss_obsidian_tyrant", "obsidian_sentinel", "frost_stalker"], "drop_table_ids": ["dt_t3_citadel_standard", "dt_t3_boss_bonus"] }
+  ]
+}

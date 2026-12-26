@@ -1,130 +1,6 @@
 [gd_resource type="Resource" script_class="MapDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/core/domain/world/map_definition.gd" id="1_map_def"]
-[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="2_enemy_def"]
-[ext_resource type="Script" path="res://scripts/core/domain/world/stage_drop_table.gd" id="3_drop_table"]
-[ext_resource type="Script" path="res://scripts/core/domain/world/stage_drop_entry.gd" id="4_drop_entry"]
-[ext_resource type="Resource" path="res://data/enemies/skeleton_guard.tres" id="5_skeleton"]
-[ext_resource type="Resource" path="res://data/enemies/crypt_assassin.tres" id="6_assassin"]
-[ext_resource type="Resource" path="res://data/enemies/ash_pyromancer.tres" id="7_pyro"]
-[ext_resource type="Resource" path="res://data/enemies/boss_ash_lich.tres" id="8_boss"]
-[ext_resource type="Resource" path="res://data/items/mat_apple.tres" id="9_apple"]
-[ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="10_iron_scrap"]
-[ext_resource type="Resource" path="res://data/items/eq_iron_helm.tres" id="11_iron_helm"]
-[ext_resource type="Script" path="res://scripts/core/domain/world/stage_bundle_definition.gd" id="12_bundle_def"]
-[ext_resource type="Script" path="res://scripts/core/domain/world/rune_drop_entry.gd" id="13_rune_drop"]
-[ext_resource type="Resource" path="res://data/items/rune_venom.tres" id="14_rune_venom"]
-[ext_resource type="Resource" path="res://data/items/rune_sunder.tres" id="15_rune_sunder"]
-[ext_resource type="Resource" path="res://data/items/rune_duration.tres" id="16_rune_duration"]
-[ext_resource type="Resource" path="res://data/items/rune_haste.tres" id="17_rune_haste"]
-
-[sub_resource type="Resource" id="Resource_drop_apple"]
-script = ExtResource("4_drop_entry")
-item_definition = ExtResource("9_apple")
-weight = 4.0
-min_quantity = 1
-max_quantity = 3
-min_stage = 1
-boss_only = false
-min_rarity = 1
-max_rarity = 3
-
-[sub_resource type="Resource" id="Resource_drop_iron_scrap"]
-script = ExtResource("4_drop_entry")
-item_definition = ExtResource("10_iron_scrap")
-weight = 3.0
-min_quantity = 1
-max_quantity = 3
-min_stage = 1
-boss_only = false
-min_rarity = 1
-max_rarity = 4
-
-[sub_resource type="Resource" id="Resource_drop_helm"]
-script = ExtResource("4_drop_entry")
-item_definition = ExtResource("11_iron_helm")
-weight = 1.65
-min_quantity = 1
-max_quantity = 1
-min_stage = 1
-boss_only = false
-min_rarity = 2
-max_rarity = 5
-
-[sub_resource type="Resource" id="Resource_drop_helm_boss"]
-script = ExtResource("4_drop_entry")
-item_definition = ExtResource("11_iron_helm")
-weight = 2.6
-min_quantity = 1
-max_quantity = 1
-min_stage = 10
-boss_only = true
-min_rarity = 4
-max_rarity = 5
-
-[sub_resource type="Resource" id="Resource_rune_drop_venom"]
-script = ExtResource("13_rune_drop")
-rune_definition = ExtResource("14_rune_venom")
-exact_stage = 3
-drop_chance = 0.22
-
-[sub_resource type="Resource" id="Resource_rune_drop_sunder"]
-script = ExtResource("13_rune_drop")
-rune_definition = ExtResource("15_rune_sunder")
-exact_stage = 9
-drop_chance = 0.22
-
-[sub_resource type="Resource" id="Resource_rune_drop_duration"]
-script = ExtResource("13_rune_drop")
-rune_definition = ExtResource("16_rune_duration")
-exact_stage = 15
-drop_chance = 0.2
-
-[sub_resource type="Resource" id="Resource_rune_drop_haste"]
-script = ExtResource("13_rune_drop")
-rune_definition = ExtResource("17_rune_haste")
-exact_stage = 22
-drop_chance = 0.2
-
-[sub_resource type="Resource" id="Resource_drop_table"]
-script = ExtResource("3_drop_table")
-entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_drop_apple"), SubResource("Resource_drop_iron_scrap"), SubResource("Resource_drop_helm"), SubResource("Resource_drop_helm_boss")])
-rune_drops = Array[ExtResource("13_rune_drop")]([SubResource("Resource_rune_drop_venom"), SubResource("Resource_rune_drop_sunder"), SubResource("Resource_rune_drop_duration"), SubResource("Resource_rune_drop_haste")])
-base_roll_count = 2
-boss_bonus_rolls = 2
-
-[sub_resource type="Resource" id="Resource_bundle_1"]
-script = ExtResource("12_bundle_def")
-id = "crypt_bundle_1"
-normal_stage_count = 9
-has_boss_stage = true
-stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_skeleton"), ExtResource("5_skeleton"), ExtResource("6_assassin")])
-bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("6_assassin")])
-boss_enemy = ExtResource("8_boss")
-drop_table = SubResource("Resource_drop_table")
-max_extra_enemies = 1
-
-[sub_resource type="Resource" id="Resource_bundle_2"]
-script = ExtResource("12_bundle_def")
-id = "crypt_bundle_2"
-normal_stage_count = 9
-has_boss_stage = true
-stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_skeleton"), ExtResource("6_assassin"), ExtResource("7_pyro")])
-bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("7_pyro")])
-boss_enemy = ExtResource("8_boss")
-drop_table = SubResource("Resource_drop_table")
-max_extra_enemies = 1
-
-[sub_resource type="Resource" id="Resource_bundle_3"]
-script = ExtResource("12_bundle_def")
-id = "crypt_bundle_3"
-normal_stage_count = 9
-has_boss_stage = true
-stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("6_assassin"), ExtResource("7_pyro"), ExtResource("5_skeleton")])
-bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("6_assassin"), ExtResource("7_pyro")])
-boss_enemy = ExtResource("8_boss")
-drop_table = SubResource("Resource_drop_table")
-max_extra_enemies = 2
 
 [resource]
 script = ExtResource("1_map_def")
@@ -133,12 +9,7 @@ order_index = 1
 tier = 2
 name_key = "MAP_ASHEN_CRYPT_NAME"
 description_key = "MAP_ASHEN_CRYPT_DESC"
-stage_count = 30
-boss_interval = 10
 min_recommended_level = 16
 level_per_stage = 0.6
-regular_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_skeleton"), ExtResource("6_assassin"), ExtResource("7_pyro")])
-boss_enemy = ExtResource("8_boss")
-drop_table = SubResource("Resource_drop_table")
-stage_bundles = Array[ExtResource("12_bundle_def")]([SubResource("Resource_bundle_1"), SubResource("Resource_bundle_2"), SubResource("Resource_bundle_3")])
+stage_chapter_files = Array[String](["res://data/maps/stages/map_ashen_crypt/chapter_01_s001_010.json", "res://data/maps/stages/map_ashen_crypt/chapter_02_s011_020.json", "res://data/maps/stages/map_ashen_crypt/chapter_03_s021_030.json"])
 accent_color = Color(0.76, 0.42, 0.9, 1)

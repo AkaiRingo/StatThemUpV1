@@ -23,6 +23,10 @@ var timed_out: bool = false
 var elapsed_seconds: float = 0.0
 var skill_exp_gains: Dictionary = {}
 var newly_discovered_rune_ids: Array[String] = []
+var was_first_clear: bool = false
+var first_clear_aurum_awarded: int = 0
+var first_clear_granted_stacks: Array[ItemStack] = []
+var first_clear_recruited_characters: Array[Character] = []
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -59,3 +63,23 @@ func _init(p_config: Dictionary = {}) -> void:
 			var rid: String = str(rid_var).strip_edges()
 			if not rid.is_empty() and not newly_discovered_rune_ids.has(rid):
 				newly_discovered_rune_ids.append(rid)
+	was_first_clear = bool(p_config.get("was_first_clear", false))
+	first_clear_aurum_awarded = maxi(0, int(p_config.get("first_clear_aurum_awarded", 0)))
+	var raw_fc_stacks: Variant = p_config.get("first_clear_granted_stacks", [])
+	if raw_fc_stacks is Array:
+		for fc_s: Variant in raw_fc_stacks as Array:
+			if fc_s is ItemStack:
+				first_clear_granted_stacks.append(fc_s as ItemStack)
+	var raw_fc_chars: Variant = p_config.get("first_clear_recruited_characters", [])
+	if raw_fc_chars is Array:
+		for fc_ch: Variant in raw_fc_chars as Array:
+			if fc_ch is Character:
+				first_clear_recruited_characters.append(fc_ch as Character)
+
+
+func has_first_clear_rewards() -> bool:
+	return was_first_clear and (
+		first_clear_aurum_awarded > 0
+		or not first_clear_granted_stacks.is_empty()
+		or not first_clear_recruited_characters.is_empty()
+	)

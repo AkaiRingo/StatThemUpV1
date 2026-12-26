@@ -64,7 +64,7 @@ static func estimate_event_duration(event: CombatActionEvent, engine: CombatEngi
 
 
 static func parse_stages(scenario: Dictionary, map_def: MapDefinition) -> Array[int]:
-	var max_stage: int = map_def.stage_count if map_def != null else 30
+	var max_stage: int = maxi(1, map_def.get_effective_stage_count()) if map_def != null else 30
 	var raw_list: Array[int] = []
 
 	if scenario.has("stages") and scenario["stages"] is Array:
@@ -344,6 +344,8 @@ static func run_matrix(config: Dictionary, registry: ItemRegistry = null) -> Dic
 
 		var stages: Array[int] = parse_stages(merged, map_def)
 		for stage_num: int in stages:
+			if not map_def.is_battle_stage(stage_num):
+				continue
 			results.append(run_scenario_stage(merged, map_def, stage_num, resolved_reg))
 
 	return {

@@ -612,3 +612,7 @@ BATTLE_LOG_PASSIVE_FMT,"%s: %s triggered","%s: %s ausgelöst"
 BATTLE_LOG_PASSIVE_HEAL_FMT,"%s: %s healed %s +%d HP","%s: %s heilt %s +%d LP"
 BATTLE_LOG_SHIELD_FMT,"%s: %s (+%d Shield)","%s: %s (+%d Schild)"
 SETTINGS_REPLAY_RECORDING,Record Battle Replays,Kampf-Replays aufzeichnen
+WORLD_MAP_FIRST_CLEAR_TITLE,First Clear Bonus,Erstabschluss-Bonus
+WORLD_MAP_FIRST_CLEAR_CLAIMED,Claimed,Erhalten
+WORLD_MAP_FIRST_CLEAR_GUARANTEED_HINT,Guaranteed once,Einmalig garantiert
+BATTLE_OUTCOME_FIRST_CLEAR_TITLE,First Clear Bonus!,Erstabschluss-Bonus!

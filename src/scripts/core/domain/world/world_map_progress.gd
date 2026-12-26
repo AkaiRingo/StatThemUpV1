@@ -49,12 +49,16 @@ func is_map_unlocked(map_id: String) -> bool:
 	if prev_idx < 0 or prev_idx >= maps.size():
 		return false
 	var prev_map: MapDefinition = maps[prev_idx]
-	return get_highest_cleared_stage(prev_map.id) >= prev_map.stage_count
+	var prev_total: int = prev_map.get_effective_stage_count()
+	if prev_total <= 0:
+		return false
+	return get_highest_cleared_stage(prev_map.id) >= prev_total
 
 
 func is_stage_unlocked(map_id: String, stage_number: int) -> bool:
 	var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
-	if map_def == null or stage_number < 1 or stage_number > map_def.stage_count:
+	var total_stages: int = map_def.get_effective_stage_count() if map_def != null else 0
+	if map_def == null or total_stages <= 0 or stage_number < 1 or stage_number > total_stages:
 		return false
 	if not is_map_unlocked(map_id):
 		return false
@@ -63,7 +67,8 @@ func is_stage_unlocked(map_id: String, stage_number: int) -> bool:
 
 func is_stage_cleared(map_id: String, stage_number: int) -> bool:
 	var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
-	if map_def == null or stage_number < 1 or stage_number > map_def.stage_count:
+	var total_stages: int = map_def.get_effective_stage_count() if map_def != null else 0
+	if map_def == null or total_stages <= 0 or stage_number < 1 or stage_number > total_stages:
 		return false
 	return stage_number <= get_highest_cleared_stage(map_id)
 
@@ -84,7 +89,10 @@ func mark_stage_cleared(map_id: String, stage_number: int) -> void:
 	var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
 	if map_def == null:
 		return
-	var clamped: int = clampi(stage_number, 1, map_def.stage_count)
+	var total_stages: int = map_def.get_effective_stage_count()
+	if total_stages <= 0:
+		return
+	var clamped: int = clampi(stage_number, 1, total_stages)
 	var prev_cleared: int = get_highest_cleared_stage(map_id)
 	if clamped > prev_cleared:
 		cleared_stage_by_map[map_id] = clamped

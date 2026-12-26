@@ -187,7 +187,7 @@ func test_combat_engine_ticks_team_buff_across_battles_and_clamps_on_expiration(
 	var unbuffed_mp: int = mona.get_total_stats().get_by_type(StatEnums.Type.MAX_MANA).get_value()
 
 	assert_true(inv.try_use_consumable(inv.stacks[0], team).is_success)
-	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1)
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(4)
 
 	var rng1: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng1.seed = 42

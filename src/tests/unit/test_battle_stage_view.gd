@@ -67,7 +67,7 @@ func test_battle_stage_syncs_party_bar_skill_reserve_boss_bar_and_controls() -> 
 	await get_tree().process_frame
 
 	assert_eq(battle_stage.get_hero_tokens().size(), 3)
-	assert_eq(battle_stage.get_enemy_tokens().size(), 3)
+	assert_eq(battle_stage.get_enemy_tokens().size(), MapDefinition.get_by_id("map_whispering_woods").build_encounter(1).enemies.size())
 	assert_null(battle_stage.get_node_or_null("%BossHpContainer"))
 	assert_null(battle_stage.get_node_or_null("%BossHpBar"))
 	assert_false(battle_stage.is_running())
@@ -2456,7 +2456,12 @@ func test_battle_loop_skips_outcome_dialog_when_another_dialog_is_open_and_marks
 	assert_null(battle_stage.get_last_outcome_dialog())
 	var first_res: CombatResult = battle_stage.get_last_result()
 	assert_true(local_toasts.is_showing(), "Silent victory must show a compact toast.")
-	var first_loot_cnt: int = first_res.granted_stacks.size() + first_res.recruited_characters.size()
+	var first_loot_cnt: int = (
+		first_res.granted_stacks.size()
+		+ first_res.recruited_characters.size()
+		+ first_res.first_clear_granted_stacks.size()
+		+ first_res.first_clear_recruited_characters.size()
+	)
 	var expected_vic_toast: String = (
 		tr("BATTLE_SILENT_VICTORY_LOOT_TOAST_FMT") % [first_res.exp_awarded, first_res.aurum_awarded, first_loot_cnt]
 		if first_loot_cnt > 0

@@ -32,19 +32,26 @@ func test_enemy_and_map_resources_load_with_complete_catalogs() -> void:
 			boss_count += 1
 	assert_eq(boss_count, 3)
 
+	var item_reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
 	var map_cat: MapCatalog = ResourceLoader.load(MapDefinition.DEFAULT_CATALOG_PATH) as MapCatalog
 	assert_not_null(map_cat)
 	assert_eq(map_cat.maps.size(), 3)
 	for map_def: MapDefinition in map_cat.maps:
 		assert_not_null(map_def)
-		assert_false(map_def.regular_enemies.is_empty())
-		assert_not_null(map_def.boss_enemy)
-		assert_not_null(map_def.drop_table)
-		assert_false(map_def.drop_table.entries.is_empty())
-		for entry: StageDropEntry in map_def.drop_table.entries:
+		assert_false(map_def.stage_chapter_files.is_empty())
+		assert_eq(map_def.get_chapters().size(), 3)
+		assert_eq(map_def.get_effective_stage_count(), 30)
+		var enc_1: StageEncounter = map_def.build_encounter(1)
+		assert_not_null(enc_1)
+		assert_false(enc_1.enemies.is_empty())
+		assert_not_null(enc_1.drop_table)
+		assert_false(enc_1.drop_table.entries.is_empty())
+		for entry: StageDropEntry in enc_1.drop_table.entries:
 			assert_not_null(entry)
-			assert_not_null(entry.item_definition)
-			assert_eq(entry.item_definition_id, entry.item_definition.id)
+			assert_not_null(item_reg.get_definition(entry.item_definition_id))
+		var enc_10: StageEncounter = map_def.build_encounter(10)
+		assert_true(enc_10.is_boss_stage)
+		assert_false(enc_10.enemies.is_empty())
 
 	var game_cfg: GameConfiguration = ResourceLoader.load(GameConfiguration.DEFAULT_CONFIG_PATH) as GameConfiguration
 	assert_not_null(game_cfg)
@@ -75,13 +82,26 @@ func test_game_configuration_strategy_swap_controls_catalogs_and_game_state_serv
 	var custom_enemy_cat: EnemyCatalog = EnemyCatalog.new()
 	custom_enemy_cat.enemies = [custom_enemy]
 
+	var custom_chapter: StageChapterDefinition = StageChapterDefinition.new({
+		"schema_version": 1,
+		"map_id": "custom_meadow",
+		"chapter_id": "custom_ch01",
+		"chapter_index": 1,
+		"default_drop_table": StageDropTable.create_for_tier(1),
+		"stages": [
+			StageDefinition.new({
+				"stage_number": 1,
+				"is_boss": true,
+				"enemy_spawns": [EnemySpawnSpec.new({"enemy_id": "custom_slime", "enemy_def": custom_enemy})],
+			})
+		],
+	})
 	var custom_map: MapDefinition = MapDefinition.new({
 		"id": "custom_meadow",
 		"order_index": 0,
 		"tier": 1,
 		"name_key": "MAP_WHISPERING_WOODS_NAME",
-		"regular_enemies": [custom_enemy],
-		"boss_enemy": custom_enemy,
+		"chapters": [custom_chapter],
 	})
 	var custom_map_cat: MapCatalog = MapCatalog.new()
 	custom_map_cat.maps = [custom_map]

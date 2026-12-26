@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "map_id": "map_ashen_crypt",
+  "chapter_id": "crypt_ch03",
+  "chapter_index": 3,
+  "name_key": "CHAPTER_CRYPT_03_NAME",
+  "defaults": {
+    "scale_base": 1.0,
+    "scale_step": 0.10,
+    "boss_scale_multiplier": 1.35,
+    "base_roll_count": 2,
+    "boss_bonus_rolls": 2,
+    "drop_table_ids": ["dt_t2_crypt_standard"]
+  },
+  "stages": [
+    { "stage": 21, "type": "battle", "enemies": ["crypt_assassin", "ash_pyromancer", "skeleton_guard"] },
+    { "stage": 22, "type": "battle", "enemies": ["crypt_assassin", "ash_pyromancer", "skeleton_guard"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_haste", "drop_chance": 0.20 }] } },
+    { "stage": 23, "type": "battle", "enemies": ["crypt_assassin", "ash_pyromancer", "skeleton_guard"] },
+    { "stage": 24, "type": "battle", "enemies": ["crypt_assassin", "ash_pyromancer", "skeleton_guard"] },
+    { "stage": 25, "type": "battle", "enemies": ["crypt_assassin", "ash_pyromancer", "skeleton_guard"] },
+    { "stage": 26, "type": "battle", "enemies": ["crypt_assassin", "ash_pyromancer", "crypt_assassin", "crypt_assassin"] },
+    { "stage": 27, "type": "battle", "enemies": ["ash_pyromancer", "ash_pyromancer", "skeleton_guard", "ash_pyromancer"] },
+    { "stage": 28, "type": "battle", "enemies": ["crypt_assassin", "crypt_assassin", "skeleton_guard", "crypt_assassin", "ash_pyromancer"] },
+    { "stage": 29, "type": "battle", "enemies": ["crypt_assassin", "ash_pyromancer", "ash_pyromancer", "ash_pyromancer", "crypt_assassin"] },
+    { "stage": 30, "type": "battle", "is_boss": true, "enemies": ["boss_ash_lich", "crypt_assassin", "ash_pyromancer"], "drop_table_ids": ["dt_t2_crypt_standard", "dt_t2_boss_bonus"] }
+  ]
+}

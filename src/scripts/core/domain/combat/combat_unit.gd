@@ -79,20 +79,62 @@ static func from_enemy(
 	map_tier: int,
 	stage_number: int,
 	p_slot_idx: int,
-	p_level: int = -1
+	p_level: int = -1,
+	spawn_spec: EnemySpawnSpec = null,
+	stage_scale_multiplier: float = 1.0,
+	stage_effective_scale: float = -1.0,
+	boss_scale_multiplier: float = 1.35,
+	scale_base: float = 1.0,
+	scale_step: float = 0.10
 ) -> CombatUnit:
+	var resolved_enemy: EnemyDefinition = enemy
+	if resolved_enemy == null and spawn_spec != null:
+		resolved_enemy = spawn_spec.resolve_enemy_def()
+
 	var unit: CombatUnit = CombatUnit.new()
 	unit.is_hero = false
 	unit.battle_side = BattleSide.RIGHT
 	unit.slot_index = maxi(0, p_slot_idx)
-	unit.enemy_def = enemy
-	unit.is_boss = enemy != null and enemy.is_boss
-	unit.level = maxi(1, p_level) if p_level > 0 else maxi(1, (maxi(1, map_tier) - 1) * 15 + int(ceil(float(maxi(1, stage_number)) * 0.5)) + (1 if unit.is_boss else 0))
-	unit.uid = "%s_%d" % [enemy.id if enemy != null else "enemy", unit.slot_index]
-	unit.display_name = enemy.get_localized_name() if enemy != null else "Enemy"
-	unit.formation_position = _compute_enemy_formation_pos(enemy, unit.slot_index)
+	unit.enemy_def = resolved_enemy
 
-	var stats: StatGroup = enemy.build_scaled_stats(map_tier, stage_number) if enemy != null else StatGroup.new(StatEnums.ModifierCategory.BASE)
+	var boss_override_int: int = -1
+	if spawn_spec != null and spawn_spec.has_is_boss_override:
+		boss_override_int = 1 if spawn_spec.is_boss_override else 0
+		unit.is_boss = spawn_spec.is_boss_override
+	else:
+		unit.is_boss = resolved_enemy != null and resolved_enemy.is_boss
+
+	var eff_level_override: int = spawn_spec.level_override if (spawn_spec != null and spawn_spec.level_override > 0) else p_level
+	unit.level = maxi(1, eff_level_override) if eff_level_override > 0 else maxi(1, (maxi(1, map_tier) - 1) * 15 + int(ceil(float(maxi(1, stage_number)) * 0.5)) + (1 if unit.is_boss else 0))
+	unit.uid = "%s_%d" % [resolved_enemy.id if resolved_enemy != null else "enemy", unit.slot_index]
+	unit.display_name = resolved_enemy.get_localized_name() if resolved_enemy != null else "Enemy"
+	if spawn_spec != null and spawn_spec.has_formation_override:
+		unit.formation_position = spawn_spec.formation_pos_override
+	else:
+		unit.formation_position = _compute_enemy_formation_pos(resolved_enemy, unit.slot_index)
+
+	var eff_scale: float = -1.0
+	var total_mult: float = 1.0
+	if spawn_spec != null and spawn_spec.effective_scale > 0.0:
+		eff_scale = spawn_spec.effective_scale
+		total_mult = 1.0
+	elif stage_effective_scale > 0.0:
+		eff_scale = stage_effective_scale
+		total_mult = spawn_spec.scale_mult if spawn_spec != null else 1.0
+	else:
+		eff_scale = -1.0
+		total_mult = maxf(0.01, stage_scale_multiplier) * (spawn_spec.scale_mult if spawn_spec != null else 1.0)
+
+	var stats: StatGroup = resolved_enemy.build_scaled_stats(
+		map_tier,
+		stage_number,
+		total_mult,
+		eff_scale,
+		boss_scale_multiplier,
+		scale_base,
+		scale_step,
+		boss_override_int
+	) if resolved_enemy != null else StatGroup.new(StatEnums.ModifierCategory.BASE)
 	unit.base_stats = stats
 	var hp_stat: Stat = stats.get_by_type(StatEnums.Type.MAX_HEALTH)
 	var mana_stat: Stat = stats.get_by_type(StatEnums.Type.MAX_MANA)
@@ -100,7 +142,7 @@ static func from_enemy(
 	unit.current_hp = unit.max_hp
 	unit.max_mana = maxi(1, mana_stat.get_value() if mana_stat != null else 60)
 	unit.current_mana = clampi(int(floor(float(unit.max_mana) * 0.45)), 0, unit.max_mana)
-	unit.skills = enemy.get_skills() if enemy != null else []
+	unit.skills = resolved_enemy.get_skills() if resolved_enemy != null else []
 	unit.skill_cooldowns.resize(unit.skills.size())
 	unit.skill_cooldowns.fill(0)
 	unit.passives.clear()

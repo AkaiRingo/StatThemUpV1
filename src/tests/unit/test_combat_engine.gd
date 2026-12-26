@@ -224,8 +224,10 @@ func test_status_ticks_shield_cleanse_victory_defeat_and_reward_settlement() -> 
 
 	var settled: CombatResult = CombatRewardService.settle_victory(enc1, team, inv, registry, progress, rng, res.turns_taken)
 	assert_true(progress.is_stage_cleared("map_whispering_woods", 1))
+	assert_true(settled.was_first_clear)
+	assert_eq(settled.aurum_awarded, enc1.aurum_reward + settled.first_clear_aurum_awarded)
 	assert_eq(m0.character.progression.experience, exp_before + enc1.exp_reward)
-	assert_eq(inv.wallet.aurum, enc1.aurum_reward)
+	assert_eq(inv.wallet.aurum, settled.aurum_awarded)
 	assert_false(settled.granted_stacks.is_empty())
 	assert_false(inv.stacks.is_empty())
 

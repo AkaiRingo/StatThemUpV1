@@ -1,32 +1,85 @@
 class_name StageEncounter
 extends RefCounted
 
-## Resolved deterministic enemy wave, rewards, and drop table for a single map stage.
+## Resolved deterministic enemy wave, rewards, scaling metadata, and drop table for a single map stage.
 
 var map_id: String = ""
 var map_tier: int = 1
 var stage_number: int = 1
+var stage_type: String = StageDefinition.TYPE_BATTLE
+var name_key: String = ""
 var is_boss_stage: bool = false
 var enemies: Array[EnemyDefinition] = []
+var enemy_spawns: Array[EnemySpawnSpec] = []
 var recommended_level: int = 1
 var exp_reward: int = 0
 var aurum_reward: int = 0
 var drop_table: StageDropTable = null
+var stage_scale_multiplier: float = 1.0
+var stage_effective_scale: float = -1.0
+var scale_base: float = StageChapterDefinition.DEFAULT_SCALE_BASE
+var scale_step: float = StageChapterDefinition.DEFAULT_SCALE_STEP
+var boss_scale_multiplier: float = StageChapterDefinition.DEFAULT_BOSS_SCALE_MULTIPLIER
+var map_stage_count: int = 30
+var first_clear_rewards: Dictionary = {}
+var workstation_config: Dictionary = {}
 
 
 func _init(p_config: Dictionary = {}) -> void:
 	map_id = str(p_config.get("map_id", ""))
 	map_tier = maxi(1, int(p_config.get("map_tier", 1)))
 	stage_number = maxi(1, int(p_config.get("stage_number", 1)))
+	var raw_type: String = str(p_config.get("stage_type", StageDefinition.TYPE_BATTLE)).strip_edges().to_lower()
+	stage_type = raw_type if not raw_type.is_empty() else StageDefinition.TYPE_BATTLE
+	name_key = str(p_config.get("name_key", ""))
 	is_boss_stage = bool(p_config.get("is_boss_stage", false))
+
 	var raw_enemies: Variant = p_config.get("enemies", [])
 	if raw_enemies is Array:
 		for item: Variant in raw_enemies as Array:
 			if item is EnemyDefinition:
 				enemies.append(item as EnemyDefinition)
+
+	var raw_spawns: Variant = p_config.get("enemy_spawns", [])
+	if raw_spawns is Array:
+		for item: Variant in raw_spawns as Array:
+			if item is EnemySpawnSpec:
+				enemy_spawns.append(item as EnemySpawnSpec)
+
+	if enemies.is_empty() and not enemy_spawns.is_empty():
+		for spec: EnemySpawnSpec in enemy_spawns:
+			if spec == null:
+				continue
+			var resolved_def: EnemyDefinition = spec.resolve_enemy_def()
+			if resolved_def != null:
+				enemies.append(resolved_def)
+
 	recommended_level = maxi(1, int(p_config.get("recommended_level", 1)))
 	exp_reward = maxi(0, int(p_config.get("exp_reward", 0)))
 	aurum_reward = maxi(0, int(p_config.get("aurum_reward", 0)))
 	var raw_table: Variant = p_config.get("drop_table", null)
 	if raw_table is StageDropTable:
 		drop_table = raw_table as StageDropTable
+
+	stage_scale_multiplier = maxf(0.01, float(p_config.get("stage_scale_multiplier", 1.0)))
+	var raw_eff: float = float(p_config.get("stage_effective_scale", -1.0))
+	stage_effective_scale = raw_eff if raw_eff > 0.0 else -1.0
+	scale_base = maxf(0.01, float(p_config.get("scale_base", StageChapterDefinition.DEFAULT_SCALE_BASE)))
+	scale_step = maxf(0.0, float(p_config.get("scale_step", StageChapterDefinition.DEFAULT_SCALE_STEP)))
+	boss_scale_multiplier = maxf(0.01, float(p_config.get("boss_scale_multiplier", StageChapterDefinition.DEFAULT_BOSS_SCALE_MULTIPLIER)))
+	map_stage_count = maxi(1, int(p_config.get("map_stage_count", 30)))
+
+	var raw_fc: Variant = p_config.get("first_clear_rewards", {})
+	if raw_fc is Dictionary:
+		first_clear_rewards = (raw_fc as Dictionary).duplicate(true)
+	var raw_ws: Variant = p_config.get("workstation_config", {})
+	if raw_ws is Dictionary:
+		workstation_config = (raw_ws as Dictionary).duplicate(true)
+
+
+func is_battle_stage() -> bool:
+	return stage_type == StageDefinition.TYPE_BATTLE
+
+
+func is_resource_stage() -> bool:
+	return stage_type == StageDefinition.TYPE_RESOURCE

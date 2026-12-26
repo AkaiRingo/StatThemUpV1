@@ -1,7 +1,7 @@
 class_name CombatRewardService
 extends RefCounted
 
-## Settles victory progression, hero EXP, wallet Aurum, and ItemRegistry stage drops cleanly.
+## Settles victory progression, hero EXP, wallet Aurum, ItemRegistry stage drops, and first-clear rewards cleanly.
 
 
 static func settle_victory(
@@ -16,8 +16,18 @@ static func settle_victory(
 	if encounter == null:
 		return CombatResult.new({"outcome": CombatResult.Outcome.VICTORY, "turns_taken": turns_taken})
 
+	var was_first_clear: bool = (
+		progress != null
+		and not encounter.map_id.is_empty()
+		and not progress.is_stage_cleared(encounter.map_id, encounter.stage_number)
+	)
 	if progress != null:
 		progress.mark_stage_cleared(encounter.map_id, encounter.stage_number)
+
+	var local_rng: RandomNumberGenerator = rng
+	if local_rng == null:
+		local_rng = RandomNumberGenerator.new()
+		local_rng.randomize()
 
 	var skill_exp_gains: Dictionary = {}
 	if team != null:
@@ -52,13 +62,14 @@ static func settle_victory(
 				encounter.map_tier,
 				encounter.stage_number,
 				encounter.is_boss_stage,
-				rng
+				local_rng,
+				encounter.map_stage_count
 			)
 		var rune_pairs: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
 			registry,
 			encounter.stage_number,
 			encounter.is_boss_stage,
-			rng
+			local_rng
 		)
 		for rp: ItemQuantityPair in rune_pairs:
 			rolled_pairs.append(rp)
@@ -79,9 +90,10 @@ static func settle_victory(
 		var dropped_chars: Array[Character] = encounter.drop_table.roll_character_drops(
 			encounter.stage_number,
 			encounter.is_boss_stage,
-			rng,
+			local_rng,
 			encounter.map_tier,
-			registry
+			registry,
+			encounter.map_stage_count
 		)
 		for dropped_ch: Character in dropped_chars:
 			if dropped_ch == null:
@@ -90,17 +102,156 @@ static func settle_victory(
 				team.add_character(dropped_ch)
 			recruited_chars.append(dropped_ch)
 
+	var first_clear_aurum: int = 0
+	var first_clear_granted_stacks: Array[ItemStack] = []
+	var first_clear_recruited_chars: Array[Character] = []
+
+	if was_first_clear and not encounter.first_clear_rewards.is_empty():
+		var fc: Dictionary = encounter.first_clear_rewards
+		first_clear_aurum = maxi(0, int(fc.get("aurum", 0)))
+		if first_clear_aurum > 0 and inventory != null and inventory.wallet != null:
+			inventory.wallet.try_add_aurum(first_clear_aurum)
+
+		var raw_fc_items: Variant = fc.get("items", [])
+		if raw_fc_items is Array and registry != null:
+			for raw_item_entry: Variant in raw_fc_items as Array:
+				if not (raw_item_entry is Dictionary):
+					continue
+				var item_entry: Dictionary = raw_item_entry as Dictionary
+				var item_id: String = str(item_entry.get("item_id", "")).strip_edges()
+				var def: ItemDefinition = registry.get_definition(item_id)
+				if def == null:
+					continue
+				var qty: int = maxi(1, int(item_entry.get("quantity", 1)))
+				var rarity_type: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
+					item_entry.get("rarity", ItemEnums.RarityType.COMMON),
+					ItemEnums.RarityType.COMMON
+				)
+				if def.is_stackable():
+					var clamped_qty: int = clampi(qty, 1, def.max_stack_size)
+					var stack_item: Item = registry.create_item_from_record(
+						GameConfig.generate_id(),
+						item_id,
+						rarity_type,
+						{}
+					)
+					if stack_item == null:
+						continue
+					var s_pair: ItemQuantityPair = ItemQuantityPair.new(stack_item, clamped_qty)
+					if inventory != null:
+						var s_res: DomainResult = inventory.try_add_item(s_pair, true)
+						if s_res.is_failure():
+							overflow_count += 1
+							continue
+					first_clear_granted_stacks.append(ItemStack.new(stack_item, clamped_qty))
+				else:
+					for _i: int in range(qty):
+						var payload: Dictionary = {}
+						if def is EquipmentDefinition:
+							var offsets: Dictionary = StatRollService.roll_equipment_stat_offsets(
+								def as EquipmentDefinition,
+								rarity_type,
+								local_rng
+							)
+							if not offsets.is_empty():
+								payload["_rolls"] = offsets
+						var eq_item: Item = registry.create_item_from_record(
+							GameConfig.generate_id(),
+							item_id,
+							rarity_type,
+							payload
+						)
+						if eq_item == null:
+							continue
+						var e_pair: ItemQuantityPair = ItemQuantityPair.new(eq_item, 1)
+						if inventory != null:
+							var e_res: DomainResult = inventory.try_add_item(e_pair, true)
+							if e_res.is_failure():
+								overflow_count += 1
+								continue
+						var e_stack: ItemStack = EquipmentStack.new(eq_item as Equipment) if eq_item is Equipment else ItemStack.new(eq_item, 1)
+						first_clear_granted_stacks.append(e_stack)
+
+		var raw_fc_runes: Variant = fc.get("runes", [])
+		if raw_fc_runes is Array and registry != null:
+			for raw_rune_entry: Variant in raw_fc_runes as Array:
+				if not (raw_rune_entry is Dictionary):
+					continue
+				var rune_entry: Dictionary = raw_rune_entry as Dictionary
+				var rune_id: String = str(rune_entry.get("rune_id", "")).strip_edges()
+				if rune_id.is_empty() or not registry.has_definition(rune_id):
+					continue
+				var rune_qty: int = maxi(1, int(rune_entry.get("quantity", 1)))
+				var rune_rarity: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
+					rune_entry.get("rarity", ItemEnums.RarityType.COMMON),
+					ItemEnums.RarityType.COMMON
+				)
+				for _ri: int in range(rune_qty):
+					var rune_item: Item = registry.create_item_from_record(
+						GameConfig.generate_id(),
+						rune_id,
+						rune_rarity,
+						{}
+					)
+					if rune_item == null:
+						continue
+					var r_pair: ItemQuantityPair = ItemQuantityPair.new(rune_item, 1)
+					if inventory != null:
+						var r_res: DomainResult = inventory.try_add_item(r_pair, true)
+						if r_res.is_failure():
+							overflow_count += 1
+							continue
+					if progress != null and progress.mark_rune_discovered(rune_id) and not newly_discovered_rune_ids.has(rune_id):
+						newly_discovered_rune_ids.append(rune_id)
+					first_clear_granted_stacks.append(ItemStack.new(rune_item, 1))
+
+		var raw_fc_chars: Variant = fc.get("characters", [])
+		if raw_fc_chars is Array:
+			for raw_char_entry: Variant in raw_fc_chars as Array:
+				if not (raw_char_entry is Dictionary):
+					continue
+				var char_entry: Dictionary = raw_char_entry as Dictionary
+				var class_id: String = ClassVisualProfile.normalize_class_id(str(char_entry.get("class_id", "ranger")))
+				var char_rarity_type: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
+					char_entry.get("rarity", ItemEnums.RarityType.COMMON),
+					ItemEnums.RarityType.COMMON
+				)
+				var resolved_rarity: Rarity = registry.get_rarity(char_rarity_type) if registry != null else null
+				if resolved_rarity == null:
+					resolved_rarity = Rarity.get_default(char_rarity_type)
+				var start_exp: int = maxi(0, int(char_entry.get("starting_experience", 0)))
+				var char_name: String = str(char_entry.get("name", "")).strip_edges()
+				if char_name.is_empty():
+					var raw_pool: Variant = CharacterDropEntry.DEFAULT_NAMES_BY_CLASS.get(class_id, ["Hero"])
+					var name_pool: Array[String] = []
+					if raw_pool is Array:
+						for n_var: Variant in raw_pool as Array:
+							name_pool.append(str(n_var))
+					if name_pool.is_empty():
+						name_pool.append(class_id.capitalize())
+					char_name = name_pool[local_rng.randi_range(0, name_pool.size() - 1)]
+				var new_ch: Character = Character.create_rolled(class_id, char_name, local_rng, start_exp, null, resolved_rarity)
+				if new_ch == null:
+					continue
+				if team != null:
+					team.add_character(new_ch)
+				first_clear_recruited_chars.append(new_ch)
+
 	return CombatResult.new({
 		"outcome": CombatResult.Outcome.VICTORY,
 		"map_id": encounter.map_id,
 		"stage_number": encounter.stage_number,
 		"turns_taken": turns_taken,
 		"exp_awarded": encounter.exp_reward,
-		"aurum_awarded": encounter.aurum_reward,
+		"aurum_awarded": encounter.aurum_reward + first_clear_aurum,
 		"dropped_pairs": rolled_pairs,
 		"granted_stacks": granted_stacks,
 		"recruited_characters": recruited_chars,
 		"inventory_overflow_count": overflow_count,
 		"skill_exp_gains": skill_exp_gains,
 		"newly_discovered_rune_ids": newly_discovered_rune_ids,
+		"was_first_clear": was_first_clear,
+		"first_clear_aurum_awarded": first_clear_aurum,
+		"first_clear_granted_stacks": first_clear_granted_stacks,
+		"first_clear_recruited_characters": first_clear_recruited_chars,
 	})

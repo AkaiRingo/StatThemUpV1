@@ -8,6 +8,8 @@ extends Resource
 @export var rune_drops: Array[RuneDropEntry] = []
 @export_range(1, 20, 1) var base_roll_count: int = 2
 @export_range(0, 20, 1) var boss_bonus_rolls: int = 2
+@export var rarity_weights_override: Dictionary = {}
+var default_map_stage_count: int = 30
 
 
 func _init(
@@ -15,7 +17,9 @@ func _init(
 	p_base_roll_count: int = 2,
 	p_boss_bonus_rolls: int = 2,
 	p_character_drops: Array[CharacterDropEntry] = [],
-	p_rune_drops: Array[RuneDropEntry] = []
+	p_rune_drops: Array[RuneDropEntry] = [],
+	p_rarity_weights_override: Dictionary = {},
+	p_default_map_stage_count: int = 30
 ) -> void:
 	if not p_entries.is_empty():
 		entries = p_entries.duplicate()
@@ -25,19 +29,58 @@ func _init(
 		rune_drops = p_rune_drops.duplicate()
 	base_roll_count = maxi(1, p_base_roll_count)
 	boss_bonus_rolls = maxi(0, p_boss_bonus_rolls)
+	if not p_rarity_weights_override.is_empty():
+		rarity_weights_override = p_rarity_weights_override.duplicate(true)
+	default_map_stage_count = maxi(1, p_default_map_stage_count)
 
 
-func get_rarity_weights_for_stage(map_tier: int, stage_number: int, is_boss: bool) -> Dictionary:
+func duplicate_table() -> StageDropTable:
+	var cloned_entries: Array[StageDropEntry] = entries.duplicate()
+	var cloned_chars: Array[CharacterDropEntry] = character_drops.duplicate()
+	var cloned_runes: Array[RuneDropEntry] = rune_drops.duplicate()
+	return StageDropTable.new(
+		cloned_entries,
+		base_roll_count,
+		boss_bonus_rolls,
+		cloned_chars,
+		cloned_runes,
+		rarity_weights_override,
+		default_map_stage_count
+	)
+
+
+func get_rarity_weights_for_stage(
+	map_tier: int,
+	stage_number: int,
+	is_boss: bool,
+	map_stage_count: int = -1,
+	weights_override: Dictionary = {}
+) -> Dictionary:
+	var eff_override: Dictionary = weights_override if not weights_override.is_empty() else rarity_weights_override
+	if not eff_override.is_empty():
+		var override_out: Dictionary = {}
+		for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
+			override_out[rt] = 0.0
+		for raw_k: Variant in eff_override.keys():
+			if StageChapterLoader.is_valid_rarity_value(raw_k):
+				var parsed_rt: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(raw_k)
+				override_out[parsed_rt] = maxf(0.0, float(eff_override[raw_k]))
+		return override_out
+
+	var eff_stage_count: int = maxi(1, map_stage_count if map_stage_count > 0 else default_map_stage_count)
 	var tier: int = maxi(1, map_tier)
-	var stage: int = clampi(stage_number, 1, 30)
-	var progress: float = clampf(float((tier - 1) * 30 + (stage - 1)) / 89.0, 0.0, 1.0)
+	var stage: int = clampi(stage_number, 1, eff_stage_count)
+	var denom: float = maxf(1.0, float(eff_stage_count * 3 - 1))
+	var progress: float = clampf(float((tier - 1) * eff_stage_count + (stage - 1)) / denom, 0.0, 1.0)
+	var legendary_stage_gate: int = maxi(1, int(ceil(float(eff_stage_count) * 0.5)))
+	var mythic_stage_gate: int = maxi(1, int(ceil(float(eff_stage_count) * (2.0 / 3.0))))
 
 	var common_w: float = maxf(0.10, 0.72 - progress * 0.56 - (0.14 if is_boss else 0.0))
 	var uncommon_w: float = 0.24 + progress * 0.20 + (0.10 if is_boss else 0.0)
 	var rare_w: float = (0.06 + progress * 0.28 + (0.16 if is_boss else 0.0)) if (tier > 1 or stage >= 3 or is_boss) else 0.0
 	var epic_w: float = maxf(0.0, 0.02 + progress * 0.20 + (0.14 if is_boss else 0.0)) if (tier >= 2 or stage >= 10 or is_boss) else 0.0
-	var legendary_w: float = maxf(0.0, (progress - 0.22) * 0.16 + (0.08 if is_boss else 0.0)) if (tier >= 3 or (tier >= 2 and (stage >= 15 or is_boss))) else 0.0
-	var mythic_w: float = maxf(0.0, (progress - 0.52) * 0.10 + (0.05 if is_boss else 0.0)) if (tier >= 3 and (stage >= 20 or is_boss)) else 0.0
+	var legendary_w: float = maxf(0.0, (progress - 0.22) * 0.16 + (0.08 if is_boss else 0.0)) if (tier >= 3 or (tier >= 2 and (stage >= legendary_stage_gate or is_boss))) else 0.0
+	var mythic_w: float = maxf(0.0, (progress - 0.52) * 0.10 + (0.05 if is_boss else 0.0)) if (tier >= 3 and (stage >= mythic_stage_gate or is_boss)) else 0.0
 
 	return {
 		ItemEnums.RarityType.COMMON: common_w,
@@ -67,10 +110,11 @@ func get_preview_entries(
 	registry: ItemRegistry,
 	map_tier: int,
 	stage_number: int,
-	is_boss: bool
+	is_boss: bool,
+	map_stage_count: int = -1
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
+	var weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
 	var eligible: Array[StageDropEntry] = get_eligible_entries(stage_number, is_boss)
 
 	for entry: StageDropEntry in eligible:
@@ -104,7 +148,8 @@ func get_item_drop_chances(
 	item_definition_id: String,
 	map_tier: int,
 	stage_number: int,
-	is_boss: bool
+	is_boss: bool,
+	map_stage_count: int = -1
 ) -> Dictionary:
 	if item_definition_id.is_empty():
 		return {}
@@ -123,7 +168,7 @@ func get_item_drop_chances(
 		return {}
 
 	var roll_total: int = base_roll_count + (boss_bonus_rolls if is_boss else 0)
-	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
 	var per_roll_by_rarity: Dictionary = {}
 	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
 		per_roll_by_rarity[rt] = 0.0
@@ -190,7 +235,8 @@ func get_unique_drop_previews(
 	registry: ItemRegistry,
 	map_tier: int,
 	stage_number: int,
-	is_boss: bool
+	is_boss: bool,
+	map_stage_count: int = -1
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen: Dictionary = {}
@@ -200,7 +246,7 @@ func get_unique_drop_previews(
 		if item_id.is_empty() or seen.has(item_id):
 			continue
 		seen[item_id] = true
-		var info: Dictionary = get_item_drop_chances(registry, item_id, map_tier, stage_number, is_boss)
+		var info: Dictionary = get_item_drop_chances(registry, item_id, map_tier, stage_number, is_boss, map_stage_count)
 		if not info.is_empty():
 			out.append(info)
 	return out
@@ -214,9 +260,9 @@ func get_eligible_character_drops(stage_number: int, is_boss: bool) -> Array[Cha
 	return out
 
 
-func get_character_drop_previews(stage_number: int, is_boss: bool, map_tier: int = 1) -> Array[Dictionary]:
+func get_character_drop_previews(stage_number: int, is_boss: bool, map_tier: int = 1, map_stage_count: int = -1) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
 	for c_entry: CharacterDropEntry in get_eligible_character_drops(stage_number, is_boss):
 		var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_bounds(
 			c_entry.min_rarity,
@@ -264,7 +310,8 @@ func roll_character_drops(
 	is_boss: bool,
 	rng: RandomNumberGenerator = null,
 	map_tier: int = 1,
-	registry: ItemRegistry = null
+	registry: ItemRegistry = null,
+	map_stage_count: int = -1
 ) -> Array[Character]:
 	var out: Array[Character] = []
 	var eligible: Array[CharacterDropEntry] = get_eligible_character_drops(stage_number, is_boss)
@@ -274,7 +321,7 @@ func roll_character_drops(
 	if local_rng == null:
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
-	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
 	for c_entry: CharacterDropEntry in eligible:
 		if local_rng.randf() < c_entry.drop_chance:
 			var rolled_rarity: ItemEnums.RarityType = _pick_rarity_for_bounds(
@@ -398,7 +445,8 @@ func roll_drops(
 	map_tier: int,
 	stage_number: int,
 	is_boss: bool,
-	rng: RandomNumberGenerator = null
+	rng: RandomNumberGenerator = null,
+	map_stage_count: int = -1
 ) -> Array[ItemQuantityPair]:
 	var out: Array[ItemQuantityPair] = []
 	if registry == null:
@@ -413,7 +461,7 @@ func roll_drops(
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
 
-	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss)
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
 	var roll_total: int = base_roll_count + (boss_bonus_rolls if is_boss else 0)
 	var merged_stackables: Dictionary = {}
 

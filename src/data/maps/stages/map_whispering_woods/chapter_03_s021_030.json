@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "map_id": "map_whispering_woods",
+  "chapter_id": "woods_ch03",
+  "chapter_index": 3,
+  "name_key": "CHAPTER_WOODS_03_NAME",
+  "defaults": {
+    "scale_base": 1.0,
+    "scale_step": 0.10,
+    "boss_scale_multiplier": 1.35,
+    "base_roll_count": 3,
+    "boss_bonus_rolls": 2,
+    "drop_table_ids": ["dt_woods_ch3"]
+  },
+  "stages": [
+    { "stage": 21, "type": "battle", "enemies": ["swamp_shaman", "forest_archer", "goblin_raider"] },
+    { "stage": 22, "type": "battle", "enemies": ["swamp_shaman", "forest_archer", "goblin_raider"] },
+    { "stage": 23, "type": "battle", "enemies": ["swamp_shaman", "forest_archer", "goblin_raider"] },
+    { "stage": 24, "type": "battle", "enemies": ["goblin_raider", "forest_archer", "goblin_raider"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_purity", "drop_chance": 0.22 }] } },
+    { "stage": 25, "type": "battle", "enemies": ["swamp_shaman", "swamp_shaman", "goblin_raider"] },
+    { "stage": 26, "type": "battle", "enemies": ["swamp_shaman", "forest_archer", "goblin_raider", "goblin_raider"] },
+    { "stage": 27, "type": "battle", "enemies": ["swamp_shaman", "forest_archer", "goblin_raider", "swamp_shaman"] },
+    { "stage": 28, "type": "battle", "enemies": ["swamp_shaman", "goblin_raider", "goblin_raider", "goblin_raider", "swamp_shaman"] },
+    { "stage": 29, "type": "battle", "enemies": ["swamp_shaman", "forest_archer", "swamp_shaman", "swamp_shaman", "goblin_raider"] },
+    { "stage": 30, "type": "battle", "is_boss": true, "enemies": ["boss_briar_warlord", "swamp_shaman", "forest_archer"], "drop_table_ids": ["dt_woods_ch3", "dt_t1_boss_bonus"], "extra_drops": { "character_drops": [{ "class_id": "mage", "drop_chance": 0.25 }] } }
+  ]
+}

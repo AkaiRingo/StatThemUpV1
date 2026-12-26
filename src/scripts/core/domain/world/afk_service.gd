@@ -5,32 +5,49 @@ extends RefCounted
 ## auto-claiming banked victories across stage changes, and reward settlement.
 
 
+static func _find_highest_cleared_battle_stage(map_def: MapDefinition, max_cleared: int) -> int:
+	if map_def == null or max_cleared <= 0:
+		return 0
+	var total_stages: int = map_def.get_effective_stage_count()
+	if total_stages <= 0:
+		return 0
+	var start_stage: int = mini(max_cleared, total_stages)
+	for s: int in range(start_stage, 0, -1):
+		if map_def.is_battle_stage(s):
+			return s
+	return 0
+
+
 static func _resolve_current_progress_stage(progress: WorldMapProgress) -> Dictionary:
 	if progress == null:
 		return {}
 	if not progress.selected_map_id.is_empty():
 		var sel_map: MapDefinition = MapDefinition.get_by_id(progress.selected_map_id)
 		if sel_map != null:
-			var sel_stage: int = clampi(progress.selected_stage, 1, sel_map.stage_count)
-			if progress.is_stage_cleared(sel_map.id, sel_stage):
-				return {
-					"map_id": sel_map.id,
-					"stage_number": sel_stage,
-				}
-			var highest_in_sel: int = progress.get_highest_cleared_stage(sel_map.id)
-			if highest_in_sel > 0:
-				return {
-					"map_id": sel_map.id,
-					"stage_number": mini(highest_in_sel, sel_map.stage_count),
-				}
+			var sel_total: int = sel_map.get_effective_stage_count()
+			if sel_total > 0:
+				var sel_stage: int = clampi(progress.selected_stage, 1, sel_total)
+				if progress.is_stage_cleared(sel_map.id, sel_stage) and sel_map.is_battle_stage(sel_stage):
+					return {
+						"map_id": sel_map.id,
+						"stage_number": sel_stage,
+					}
+				var highest_in_sel: int = progress.get_highest_cleared_stage(sel_map.id)
+				var highest_battle_in_sel: int = _find_highest_cleared_battle_stage(sel_map, highest_in_sel)
+				if highest_battle_in_sel > 0:
+					return {
+						"map_id": sel_map.id,
+						"stage_number": highest_battle_in_sel,
+					}
 	var maps: Array[MapDefinition] = MapDefinition.all_maps()
 	for idx: int in range(maps.size() - 1, -1, -1):
 		var m: MapDefinition = maps[idx]
 		var cleared: int = progress.get_highest_cleared_stage(m.id)
-		if cleared > 0:
+		var highest_battle: int = _find_highest_cleared_battle_stage(m, cleared)
+		if highest_battle > 0:
 			return {
 				"map_id": m.id,
-				"stage_number": mini(cleared, m.stage_count),
+				"stage_number": highest_battle,
 			}
 	return {}
 
@@ -39,12 +56,14 @@ static func resolve_effective_stage(afk_state: AfkState, progress: WorldMapProgr
 	if afk_state != null and (afk_state.is_away or afk_state.accumulated_seconds > 0) and not afk_state.target_map_id.is_empty():
 		var afk_map: MapDefinition = MapDefinition.get_by_id(afk_state.target_map_id)
 		if afk_map != null:
-			var clamped_stage: int = clampi(afk_state.target_stage, 1, afk_map.stage_count)
-			if progress == null or progress.is_stage_cleared(afk_map.id, clamped_stage):
-				return {
-					"map_id": afk_map.id,
-					"stage_number": clamped_stage,
-				}
+			var afk_total: int = afk_map.get_effective_stage_count()
+			if afk_total > 0:
+				var clamped_stage: int = clampi(afk_state.target_stage, 1, afk_total)
+				if afk_map.is_battle_stage(clamped_stage) and (progress == null or progress.is_stage_cleared(afk_map.id, clamped_stage)):
+					return {
+						"map_id": afk_map.id,
+						"stage_number": clamped_stage,
+					}
 	return _resolve_current_progress_stage(progress)
 
 
@@ -234,7 +253,8 @@ static func claim_rewards(
 					encounter.map_tier,
 					encounter.stage_number,
 					encounter.is_boss_stage,
-					rng
+					rng,
+					encounter.map_stage_count
 				)
 			var rune_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
 				registry,
@@ -264,7 +284,8 @@ static func claim_rewards(
 				encounter.is_boss_stage,
 				rng,
 				encounter.map_tier,
-				registry
+				registry,
+				encounter.map_stage_count
 			)
 			for dropped_ch: Character in dropped_chars:
 				if dropped_ch == null:

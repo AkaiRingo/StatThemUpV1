@@ -103,7 +103,7 @@ func test_repeatable_rng_character_drops_and_drop_chances_and_outcome_ui() -> vo
 	var boss_enc: StageEncounter = woods.build_encounter(10)
 	assert_true(boss_enc.is_boss_stage)
 	assert_false(boss_enc.drop_table.get_eligible_character_drops(10, true).is_empty())
-	assert_true(boss_enc.drop_table.get_eligible_character_drops(9, false).is_empty())
+	assert_true(woods.build_encounter(9).drop_table.get_eligible_character_drops(9, false).is_empty())
 
 	# Verify repeatable character drops work across multiple clears via deterministic 100% entry
 	var guaranteed_entry: CharacterDropEntry = CharacterDropEntry.new({

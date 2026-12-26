@@ -67,7 +67,7 @@ func begin_offline_session(
 
 	is_away = true
 	target_map_id = map_def.id
-	target_stage = clampi(stage_number, 1, map_def.stage_count)
+	target_stage = clampi(stage_number, 1, maxi(1, map_def.get_effective_stage_count()))
 	away_since_utc = _resolve_now_utc(now_utc)
 	accumulated_seconds = clampi(accumulated_seconds, 0, get_cap_seconds())
 	changed.emit()

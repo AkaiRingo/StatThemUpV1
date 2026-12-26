@@ -58,12 +58,27 @@ func get_skills() -> Array[SkillDefinition]:
 	return out
 
 
-func build_scaled_stats(map_tier: int, stage_number: int) -> StatGroup:
+func build_scaled_stats(
+	map_tier: int,
+	stage_number: int,
+	scale_multiplier: float = 1.0,
+	effective_scale: float = -1.0,
+	boss_scale_multiplier: float = 1.35,
+	scale_base: float = 1.0,
+	scale_step: float = 0.10,
+	boss_override: int = -1
+) -> StatGroup:
 	var tier: int = maxi(1, map_tier)
 	var stage: int = maxi(1, stage_number)
-	var factor: float = (1.0 + float(tier - 1) * 1.15) * (1.0 + float(stage - 1) * 0.10)
-	if is_boss:
-		factor *= 1.35
+	var eff_is_boss: bool = is_boss if boss_override < 0 else (boss_override > 0)
+	var factor: float = 1.0
+	if effective_scale > 0.0:
+		factor = effective_scale * maxf(0.01, scale_multiplier)
+	else:
+		factor = (1.0 + float(tier - 1) * 1.15) * (maxf(0.01, scale_base) + float(stage - 1) * maxf(0.0, scale_step))
+		if eff_is_boss:
+			factor *= maxf(0.01, boss_scale_multiplier)
+		factor *= maxf(0.01, scale_multiplier)
 
 	var scaled_map: Dictionary = {
 		StatEnums.Type.MAX_HEALTH: 90,
@@ -79,7 +94,7 @@ func build_scaled_stats(map_tier: int, stage_number: int) -> StatGroup:
 		StatEnums.Type.WISDOM: 4,
 		StatEnums.Type.ENDURANCE: 4,
 		StatEnums.Type.CRIT_CHANCE: 5,
-		StatEnums.Type.CRIT_RESISTANCE: 6 if is_boss else 2,
+		StatEnums.Type.CRIT_RESISTANCE: 6 if eff_is_boss else 2,
 		StatEnums.Type.AIM: 4,
 		StatEnums.Type.EVASION: 3,
 		StatEnums.Type.CRIT_DAMAGE: 150,
@@ -108,17 +123,17 @@ func build_scaled_stats(map_tier: int, stage_number: int) -> StatGroup:
 	return group
 
 
-func calculate_exp_reward(map_tier: int, stage_number: int) -> int:
+func calculate_exp_reward(map_tier: int, stage_number: int, reward_multiplier: float = 1.0) -> int:
 	var tier: int = maxi(1, map_tier)
 	var stage: int = maxi(1, stage_number)
-	var mult: float = (1.0 + float(tier - 1) * 0.85) * (1.0 + float(stage - 1) * 0.08)
+	var mult: float = (1.0 + float(tier - 1) * 0.85) * (1.0 + float(stage - 1) * 0.08) * maxf(0.0, reward_multiplier)
 	return maxi(1, int(round(float(base_exp_reward) * mult)))
 
 
-func calculate_aurum_reward(map_tier: int, stage_number: int) -> int:
+func calculate_aurum_reward(map_tier: int, stage_number: int, reward_multiplier: float = 1.0) -> int:
 	var tier: int = maxi(1, map_tier)
 	var stage: int = maxi(1, stage_number)
-	var mult: float = (1.0 + float(tier - 1) * 0.75) * (1.0 + float(stage - 1) * 0.07)
+	var mult: float = (1.0 + float(tier - 1) * 0.75) * (1.0 + float(stage - 1) * 0.07) * maxf(0.0, reward_multiplier)
 	return maxi(1, int(round(float(base_aurum_reward) * mult)))
 
 

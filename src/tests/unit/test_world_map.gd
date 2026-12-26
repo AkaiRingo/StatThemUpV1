@@ -1,6 +1,6 @@
 extends GutTest
 
-## Unit & UI tests for MapDefinition, StageBundleDefinition (9+1 Boss), stage-scaled drops,
+## Unit & UI tests for MapDefinition, 10-stage chapters (StageChapterDefinition), stage-scaled drops,
 ## per-rarity DropChancesDialogView, WorldMapProgress unlocks, 2-stage map navigation, and Go to flow.
 
 const BOTTOM_NAV_SCENE: PackedScene = preload("res://scenes/ui/components/bottom_navigation_view.tscn")
@@ -10,6 +10,7 @@ const WORLD_MAP_SCENE: PackedScene = preload("res://scenes/ui/dialogs/world_map_
 func test_map_definitions_boss_every_10_stages_and_encounters() -> void:
 	var maps: Array[MapDefinition] = MapDefinition.all_maps()
 	assert_eq(maps.size(), 3)
+	var expected_boss_ids: Array[String] = ["boss_briar_warlord", "boss_ash_lich", "boss_obsidian_tyrant"]
 
 	for m_idx: int in range(maps.size()):
 		var map_def: MapDefinition = maps[m_idx]
@@ -17,7 +18,8 @@ func test_map_definitions_boss_every_10_stages_and_encounters() -> void:
 		assert_eq(map_def.tier, m_idx + 1)
 		assert_eq(map_def.stage_count, 30)
 		assert_eq(map_def.get_effective_stage_count(), 30)
-		assert_eq(map_def.stage_bundles.size(), 3)
+		assert_eq(map_def.stage_chapter_files.size(), 3)
+		assert_eq(map_def.get_chapters().size(), 3)
 		assert_false(map_def.is_boss_stage(1))
 		assert_false(map_def.is_boss_stage(9))
 		assert_true(map_def.is_boss_stage(10))
@@ -34,27 +36,25 @@ func test_map_definitions_boss_every_10_stages_and_encounters() -> void:
 		var boss_enc: StageEncounter = map_def.build_encounter(10)
 		assert_true(boss_enc.is_boss_stage)
 		assert_true(boss_enc.enemies[0].is_boss)
-		assert_eq(boss_enc.enemies[0].id, map_def.boss_enemy_id)
+		assert_eq(boss_enc.enemies[0].id, expected_boss_ids[m_idx])
 		assert_gt(boss_enc.exp_reward, normal_enc.exp_reward)
 		assert_gt(boss_enc.aurum_reward, normal_enc.aurum_reward)
 
 
-func test_stage_bundles_derive_stages_from_stage_one_and_bundle_drops() -> void:
+func test_stage_chapters_load_explicit_waves_and_drop_modes() -> void:
 	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
 	assert_not_null(woods)
-	assert_eq(woods.stage_bundles.size(), 3)
-	for bundle: StageBundleDefinition in woods.stage_bundles:
-		assert_eq(bundle.normal_stage_count, 9)
-		assert_true(bundle.has_boss_stage)
-		assert_eq(bundle.get_total_stage_count(), 10)
-		assert_false(bundle.stage_one_enemies.is_empty())
+	var chapters: Array[StageChapterDefinition] = woods.get_chapters()
+	assert_eq(chapters.size(), 3)
+	for chapter: StageChapterDefinition in chapters:
+		assert_eq(chapter.get_stage_count(), StageChapterDefinition.CHAPTER_STAGE_COUNT)
+		assert_not_null(chapter.default_drop_table)
 
-	# Bundle 1 Stage 1 uses authored wave; Stage 7 derives extra enemies; Bundle 2 & 3 differ
 	var enc_s1: StageEncounter = woods.build_encounter(1)
 	var enc_s7: StageEncounter = woods.build_encounter(7)
 	var enc_s11: StageEncounter = woods.build_encounter(11)
 	var enc_s21: StageEncounter = woods.build_encounter(21)
-	assert_eq(enc_s1.enemies.size(), 3)
+	assert_eq(enc_s1.enemies.size(), 1)
 	assert_eq(enc_s1.enemies[0].id, "goblin_raider")
 	assert_gt(enc_s7.enemies.size(), enc_s1.enemies.size())
 	assert_eq(enc_s11.enemies[0].id, "forest_archer")
@@ -62,33 +62,81 @@ func test_stage_bundles_derive_stages_from_stage_one_and_bundle_drops() -> void:
 	assert_ne(enc_s1.drop_table, enc_s11.drop_table)
 	assert_ne(enc_s11.drop_table, enc_s21.drop_table)
 
-	# Custom bundle definition derives stages cleanly
-	var goblin: EnemyDefinition = EnemyDefinition.get_by_id("goblin_raider")
-	var shaman: EnemyDefinition = EnemyDefinition.get_by_id("swamp_shaman")
-	var boss: EnemyDefinition = EnemyDefinition.get_by_id("boss_briar_warlord")
-	var custom_table: StageDropTable = StageDropTable.create_for_tier(2)
-	var custom_bundle: StageBundleDefinition = StageBundleDefinition.new({
-		"id": "custom_b1",
-		"normal_stage_count": 4,
-		"has_boss_stage": true,
-		"stage_one_enemies": [goblin, goblin],
-		"bonus_enemy_pool": [shaman],
-		"boss_enemy": boss,
-		"drop_table": custom_table,
-		"max_extra_enemies": 1,
+	# Custom in-memory chapter with EnemySpawnSpec, drop_table_ids inheritance/override, and extra_drops merge
+	DropTableLoader.clear_cache()
+	DropTableLoader.register_memory_table("wm_base", {
+		"schema_version": 1,
+		"id": "wm_base",
+		"entries": [
+			{"item_id": "mat_apple", "weight": 2.0}
+		]
 	})
+	DropTableLoader.register_memory_table("wm_override", {
+		"schema_version": 1,
+		"id": "wm_override",
+		"base_roll_count": 4,
+		"boss_bonus_rolls": 2,
+		"entries": [
+			{"item_id": "eq_iron_helm", "weight": 5.0}
+		]
+	})
+	var custom_chapter: StageChapterDefinition = StageChapterLoader.parse_chapter_dict({
+		"schema_version": 1,
+		"map_id": "custom_chapter_map",
+		"chapter_id": "custom_ch01",
+		"chapter_index": 1,
+		"defaults": {
+			"scale_base": 1.0,
+			"scale_step": 0.10,
+			"boss_scale_multiplier": 1.5,
+			"base_roll_count": 2,
+			"boss_bonus_rolls": 1,
+			"drop_table_ids": ["wm_base"]
+		},
+		"stages": [
+			{
+				"stage": 1,
+				"type": "battle",
+				"enemies": ["goblin_raider", "goblin_raider"]
+			},
+			{
+				"stage": 2,
+				"type": "battle",
+				"enemies": [{"id": "swamp_shaman", "scale_mult": 1.25}],
+				"extra_drops": {
+					"entries": [{"item_id": "mat_iron_scrap", "weight": 3.0}]
+				}
+			},
+			{
+				"stage": 3,
+				"type": "battle",
+				"is_boss": true,
+				"enemies": ["boss_briar_warlord"],
+				"drop_table_ids": ["wm_override"],
+				"extra_drops": {
+					"base_roll_count": 4
+				}
+			}
+		]
+	})
+	DropTableLoader.clear_cache()
 	var custom_map: MapDefinition = MapDefinition.new({
-		"id": "custom_bundle_map",
+		"id": "custom_chapter_map",
 		"tier": 2,
-		"stage_bundles": [custom_bundle],
+		"chapters": [custom_chapter],
 	})
-	assert_eq(custom_map.get_effective_stage_count(), 5)
-	assert_false(custom_map.is_boss_stage(4))
-	assert_true(custom_map.is_boss_stage(5))
+	assert_eq(custom_map.get_effective_stage_count(), 3)
+	assert_false(custom_map.is_boss_stage(2))
+	assert_true(custom_map.is_boss_stage(3))
 	assert_eq(custom_map.build_encounter(1).enemies.size(), 2)
-	assert_eq(custom_map.build_encounter(4).enemies[0].id, "swamp_shaman")
-	assert_true(custom_map.build_encounter(5).enemies[0].is_boss)
-	assert_eq(custom_map.build_encounter(2).drop_table, custom_table)
+	assert_eq(custom_map.build_encounter(1).drop_table.entries.size(), 1)
+	assert_eq(custom_map.build_encounter(2).enemies[0].id, "swamp_shaman")
+	assert_almost_eq(custom_map.build_encounter(2).enemy_spawns[0].scale_mult, 1.25, 0.001)
+	assert_eq(custom_map.build_encounter(2).drop_table.entries.size(), 2)
+	assert_true(custom_map.build_encounter(3).enemies[0].is_boss)
+	assert_eq(custom_map.build_encounter(3).drop_table.entries.size(), 1)
+	assert_eq(custom_map.build_encounter(3).drop_table.entries[0].item_definition_id, "eq_iron_helm")
+	assert_eq(custom_map.build_encounter(3).drop_table.base_roll_count, 4)
 
 
 func test_stage_drop_table_rarity_progression_and_real_item_rolling() -> void:
@@ -147,6 +195,26 @@ func test_stage_drop_table_rarity_progression_and_real_item_rolling() -> void:
 		if int(entry["rarity"]) == int(ItemEnums.RarityType.MYTHIC) and float(entry["stage_chance_pct"]) > 0.0:
 			has_mythic_t3_boss = true
 	assert_true(has_mythic_t3_boss)
+
+	# 100-stage scaling and rarity_weights_override
+	var w_100_s30: Dictionary = t1_table.get_rarity_weights_for_stage(1, 30, false, 100)
+	var w_100_s60: Dictionary = t1_table.get_rarity_weights_for_stage(1, 60, false, 100)
+	var w_100_s100: Dictionary = t1_table.get_rarity_weights_for_stage(1, 100, false, 100)
+	assert_lt(float(w_100_s60[ItemEnums.RarityType.COMMON]), float(w_100_s30[ItemEnums.RarityType.COMMON]))
+	assert_gt(float(w_100_s100[ItemEnums.RarityType.RARE]), float(w_100_s60[ItemEnums.RarityType.RARE]))
+
+	var override_table: StageDropTable = StageDropTable.new(
+		[],
+		2,
+		2,
+		[],
+		[],
+		{ItemEnums.RarityType.RARE: 1.0, ItemEnums.RarityType.EPIC: 0.5}
+	)
+	var w_override: Dictionary = override_table.get_rarity_weights_for_stage(1, 1, false, 100)
+	assert_eq(float(w_override[ItemEnums.RarityType.COMMON]), 0.0)
+	assert_almost_eq(float(w_override[ItemEnums.RarityType.RARE]), 1.0, 0.001)
+	assert_almost_eq(float(w_override[ItemEnums.RarityType.EPIC]), 0.5, 0.001)
 
 
 func test_world_map_progress_unlocks_and_serialization() -> void:

@@ -1,130 +1,6 @@
 [gd_resource type="Resource" script_class="MapDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/core/domain/world/map_definition.gd" id="1_map_def"]
-[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="2_enemy_def"]
-[ext_resource type="Script" path="res://scripts/core/domain/world/stage_drop_table.gd" id="3_drop_table"]
-[ext_resource type="Script" path="res://scripts/core/domain/world/stage_drop_entry.gd" id="4_drop_entry"]
-[ext_resource type="Resource" path="res://data/enemies/obsidian_sentinel.tres" id="5_sentinel"]
-[ext_resource type="Resource" path="res://data/enemies/frost_stalker.tres" id="6_frost"]
-[ext_resource type="Resource" path="res://data/enemies/ash_pyromancer.tres" id="7_pyro"]
-[ext_resource type="Resource" path="res://data/enemies/boss_obsidian_tyrant.tres" id="8_boss"]
-[ext_resource type="Resource" path="res://data/items/mat_apple.tres" id="9_apple"]
-[ext_resource type="Resource" path="res://data/items/mat_iron_scrap.tres" id="10_iron_scrap"]
-[ext_resource type="Resource" path="res://data/items/eq_iron_helm.tres" id="11_iron_helm"]
-[ext_resource type="Script" path="res://scripts/core/domain/world/stage_bundle_definition.gd" id="12_bundle_def"]
-[ext_resource type="Script" path="res://scripts/core/domain/world/rune_drop_entry.gd" id="13_rune_drop"]
-[ext_resource type="Resource" path="res://data/items/rune_ember.tres" id="14_rune_ember"]
-[ext_resource type="Resource" path="res://data/items/rune_frost.tres" id="15_rune_frost"]
-[ext_resource type="Resource" path="res://data/items/rune_vampire.tres" id="16_rune_vampire"]
-[ext_resource type="Resource" path="res://data/items/rune_chain.tres" id="17_rune_chain"]
-
-[sub_resource type="Resource" id="Resource_drop_apple"]
-script = ExtResource("4_drop_entry")
-item_definition = ExtResource("9_apple")
-weight = 4.0
-min_quantity = 1
-max_quantity = 4
-min_stage = 1
-boss_only = false
-min_rarity = 1
-max_rarity = 3
-
-[sub_resource type="Resource" id="Resource_drop_iron_scrap"]
-script = ExtResource("4_drop_entry")
-item_definition = ExtResource("10_iron_scrap")
-weight = 3.0
-min_quantity = 1
-max_quantity = 4
-min_stage = 1
-boss_only = false
-min_rarity = 1
-max_rarity = 4
-
-[sub_resource type="Resource" id="Resource_drop_helm"]
-script = ExtResource("4_drop_entry")
-item_definition = ExtResource("11_iron_helm")
-weight = 2.05
-min_quantity = 1
-max_quantity = 1
-min_stage = 1
-boss_only = false
-min_rarity = 3
-max_rarity = 6
-
-[sub_resource type="Resource" id="Resource_drop_helm_boss"]
-script = ExtResource("4_drop_entry")
-item_definition = ExtResource("11_iron_helm")
-weight = 2.6
-min_quantity = 1
-max_quantity = 1
-min_stage = 10
-boss_only = true
-min_rarity = 4
-max_rarity = 6
-
-[sub_resource type="Resource" id="Resource_rune_drop_ember"]
-script = ExtResource("13_rune_drop")
-rune_definition = ExtResource("14_rune_ember")
-exact_stage = 1
-drop_chance = 0.2
-
-[sub_resource type="Resource" id="Resource_rune_drop_frost"]
-script = ExtResource("13_rune_drop")
-rune_definition = ExtResource("15_rune_frost")
-exact_stage = 7
-drop_chance = 0.2
-
-[sub_resource type="Resource" id="Resource_rune_drop_vampire"]
-script = ExtResource("13_rune_drop")
-rune_definition = ExtResource("16_rune_vampire")
-exact_stage = 16
-drop_chance = 0.18
-
-[sub_resource type="Resource" id="Resource_rune_drop_chain"]
-script = ExtResource("13_rune_drop")
-rune_definition = ExtResource("17_rune_chain")
-exact_stage = 25
-drop_chance = 0.18
-
-[sub_resource type="Resource" id="Resource_drop_table"]
-script = ExtResource("3_drop_table")
-entries = Array[ExtResource("4_drop_entry")]([SubResource("Resource_drop_apple"), SubResource("Resource_drop_iron_scrap"), SubResource("Resource_drop_helm"), SubResource("Resource_drop_helm_boss")])
-rune_drops = Array[ExtResource("13_rune_drop")]([SubResource("Resource_rune_drop_ember"), SubResource("Resource_rune_drop_frost"), SubResource("Resource_rune_drop_vampire"), SubResource("Resource_rune_drop_chain")])
-base_roll_count = 2
-boss_bonus_rolls = 2
-
-[sub_resource type="Resource" id="Resource_bundle_1"]
-script = ExtResource("12_bundle_def")
-id = "citadel_bundle_1"
-normal_stage_count = 9
-has_boss_stage = true
-stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_sentinel"), ExtResource("5_sentinel"), ExtResource("6_frost")])
-bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("6_frost")])
-boss_enemy = ExtResource("8_boss")
-drop_table = SubResource("Resource_drop_table")
-max_extra_enemies = 1
-
-[sub_resource type="Resource" id="Resource_bundle_2"]
-script = ExtResource("12_bundle_def")
-id = "citadel_bundle_2"
-normal_stage_count = 9
-has_boss_stage = true
-stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_sentinel"), ExtResource("6_frost"), ExtResource("7_pyro")])
-bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("7_pyro")])
-boss_enemy = ExtResource("8_boss")
-drop_table = SubResource("Resource_drop_table")
-max_extra_enemies = 1
-
-[sub_resource type="Resource" id="Resource_bundle_3"]
-script = ExtResource("12_bundle_def")
-id = "citadel_bundle_3"
-normal_stage_count = 9
-has_boss_stage = true
-stage_one_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_sentinel"), ExtResource("7_pyro"), ExtResource("6_frost")])
-bonus_enemy_pool = Array[ExtResource("2_enemy_def")]([ExtResource("5_sentinel"), ExtResource("7_pyro")])
-boss_enemy = ExtResource("8_boss")
-drop_table = SubResource("Resource_drop_table")
-max_extra_enemies = 2
 
 [resource]
 script = ExtResource("1_map_def")
@@ -133,12 +9,7 @@ order_index = 2
 tier = 3
 name_key = "MAP_OBSIDIAN_CITADEL_NAME"
 description_key = "MAP_OBSIDIAN_CITADEL_DESC"
-stage_count = 30
-boss_interval = 10
 min_recommended_level = 34
 level_per_stage = 0.8
-regular_enemies = Array[ExtResource("2_enemy_def")]([ExtResource("5_sentinel"), ExtResource("6_frost"), ExtResource("7_pyro")])
-boss_enemy = ExtResource("8_boss")
-drop_table = SubResource("Resource_drop_table")
-stage_bundles = Array[ExtResource("12_bundle_def")]([SubResource("Resource_bundle_1"), SubResource("Resource_bundle_2"), SubResource("Resource_bundle_3")])
+stage_chapter_files = Array[String](["res://data/maps/stages/map_obsidian_citadel/chapter_01_s001_010.json", "res://data/maps/stages/map_obsidian_citadel/chapter_02_s011_020.json", "res://data/maps/stages/map_obsidian_citadel/chapter_03_s021_030.json"])
 accent_color = Color(0.95, 0.52, 0.26, 1)

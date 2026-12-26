@@ -11,6 +11,8 @@ const SLOT_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/slot_
 const DROP_CHANCES_SCENE: PackedScene = preload("res://scenes/ui/dialogs/drop_chances_dialog_view.tscn")
 const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
 const ENEMY_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn")
+const ITEM_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
+const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
 
 @onready var _map_title_label: Label = %MapTitleLabel
 @onready var _map_progress_label: Label = %MapProgressLabel
@@ -20,6 +22,10 @@ const ENEMY_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/enemy_d
 @onready var _enemies_tap_hint_label: Label = %EnemiesTapHintLabel
 @onready var _enemies_list: GridContainer = %EnemiesList
 @onready var _rewards_label: Label = %RewardsLabel
+@onready var _first_clear_section: VBoxContainer = %FirstClearSection
+@onready var _first_clear_header_label: Label = %FirstClearHeaderLabel
+@onready var _first_clear_status_label: Label = %FirstClearStatusLabel
+@onready var _first_clear_row: HFlowContainer = %FirstClearRow
 @onready var _drops_header_label: Label = %DropsHeaderLabel
 @onready var _drops_tap_hint_label: Label = %DropsTapHintLabel
 @onready var _drops_row: HFlowContainer = %DropsRow
@@ -44,6 +50,8 @@ var _drop_slots: Array[SlotButtonView] = []
 var _character_drop_slots: Array[SlotButtonView] = []
 var _rune_drop_slots: Array[SlotButtonView] = []
 var _drop_slot_callbacks: Array[Dictionary] = []
+var _first_clear_slots: Array[SlotButtonView] = []
+var _first_clear_slot_callbacks: Array[Dictionary] = []
 
 
 func init(
@@ -142,6 +150,14 @@ func get_rune_drop_slots() -> Array[SlotButtonView]:
 	return _rune_drop_slots.duplicate()
 
 
+func get_first_clear_slots() -> Array[SlotButtonView]:
+	return _first_clear_slots.duplicate()
+
+
+func is_first_clear_section_visible() -> bool:
+	return _first_clear_section != null and _first_clear_section.visible
+
+
 func get_go_to_button() -> Button:
 	return _go_to_button
 
@@ -175,6 +191,7 @@ func _exit_tree() -> void:
 	_disconnect_progress_signals()
 	_clear_enemy_entries()
 	_clear_stage_buttons()
+	_clear_first_clear_slots()
 	_clear_drop_slots()
 	if _go_to_button != null and is_instance_valid(_go_to_button) and _go_to_button.pressed.is_connected(_on_go_to_button_pressed):
 		_go_to_button.pressed.disconnect(_on_go_to_button_pressed)
@@ -239,13 +256,16 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 	var aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _current_encounter.aurum_reward
 	_rewards_label.text = "%s: %s   |   %s" % [tr("WORLD_MAP_REWARDS"), exp_txt, aurum_txt]
 
+	_rebuild_first_clear_rewards(map_def)
+
 	_clear_drop_slots()
 	if _current_encounter.drop_table != null:
 		var unique_drops: Array[Dictionary] = _current_encounter.drop_table.get_unique_drop_previews(
 			_registry,
 			_current_encounter.map_tier,
 			_current_encounter.stage_number,
-			_current_encounter.is_boss_stage
+			_current_encounter.is_boss_stage,
+			_current_encounter.map_stage_count
 		)
 		for chance_info: Dictionary in unique_drops:
 			var def: ItemDefinition = chance_info.get("definition", null) as ItemDefinition
@@ -262,7 +282,8 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 		var char_drops: Array[Dictionary] = _current_encounter.drop_table.get_character_drop_previews(
 			_current_encounter.stage_number,
 			_current_encounter.is_boss_stage,
-			_current_encounter.map_tier
+			_current_encounter.map_tier,
+			_current_encounter.map_stage_count
 		)
 		for char_info: Dictionary in char_drops:
 			var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -462,7 +483,33 @@ func _on_enemy_card_pressed(enemy: EnemyDefinition, slot_index: int) -> void:
 	var map_tier: int = _current_encounter.map_tier if _current_encounter != null else (map_def.tier if map_def != null else 1)
 	var stage_num: int = _current_encounter.stage_number if _current_encounter != null else _selected_stage
 	var rec_level: int = _current_encounter.recommended_level if _current_encounter != null else -1
-	var preview_unit: CombatUnit = CombatUnit.from_enemy(enemy, map_tier, stage_num, slot_index, rec_level)
+	var spawn_spec: EnemySpawnSpec = null
+	var stage_scale_mult: float = 1.0
+	var stage_eff_scale: float = -1.0
+	var boss_scale_mult: float = StageChapterDefinition.DEFAULT_BOSS_SCALE_MULTIPLIER
+	var scale_base: float = StageChapterDefinition.DEFAULT_SCALE_BASE
+	var scale_step: float = StageChapterDefinition.DEFAULT_SCALE_STEP
+	if _current_encounter != null:
+		stage_scale_mult = _current_encounter.stage_scale_multiplier
+		stage_eff_scale = _current_encounter.stage_effective_scale
+		boss_scale_mult = _current_encounter.boss_scale_multiplier
+		scale_base = _current_encounter.scale_base
+		scale_step = _current_encounter.scale_step
+		if slot_index >= 0 and slot_index < _current_encounter.enemy_spawns.size():
+			spawn_spec = _current_encounter.enemy_spawns[slot_index]
+	var preview_unit: CombatUnit = CombatUnit.from_enemy(
+		enemy,
+		map_tier,
+		stage_num,
+		slot_index,
+		rec_level,
+		spawn_spec,
+		stage_scale_mult,
+		stage_eff_scale,
+		boss_scale_mult,
+		scale_base,
+		scale_step
+	)
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_SCENE.instantiate() as EnemyDetailView
 	enemy_view.set_dialog_service(dialogs_svc)
 	enemy_view.init(preview_unit, map_tier, stage_num)
@@ -574,6 +621,173 @@ func _clear_stage_buttons() -> void:
 	_stage_buttons.clear()
 	if _stage_grid != null:
 		_clear_container(_stage_grid)
+
+
+func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
+	_clear_first_clear_slots()
+	if _first_clear_section == null or _current_encounter == null:
+		return
+	var fc: Dictionary = _current_encounter.first_clear_rewards
+	if fc.is_empty():
+		_first_clear_section.visible = false
+		return
+
+	var fc_aurum: int = maxi(0, int(fc.get("aurum", 0)))
+	var raw_items: Variant = fc.get("items", [])
+	var items_arr: Array = raw_items as Array if raw_items is Array else []
+	var raw_runes: Variant = fc.get("runes", [])
+	var runes_arr: Array = raw_runes as Array if raw_runes is Array else []
+	var raw_chars: Variant = fc.get("characters", [])
+	var chars_arr: Array = raw_chars as Array if raw_chars is Array else []
+
+	if fc_aurum <= 0 and items_arr.is_empty() and runes_arr.is_empty() and chars_arr.is_empty():
+		_first_clear_section.visible = false
+		return
+
+	_first_clear_section.visible = true
+	var header_text: String = tr("WORLD_MAP_FIRST_CLEAR_TITLE")
+	if fc_aurum > 0:
+		header_text = "%s · %s" % [header_text, tr("WORLD_MAP_AURUM_FMT") % fc_aurum]
+	_first_clear_header_label.text = header_text
+
+	var is_cleared: bool = _progress != null and _progress.is_stage_cleared(map_def.id, _selected_stage)
+	if is_cleared:
+		_first_clear_status_label.text = tr("WORLD_MAP_FIRST_CLEAR_CLAIMED")
+		_first_clear_status_label.add_theme_color_override(&"font_color", Color(0.62, 0.68, 0.78, 1.0))
+		_first_clear_row.modulate = Color(0.65, 0.65, 0.72, 0.65)
+	else:
+		_first_clear_status_label.text = tr("WORLD_MAP_FIRST_CLEAR_GUARANTEED_HINT")
+		_first_clear_status_label.add_theme_color_override(&"font_color", Color(0.68, 0.90, 0.72, 1.0))
+		_first_clear_row.modulate = Color.WHITE
+
+	if _registry != null:
+		for raw_item_entry: Variant in items_arr:
+			if not (raw_item_entry is Dictionary):
+				continue
+			var item_entry: Dictionary = raw_item_entry as Dictionary
+			var item_id: String = str(item_entry.get("item_id", "")).strip_edges()
+			var def: ItemDefinition = _registry.get_definition(item_id)
+			if def == null:
+				continue
+			var qty: int = maxi(1, int(item_entry.get("quantity", 1)))
+			var rarity_type: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
+				item_entry.get("rarity", ItemEnums.RarityType.COMMON),
+				ItemEnums.RarityType.COMMON
+			)
+			var item_obj: Item = _registry.create_item_from_record("", item_id, rarity_type, {})
+			if item_obj == null:
+				continue
+			var preview_stack: ItemStack = EquipmentStack.new(item_obj as Equipment) if item_obj is Equipment else ItemStack.new(item_obj, clampi(qty, 1, def.max_stack_size))
+			var slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+			slot.custom_minimum_size = Vector2(84.0, 84.0)
+			slot.init(preview_stack)
+			var cb: Callable = _on_first_clear_item_pressed.bind(preview_stack)
+			slot.pressed.connect(cb)
+			_first_clear_row.add_child(slot)
+			_first_clear_slots.append(slot)
+			_first_clear_slot_callbacks.append({"slot": slot, "callback": cb})
+
+		for raw_rune_entry: Variant in runes_arr:
+			if not (raw_rune_entry is Dictionary):
+				continue
+			var rune_entry: Dictionary = raw_rune_entry as Dictionary
+			var rune_id: String = str(rune_entry.get("rune_id", "")).strip_edges()
+			if rune_id.is_empty() or not _registry.has_definition(rune_id):
+				continue
+			var rune_qty: int = maxi(1, int(rune_entry.get("quantity", 1)))
+			var rune_rarity: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
+				rune_entry.get("rarity", ItemEnums.RarityType.COMMON),
+				ItemEnums.RarityType.COMMON
+			)
+			var rune_obj: Item = _registry.create_item_from_record("", rune_id, rune_rarity, {})
+			if rune_obj == null:
+				continue
+			var r_stack: ItemStack = ItemStack.new(rune_obj, rune_qty)
+			var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+			r_slot.custom_minimum_size = Vector2(84.0, 84.0)
+			r_slot.init(r_stack)
+			var r_cb: Callable = _on_first_clear_item_pressed.bind(r_stack)
+			r_slot.pressed.connect(r_cb)
+			_first_clear_row.add_child(r_slot)
+			_first_clear_slots.append(r_slot)
+			_first_clear_slot_callbacks.append({"slot": r_slot, "callback": r_cb})
+
+	var char_idx: int = 0
+	for raw_char_entry: Variant in chars_arr:
+		if not (raw_char_entry is Dictionary):
+			continue
+		var char_entry: Dictionary = raw_char_entry as Dictionary
+		var class_id: String = ClassVisualProfile.normalize_class_id(str(char_entry.get("class_id", "ranger")))
+		var char_rarity_type: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
+			char_entry.get("rarity", ItemEnums.RarityType.COMMON),
+			ItemEnums.RarityType.COMMON
+		)
+		var resolved_rarity: Rarity = _registry.get_rarity(char_rarity_type) if _registry != null else null
+		if resolved_rarity == null:
+			resolved_rarity = Rarity.get_default(char_rarity_type)
+		var start_exp: int = maxi(0, int(char_entry.get("starting_experience", 0)))
+		var disp_name: String = str(char_entry.get("name", "")).strip_edges()
+		if disp_name.is_empty():
+			var job_def: JobDefinition = JobDefinition.get_for_class_id(class_id)
+			disp_name = job_def.get_display_name() if job_def != null else class_id.capitalize()
+		var preview_ch: Character = Character.new(
+			"fc_preview_%d" % char_idx,
+			disp_name,
+			start_exp,
+			"",
+			0,
+			class_id,
+			null,
+			null,
+			{},
+			[],
+			{},
+			resolved_rarity
+		)
+		char_idx += 1
+		var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+		c_slot.custom_minimum_size = Vector2(84.0, 84.0)
+		c_slot.init_character(preview_ch)
+		var c_cb: Callable = _on_first_clear_character_pressed.bind(preview_ch)
+		c_slot.pressed.connect(c_cb)
+		_first_clear_row.add_child(c_slot)
+		_first_clear_slots.append(c_slot)
+		_first_clear_slot_callbacks.append({"slot": c_slot, "callback": c_cb})
+
+	_first_clear_row.visible = not _first_clear_slots.is_empty()
+
+
+func _on_first_clear_item_pressed(stack: ItemStack) -> void:
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if stack == null or dialogs_svc == null:
+		return
+	var detail_view: ItemStackDetailView = ITEM_DETAIL_SCENE.instantiate() as ItemStackDetailView
+	detail_view.set_dialog_service(dialogs_svc)
+	var empty_actions: Array[ItemStackActionButtonView] = []
+	detail_view.init(stack, empty_actions)
+	dialogs_svc.open(detail_view, false)
+
+
+func _on_first_clear_character_pressed(character: Character) -> void:
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if character == null or dialogs_svc == null:
+		return
+	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	detail_view.set_services(dialogs_svc, null, null)
+	detail_view.init(character)
+	dialogs_svc.open(detail_view, false)
+
+
+func _clear_first_clear_slots() -> void:
+	for entry: Dictionary in _first_clear_slot_callbacks:
+		var slot: SlotButtonView = entry.get("slot", null) as SlotButtonView
+		var cb: Callable = entry.get("callback", Callable()) as Callable
+		if slot != null and is_instance_valid(slot) and slot.pressed.is_connected(cb):
+			slot.pressed.disconnect(cb)
+	_first_clear_slot_callbacks.clear()
+	_first_clear_slots.clear()
+	if _first_clear_row != null:
+		_clear_container(_first_clear_row)
 
 
 func _clear_drop_slots() -> void:

@@ -140,7 +140,7 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 		return
 
 	_current_map_id = map_def.id
-	_current_stage = clampi(stage_number, 1, map_def.stage_count)
+	_current_stage = clampi(stage_number, 1, maxi(1, map_def.get_effective_stage_count()))
 	var prog_obj: WorldMapProgress = _resolve_progress()
 	if prog_obj != null and prog_obj.is_stage_unlocked(_current_map_id, _current_stage):
 		if prog_obj.selected_map_id != _current_map_id or prog_obj.selected_stage != _current_stage:
@@ -943,7 +943,12 @@ func _show_silent_outcome_toast() -> void:
 	if toasts_svc == null:
 		return
 	if _last_result.outcome == CombatResult.Outcome.VICTORY:
-		var loot_count: int = _last_result.granted_stacks.size() + _last_result.recruited_characters.size()
+		var loot_count: int = (
+			_last_result.granted_stacks.size()
+			+ _last_result.recruited_characters.size()
+			+ _last_result.first_clear_granted_stacks.size()
+			+ _last_result.first_clear_recruited_characters.size()
+		)
 		var msg: String = (
 			tr("BATTLE_SILENT_VICTORY_LOOT_TOAST_FMT") % [_last_result.exp_awarded, _last_result.aurum_awarded, loot_count]
 			if loot_count > 0
@@ -1092,7 +1097,7 @@ func _get_previous_stage_location() -> Dictionary:
 	var prev_idx: int = map_def.order_index - 1
 	if prev_idx >= 0 and prev_idx < all_maps.size():
 		var prev_map: MapDefinition = all_maps[prev_idx]
-		return {"map_id": prev_map.id, "stage_number": prev_map.stage_count}
+		return {"map_id": prev_map.id, "stage_number": maxi(1, prev_map.get_effective_stage_count())}
 	return {}
 
 
@@ -1110,7 +1115,7 @@ func _get_next_stage_location() -> Dictionary:
 	var map_def: MapDefinition = MapDefinition.get_by_id(_current_map_id)
 	if map_def == null:
 		return {}
-	if _current_stage < map_def.stage_count:
+	if _current_stage < map_def.get_effective_stage_count():
 		return {"map_id": map_def.id, "stage_number": _current_stage + 1}
 	var all_maps: Array[MapDefinition] = MapDefinition.all_maps()
 	var next_idx: int = map_def.order_index + 1

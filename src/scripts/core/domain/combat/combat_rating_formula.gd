@@ -113,16 +113,61 @@ static func estimate_stage_rating_summary(
 	var sum_opp: int = 0
 	var sum_enemy_rate: float = 0.0
 	var count_opp: int = 0
-	for enemy: EnemyDefinition in encounter.enemies:
-		if enemy == null:
-			continue
-		var e_stats: StatGroup = enemy.build_scaled_stats(encounter.map_tier, encounter.stage_number)
-		var e_stat: Stat = e_stats.get_by_type(enemy_stat_type) if e_stats != null else null
-		var e_val: int = e_stat.get_value() if e_stat != null else 0
-		sum_opp += e_val
-		if stat_type == StatEnums.Type.INITIATIVE:
-			sum_enemy_rate += calculate_action_gauge_rate(e_val)
-		count_opp += 1
+	if not encounter.enemy_spawns.is_empty():
+		for spec: EnemySpawnSpec in encounter.enemy_spawns:
+			if spec == null:
+				continue
+			var enemy: EnemyDefinition = spec.resolve_enemy_def()
+			if enemy == null:
+				continue
+			var boss_override_int: int = -1
+			if spec.has_is_boss_override:
+				boss_override_int = 1 if spec.is_boss_override else 0
+			var eff_scale: float = -1.0
+			var total_mult: float = 1.0
+			if spec.effective_scale > 0.0:
+				eff_scale = spec.effective_scale
+				total_mult = 1.0
+			elif encounter.stage_effective_scale > 0.0:
+				eff_scale = encounter.stage_effective_scale
+				total_mult = spec.scale_mult
+			else:
+				total_mult = maxf(0.01, encounter.stage_scale_multiplier) * spec.scale_mult
+			var e_stats: StatGroup = enemy.build_scaled_stats(
+				encounter.map_tier,
+				encounter.stage_number,
+				total_mult,
+				eff_scale,
+				encounter.boss_scale_multiplier,
+				encounter.scale_base,
+				encounter.scale_step,
+				boss_override_int
+			)
+			var e_stat: Stat = e_stats.get_by_type(enemy_stat_type) if e_stats != null else null
+			var e_val: int = e_stat.get_value() if e_stat != null else 0
+			sum_opp += e_val
+			if stat_type == StatEnums.Type.INITIATIVE:
+				sum_enemy_rate += calculate_action_gauge_rate(e_val)
+			count_opp += 1
+	else:
+		for enemy: EnemyDefinition in encounter.enemies:
+			if enemy == null:
+				continue
+			var e_stats: StatGroup = enemy.build_scaled_stats(
+				encounter.map_tier,
+				encounter.stage_number,
+				encounter.stage_scale_multiplier,
+				encounter.stage_effective_scale,
+				encounter.boss_scale_multiplier,
+				encounter.scale_base,
+				encounter.scale_step
+			)
+			var e_stat: Stat = e_stats.get_by_type(enemy_stat_type) if e_stats != null else null
+			var e_val: int = e_stat.get_value() if e_stat != null else 0
+			sum_opp += e_val
+			if stat_type == StatEnums.Type.INITIATIVE:
+				sum_enemy_rate += calculate_action_gauge_rate(e_val)
+			count_opp += 1
 
 	if count_opp <= 0:
 		return {}

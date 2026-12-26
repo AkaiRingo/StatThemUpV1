@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "id": "dt_t2_boss_bonus",
+  "entries": [
+    { "item_id": "eq_iron_helm", "weight": 2.6, "min_quantity": 1, "max_quantity": 1, "min_rarity": "epic", "max_rarity": "legendary" }
+  ]
+}

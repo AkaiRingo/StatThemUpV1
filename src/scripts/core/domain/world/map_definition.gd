@@ -1,25 +1,18 @@
 class_name MapDefinition
 extends Resource
 
-## World map chapter definition containing stages, boss cadence (every 10 stages), enemies, and loot pools.
+## World map definition backed by explicit 10-stage chapter JSON files.
 
 const DEFAULT_CATALOG_PATH: String = "res://data/map_catalog.tres"
-const BOSS_STAGE_INTERVAL: int = 10
-const DEFAULT_STAGES_PER_MAP: int = 30
 
 @export var id: String = ""
 @export_range(0, 999, 1) var order_index: int = 0
 @export_range(1, 99, 1) var tier: int = 1
 @export var name_key: String = ""
 @export var description_key: String = ""
-@export_range(1, 999, 1) var stage_count: int = DEFAULT_STAGES_PER_MAP
-@export_range(1, 100, 1) var boss_interval: int = BOSS_STAGE_INTERVAL
 @export_range(1, 999, 1) var min_recommended_level: int = 1
 @export_range(0.1, 20.0, 0.1) var level_per_stage: float = 0.5
-@export var regular_enemies: Array[EnemyDefinition] = []
-@export var boss_enemy: EnemyDefinition = null
-@export var drop_table: StageDropTable = null
-@export var stage_bundles: Array[StageBundleDefinition] = []
+@export var stage_chapter_files: Array[String] = []
 @export var accent_color: Color = Color(0.28, 0.72, 0.40, 1)
 @export var battle_background: Texture2D = null
 @export var arena_lighting_enabled: bool = false
@@ -34,28 +27,14 @@ const DEFAULT_STAGES_PER_MAP: int = 30
 @export var atmosphere_light_color: Color = Color(0.52, 0.80, 0.88, 1.0)
 @export var atmosphere_mote_color: Color = Color(0.76, 0.96, 0.56, 1.0)
 
-var _legacy_regular_enemy_ids: Array[String] = []
-var _legacy_boss_enemy_id: String = ""
-
-var regular_enemy_ids: Array[String]:
+var stage_count: int:
 	get:
-		if not regular_enemies.is_empty():
-			var ids: Array[String] = []
-			for e: EnemyDefinition in regular_enemies:
-				if e != null and not e.id.is_empty():
-					ids.append(e.id)
-			return ids
-		return _legacy_regular_enemy_ids.duplicate()
-	set(value):
-		_legacy_regular_enemy_ids = value.duplicate()
+		return get_effective_stage_count()
 
-var boss_enemy_id: String:
-	get:
-		if boss_enemy != null and not boss_enemy.id.is_empty():
-			return boss_enemy.id
-		return _legacy_boss_enemy_id
-	set(value):
-		_legacy_boss_enemy_id = value
+var _inline_chapters: Array[StageChapterDefinition] = []
+var _loaded_chapters_cache: Array[StageChapterDefinition] = []
+var _loaded_files_signature: String = ""
+var _chapters_loaded: bool = false
 
 static var _catalog: Array[MapDefinition] = []
 static var _by_id: Dictionary = {}
@@ -69,32 +48,22 @@ func _init(p_config: Dictionary = {}) -> void:
 	tier = maxi(1, int(p_config.get("tier", 1)))
 	name_key = str(p_config.get("name_key", ""))
 	description_key = str(p_config.get("description_key", ""))
-	stage_count = maxi(1, int(p_config.get("stage_count", DEFAULT_STAGES_PER_MAP)))
-	boss_interval = maxi(1, int(p_config.get("boss_interval", BOSS_STAGE_INTERVAL)))
 	min_recommended_level = maxi(1, int(p_config.get("min_recommended_level", 1)))
 	level_per_stage = maxf(0.1, float(p_config.get("level_per_stage", 0.5)))
-	var raw_reg_objs: Variant = p_config.get("regular_enemies", [])
-	if raw_reg_objs is Array:
-		for e_obj: Variant in raw_reg_objs as Array:
-			if e_obj is EnemyDefinition:
-				regular_enemies.append(e_obj as EnemyDefinition)
-	var raw_reg: Variant = p_config.get("regular_enemy_ids", [])
-	if raw_reg is Array:
-		for eid: Variant in raw_reg as Array:
-			_legacy_regular_enemy_ids.append(str(eid))
-	var raw_boss_obj: Variant = p_config.get("boss_enemy", null)
-	if raw_boss_obj is EnemyDefinition:
-		boss_enemy = raw_boss_obj as EnemyDefinition
-	_legacy_boss_enemy_id = str(p_config.get("boss_enemy_id", ""))
-	var raw_table: Variant = p_config.get("drop_table", null)
-	drop_table = raw_table as StageDropTable if raw_table is StageDropTable else StageDropTable.create_for_tier(tier)
-	var raw_bundles: Variant = p_config.get("stage_bundles", [])
-	if raw_bundles is Array:
-		for b_obj: Variant in raw_bundles as Array:
-			if b_obj is StageBundleDefinition:
-				stage_bundles.append(b_obj as StageBundleDefinition)
-	if not stage_bundles.is_empty() and not p_config.has("stage_count"):
-		stage_count = get_effective_stage_count()
+
+	var raw_files: Variant = p_config.get("stage_chapter_files", [])
+	if raw_files is Array:
+		for f_val: Variant in raw_files as Array:
+			var f_str: String = str(f_val).strip_edges()
+			if not f_str.is_empty():
+				stage_chapter_files.append(f_str)
+
+	var raw_chapters: Variant = p_config.get("chapters", [])
+	if raw_chapters is Array:
+		for ch_val: Variant in raw_chapters as Array:
+			if ch_val is StageChapterDefinition:
+				_inline_chapters.append(ch_val as StageChapterDefinition)
+
 	var raw_color: Variant = p_config.get("accent_color", accent_color)
 	if raw_color is Color:
 		accent_color = raw_color as Color
@@ -144,135 +113,153 @@ func get_arena_lighting_config() -> Dictionary:
 	}
 
 
-func get_regular_enemies() -> Array[EnemyDefinition]:
-	var out: Array[EnemyDefinition] = []
-	if not regular_enemies.is_empty():
-		for e_obj: EnemyDefinition in regular_enemies:
-			if e_obj != null:
-				out.append(e_obj)
-		return out
-	for eid: String in _legacy_regular_enemy_ids:
-		var enemy_def: EnemyDefinition = EnemyDefinition.get_by_id(eid)
-		if enemy_def != null:
-			out.append(enemy_def)
-	return out
+func get_chapters() -> Array[StageChapterDefinition]:
+	if not _inline_chapters.is_empty():
+		_sync_drop_table_stage_counts(_inline_chapters)
+		return _inline_chapters
+
+	var sig: String = "|".join(stage_chapter_files)
+	if _chapters_loaded and _loaded_files_signature == sig:
+		return _loaded_chapters_cache
+
+	_loaded_chapters_cache = StageChapterLoader.load_chapters(stage_chapter_files)
+	_loaded_files_signature = sig
+	_chapters_loaded = true
+	_sync_drop_table_stage_counts(_loaded_chapters_cache)
+	return _loaded_chapters_cache
 
 
-func get_boss_enemy() -> EnemyDefinition:
-	if boss_enemy != null:
-		return boss_enemy
-	if not _legacy_boss_enemy_id.is_empty():
-		return EnemyDefinition.get_by_id(_legacy_boss_enemy_id)
-	return null
+func clear_chapter_cache() -> void:
+	_loaded_chapters_cache.clear()
+	_loaded_files_signature = ""
+	_chapters_loaded = false
 
 
 func get_effective_stage_count() -> int:
-	if not stage_bundles.is_empty():
-		var total: int = 0
-		for bundle: StageBundleDefinition in stage_bundles:
-			if bundle != null:
-				total += bundle.get_total_stage_count()
-		if total > 0:
-			return total
-	return stage_count
+	var chapters: Array[StageChapterDefinition] = get_chapters()
+	var total: int = 0
+	for chapter: StageChapterDefinition in chapters:
+		if chapter != null:
+			total += chapter.get_stage_count()
+	return total
 
 
-func resolve_bundle_for_stage(stage_number: int) -> Dictionary:
-	if stage_bundles.is_empty() or stage_number < 1:
-		return {}
-	var cursor: int = 1
-	for idx: int in range(stage_bundles.size()):
-		var bundle: StageBundleDefinition = stage_bundles[idx]
-		if bundle == null:
-			continue
-		var count: int = bundle.get_total_stage_count()
-		if stage_number >= cursor and stage_number < cursor + count:
-			return {
-				"bundle": bundle,
-				"bundle_index": idx,
-				"local_stage": stage_number - cursor + 1,
-			}
-		cursor += count
-	return {}
+func get_chapter_for_stage(stage_number: int) -> StageChapterDefinition:
+	if stage_number < 1:
+		return null
+	var chapters: Array[StageChapterDefinition] = get_chapters()
+	for chapter: StageChapterDefinition in chapters:
+		if chapter != null and chapter.has_stage(stage_number):
+			return chapter
+	return null
+
+
+func get_stage_definition(stage_number: int) -> StageDefinition:
+	var chapter: StageChapterDefinition = get_chapter_for_stage(stage_number)
+	return chapter.get_stage(stage_number) if chapter != null else null
 
 
 func get_effective_drop_table(stage_number: int = 1) -> StageDropTable:
-	var bundle_info: Dictionary = resolve_bundle_for_stage(stage_number)
-	if not bundle_info.is_empty():
-		var bundle: StageBundleDefinition = bundle_info["bundle"] as StageBundleDefinition
-		if bundle != null and bundle.drop_table != null:
-			return bundle.drop_table
-	if drop_table != null:
-		return drop_table
-	return StageDropTable.create_for_tier(tier)
+	var chapter: StageChapterDefinition = get_chapter_for_stage(stage_number)
+	if chapter == null:
+		return null
+	var stage_def: StageDefinition = chapter.get_stage(stage_number)
+	if stage_def != null and stage_def.drop_table != null:
+		return stage_def.drop_table
+	return chapter.default_drop_table
 
 
 func is_boss_stage(stage_number: int) -> bool:
-	var total_stages: int = get_effective_stage_count()
-	if stage_number < 1 or stage_number > total_stages:
-		return false
-	var bundle_info: Dictionary = resolve_bundle_for_stage(stage_number)
-	if not bundle_info.is_empty():
-		var bundle: StageBundleDefinition = bundle_info["bundle"] as StageBundleDefinition
-		return bundle != null and bundle.is_local_boss_stage(int(bundle_info["local_stage"]))
-	return stage_number % boss_interval == 0
+	var stage_def: StageDefinition = get_stage_definition(stage_number)
+	return stage_def != null and stage_def.is_boss
+
+
+func is_battle_stage(stage_number: int) -> bool:
+	var stage_def: StageDefinition = get_stage_definition(stage_number)
+	return stage_def != null and stage_def.is_battle_stage()
 
 
 func get_recommended_level(stage_number: int) -> int:
-	var clamped: int = clampi(stage_number, 1, get_effective_stage_count())
+	var total_stages: int = get_effective_stage_count()
+	var clamped: int = clampi(stage_number, 1, maxi(1, total_stages))
+	var stage_def: StageDefinition = get_stage_definition(clamped)
+	if stage_def != null and stage_def.recommended_level > 0:
+		return stage_def.recommended_level
 	var rec: int = min_recommended_level + int(floor(float(clamped - 1) * level_per_stage))
-	if is_boss_stage(clamped):
+	if stage_def != null and stage_def.is_boss:
 		rec += 1
 	return maxi(1, rec)
 
 
 func build_encounter(stage_number: int) -> StageEncounter:
-	var clamped: int = clampi(stage_number, 1, get_effective_stage_count())
-	var boss_flag: bool = is_boss_stage(clamped)
-	var spawned: Array[EnemyDefinition] = []
-	var reg_pool: Array[EnemyDefinition] = get_regular_enemies()
-	var bundle_info: Dictionary = resolve_bundle_for_stage(clamped)
+	var total_stages: int = get_effective_stage_count()
+	var clamped: int = clampi(stage_number, 1, maxi(1, total_stages))
+	var chapter: StageChapterDefinition = get_chapter_for_stage(clamped)
+	var stage_def: StageDefinition = chapter.get_stage(clamped) if chapter != null else null
 
-	if not bundle_info.is_empty():
-		var bundle: StageBundleDefinition = bundle_info["bundle"] as StageBundleDefinition
-		spawned = bundle.build_enemies_for_local_stage(
-			int(bundle_info["local_stage"]),
-			reg_pool,
-			get_boss_enemy()
-		)
-	elif boss_flag:
-		var boss_def: EnemyDefinition = get_boss_enemy()
-		if boss_def != null:
-			spawned.append(boss_def)
-		if not reg_pool.is_empty():
-			for escort_idx: int in range(2):
-				var escort_def: EnemyDefinition = reg_pool[(clamped + escort_idx) % reg_pool.size()]
-				if escort_def != null:
-					spawned.append(escort_def)
-	else:
-		var wave_size: int = 4 if (tier >= 2 or clamped >= 11) else 3
-		if not reg_pool.is_empty():
-			for slot_idx: int in range(wave_size):
-				var enemy_def: EnemyDefinition = reg_pool[(clamped + slot_idx - 1) % reg_pool.size()]
-				if enemy_def != null:
-					spawned.append(enemy_def)
+	var eff_stage_type: String = stage_def.stage_type if stage_def != null else StageDefinition.TYPE_BATTLE
+	var eff_name_key: String = stage_def.name_key if stage_def != null else ""
+	var boss_flag: bool = stage_def != null and stage_def.is_boss
+	var scale_base: float = chapter.scale_base if chapter != null else StageChapterDefinition.DEFAULT_SCALE_BASE
+	var scale_step: float = chapter.scale_step if chapter != null else StageChapterDefinition.DEFAULT_SCALE_STEP
+	var boss_scale_mult: float = chapter.boss_scale_multiplier if chapter != null else StageChapterDefinition.DEFAULT_BOSS_SCALE_MULTIPLIER
+	var stage_scale_mult: float = stage_def.scale_multiplier if stage_def != null else 1.0
+	var stage_eff_scale: float = stage_def.effective_scale if stage_def != null else -1.0
+
+	var resolved_enemies: Array[EnemyDefinition] = []
+	var resolved_spawns: Array[EnemySpawnSpec] = []
+	if stage_def != null and stage_def.is_battle_stage():
+		for spec: EnemySpawnSpec in stage_def.enemy_spawns:
+			if spec == null:
+				continue
+			var enemy_def: EnemyDefinition = spec.resolve_enemy_def()
+			if enemy_def == null:
+				continue
+			resolved_enemies.append(enemy_def)
+			resolved_spawns.append(spec.with_resolved_enemy_def(enemy_def))
 
 	var total_exp: int = 0
 	var total_aurum: int = 0
-	for enemy: EnemyDefinition in spawned:
-		total_exp += enemy.calculate_exp_reward(tier, clamped)
-		total_aurum += enemy.calculate_aurum_reward(tier, clamped)
+	if stage_def != null and stage_def.exp_reward_override >= 0:
+		total_exp = stage_def.exp_reward_override
+	else:
+		for enemy: EnemyDefinition in resolved_enemies:
+			total_exp += enemy.calculate_exp_reward(tier, clamped)
+
+	if stage_def != null and stage_def.aurum_reward_override >= 0:
+		total_aurum = stage_def.aurum_reward_override
+	else:
+		for enemy: EnemyDefinition in resolved_enemies:
+			total_aurum += enemy.calculate_aurum_reward(tier, clamped)
+
+	var eff_drop_table: StageDropTable = get_effective_drop_table(clamped)
+	if eff_drop_table != null and total_stages > 0:
+		eff_drop_table.default_map_stage_count = total_stages
+
+	var first_clear: Dictionary = stage_def.first_clear_rewards if stage_def != null else {}
+	var workstation_cfg: Dictionary = stage_def.workstation_config if stage_def != null else {}
 
 	return StageEncounter.new({
 		"map_id": id,
 		"map_tier": tier,
 		"stage_number": clamped,
+		"stage_type": eff_stage_type,
+		"name_key": eff_name_key,
 		"is_boss_stage": boss_flag,
-		"enemies": spawned,
+		"enemies": resolved_enemies,
+		"enemy_spawns": resolved_spawns,
 		"recommended_level": get_recommended_level(clamped),
 		"exp_reward": total_exp,
 		"aurum_reward": total_aurum,
-		"drop_table": get_effective_drop_table(clamped),
+		"drop_table": eff_drop_table,
+		"stage_scale_multiplier": stage_scale_mult,
+		"stage_effective_scale": stage_eff_scale,
+		"scale_base": scale_base,
+		"scale_step": scale_step,
+		"boss_scale_multiplier": boss_scale_mult,
+		"map_stage_count": maxi(1, total_stages),
+		"first_clear_rewards": first_clear,
+		"workstation_config": workstation_cfg,
 	})
 
 
@@ -282,6 +269,23 @@ func get_localized_name() -> String:
 
 func get_localized_description() -> String:
 	return str(TranslationServer.translate(description_key)) if not description_key.is_empty() else ""
+
+
+func _sync_drop_table_stage_counts(chapters: Array[StageChapterDefinition]) -> void:
+	var total: int = 0
+	for ch: StageChapterDefinition in chapters:
+		if ch != null:
+			total += ch.get_stage_count()
+	if total <= 0:
+		return
+	for ch: StageChapterDefinition in chapters:
+		if ch == null:
+			continue
+		if ch.default_drop_table != null:
+			ch.default_drop_table.default_map_stage_count = total
+		for stage_def: StageDefinition in ch.stages:
+			if stage_def != null and stage_def.drop_table != null:
+				stage_def.drop_table.default_map_stage_count = total
 
 
 static func all_maps() -> Array[MapDefinition]:
@@ -315,8 +319,13 @@ static func set_catalog(maps: Array[MapDefinition]) -> void:
 
 
 static func clear_catalog_cache() -> void:
+	for map_def: MapDefinition in _catalog:
+		if map_def != null:
+			map_def.clear_chapter_cache()
 	_catalog.clear()
 	_by_id.clear()
+	StageChapterLoader.clear_cache()
+	DropTableLoader.clear_cache()
 
 
 static func load_default_catalog() -> MapCatalog:
