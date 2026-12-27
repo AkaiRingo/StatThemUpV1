@@ -258,13 +258,15 @@ func _apply_data() -> void:
 		var stage_sub: String = _format_stage_subtitle(_afk_result.map_id, _afk_result.stage_number)
 		var vic_txt: String = tr("AFK_CLAIMED_VICTORY_ONE") if _afk_result.victories_claimed == 1 else (tr("AFK_CLAIMED_VICTORIES_FMT") % _afk_result.victories_claimed)
 		_outcome_subtitle_set(stage_sub, vic_txt)
-		var afk_exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _afk_result.exp_awarded
-		var afk_aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _afk_result.aurum_awarded
-		_outcome_details_label.add_theme_color_override("font_color", DETAILS_NORMAL_COLOR)
-		_outcome_details_label.text = "%s   |   %s" % [afk_exp_txt, afk_aurum_txt]
-		_outcome_details_label.visible = true
+		_outcome_details_label.text = ""
+		_outcome_details_label.visible = false
 		_clear_first_clear_section()
-		_apply_loot_stacks(_afk_result.granted_stacks, _afk_result.recruited_characters)
+		var afk_currencies: Array[CurrencyRewardEntry] = []
+		if _afk_result.exp_awarded > 0:
+			afk_currencies.append(CurrencyRewardEntry.create_exp(_afk_result.exp_awarded))
+		if _afk_result.aurum_awarded > 0:
+			afk_currencies.append(CurrencyRewardEntry.create_aurum(_afk_result.aurum_awarded))
+		_apply_loot_stacks(_afk_result.granted_stacks, _afk_result.recruited_characters, afk_currencies)
 	else:
 		_stage_subtitle_label.text = _format_stage_subtitle(_result.map_id, _result.stage_number)
 		_stage_subtitle_label.visible = not _stage_subtitle_label.text.is_empty()
@@ -272,13 +274,15 @@ func _apply_data() -> void:
 		if _result.outcome == CombatResult.Outcome.VICTORY:
 			_outcome_title_label.text = tr("BATTLE_VICTORY")
 			_outcome_title_label.add_theme_color_override("font_color", VICTORY_TITLE_COLOR)
-			var exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _result.exp_awarded
-			var aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _result.aurum_awarded
-			_outcome_details_label.add_theme_color_override("font_color", DETAILS_NORMAL_COLOR)
-			_outcome_details_label.text = "%s   |   %s" % [exp_txt, aurum_txt]
-			_outcome_details_label.visible = true
+			_outcome_details_label.text = ""
+			_outcome_details_label.visible = false
 			_apply_first_clear_section()
-			_apply_loot_stacks(_result.granted_stacks, _result.recruited_characters)
+			var vic_currencies: Array[CurrencyRewardEntry] = []
+			if _result.exp_awarded > 0:
+				vic_currencies.append(CurrencyRewardEntry.create_exp(_result.exp_awarded))
+			if _result.aurum_awarded > 0:
+				vic_currencies.append(CurrencyRewardEntry.create_aurum(_result.aurum_awarded))
+			_apply_loot_stacks(_result.granted_stacks, _result.recruited_characters, vic_currencies)
 		else:
 			_outcome_title_label.text = tr("BATTLE_DEFEAT")
 			_outcome_title_label.add_theme_color_override("font_color", DEFEAT_TITLE_COLOR)
@@ -317,12 +321,20 @@ func _outcome_subtitle_set(stage_sub: String, extra_sub: String) -> void:
 	_stage_subtitle_label.visible = not _stage_subtitle_label.text.is_empty()
 
 
-func _apply_loot_stacks(stacks: Array[ItemStack], recruits: Array[Character] = []) -> void:
+func _apply_loot_stacks(
+	stacks: Array[ItemStack],
+	recruits: Array[Character] = [],
+	currency_rewards: Array[CurrencyRewardEntry] = []
+) -> void:
 	var valid_recruits: Array[Character] = []
 	for r_ch: Character in recruits:
 		if r_ch != null:
 			valid_recruits.append(r_ch)
-	var total_count: int = stacks.size() + valid_recruits.size()
+	var valid_currencies: Array[CurrencyRewardEntry] = []
+	for c_entry: CurrencyRewardEntry in currency_rewards:
+		if c_entry != null and c_entry.amount > 0:
+			valid_currencies.append(c_entry)
+	var total_count: int = valid_currencies.size() + stacks.size() + valid_recruits.size()
 	if total_count <= 0:
 		_clear_loot_section()
 		return
@@ -337,7 +349,8 @@ func _apply_loot_stacks(stacks: Array[ItemStack], recruits: Array[Character] = [
 		"",
 		null,
 		false,
-		valid_recruits
+		valid_recruits,
+		valid_currencies
 	)
 	var new_runes: Array[String] = []
 	if _afk_result != null:
@@ -532,10 +545,11 @@ func _apply_first_clear_section() -> void:
 	if _result == null or not _result.has_first_clear_rewards():
 		_clear_first_clear_section()
 		return
-	var header_text: String = tr("BATTLE_OUTCOME_FIRST_CLEAR_TITLE")
+	_first_clear_header_label.text = tr("BATTLE_OUTCOME_FIRST_CLEAR_TITLE")
+
+	var fc_currencies: Array[CurrencyRewardEntry] = []
 	if _result.first_clear_aurum_awarded > 0:
-		header_text = "%s · %s" % [header_text, tr("WORLD_MAP_AURUM_FMT") % _result.first_clear_aurum_awarded]
-	_first_clear_header_label.text = header_text
+		fc_currencies.append(CurrencyRewardEntry.create_aurum(_result.first_clear_aurum_awarded, true))
 
 	var valid_stacks: Array[ItemStack] = []
 	for st: ItemStack in _result.first_clear_granted_stacks:
@@ -545,7 +559,7 @@ func _apply_first_clear_section() -> void:
 	for r_ch: Character in _result.first_clear_recruited_characters:
 		if r_ch != null:
 			valid_recruits.append(r_ch)
-	var total_count: int = valid_stacks.size() + valid_recruits.size()
+	var total_count: int = fc_currencies.size() + valid_stacks.size() + valid_recruits.size()
 	if total_count > 0:
 		_first_clear_loot_grid.set_dialog_service(_resolve_dialogs())
 		_first_clear_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
@@ -558,13 +572,15 @@ func _apply_first_clear_section() -> void:
 			"",
 			null,
 			false,
-			valid_recruits
+			valid_recruits,
+			fc_currencies
 		)
 		_first_clear_loot_grid.visible = true
 	else:
 		var empty_stacks: Array[ItemStack] = []
 		var empty_chars: Array[Character] = []
-		_first_clear_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars)
+		var empty_cur: Array[CurrencyRewardEntry] = []
+		_first_clear_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars, empty_cur)
 		_first_clear_loot_grid.visible = false
 	_first_clear_section.visible = true
 
@@ -575,7 +591,8 @@ func _clear_first_clear_section() -> void:
 	if _first_clear_loot_grid != null:
 		var empty_stacks: Array[ItemStack] = []
 		var empty_chars: Array[Character] = []
-		_first_clear_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars)
+		var empty_cur: Array[CurrencyRewardEntry] = []
+		_first_clear_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars, empty_cur)
 		_first_clear_loot_grid.visible = false
 
 
@@ -583,7 +600,8 @@ func _clear_loot_section() -> void:
 	_loot_section.visible = false
 	var empty_stacks: Array[ItemStack] = []
 	var empty_chars: Array[Character] = []
-	_outcome_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars)
+	var empty_cur: Array[CurrencyRewardEntry] = []
+	_outcome_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars, empty_cur)
 
 
 func _update_replay_button_ui() -> void:

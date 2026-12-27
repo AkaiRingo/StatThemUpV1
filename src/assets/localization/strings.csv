@@ -621,3 +621,9 @@ WORLD_MAP_FIRST_CLEAR_GUARANTEED_HINT,Guaranteed once,Einmalig garantiert
 BATTLE_OUTCOME_FIRST_CLEAR_TITLE,First Clear Bonus!,Erstabschluss-Bonus!
 PASSIVE_STAT_PCT_MIN_FMT,"+%d%% %s (min. +%s)","+%d%% %s (mind. +%s)"
 PASSIVE_STAT_PCT_LIVE_FMT,"+%d%% %s (+%s)","+%d%% %s (+%s)"
+REWARD_EXP_NAME,Experience (EXP),Erfahrung (EP)
+REWARD_EXP_DESC,Each active hero receives this EXP on victory.,Jeder aktive Held erhält diese Erfahrung bei einem Sieg.
+REWARD_AURUM_NAME,Aurum,Aurum
+REWARD_AURUM_DESC,Added directly to your Aurum balance.,Wird direkt deinem Aurum-Bestand gutgeschrieben.
+WORLD_MAP_DROP_GUARANTEED,100% guaranteed per victory,100 % garantiert pro Sieg
+WORLD_MAP_DROP_FIRST_CLEAR_GUARANTEED,100% guaranteed on first clear,100 % garantiert beim Erstabschluss

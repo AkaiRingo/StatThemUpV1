@@ -1,6 +1,6 @@
 # Spezifikation: Kampf-Einzugsanimation (Offscreen-Entry & Zap-Debounce)
 
-**Status:** Entwurf (Design-Spec — noch nicht implementiert)
+**Status:** Umgesetzt
 
 **Ziel:** Beim Öffnen einer Stage stehen Helden und Gegner nicht mehr statisch auf ihren Kampfpositionen, sondern ziehen dynamisch von außerhalb des sichtbaren Bereichs in die Arena ein — kombiniert mit einem kurzen Debounce, damit schnelles Durchschalten („Zappen“) mit den `Prev`-/`Next`-Buttons nicht ständig neue Einzugsanimationen auslöst.
 

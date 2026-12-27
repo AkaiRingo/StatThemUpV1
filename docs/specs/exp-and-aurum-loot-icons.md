@@ -1,6 +1,6 @@
 # Spezifikation: EXP- & Aurum-Icons in Loot-Listen & Stage-Details
 
-**Status:** Entwurf (Design-Spec — noch nicht implementiert)
+**Status:** Umgesetzt
 
 **Ziel:** Eigene Pixel-Art-Icons für **EXP** und **Aurum** einführen und beide Belohnungen als gleichwertige Kacheln direkt in den Loot-Listen (`BattleOutcomeDialogView`, AFK-Claim, First-Clear, optional `RewardView`) sowie in der Drops-Vorschau des Stage-Detail-Dialogs (`MapStagesDialogView`) darstellen — ohne Fake-Items ins Inventar aufzunehmen.
 

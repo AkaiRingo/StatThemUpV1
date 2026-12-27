@@ -5,10 +5,12 @@ extends PanelContainer
 
 signal item_stack_clicked(stack: ItemStack)
 signal character_clicked(character: Character)
+signal currency_reward_clicked(entry: CurrencyRewardEntry)
 
 const DETAIL_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
 const COMPARE_VIEW_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_compare_view.tscn")
 const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
+const DROP_CHANCES_SCENE: PackedScene = preload("res://scenes/ui/dialogs/drop_chances_dialog_view.tscn")
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
 
 @onready var _heading_label: Label = %HeadingLabel
@@ -16,6 +18,7 @@ const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/ite
 
 var _items: Array[ItemStack] = []
 var _characters: Array[Character] = []
+var _currency_rewards: Array[CurrencyRewardEntry] = []
 var _slot_count: int = 0
 var _heading: String = ""
 var _compare_item: ItemStack = null
@@ -33,10 +36,12 @@ func init(
 	heading: String = "",
 	compare_item: ItemStack = null,
 	allow_actions: bool = true,
-	characters: Array[Character] = []
+	characters: Array[Character] = [],
+	currency_rewards: Array[CurrencyRewardEntry] = []
 ) -> void:
 	_items = items.duplicate()
 	_characters = _to_character_array(characters)
+	_currency_rewards = _to_currency_reward_array(currency_rewards)
 	_slot_count = maxi(0, slot_count)
 	_heading = heading
 	_compare_item = compare_item
@@ -55,7 +60,8 @@ func init_data(data: Variant) -> void:
 			str(dict.get("heading", "")),
 			dict.get("compare_item", null) as ItemStack,
 			bool(dict.get("allow_actions", true)),
-			_to_character_array(dict.get("characters", []))
+			_to_character_array(dict.get("characters", [])),
+			_to_currency_reward_array(dict.get("currency_rewards", []))
 		)
 	elif data is Array:
 		init(_to_item_stack_array(data))
@@ -93,6 +99,8 @@ func _ready() -> void:
 		_item_stack_grid_view.item_stack_clicked.connect(_on_item_stack_clicked)
 	if not _item_stack_grid_view.character_clicked.is_connected(_on_character_clicked):
 		_item_stack_grid_view.character_clicked.connect(_on_character_clicked)
+	if not _item_stack_grid_view.currency_reward_clicked.is_connected(_on_currency_reward_clicked):
+		_item_stack_grid_view.currency_reward_clicked.connect(_on_currency_reward_clicked)
 	_item_stack_grid_view.set_slot_alignment(_slot_alignment)
 	if _grid_min_height >= 0.0:
 		_item_stack_grid_view.custom_minimum_size.y = _grid_min_height
@@ -105,14 +113,28 @@ func _exit_tree() -> void:
 			_item_stack_grid_view.item_stack_clicked.disconnect(_on_item_stack_clicked)
 		if _item_stack_grid_view.character_clicked.is_connected(_on_character_clicked):
 			_item_stack_grid_view.character_clicked.disconnect(_on_character_clicked)
+		if _item_stack_grid_view.currency_reward_clicked.is_connected(_on_currency_reward_clicked):
+			_item_stack_grid_view.currency_reward_clicked.disconnect(_on_currency_reward_clicked)
 
 
 func _apply_data() -> void:
 	if not is_node_ready() or not _has_data:
 		return
-	_item_stack_grid_view.init(_items, _slot_count, _characters)
+	_item_stack_grid_view.init(_items, _slot_count, _characters, _currency_rewards)
 	_heading_label.visible = not _heading.is_empty()
 	_heading_label.text = _heading
+
+
+func _on_currency_reward_clicked(entry: CurrencyRewardEntry) -> void:
+	if entry == null:
+		return
+	currency_reward_clicked.emit(entry)
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return
+	var chances_view: DropChancesDialogView = DROP_CHANCES_SCENE.instantiate() as DropChancesDialogView
+	chances_view.init(entry.to_drop_preview_dict())
+	dialogs_svc.open(chances_view, false)
 
 
 func _on_character_clicked(character: Character) -> void:
@@ -234,4 +256,15 @@ func _to_character_array(raw: Variant) -> Array[Character]:
 		for entry: Variant in raw as Array:
 			if entry is Character:
 				out.append(entry as Character)
+	return out
+
+
+func _to_currency_reward_array(raw: Variant) -> Array[CurrencyRewardEntry]:
+	var out: Array[CurrencyRewardEntry] = []
+	if raw is Array:
+		for entry: Variant in raw as Array:
+			if entry is CurrencyRewardEntry:
+				var cur: CurrencyRewardEntry = entry as CurrencyRewardEntry
+				if cur.amount > 0:
+					out.append(cur)
 	return out

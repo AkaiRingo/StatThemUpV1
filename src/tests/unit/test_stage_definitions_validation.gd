@@ -1038,18 +1038,20 @@ func test_first_clear_rewards_ui_preview_and_outcome_dialog_and_localization() -
 	var stages_dlg: DialogView = local_dialogs.open(stages_view, false)
 	await get_tree().process_frame
 
-	# Stage 5 has Aurum + Kael Ranger first-clear reward; already cleared -> Claimed
+	# Stage 5 has Aurum (currency tile) + Kael Ranger first-clear reward; already cleared -> Claimed
 	assert_true(stages_view.is_first_clear_section_visible())
-	assert_eq(stages_view.get_first_clear_slots().size(), 1)
+	assert_eq(stages_view.get_first_clear_slots().size(), 2)
 	var fc_hdr: Label = stages_view.get_node("%FirstClearHeaderLabel") as Label
 	var fc_status: Label = stages_view.get_node("%FirstClearStatusLabel") as Label
 	assert_true(fc_hdr.text.contains("First Clear Bonus"))
-	assert_true(fc_hdr.text.contains("+60 Aurum"))
+	assert_false(fc_hdr.text.contains("+60 Aurum"))
+	assert_not_null(stages_view.get_first_clear_slots()[0].get_currency_reward())
+	assert_eq(stages_view.get_first_clear_slots()[0].get_currency_reward().amount, 60)
 	assert_eq(fc_status.text, "Claimed")
 	assert_lte(stages_view.get_combined_minimum_size().y, 1550.0)
 
 	# Tapping first-clear character slot opens CharacterDetailView
-	stages_view.get_first_clear_slots()[0].pressed.emit()
+	stages_view.get_first_clear_slots()[1].pressed.emit()
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 2)
 	var char_detail: CharacterDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CharacterDetailView
@@ -1061,9 +1063,11 @@ func test_first_clear_rewards_ui_preview_and_outcome_dialog_and_localization() -
 	assert_true(stages_view.select_stage(10))
 	await get_tree().process_frame
 	assert_true(stages_view.is_first_clear_section_visible())
-	assert_eq(stages_view.get_first_clear_slots().size(), 1)
+	assert_eq(stages_view.get_first_clear_slots().size(), 2)
 	assert_eq(fc_status.text, "Guaranteed once")
-	assert_true(fc_hdr.text.contains("+150 Aurum"))
+	assert_false(fc_hdr.text.contains("+150 Aurum"))
+	assert_not_null(stages_view.get_first_clear_slots()[0].get_currency_reward())
+	assert_eq(stages_view.get_first_clear_slots()[0].get_currency_reward().amount, 150)
 	assert_lte(stages_view.get_combined_minimum_size().y, 1550.0)
 
 	TranslationServer.set_locale("de")
@@ -1073,7 +1077,7 @@ func test_first_clear_rewards_ui_preview_and_outcome_dialog_and_localization() -
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 
-	var fc_slot_10: SlotButtonView = stages_view.get_first_clear_slots()[0]
+	var fc_slot_10: SlotButtonView = stages_view.get_first_clear_slots()[1]
 	var saved_cb: Callable = fc_slot_10.pressed.get_connections()[0]["callable"] as Callable
 	fc_slot_10.pressed.emit()
 	await get_tree().process_frame
@@ -1126,10 +1130,12 @@ func test_first_clear_rewards_ui_preview_and_outcome_dialog_and_localization() -
 	await get_tree().process_frame
 
 	assert_true(outcome_view.is_first_clear_section_visible())
-	assert_eq(outcome_view.get_first_clear_loot_grid().get_slots().size(), 2)
+	assert_eq(outcome_view.get_first_clear_loot_grid().get_slots().size(), 3)
 	var out_fc_hdr: Label = outcome_view.get_node("%FirstClearHeaderLabel") as Label
 	assert_true(out_fc_hdr.text.contains("First Clear Bonus!"))
-	assert_true(out_fc_hdr.text.contains("+150 Aurum"))
+	assert_false(out_fc_hdr.text.contains("+150 Aurum"))
+	assert_not_null(outcome_view.get_first_clear_loot_grid().get_slots()[0].get_currency_reward())
+	assert_eq(outcome_view.get_first_clear_loot_grid().get_slots()[0].get_currency_reward().amount, 150)
 	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
 	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
 

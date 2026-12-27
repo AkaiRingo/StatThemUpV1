@@ -68,6 +68,13 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(0, 50, 1) var replay_max_pinned_count: int = 3
 @export_range(1, 100, 1) var replay_schema_version: int = 1
 
+@export_group("Battle Entry")
+@export_range(0.0, 2.0, 0.05) var stage_zap_entry_delay_sec: float = 0.30
+@export_range(0.1, 2.0, 0.05) var entry_hero_run_duration_sec: float = 0.42
+@export_range(0.1, 2.0, 0.05) var entry_enemy_leap_duration_sec: float = 0.48
+@export_range(10.0, 240.0, 5.0) var entry_enemy_leap_arc_min_px: float = 70.0
+@export_range(10.0, 280.0, 5.0) var entry_enemy_leap_arc_max_px: float = 110.0
+
 static var _active: GameConfiguration = null
 
 
@@ -275,6 +282,33 @@ static func get_replay_max_pinned_count() -> int:
 static func get_replay_schema_version() -> int:
 	var cfg: GameConfiguration = get_active()
 	return maxi(1, cfg.replay_schema_version if cfg != null else 1)
+
+
+static func get_stage_zap_entry_delay_sec() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.stage_zap_entry_delay_sec if cfg != null else 0.30)
+
+
+static func get_entry_hero_run_duration_sec() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.1, cfg.entry_hero_run_duration_sec if cfg != null else 0.42)
+
+
+static func get_entry_enemy_leap_duration_sec() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.1, cfg.entry_enemy_leap_duration_sec if cfg != null else 0.48)
+
+
+static func get_entry_enemy_leap_arc_min_px() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.entry_enemy_leap_arc_min_px if cfg != null else 70.0)
+
+
+static func get_entry_enemy_leap_arc_max_px() -> float:
+	var cfg: GameConfiguration = get_active()
+	var min_arc: float = get_entry_enemy_leap_arc_min_px()
+	var max_arc: float = cfg.entry_enemy_leap_arc_max_px if cfg != null else 110.0
+	return maxf(min_arc, max_arc)
 
 
 static func reset_active() -> void:

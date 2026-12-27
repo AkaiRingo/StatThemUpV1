@@ -5,6 +5,7 @@ extends VBoxContainer
 
 signal item_stack_clicked(stack: ItemStack)
 signal character_clicked(character: Character)
+signal currency_reward_clicked(entry: CurrencyRewardEntry)
 signal selection_changed(selected_stacks: Array[ItemStack])
 
 const SLOT_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/slot_button_view.tscn")
@@ -13,6 +14,7 @@ const SLOT_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/slot_
 
 var _items: Array[ItemStack] = []
 var _characters: Array[Character] = []
+var _currency_rewards: Array[CurrencyRewardEntry] = []
 var _slot_count: int = 0
 var _slot_alignment: FlowContainer.AlignmentMode = FlowContainer.ALIGNMENT_BEGIN
 var _slots: Array[SlotButtonView] = []
@@ -25,10 +27,12 @@ var _selected_keys: Dictionary = {}
 func init(
 	items: Array[ItemStack],
 	slot_count: int = 0,
-	characters: Array[Character] = []
+	characters: Array[Character] = [],
+	currency_rewards: Array[CurrencyRewardEntry] = []
 ) -> void:
 	_items = items.duplicate()
 	_characters = _filter_valid_characters(characters)
+	_currency_rewards = _filter_valid_currency_rewards(currency_rewards)
 	_slot_count = maxi(0, slot_count)
 	var selection_pruned: bool = _prune_selected_keys()
 	_apply_data()
@@ -41,7 +45,8 @@ func init_data(data: Variant) -> void:
 		var dict: Dictionary = data as Dictionary
 		var typed_items: Array[ItemStack] = _to_item_stack_array(dict.get("items", []))
 		var typed_chars: Array[Character] = _to_character_array(dict.get("characters", []))
-		init(typed_items, int(dict.get("slot_count", 0)), typed_chars)
+		var typed_currency: Array[CurrencyRewardEntry] = _to_currency_reward_array(dict.get("currency_rewards", []))
+		init(typed_items, int(dict.get("slot_count", 0)), typed_chars, typed_currency)
 	elif data is Array:
 		init(_to_item_stack_array(data))
 
@@ -182,7 +187,9 @@ func _apply_data() -> void:
 		return
 
 	_clear_slots()
-	var total_entries: int = _items.size() + _characters.size()
+	var currency_count: int = _currency_rewards.size()
+	var items_end: int = currency_count + _items.size()
+	var total_entries: int = items_end + _characters.size()
 	var count: int = total_entries if _slot_count <= 0 else _slot_count
 	for i: int in range(count):
 		var slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -191,10 +198,12 @@ func _apply_data() -> void:
 		var cb: Callable = _on_slot_pressed.bind(slot)
 		slot.pressed.connect(cb)
 		_slot_callbacks.append({"slot": slot, "cb": cb})
-		if i < _items.size():
-			slot.init(_items[i])
+		if i < currency_count:
+			slot.init_currency_reward(_currency_rewards[i])
+		elif i < items_end:
+			slot.init(_items[i - currency_count])
 		elif i < total_entries:
-			slot.init_character(_characters[i - _items.size()])
+			slot.init_character(_characters[i - items_end])
 		else:
 			slot.init(null)
 		var slot_data: ItemStack = slot.get_data()
@@ -224,6 +233,11 @@ func _disconnect_slot_callbacks() -> void:
 
 func _on_slot_pressed(slot: SlotButtonView) -> void:
 	if slot == null:
+		return
+	var cur_entry: CurrencyRewardEntry = slot.get_currency_reward()
+	if cur_entry != null:
+		if not _selection_mode:
+			currency_reward_clicked.emit(cur_entry)
 		return
 	var ch: Character = slot.get_character()
 	if ch != null:
@@ -303,4 +317,23 @@ func _to_character_array(raw: Variant) -> Array[Character]:
 		for entry: Variant in raw as Array:
 			if entry is Character:
 				out.append(entry as Character)
+	return out
+
+
+func _filter_valid_currency_rewards(entries: Array[CurrencyRewardEntry]) -> Array[CurrencyRewardEntry]:
+	var out: Array[CurrencyRewardEntry] = []
+	for entry: CurrencyRewardEntry in entries:
+		if entry != null and entry.amount > 0:
+			out.append(entry)
+	return out
+
+
+func _to_currency_reward_array(raw: Variant) -> Array[CurrencyRewardEntry]:
+	var out: Array[CurrencyRewardEntry] = []
+	if raw is Array:
+		for entry: Variant in raw as Array:
+			if entry is CurrencyRewardEntry:
+				var cur: CurrencyRewardEntry = entry as CurrencyRewardEntry
+				if cur.amount > 0:
+					out.append(cur)
 	return out

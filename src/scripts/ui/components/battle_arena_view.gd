@@ -24,6 +24,15 @@ const HERO_WALKABLE_MIN_X_RATIO: float = 0.08
 const HERO_WALKABLE_MAX_X_RATIO: float = 0.44
 const ENEMY_WALKABLE_MIN_X_RATIO: float = 0.56
 const ENEMY_WALKABLE_MAX_X_RATIO: float = 0.92
+const ENTRY_OFFSCREEN_MARGIN_PX: float = 180.0
+const ENTRY_HERO_STAGGER_SEC: float = 0.05
+const ENTRY_ENEMY_STAGGER_SEC: float = 0.06
+
+enum EntryMode {
+	NONE = 0,
+	BOTH_SIDES = 1,
+	ENEMIES_ONLY = 2,
+}
 
 var _backdrop_texture: TextureRect = null
 var _backdrop_light_overlay: ColorRect = null
@@ -43,6 +52,7 @@ var _active_projectiles: Array[BattleProjectile] = []
 var _active_oneshot_vfx: Array[VfxPlayer] = []
 var _delayed_callbacks: Array[Dictionary] = []
 var _action_in_progress: bool = false
+var _entry_in_progress: bool = false
 var _defer_state_sync_for_impact: bool = false
 var _current_speed_mult: float = 1.0
 var _active_actor_uid: String = ""
@@ -121,7 +131,12 @@ func sync_backdrop(map_def: MapDefinition) -> void:
 	_apply_arena_lighting_to_tokens()
 
 
-func rebuild_tokens(left_units: Array[CombatUnit], right_units: Array[CombatUnit]) -> void:
+func rebuild_tokens(
+	left_units: Array[CombatUnit],
+	right_units: Array[CombatUnit],
+	entry_mode: EntryMode = EntryMode.NONE,
+	speed_mult: float = 1.0
+) -> void:
 	clear_tokens()
 	if not is_node_ready():
 		return
@@ -150,10 +165,74 @@ func rebuild_tokens(left_units: Array[CombatUnit], right_units: Array[CombatUnit
 		_tokens_by_uid[r_unit.uid] = token
 
 	layout_tokens()
+	if entry_mode != EntryMode.NONE:
+		_start_entry_choreography(entry_mode, speed_mult)
+
+
+func _start_entry_choreography(entry_mode: EntryMode, speed_mult: float) -> void:
+	var eff_speed: float = maxf(0.1, speed_mult)
+	var canvas_size: Vector2 = _get_arena_canvas_size()
+	var hero_dur: float = GameConfiguration.get_entry_hero_run_duration_sec()
+	var enemy_dur: float = GameConfiguration.get_entry_enemy_leap_duration_sec()
+	var arc_min: float = GameConfiguration.get_entry_enemy_leap_arc_min_px()
+	var arc_max: float = GameConfiguration.get_entry_enemy_leap_arc_max_px()
+	var started_any: bool = false
+
+	if entry_mode == EntryMode.BOTH_SIDES:
+		for h_idx: int in range(_hero_tokens.size()):
+			var h_tok: BattleUnitToken = _hero_tokens[h_idx]
+			if h_tok == null or not is_instance_valid(h_tok):
+				continue
+			var off_x: float = -(h_tok.position.x + ENTRY_OFFSCREEN_MARGIN_PX)
+			h_tok.start_entry_run(off_x, float(h_idx) * ENTRY_HERO_STAGGER_SEC, hero_dur, eff_speed)
+			started_any = true
+
+	if entry_mode == EntryMode.BOTH_SIDES or entry_mode == EntryMode.ENEMIES_ONLY:
+		for e_idx: int in range(_enemy_tokens.size()):
+			var e_tok: BattleUnitToken = _enemy_tokens[e_idx]
+			if e_tok == null or not is_instance_valid(e_tok):
+				continue
+			var e_unit: CombatUnit = e_tok.get_unit()
+			var is_boss: bool = (e_unit != null and e_unit.is_boss)
+			var off_x: float = (canvas_size.x - e_tok.position.x) + ENTRY_OFFSCREEN_MARGIN_PX
+			var dist: float = absf(off_x)
+			var base_arc: float = clampf(dist * 0.16, arc_min, arc_max)
+			var eff_arc: float = base_arc * (1.15 if is_boss else 1.0)
+			var eff_dur: float = enemy_dur * (1.18 if is_boss else 1.0)
+			e_tok.start_entry_leap(off_x, eff_arc, float(e_idx) * ENTRY_ENEMY_STAGGER_SEC, eff_dur, eff_speed)
+			started_any = true
+
+	_entry_in_progress = started_any
+
+
+func is_entry_in_progress() -> bool:
+	if not _entry_in_progress:
+		return false
+	for h_tok: BattleUnitToken in _hero_tokens:
+		if h_tok != null and is_instance_valid(h_tok) and h_tok.is_entering():
+			return true
+	for e_tok: BattleUnitToken in _enemy_tokens:
+		if e_tok != null and is_instance_valid(e_tok) and e_tok.is_entering():
+			return true
+	_entry_in_progress = false
+	return false
+
+
+func finish_entry_immediate() -> void:
+	for h_tok: BattleUnitToken in _hero_tokens:
+		if h_tok != null and is_instance_valid(h_tok):
+			h_tok.finish_entry_immediate()
+	for e_tok: BattleUnitToken in _enemy_tokens:
+		if e_tok != null and is_instance_valid(e_tok):
+			e_tok.finish_entry_immediate()
+	if _entry_in_progress:
+		_entry_in_progress = false
+		resolve_hud_overlaps()
 
 
 func clear_tokens() -> void:
 	set_active_actor_uid("")
+	_entry_in_progress = false
 	_hero_tokens.clear()
 	_enemy_tokens.clear()
 	_tokens_by_uid.clear()
@@ -358,10 +437,14 @@ func play_action_event(
 
 func tick(delta: float, speed_mult: float) -> bool:
 	_current_speed_mult = maxf(0.1, speed_mult)
+	var was_entering: bool = _entry_in_progress
 	_tick_floating_numbers(delta)
 	_tick_token_motions(delta)
 	_tick_projectiles(delta)
 	_tick_delayed_callbacks(delta, _current_speed_mult)
+
+	if was_entering and not is_entry_in_progress():
+		resolve_hud_overlaps()
 
 	if _action_in_progress and not has_pending_choreography():
 		_action_in_progress = false
@@ -422,6 +505,7 @@ func propagate_speed_multiplier(mult: float) -> void:
 func clear_combat_visuals() -> void:
 	set_active_actor_uid("")
 	_action_in_progress = false
+	_entry_in_progress = false
 	_defer_state_sync_for_impact = false
 	_delayed_callbacks.clear()
 	for proj: BattleProjectile in _active_projectiles:

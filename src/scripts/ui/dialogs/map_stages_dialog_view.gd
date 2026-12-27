@@ -22,7 +22,6 @@ const ENEMY_ICON_SLOT_SIZE: Vector2 = Vector2(96.0, 96.0)
 @onready var _enemies_header_label: Label = %EnemiesHeaderLabel
 @onready var _enemies_tap_hint_label: Label = %EnemiesTapHintLabel
 @onready var _enemies_list: HFlowContainer = %EnemiesList
-@onready var _rewards_label: Label = %RewardsLabel
 @onready var _first_clear_section: VBoxContainer = %FirstClearSection
 @onready var _first_clear_header_label: Label = %FirstClearHeaderLabel
 @onready var _first_clear_status_label: Label = %FirstClearStatusLabel
@@ -48,6 +47,7 @@ var _enemy_buttons: Array[Button] = []
 var _enemy_visuals: Array[CharacterVisuals] = []
 var _enemy_button_callbacks: Array[Dictionary] = []
 var _drop_slots: Array[SlotButtonView] = []
+var _currency_drop_slots: Array[SlotButtonView] = []
 var _character_drop_slots: Array[SlotButtonView] = []
 var _rune_drop_slots: Array[SlotButtonView] = []
 var _drop_slot_callbacks: Array[Dictionary] = []
@@ -141,6 +141,10 @@ func get_enemy_visuals() -> Array[CharacterVisuals]:
 
 func get_drop_slots() -> Array[SlotButtonView]:
 	return _drop_slots.duplicate()
+
+
+func get_currency_drop_slots() -> Array[SlotButtonView]:
+	return _currency_drop_slots.duplicate()
 
 
 func get_character_drop_slots() -> Array[SlotButtonView]:
@@ -253,13 +257,24 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 		var card: PanelContainer = _build_enemy_card(enemy, enemy_idx)
 		_enemies_list.add_child(card)
 
-	var exp_txt: String = tr("WORLD_MAP_EXP_FMT") % _current_encounter.exp_reward
-	var aurum_txt: String = tr("WORLD_MAP_AURUM_FMT") % _current_encounter.aurum_reward
-	_rewards_label.text = "%s: %s   |   %s" % [tr("WORLD_MAP_REWARDS"), exp_txt, aurum_txt]
-
 	_rebuild_first_clear_rewards(map_def)
 
 	_clear_drop_slots()
+	var currency_entries: Array[CurrencyRewardEntry] = []
+	if _current_encounter.exp_reward > 0:
+		currency_entries.append(CurrencyRewardEntry.create_exp(_current_encounter.exp_reward))
+	if _current_encounter.aurum_reward > 0:
+		currency_entries.append(CurrencyRewardEntry.create_aurum(_current_encounter.aurum_reward))
+	for cur_entry: CurrencyRewardEntry in currency_entries:
+		var cur_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+		cur_slot.custom_minimum_size = Vector2(96.0, 96.0)
+		cur_slot.init_currency_reward(cur_entry)
+		var cur_cb: Callable = _on_drop_slot_pressed.bind(cur_entry.to_drop_preview_dict())
+		cur_slot.pressed.connect(cur_cb)
+		_drops_row.add_child(cur_slot)
+		_currency_drop_slots.append(cur_slot)
+		_drop_slot_callbacks.append({"slot": cur_slot, "callback": cur_cb})
+
 	if _current_encounter.drop_table != null:
 		var unique_drops: Array[Dictionary] = _current_encounter.drop_table.get_unique_drop_previews(
 			_registry,
@@ -603,10 +618,7 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 		return
 
 	_first_clear_section.visible = true
-	var header_text: String = tr("WORLD_MAP_FIRST_CLEAR_TITLE")
-	if fc_aurum > 0:
-		header_text = "%s · %s" % [header_text, tr("WORLD_MAP_AURUM_FMT") % fc_aurum]
-	_first_clear_header_label.text = header_text
+	_first_clear_header_label.text = tr("WORLD_MAP_FIRST_CLEAR_TITLE")
 
 	var is_cleared: bool = _progress != null and _progress.is_stage_cleared(map_def.id, _selected_stage)
 	if is_cleared:
@@ -617,6 +629,17 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 		_first_clear_status_label.text = tr("WORLD_MAP_FIRST_CLEAR_GUARANTEED_HINT")
 		_first_clear_status_label.add_theme_color_override(&"font_color", Color(0.68, 0.90, 0.72, 1.0))
 		_first_clear_row.modulate = Color.WHITE
+
+	if fc_aurum > 0:
+		var fc_aurum_entry: CurrencyRewardEntry = CurrencyRewardEntry.create_aurum(fc_aurum, true)
+		var fc_cur_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+		fc_cur_slot.custom_minimum_size = Vector2(84.0, 84.0)
+		fc_cur_slot.init_currency_reward(fc_aurum_entry)
+		var fc_cur_cb: Callable = _on_drop_slot_pressed.bind(fc_aurum_entry.to_drop_preview_dict())
+		fc_cur_slot.pressed.connect(fc_cur_cb)
+		_first_clear_row.add_child(fc_cur_slot)
+		_first_clear_slots.append(fc_cur_slot)
+		_first_clear_slot_callbacks.append({"slot": fc_cur_slot, "callback": fc_cur_cb})
 
 	if _registry != null:
 		for raw_item_entry: Variant in items_arr:
@@ -756,6 +779,7 @@ func _clear_drop_slots() -> void:
 			slot.pressed.disconnect(cb)
 	_drop_slot_callbacks.clear()
 	_drop_slots.clear()
+	_currency_drop_slots.clear()
 	_character_drop_slots.clear()
 	_rune_drop_slots.clear()
 	if _drops_row != null:

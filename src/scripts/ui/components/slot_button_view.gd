@@ -24,6 +24,7 @@ var _character: Character = null
 var _neutral_definition: ItemDefinition = null
 var _neutral_icon_texture: Texture2D = null
 var _neutral_border_color: Color = Color(0.88, 0.72, 0.32, 0.95)
+var _currency_reward: CurrencyRewardEntry = null
 var _placeholder_texture: Texture2D = null
 var _selection_mode: bool = false
 var _is_selected: bool = false
@@ -38,6 +39,7 @@ func init(data: ItemStack) -> void:
 	_character = null
 	_neutral_definition = null
 	_neutral_icon_texture = null
+	_currency_reward = null
 	_connect_data_signal()
 	_apply_data()
 
@@ -48,6 +50,7 @@ func init_character(character: Character) -> void:
 	_character = character
 	_neutral_definition = null
 	_neutral_icon_texture = null
+	_currency_reward = null
 	_apply_data()
 
 
@@ -61,6 +64,7 @@ func init_neutral_definition(def: ItemDefinition) -> void:
 	_character = null
 	_neutral_definition = def
 	_neutral_icon_texture = null
+	_currency_reward = null
 	_apply_data()
 
 
@@ -74,7 +78,22 @@ func init_neutral_icon(
 	_neutral_definition = null
 	_neutral_icon_texture = icon_tex
 	_neutral_border_color = border_color
+	_currency_reward = null
 	_apply_data()
+
+
+func init_currency_reward(entry: CurrencyRewardEntry) -> void:
+	_disconnect_data_signal()
+	_data = null
+	_character = null
+	_neutral_definition = null
+	_neutral_icon_texture = null
+	_currency_reward = entry
+	_apply_data()
+
+
+func get_currency_reward() -> CurrencyRewardEntry:
+	return _currency_reward
 
 
 func get_neutral_icon() -> Texture2D:
@@ -86,7 +105,9 @@ func get_neutral_definition() -> ItemDefinition:
 
 
 func init_data(data: Variant) -> void:
-	if data is Character:
+	if data is CurrencyRewardEntry:
+		init_currency_reward(data as CurrencyRewardEntry)
+	elif data is Character:
 		init_character(data as Character)
 	else:
 		init(data as ItemStack if data is ItemStack else null)
@@ -173,12 +194,42 @@ func _apply_data() -> void:
 	if _character != null:
 		_init_character_visuals()
 		return
+	if _currency_reward != null:
+		_init_currency_reward_visuals()
+		return
 	if _neutral_definition != null:
 		_init_neutral_visuals()
 	elif _neutral_icon_texture != null:
 		_init_neutral_icon_visuals()
 	else:
 		_reset_visuals()
+
+
+func _init_currency_reward_visuals() -> void:
+	var tex: Texture2D = _currency_reward.icon
+	_texture_button.texture_normal = tex
+	_texture_button.texture_hover = tex
+	_texture_button.texture_focused = tex
+	_texture_button.texture_disabled = tex
+	_quantity_control.visible = (_currency_reward.amount > 0)
+	_quantity_label.text = _currency_reward.format_amount()
+	if _placeholder_icon != null:
+		_placeholder_icon.visible = false
+
+	var cur_style: StyleBoxFlat = StyleBoxFlat.new()
+	cur_style.bg_color = _currency_reward.bg_color
+	cur_style.border_color = _currency_reward.border_color
+	cur_style.border_width_left = 2
+	cur_style.border_width_top = 2
+	cur_style.border_width_right = 2
+	cur_style.border_width_bottom = 2
+	cur_style.corner_radius_top_left = 8
+	cur_style.corner_radius_top_right = 8
+	cur_style.corner_radius_bottom_left = 8
+	cur_style.corner_radius_bottom_right = 8
+	_background.add_theme_stylebox_override(&"panel", cur_style)
+	_apply_selection_visuals()
+	_apply_new_badge_visuals()
 
 
 func _init_neutral_icon_visuals() -> void:
@@ -339,6 +390,7 @@ func _apply_empty_slot_hint_visuals() -> void:
 		and _character == null
 		and _neutral_definition == null
 		and _neutral_icon_texture == null
+		and _currency_reward == null
 	)
 	var show_hint: bool = _empty_slot_hint_enabled and is_empty and not _selection_mode
 	if _empty_slot_hint_icon != null:
@@ -348,7 +400,11 @@ func _apply_empty_slot_hint_visuals() -> void:
 func _apply_placeholder_visuals() -> void:
 	if not is_node_ready() or _placeholder_icon == null:
 		return
-	var has_content: bool = (_data != null and _data.item != null and _data.item.definition != null) or (_character != null)
+	var has_content: bool = (
+		(_data != null and _data.item != null and _data.item.definition != null)
+		or (_character != null)
+		or (_currency_reward != null)
+	)
 	_placeholder_icon.texture = _placeholder_texture
 	_placeholder_icon.visible = (not has_content) and (_placeholder_texture != null)
 

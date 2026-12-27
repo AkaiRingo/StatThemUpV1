@@ -61,6 +61,22 @@ func _apply_data() -> void:
 	_title_label.text = tr("WORLD_MAP_DROP_CHANCES_TITLE")
 	_clear_rarity_rows()
 
+	if bool(_chance_info.get("is_currency_reward", false)):
+		var cur_entry: CurrencyRewardEntry = _chance_info.get("entry", null) as CurrencyRewardEntry
+		_item_slot.init_currency_reward(cur_entry)
+		_item_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_item_name_label.text = cur_entry.get_localized_title() if cur_entry != null else ""
+		_stage_subtitle_label.text = _stage_subtitle
+		_stage_subtitle_label.visible = not _stage_subtitle.is_empty()
+		var cur_desc: String = cur_entry.get_localized_description() if cur_entry != null else ""
+		_quantity_label.text = cur_desc
+		_quantity_label.visible = not cur_desc.is_empty()
+		var is_fc_cur: bool = (cur_entry != null and cur_entry.is_first_clear)
+		_overall_chance_label.text = tr("WORLD_MAP_DROP_FIRST_CLEAR_GUARANTEED") if is_fc_cur else tr("WORLD_MAP_DROP_GUARANTEED")
+		_rarity_panel.visible = false
+		_row_count = 0
+		return
+
 	if bool(_chance_info.get("is_rune_drop", false)):
 		var is_disc: bool = bool(_chance_info.get("is_discovered", false))
 		_item_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE

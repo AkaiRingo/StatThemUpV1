@@ -52,6 +52,8 @@ enum MotionState {
 	RANGED_RELEASE = 5,
 	RANGED_RECOVER = 6,
 	MELEE_WINDUP = 7,
+	ENTRY_RUN = 8,
+	ENTRY_LEAP = 9,
 }
 
 @onready var _top_hud_container: HBoxContainer = %TopHudContainer
@@ -106,6 +108,9 @@ var _on_leap_strike_extra: Callable = Callable()
 var _on_leap_finished: Callable = Callable()
 var _on_melee_launch: Callable = Callable()
 var _on_ranged_release: Callable = Callable()
+var _entry_delay_remaining: float = 0.0
+var _entry_start_offset_x: float = 0.0
+var _entry_arc_height: float = 85.0
 
 
 func bind_unit(unit: CombatUnit) -> void:
@@ -226,6 +231,65 @@ func start_ranged_cast(
 	_visual_pivot.z_index = 10
 	_character_visuals.play_animation(CharacterRigData.AnimState.ATTACK, true)
 	_update_cast_ring(0.0, 32.0, 11.0, 0.25)
+
+
+func start_entry_run(
+	offscreen_offset_x: float,
+	delay_sec: float,
+	duration_sec: float,
+	speed_mult: float = 1.0
+) -> void:
+	if not is_node_ready() or _unit == null:
+		return
+	reset_motion_immediate()
+	_motion_state = MotionState.ENTRY_RUN
+	_motion_elapsed = 0.0
+	_motion_duration = maxf(0.1, duration_sec)
+	_motion_speed_mult = maxf(0.1, speed_mult)
+	_entry_delay_remaining = maxf(0.0, delay_sec)
+	_entry_start_offset_x = offscreen_offset_x
+	_visual_pivot.position = BASE_VISUAL_PIVOT_POS + Vector2(_entry_start_offset_x, 0.0)
+	_visual_pivot.scale = _base_visual_scale
+	_visual_pivot.rotation = 0.0
+	_update_ground_shadow(Vector2(_entry_start_offset_x, 0.0), 0.0)
+	_character_visuals.play_animation(CharacterRigData.AnimState.WALK, false)
+	_update_hud_visibility(true)
+
+
+func start_entry_leap(
+	offscreen_offset_x: float,
+	arc_height: float,
+	delay_sec: float,
+	duration_sec: float,
+	speed_mult: float = 1.0
+) -> void:
+	if not is_node_ready() or _unit == null:
+		return
+	reset_motion_immediate()
+	_motion_state = MotionState.ENTRY_LEAP
+	_motion_elapsed = 0.0
+	_motion_duration = maxf(0.1, duration_sec)
+	_motion_speed_mult = maxf(0.1, speed_mult)
+	_entry_delay_remaining = maxf(0.0, delay_sec)
+	_entry_start_offset_x = offscreen_offset_x
+	_entry_arc_height = maxf(10.0, arc_height)
+	_visual_pivot.position = BASE_VISUAL_PIVOT_POS + Vector2(_entry_start_offset_x, 0.0)
+	_visual_pivot.scale = _base_visual_scale
+	_visual_pivot.rotation = 0.0
+	_update_ground_shadow(Vector2(_entry_start_offset_x, 0.0), 0.0)
+	_character_visuals.play_animation(CharacterRigData.AnimState.WALK, false)
+	_update_hud_visibility(true)
+
+
+func finish_entry_immediate() -> void:
+	if not is_entering():
+		return
+	reset_motion_immediate()
+	_update_hud_visibility(true)
+
+
+func is_entering() -> bool:
+	return _motion_state == MotionState.ENTRY_RUN or _motion_state == MotionState.ENTRY_LEAP
 
 
 func tick_motion(delta: float) -> void:
@@ -373,6 +437,54 @@ func tick_motion(delta: float) -> void:
 			_apply_cast_highlight(lerpf(0.22, 0.0, ease_u))
 			if u >= 1.0:
 				_finish_ranged_motion()
+		MotionState.ENTRY_RUN:
+			if _entry_delay_remaining > 0.0:
+				_entry_delay_remaining = maxf(0.0, _entry_delay_remaining - dt)
+				_visual_pivot.position = BASE_VISUAL_PIVOT_POS + Vector2(_entry_start_offset_x, 0.0)
+				_update_ground_shadow(Vector2(_entry_start_offset_x, 0.0), 0.0)
+				return
+			_motion_elapsed += dt
+			var u: float = clampf(_motion_elapsed / _motion_duration, 0.0, 1.0)
+			var ease_u: float = 1.0 - pow(1.0 - u, 2.2)
+			var x_off: float = lerpf(_entry_start_offset_x, 0.0, ease_u)
+			var bob_y: float = -absf(sin(u * PI * 3.0)) * 5.0 * (1.0 - u)
+			_visual_pivot.position = BASE_VISUAL_PIVOT_POS + Vector2(x_off, bob_y)
+			_visual_pivot.scale = _base_visual_scale * Vector2(1.0, 1.0 + 0.02 * (1.0 - u))
+			_visual_pivot.rotation = 0.04 * (1.0 - ease_u) * (1.0 if _unit == null or _unit.battle_side == CombatUnit.BattleSide.LEFT else -1.0)
+			_update_ground_shadow(Vector2(x_off, 0.0), -bob_y)
+			if u >= 1.0:
+				reset_motion_immediate()
+				_update_hud_visibility(true)
+		MotionState.ENTRY_LEAP:
+			if _entry_delay_remaining > 0.0:
+				_entry_delay_remaining = maxf(0.0, _entry_delay_remaining - dt)
+				_visual_pivot.position = BASE_VISUAL_PIVOT_POS + Vector2(_entry_start_offset_x, 0.0)
+				_update_ground_shadow(Vector2(_entry_start_offset_x, 0.0), 0.0)
+				return
+			_motion_elapsed += dt
+			var u: float = clampf(_motion_elapsed / _motion_duration, 0.0, 1.0)
+			var air_end: float = 0.88
+			if u < air_end:
+				var air_u: float = clampf(u / air_end, 0.0, 1.0)
+				var ease_air: float = 1.0 - pow(1.0 - air_u, 1.8)
+				var x_off: float = lerpf(_entry_start_offset_x, 0.0, ease_air)
+				var arc_y: float = -_entry_arc_height * 4.0 * air_u * (1.0 - air_u)
+				var stretch: float = sin(air_u * PI) * 0.65
+				_visual_pivot.position = BASE_VISUAL_PIVOT_POS + Vector2(x_off, arc_y)
+				_visual_pivot.scale = _base_visual_scale * Vector2(1.0 - 0.06 * stretch, 1.0 + 0.08 * stretch)
+				_visual_pivot.rotation = lerpf(-0.10, 0.06, air_u)
+				_update_ground_shadow(Vector2(x_off, 0.0), -arc_y)
+			else:
+				var land_u: float = clampf((u - air_end) / (1.0 - air_end), 0.0, 1.0)
+				var squash_amp: float = 0.16 if (_unit != null and _unit.is_boss) else 0.10
+				var squash: float = sin(land_u * PI) * squash_amp
+				_visual_pivot.position = BASE_VISUAL_PIVOT_POS + Vector2(0.0, 4.0 * sin(land_u * PI))
+				_visual_pivot.scale = _base_visual_scale * Vector2(1.0 + squash, 1.0 - squash * 0.9)
+				_visual_pivot.rotation = 0.0
+				_update_ground_shadow(Vector2.ZERO, 0.0)
+			if u >= 1.0:
+				reset_motion_immediate()
+				_update_hud_visibility(true)
 
 
 func reset_motion_immediate() -> void:
@@ -380,6 +492,7 @@ func reset_motion_immediate() -> void:
 	_motion_elapsed = 0.0
 	_motion_duration = 0.0
 	_motion_pace_scale = 1.0
+	_entry_delay_remaining = 0.0
 	_strike_hits_remaining = 0
 	_strike_sub_elapsed = 0.0
 	_on_leap_impact = Callable()
@@ -428,6 +541,8 @@ func set_vfx_speed_scale(mult: float) -> void:
 	_vfx_speed_scale = maxf(0.1, mult)
 	if is_leaping() or is_ranged_casting():
 		_motion_speed_mult = _vfx_speed_scale * _motion_pace_scale
+	elif is_entering():
+		_motion_speed_mult = _vfx_speed_scale
 	for vfx_name: Variant in _status_vfx_players.keys():
 		var player: VfxPlayer = _status_vfx_players[vfx_name] as VfxPlayer
 		if player != null and is_instance_valid(player):
@@ -836,7 +951,7 @@ func _update_hud_visibility(emit_signal: bool = true) -> void:
 	var prev_hp_vis: bool = _hp_bar.visible
 	var prev_gauge_vis: bool = _gauge_bar.visible
 
-	if _unit == null or not _unit.is_alive():
+	if _unit == null or not _unit.is_alive() or is_entering():
 		_name_label.visible = false
 		_hp_bar.visible = false
 		_gauge_bar.visible = false

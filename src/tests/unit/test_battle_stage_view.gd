@@ -250,12 +250,29 @@ func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 	var loot_grid: ItemGridView = outcome_view.get_loot_grid()
 	assert_not_null(loot_grid)
 	assert_true(loot_grid.visible)
+	assert_false((outcome_view.get_node("%OutcomeDetailsLabel") as Label).visible)
 	var slots: Array[SlotButtonView] = loot_grid.get_slots()
-	assert_gt(slots.size(), 0)
-	assert_eq(slots.size(), finished_results[0].granted_stacks.size())
-	assert_eq(slots[0].get_data(), finished_results[0].granted_stacks[0])
+	assert_gt(slots.size(), 2)
+	assert_eq(slots.size(), 2 + finished_results[0].granted_stacks.size())
+	assert_not_null(slots[0].get_currency_reward())
+	assert_eq(slots[0].get_currency_reward().kind, CurrencyRewardEntry.Kind.EXP)
+	assert_eq(slots[0].get_currency_reward().amount, finished_results[0].exp_awarded)
+	assert_not_null(slots[1].get_currency_reward())
+	assert_eq(slots[1].get_currency_reward().kind, CurrencyRewardEntry.Kind.AURUM)
+	assert_eq(slots[1].get_currency_reward().amount, finished_results[0].aurum_awarded)
+	assert_eq(slots[2].get_data(), finished_results[0].granted_stacks[0])
 
 	slots[0].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var cur_dlg: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(cur_dlg)
+	assert_true(cur_dlg.get_content_container().get_child(0) is DropChancesDialogView)
+	local_dialogs.close_current()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
+
+	slots[2].pressed.emit()
 	await get_tree().process_frame
 
 	assert_eq(local_dialogs.get_stack_count(), 2)
@@ -2837,6 +2854,81 @@ func test_battlefield_mini_hud_auto_hide_anti_overlap_and_active_turn_highlight(
 	assert_lt(boss_hud.position.y, 0.0, "Boss #1 badge must sit above scaled sprite crown.")
 	assert_lt(boss_hud.position.y, minion_hud.position.y, "Boss HUD must sit higher than shorter slime HUD.")
 	assert_gte(boss_tok.get_hud_arena_rect().position.y, 4.0, "Boss HUD must remain clamped inside arena top bound.")
+
+
+func test_entry_animation_modes_zap_debounce_and_flee() -> void:
+	var team: Team = Team.new([
+		Member.new(Character.new("ent_h0", "Ari", 200, "", 0, "knight"), true, 0, Vector2(0.8, 0.5)),
+	])
+	var inv: Inventory = Inventory.new()
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var progress: WorldMapProgress = WorldMapProgress.new()
+	progress.mark_stage_cleared("map_whispering_woods", 3)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.size = Vector2(1080.0, 960.0)
+	add_child_autofree(battle_stage)
+	battle_stage.bind_services(null, null, null, team, inv, reg, progress)
+	await get_tree().process_frame
+
+	# 1. BOTH_SIDES immediate entry: heroes and enemies enter with HUD hidden until landing
+	battle_stage.load_stage_preview("map_whispering_woods", 1, BattleArenaView.EntryMode.BOTH_SIDES, false)
+	await get_tree().process_frame
+	assert_true(battle_stage.is_entry_in_progress())
+	assert_false(battle_stage.is_entry_debounce_pending())
+	assert_true(battle_stage.get_hero_tokens()[0].is_entering())
+	assert_true(battle_stage.get_enemy_tokens()[0].is_entering())
+	assert_false(battle_stage.get_enemy_tokens()[0].has_visible_hud())
+
+	for _i: int in range(15):
+		battle_stage._process(0.06)
+	assert_false(battle_stage.is_entry_in_progress())
+	assert_false(battle_stage.get_hero_tokens()[0].is_entering())
+	assert_false(battle_stage.get_enemy_tokens()[0].is_entering())
+	assert_true(battle_stage.get_enemy_tokens()[0].has_visible_hud())
+
+	# 2. Prev/Next zap debounce: rapid taps defer spawn until delay expires, then spawn final stage
+	var next_btn: Button = battle_stage.get_node("%NextStageButton") as Button
+	next_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_true(battle_stage.is_entry_debounce_pending())
+	assert_eq(battle_stage.get_hero_tokens().size(), 0)
+	battle_stage._process(0.15)
+	assert_true(battle_stage.is_entry_debounce_pending())
+	next_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(battle_stage.get_engine().encounter.stage_number, 3)
+	battle_stage._process(0.20)
+	assert_true(battle_stage.is_entry_debounce_pending())
+	battle_stage._process(0.15)
+	assert_false(battle_stage.is_entry_debounce_pending())
+	assert_true(battle_stage.is_entry_in_progress())
+	assert_eq(battle_stage.get_enemy_tokens().size(), battle_stage.get_engine().enemies.size())
+	battle_stage.finish_entry_immediate()
+	assert_false(battle_stage.is_entry_in_progress())
+
+	# 3. Retry (Option A): ENEMIES_ONLY - heroes stay ready, enemies leap in, timer/turns wait until landing
+	battle_stage.start_battle("map_whispering_woods", 1, BattleArenaView.EntryMode.ENEMIES_ONLY)
+	await get_tree().process_frame
+	assert_true(battle_stage.is_running())
+	assert_true(battle_stage.is_entry_in_progress())
+	assert_false(battle_stage.get_hero_tokens()[0].is_entering())
+	assert_true(battle_stage.get_enemy_tokens()[0].is_entering())
+	battle_stage._process(0.10)
+	assert_eq(battle_stage.get_elapsed_battle_time(), 0.0, "Battle timer must wait during enemy entry.")
+	assert_eq(battle_stage.get_engine().turn_number, 0, "Turns must wait during enemy entry.")
+	for _i: int in range(15):
+		battle_stage._process(0.06)
+	assert_false(battle_stage.is_entry_in_progress())
+	assert_gt(battle_stage.get_elapsed_battle_time(), 0.0)
+
+	# 4. Flee resets with EntryMode.NONE (no entry animation)
+	battle_stage.flee_battle()
+	await get_tree().process_frame
+	assert_false(battle_stage.is_entry_in_progress())
+	assert_false(battle_stage.is_entry_debounce_pending())
+	assert_false(battle_stage.get_hero_tokens()[0].is_entering())
+	assert_false(battle_stage.get_enemy_tokens()[0].is_entering())
 
 
 

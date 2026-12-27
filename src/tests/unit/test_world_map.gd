@@ -345,13 +345,31 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_true((stages_view.get_node("%StageHeaderLabel") as Label).text.contains("BOSS"))
 	assert_gt((stages_view.get_node("%EnemiesList") as HFlowContainer).get_child_count(), 0)
 
-	# 3. Neutral icon-only drop slots -> tapping opens DropChancesDialogView
+	# 3. Currency tiles (EXP & Aurum) + neutral icon-only drop slots -> tapping opens DropChancesDialogView
+	assert_null(stages_view.get_node_or_null("%RewardsLabel"))
+	var currency_slots: Array[SlotButtonView] = stages_view.get_currency_drop_slots()
+	assert_eq(currency_slots.size(), 2)
+	assert_not_null(currency_slots[0].get_currency_reward())
+	assert_eq(currency_slots[0].get_currency_reward().kind, CurrencyRewardEntry.Kind.EXP)
+	assert_not_null(currency_slots[1].get_currency_reward())
+	assert_eq(currency_slots[1].get_currency_reward().kind, CurrencyRewardEntry.Kind.AURUM)
+
 	var drop_slots: Array[SlotButtonView] = stages_view.get_drop_slots()
 	assert_eq(drop_slots.size(), 3)
 	assert_not_null(drop_slots[0].get_neutral_definition())
 	assert_null(drop_slots[0].get_data())
 
 	var stages_dialog: DialogView = local_dialogs.get_current_dialog()
+	currency_slots[0].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	var cur_chances_view: DropChancesDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as DropChancesDialogView
+	assert_not_null(cur_chances_view)
+	assert_eq(cur_chances_view.get_rarity_row_count(), 0)
+	assert_eq((cur_chances_view.get_node("%OverallChanceLabel") as Label).text, tr("WORLD_MAP_DROP_GUARANTEED"))
+	local_dialogs.close_current()
+	await get_tree().process_frame
+
 	drop_slots[0].pressed.emit()
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 3)

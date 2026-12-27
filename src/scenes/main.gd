@@ -59,7 +59,7 @@ func _ready() -> void:
 		var prog: WorldMapProgress = gs.get_world_map_progress() if gs != null else null
 		var map_id: String = prog.selected_map_id if prog != null and not prog.selected_map_id.is_empty() else "map_whispering_woods"
 		var stage_num: int = prog.selected_stage if prog != null else 1
-		_battle_stage.load_stage_preview(map_id, stage_num)
+		_battle_stage.load_stage_preview(map_id, stage_num, BattleArenaView.EntryMode.BOTH_SIDES, false)
 		if gs != null and DisplayServer.get_name() != "headless" and gs.consume_pending_offline_popup():
 			call_deferred("_open_afk_dialog_if_idle")
 
@@ -154,7 +154,7 @@ func _on_toggle_loop_vfx_button_pressed() -> void:
 
 func _on_stage_go_to_requested(map_id: String, stage_number: int) -> void:
 	if _battle_stage != null:
-		_battle_stage.load_stage_preview(map_id, stage_number)
+		_battle_stage.load_stage_preview(map_id, stage_number, BattleArenaView.EntryMode.BOTH_SIDES, false)
 
 
 func _on_battle_requested(map_id: String, stage_number: int) -> void:

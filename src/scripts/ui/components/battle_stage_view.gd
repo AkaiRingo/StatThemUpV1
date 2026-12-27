@@ -73,6 +73,8 @@ var _auto_loop_enabled: bool = false
 var _pending_silent_loop_restart: bool = false
 var _silent_loop_restart_remaining: float = 0.0
 var _meter_rate_refresh_accum: float = 0.0
+var _pending_entry_delay: float = 0.0
+var _pending_entry_mode: BattleArenaView.EntryMode = BattleArenaView.EntryMode.NONE
 
 
 func set_toast_service(service: ToastService) -> void:
@@ -118,8 +120,15 @@ func bind_services(
 	_refresh_replay_history_ui()
 
 
-func load_stage_preview(map_id: String, stage_number: int) -> void:
+func load_stage_preview(
+	map_id: String,
+	stage_number: int,
+	entry_mode: BattleArenaView.EntryMode = BattleArenaView.EntryMode.NONE,
+	use_zap_delay: bool = false
+) -> void:
 	_cancel_silent_loop_restart()
+	_pending_entry_delay = 0.0
+	_pending_entry_mode = BattleArenaView.EntryMode.NONE
 	_running = false
 	_post_action_cooldown = 0.0
 	_last_result = null
@@ -162,18 +171,30 @@ func load_stage_preview(map_id: String, stage_number: int) -> void:
 	_connect_engine_signals()
 
 	if _arena != null:
-		_arena.rebuild_tokens(_engine.heroes, _engine.enemies)
+		var zap_delay: float = GameConfiguration.get_stage_zap_entry_delay_sec()
+		if use_zap_delay and entry_mode != BattleArenaView.EntryMode.NONE and zap_delay > 0.0:
+			_arena.clear_tokens()
+			_pending_entry_delay = zap_delay
+			_pending_entry_mode = entry_mode
+		else:
+			_arena.rebuild_tokens(_engine.heroes, _engine.enemies, entry_mode, get_speed_multiplier())
 	_sync_all_ui(true, true)
 
 
-func start_battle(map_id: String = "", stage_number: int = -1) -> void:
+func start_battle(
+	map_id: String = "",
+	stage_number: int = -1,
+	entry_mode: BattleArenaView.EntryMode = BattleArenaView.EntryMode.NONE
+) -> void:
 	_cancel_silent_loop_restart()
 	_close_active_outcome_dialog_if_open()
 	if not map_id.is_empty():
 		var target_stage: int = stage_number if stage_number > 0 else 1
-		load_stage_preview(map_id, target_stage)
+		load_stage_preview(map_id, target_stage, entry_mode, false)
 	elif _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
-		load_stage_preview(_current_map_id, _current_stage)
+		load_stage_preview(_current_map_id, _current_stage, entry_mode, false)
+	elif _pending_entry_delay > 0.0:
+		_flush_pending_entry_spawn()
 
 	if _engine == null:
 		return
@@ -181,6 +202,30 @@ func start_battle(map_id: String = "", stage_number: int = -1) -> void:
 	_post_action_cooldown = 0.18
 	_sync_stage_action_buttons()
 	battle_started.emit(_current_map_id, _current_stage)
+
+
+func is_entry_in_progress() -> bool:
+	return (_pending_entry_delay > 0.0) or (_arena != null and _arena.is_entry_in_progress())
+
+
+func is_entry_debounce_pending() -> bool:
+	return _pending_entry_delay > 0.0
+
+
+func finish_entry_immediate() -> void:
+	if _pending_entry_delay > 0.0:
+		_flush_pending_entry_spawn()
+	if _arena != null:
+		_arena.finish_entry_immediate()
+
+
+func _flush_pending_entry_spawn() -> void:
+	var mode: BattleArenaView.EntryMode = _pending_entry_mode
+	_pending_entry_delay = 0.0
+	_pending_entry_mode = BattleArenaView.EntryMode.NONE
+	if _arena != null and _engine != null:
+		_arena.rebuild_tokens(_engine.heroes, _engine.enemies, mode, get_speed_multiplier())
+		_arena.sync_tokens(get_speed_multiplier(), true)
 
 
 func pause_battle() -> void:
@@ -460,7 +505,13 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	var speed_mult: float = get_speed_multiplier()
-	if _running and _engine != null and _engine.outcome == CombatResult.Outcome.ONGOING:
+	if _pending_entry_delay > 0.0:
+		_pending_entry_delay = maxf(0.0, _pending_entry_delay - delta)
+		if _pending_entry_delay <= 0.0:
+			_flush_pending_entry_spawn()
+
+	var entry_busy: bool = is_entry_in_progress()
+	if _running and not entry_busy and _engine != null and _engine.outcome == CombatResult.Outcome.ONGOING:
 		var did_timeout: bool = _engine.advance_battle_time(delta * speed_mult)
 		_update_battle_timer_ui()
 		if did_timeout:
@@ -479,7 +530,7 @@ func _process(delta: float) -> void:
 			if _silent_loop_restart_remaining <= 0.0:
 				_cancel_silent_loop_restart()
 				if _auto_loop_enabled and is_inside_tree():
-					start_battle(_current_map_id, _current_stage)
+					start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY)
 				return
 
 	var action_completed: bool = _arena.tick(delta, speed_mult) if _arena != null else false
@@ -495,6 +546,8 @@ func _process(delta: float) -> void:
 			_post_action_cooldown = maxf(_post_action_cooldown, 0.12)
 
 	if not _running or _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
+		return
+	if is_entry_in_progress():
 		return
 	if _arena != null and _arena.is_action_in_progress():
 		return
@@ -654,7 +707,7 @@ func _on_loop_button_toggled(pressed_val: bool) -> void:
 func _on_outcome_auto_close_completed() -> void:
 	_active_outcome_view = null
 	if _auto_loop_enabled and is_inside_tree():
-		start_battle(_current_map_id, _current_stage)
+		start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY)
 
 
 func _on_outcome_stop_loop_requested() -> void:
@@ -668,7 +721,7 @@ func _on_outcome_replay_requested(record: CombatReplayRecord) -> void:
 
 func _on_action_button_pressed() -> void:
 	if _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
-		start_battle(_current_map_id, _current_stage)
+		start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY)
 	elif _running:
 		pause_battle()
 	else:
@@ -679,7 +732,7 @@ func _on_action_button_pressed() -> void:
 
 
 func _on_retry_button_pressed() -> void:
-	start_battle(_current_map_id, _current_stage)
+	start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY)
 
 
 func _on_prev_stage_button_pressed() -> void:
@@ -688,7 +741,7 @@ func _on_prev_stage_button_pressed() -> void:
 	var prev_loc: Dictionary = _get_previous_stage_location()
 	if prev_loc.is_empty():
 		return
-	load_stage_preview(str(prev_loc["map_id"]), int(prev_loc["stage_number"]))
+	load_stage_preview(str(prev_loc["map_id"]), int(prev_loc["stage_number"]), BattleArenaView.EntryMode.BOTH_SIDES, true)
 
 
 func _on_next_stage_button_pressed() -> void:
@@ -697,7 +750,7 @@ func _on_next_stage_button_pressed() -> void:
 	var next_loc: Dictionary = _get_next_stage_location()
 	if next_loc.is_empty():
 		return
-	load_stage_preview(str(next_loc["map_id"]), int(next_loc["stage_number"]))
+	load_stage_preview(str(next_loc["map_id"]), int(next_loc["stage_number"]), BattleArenaView.EntryMode.BOTH_SIDES, true)
 
 
 func _on_stage_detail_button_pressed() -> void:
