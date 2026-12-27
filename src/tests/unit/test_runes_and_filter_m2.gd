@@ -492,8 +492,10 @@ func test_ui_inventory_rune_filter_skill_socketing_map_discovery_and_outcome() -
 	# 2. SkillDetailView socketing/unsocketing UI updates slots & live text
 	var mage: Character = Character.new("ui_m2_mage", "Aria", 0, "", 0, "mage", null, null, {}, [], {}, null, {"mage_fireball": 600}) # Lv 2 -> slot 0 unlocked
 	var fb: SkillDefinition = SkillDefinition.get_by_id("mage_fireball")
+	var unlocked_acct: AccountState = AccountState.new(0, "ui_m2_acct")
+	unlocked_acct.unlock_all_library_nodes()
 	var sk_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
-	sk_view.set_services(local_dialogs, inv, local_toasts, reg)
+	sk_view.set_services(local_dialogs, inv, local_toasts, reg, unlocked_acct)
 	sk_view.init(fb, mage)
 	host.add_child(sk_view)
 	await get_tree().process_frame

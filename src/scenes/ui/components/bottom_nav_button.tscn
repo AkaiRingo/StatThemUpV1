@@ -9,7 +9,6 @@
 [ext_resource type="Texture2D" uid="uid://dop0pj5vsg5v6" path="res://assets/icons/icon_hint_exclamation.png" id="7_hint_icon"]
 
 [node name="BottomNavButton" type="TextureButton" unique_id=1738780376]
-custom_minimum_size = Vector2(0, 96)
 size_flags_horizontal = 3
 texture_normal = ExtResource("1_normal")
 texture_pressed = ExtResource("2_pressed")
@@ -43,7 +42,6 @@ alignment = 1
 [node name="IconRect" type="TextureRect" parent="ContentMargin/ContentVBox" unique_id=1072173307]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2

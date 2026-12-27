@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/dialogs/library_tree_reset_dialog_view.gd" id="1_tree_reset_dlg"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
+[ext_resource type="Script" path="res://scripts/ui/components/aurum_button.gd" id="3_aurum_btn"]
 
 [node name="LibraryTreeResetDialogView" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 420)
@@ -162,8 +163,8 @@ autowrap_mode = 3
 
 [node name="TreeResetConfirmButton" type="Button" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"AccentButton"
-text = "LIBRARY_TREE_RESET_BTN"
+text = ""
+script = ExtResource("3_aurum_btn")

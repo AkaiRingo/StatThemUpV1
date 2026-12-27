@@ -589,6 +589,7 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	var team: Team = Team.new([Member.new(knight_empty, false, -1), Member.new(mage, true, 0)], "ui_m4_team")
 	var inv: Inventory = Inventory.new(8, Wallet.new(5000), [], "ui_m4_inv")
 	var acct: AccountState = AccountState.new(0, "ui_m4_acct")
+	acct.unlock_all_library_nodes()
 	var prog: WorldMapProgress = WorldMapProgress.new()
 	var lib_view: LibraryView = LIBRARY_VIEW_SCENE.instantiate() as LibraryView
 	lib_view.set_services(local_dialogs, team, inv, acct, reg, prog, local_toasts)
@@ -597,7 +598,7 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 
 	lib_view.get_skill_tree_reset_tab_button().pressed.emit()
 	await get_tree().process_frame
-	assert_eq(lib_view.get_active_tab(), 2)
+	assert_eq(lib_view.get_active_tab(), LibraryView.TAB_TREE_RESET)
 	assert_eq((lib_view.get_node("%TreeResetMembersContainer") as GridContainer).columns, 4)
 	var tree_mvs: Array[MemberView] = lib_view.get_tree_reset_member_views()
 	assert_eq(tree_mvs.size(), 1)

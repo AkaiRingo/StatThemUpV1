@@ -12,7 +12,10 @@ signal stage_go_to_requested(map_id: String, stage_number: int)
 const MAP_STAGES_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/map_stages_dialog_view.tscn")
 const FALLBACK_MAP_BACKGROUND: Texture2D = preload("res://assets/backgrounds/bg_whispering_woods.png")
 const MAP_CARD_MIN_HEIGHT: float = 180.0
+const MAX_VISIBLE_MAPS_WITHOUT_SCROLL: int = 4
+const MAPS_LIST_SEPARATION: float = 14.0
 
+@onready var _maps_scroll: ScrollContainer = %MapsScroll
 @onready var _maps_list: VBoxContainer = %MapsList
 
 var _progress: WorldMapProgress = null
@@ -137,7 +140,13 @@ func _rebuild_maps_list(all_maps: Array[MapDefinition]) -> void:
 	_clear_map_buttons()
 	var selected_id: String = _progress.selected_map_id if _progress != null else ""
 
-	for map_def: MapDefinition in all_maps:
+	var visible_count: int = clampi(all_maps.size(), 1, MAX_VISIBLE_MAPS_WITHOUT_SCROLL)
+	var scroll_h: float = float(visible_count) * MAP_CARD_MIN_HEIGHT + float(maxi(0, visible_count - 1)) * MAPS_LIST_SEPARATION
+	if _maps_scroll != null:
+		_maps_scroll.custom_minimum_size = Vector2(0.0, scroll_h)
+
+	for idx: int in range(all_maps.size() - 1, -1, -1):
+		var map_def: MapDefinition = all_maps[idx]
 		var unlocked: bool = _progress == null or _progress.is_map_unlocked(map_def.id)
 		var cleared: int = _progress.get_highest_cleared_stage(map_def.id) if _progress != null else 0
 		var total_stages: int = map_def.get_effective_stage_count()
@@ -249,6 +258,17 @@ func _rebuild_maps_list(all_maps: Array[MapDefinition]) -> void:
 		_maps_list.add_child(btn)
 		_map_buttons.append(btn)
 		_map_button_callbacks.append({"button": btn, "callback": cb})
+
+	if all_maps.size() > MAX_VISIBLE_MAPS_WITHOUT_SCROLL and _maps_scroll != null:
+		call_deferred("_scroll_maps_to_bottom")
+
+
+func _scroll_maps_to_bottom() -> void:
+	if not is_node_ready() or _maps_scroll == null or not is_instance_valid(_maps_scroll):
+		return
+	var vbar: VScrollBar = _maps_scroll.get_v_scroll_bar()
+	if vbar != null:
+		_maps_scroll.scroll_vertical = int(vbar.max_value)
 
 
 func _apply_map_button_style(btn: Button) -> void:

@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 17
+const LATEST_SCHEMA_VERSION: int = 18
 
 
 static func get_default_migrations() -> Dictionary:
@@ -25,6 +25,7 @@ static func get_default_migrations() -> Dictionary:
 		15: _v15_statements(),
 		16: _v16_statements(),
 		17: _v17_statements(),
+		18: _v18_statements(),
 	}
 
 
@@ -352,4 +353,10 @@ static func _v17_statements() -> Array[String]:
 			is_pinned INTEGER NOT NULL DEFAULT 0
 		);""",
 		"CREATE INDEX IF NOT EXISTS idx_combat_replays_mode_created ON combat_replays (battle_mode, is_pinned DESC, created_at_utc DESC);",
+	]
+
+
+static func _v18_statements() -> Array[String]:
+	return [
+		"ALTER TABLE account_state ADD COLUMN unlocked_library_nodes_json TEXT NOT NULL DEFAULT '[]';",
 	]

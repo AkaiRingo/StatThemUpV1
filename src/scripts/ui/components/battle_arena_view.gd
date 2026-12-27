@@ -1056,6 +1056,8 @@ func _spawn_damage_impact_vfx(
 	actor_is_left: bool,
 	pace: float = 1.0
 ) -> void:
+	if bool(spec.get("suppress_impact_vfx", false)):
+		return
 	var unit_scale: float = t_token.get_visual_scale_magnitude()
 	if is_blocked:
 		_spawn_oneshot_vfx("vfx_impact_block", _resolve_vfx_anchor(t_token, "vfx_impact_block"), 2.5 * unit_scale, not is_left_target, false, Color.WHITE, 1.0)

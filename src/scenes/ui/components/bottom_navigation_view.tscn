@@ -10,7 +10,6 @@
 [ext_resource type="Texture2D" path="res://assets/icons/icon_nav_menu.png" id="8_icon_menu"]
 
 [node name="BottomNavigation" type="Control"]
-custom_minimum_size = Vector2(0, 120)
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

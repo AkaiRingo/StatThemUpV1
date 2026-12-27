@@ -26,9 +26,9 @@
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_disabled"]
 content_margin_left = 16.0
-content_margin_top = 8.0
+content_margin_top = 13.0
 content_margin_right = 16.0
-content_margin_bottom = 14.0
+content_margin_bottom = 19.0
 texture = ExtResource("6_btn_disabled")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
@@ -37,9 +37,9 @@ texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_normal"]
 content_margin_left = 16.0
-content_margin_top = 8.0
+content_margin_top = 13.0
 content_margin_right = 16.0
-content_margin_bottom = 14.0
+content_margin_bottom = 19.0
 texture = ExtResource("7_accent_normal")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
@@ -48,9 +48,9 @@ texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_hover"]
 content_margin_left = 16.0
-content_margin_top = 8.0
+content_margin_top = 13.0
 content_margin_right = 16.0
-content_margin_bottom = 14.0
+content_margin_bottom = 19.0
 texture = ExtResource("8_accent_hover")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
@@ -59,9 +59,9 @@ texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_accent_pressed"]
 content_margin_left = 16.0
-content_margin_top = 12.0
+content_margin_top = 17.0
 content_margin_right = 16.0
-content_margin_bottom = 10.0
+content_margin_bottom = 15.0
 texture = ExtResource("9_accent_pressed")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
@@ -81,9 +81,9 @@ texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_focus"]
 content_margin_left = 16.0
-content_margin_top = 8.0
+content_margin_top = 13.0
 content_margin_right = 16.0
-content_margin_bottom = 14.0
+content_margin_bottom = 19.0
 texture = ExtResource("4_btn_focus")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
@@ -92,9 +92,9 @@ texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_hover"]
 content_margin_left = 16.0
-content_margin_top = 8.0
+content_margin_top = 13.0
 content_margin_right = 16.0
-content_margin_bottom = 14.0
+content_margin_bottom = 19.0
 texture = ExtResource("3_btn_hover")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
@@ -103,9 +103,9 @@ texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_normal"]
 content_margin_left = 16.0
-content_margin_top = 8.0
+content_margin_top = 13.0
 content_margin_right = 16.0
-content_margin_bottom = 14.0
+content_margin_bottom = 19.0
 texture = ExtResource("2_btn_normal")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
@@ -114,9 +114,9 @@ texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_button_pressed"]
 content_margin_left = 16.0
-content_margin_top = 12.0
+content_margin_top = 17.0
 content_margin_right = 16.0
-content_margin_bottom = 10.0
+content_margin_bottom = 15.0
 texture = ExtResource("5_btn_pressed")
 texture_margin_left = 20.0
 texture_margin_top = 20.0
@@ -197,6 +197,11 @@ AccentButton/styles/focus = SubResource("StyleBoxTexture_accent_normal")
 AccentButton/styles/hover = SubResource("StyleBoxTexture_accent_hover")
 AccentButton/styles/normal = SubResource("StyleBoxTexture_accent_normal")
 AccentButton/styles/pressed = SubResource("StyleBoxTexture_accent_pressed")
+AurumButton/constants/minimum_height = 80
+BottomNavButton/constants/minimum_height = 132
+BottomNavButton/constants/icon_size = 80
+CompactButton/base_type = &"Button"
+CompactButton/font_sizes/font_size = 36
 AccentPanel/base_type = &"PanelContainer"
 AccentPanel/styles/panel = SubResource("StyleBoxTexture_panel_accent")
 Button/colors/font_color = Color(0.95, 0.94, 0.97, 1)

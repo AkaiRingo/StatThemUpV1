@@ -1,21 +1,45 @@
 class_name LibraryView
 extends PanelContainer
 
-## Library building view with 3 bottom tabs:
-## - Tab 0: Skill Reset (TeamView-styled 4-col hero grid opening LibrarySkillResetDialogView)
-## - Tab 1: Rune Fusion (deterministic 3-to-1 Rune Fusion with batch support)
-## - Tab 2: Tree Reset (TeamView-styled 4-col hero grid opening LibraryTreeResetDialogView)
+## Library building view with 4 bottom tabs:
+## - Tab 0: Research (3-node feature unlock tree for Runes, Skill Reset, and Tree Reset)
+## - Tab 1: Skill Reset (TeamView-styled 4-col hero grid opening LibrarySkillResetDialogView)
+## - Tab 2: Rune Fusion (deterministic 3-to-1 Rune Fusion with batch support)
+## - Tab 3: Tree Reset (TeamView-styled 4-col hero grid opening LibraryTreeResetDialogView)
 
 const MEMBER_SCENE: PackedScene = preload("res://scenes/ui/components/member_view.tscn")
 const SKILL_RESET_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/library_skill_reset_dialog_view.tscn")
 const TREE_RESET_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/library_tree_reset_dialog_view.tscn")
 
+const TAB_RESEARCH: int = 0
+const TAB_SKILL_RESET: int = 1
+const TAB_RUNE_FUSION: int = 2
+const TAB_TREE_RESET: int = 3
+
+const RESEARCH_NODE_SIZE: float = 124.0
+const RESEARCH_NODE_ICON_SIZE: float = 84.0
+const RESEARCH_COL_RATIOS: Array[float] = [0.20, 0.50, 0.80]
+const RESEARCH_ROW_Y: Array[float] = [28.0, 224.0]
+const RESEARCH_LABEL_WIDTH: float = 240.0
+
 @onready var _mastery_pool_label: Label = %MasteryPoolLabel
 @onready var _aurum_label: Label = %AurumLabel
 @onready var _tab_row: HBoxContainer = %TabRow
+@onready var _research_tab_button: Button = %ResearchTabButton
 @onready var _skill_reset_tab_button: Button = %SkillResetTabButton
 @onready var _rune_fusion_tab_button: Button = %RuneFusionTabButton
 @onready var _skill_tree_reset_tab_button: Button = %SkillTreeResetTabButton
+@onready var _research_tab: VBoxContainer = %ResearchTab
+@onready var _research_hint_label: Label = %ResearchHintLabel
+@onready var _research_tree_canvas: Control = %ResearchTreeCanvas
+@onready var _research_edges_layer: Control = %ResearchEdgesLayer
+@onready var _research_nodes_layer: Control = %ResearchNodesLayer
+@onready var _research_node_icon: TextureRect = %ResearchNodeIcon
+@onready var _research_node_title_label: Label = %ResearchNodeTitleLabel
+@onready var _research_node_status_label: Label = %ResearchNodeStatusLabel
+@onready var _research_node_desc_label: Label = %ResearchNodeDescLabel
+@onready var _research_node_error_label: Label = %ResearchNodeErrorLabel
+@onready var _research_unlock_button: AurumButton = %ResearchUnlockButton
 @onready var _skill_reset_tab: VBoxContainer = %SkillResetTab
 @onready var _rune_fusion_tab: VBoxContainer = %RuneFusionTab
 @onready var _skill_tree_reset_tab: VBoxContainer = %SkillTreeResetTab
@@ -45,7 +69,11 @@ var _connected_inventory: Inventory = null
 var _connected_wallet: Wallet = null
 var _connected_account: AccountState = null
 
-var _active_tab: int = 0
+var _active_tab: int = TAB_RESEARCH
+var _selected_research_node_id: String = "lib_unlock_runes"
+var _research_node_buttons: Dictionary = {}
+var _research_button_callbacks: Array[Dictionary] = []
+var _research_edge_segments: Array[Dictionary] = []
 var _fusion_counts: Dictionary = {}
 var _fusion_card_nodes: Array[PanelContainer] = []
 var _button_callbacks: Array[Dictionary] = []
@@ -93,9 +121,20 @@ func init_data(data: Variant) -> void:
 
 
 func select_tab(tab_idx: int) -> void:
-	_active_tab = clampi(tab_idx, 0, 2)
+	var target: int = clampi(tab_idx, TAB_RESEARCH, TAB_TREE_RESET)
+	if not _is_tab_unlocked(target):
+		target = TAB_RESEARCH
+	_active_tab = target
 	if is_node_ready():
 		_sync_tabs()
+
+
+func select_research_node(node_id: String) -> void:
+	if LibraryNodeDefinition.get_by_id(node_id) == null:
+		return
+	_selected_research_node_id = node_id
+	if is_node_ready():
+		_refresh_research_tab()
 
 
 func get_active_tab() -> int:
@@ -104,6 +143,10 @@ func get_active_tab() -> int:
 
 func get_tab_row() -> HBoxContainer:
 	return _tab_row
+
+
+func get_research_tab_button() -> Button:
+	return _research_tab_button
 
 
 func get_skill_reset_tab_button() -> Button:
@@ -116,6 +159,14 @@ func get_rune_fusion_tab_button() -> Button:
 
 func get_skill_tree_reset_tab_button() -> Button:
 	return _skill_tree_reset_tab_button
+
+
+func get_research_node_button(node_id: String) -> Button:
+	return _research_node_buttons.get(node_id, null) as Button
+
+
+func get_research_unlock_button() -> AurumButton:
+	return _research_unlock_button
 
 
 func get_skill_reset_hint_label() -> Label:
@@ -203,15 +254,25 @@ func open_tree_reset_for_character(character: Character) -> LibraryTreeResetDial
 
 
 func _ready() -> void:
+	ButtonFeedback.attach(_research_tab_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_skill_reset_tab_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_rune_fusion_tab_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_skill_tree_reset_tab_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_research_unlock_button, "ui_click", HapticsService.Preset.CONFIRM)
+	if not _research_tab_button.pressed.is_connected(_on_research_tab_pressed):
+		_research_tab_button.pressed.connect(_on_research_tab_pressed)
 	if not _skill_reset_tab_button.pressed.is_connected(_on_skill_reset_tab_pressed):
 		_skill_reset_tab_button.pressed.connect(_on_skill_reset_tab_pressed)
 	if not _rune_fusion_tab_button.pressed.is_connected(_on_rune_fusion_tab_pressed):
 		_rune_fusion_tab_button.pressed.connect(_on_rune_fusion_tab_pressed)
 	if not _skill_tree_reset_tab_button.pressed.is_connected(_on_skill_tree_reset_tab_pressed):
 		_skill_tree_reset_tab_button.pressed.connect(_on_skill_tree_reset_tab_pressed)
+	if not _research_unlock_button.pressed.is_connected(_on_research_unlock_pressed):
+		_research_unlock_button.pressed.connect(_on_research_unlock_pressed)
+	if not _research_edges_layer.draw.is_connected(_on_research_edges_draw):
+		_research_edges_layer.draw.connect(_on_research_edges_draw)
+	if not _research_tree_canvas.resized.is_connected(_on_research_canvas_resized):
+		_research_tree_canvas.resized.connect(_on_research_canvas_resized)
 	_connect_domain_signals()
 	_refresh_all()
 
@@ -221,12 +282,20 @@ func _exit_tree() -> void:
 	_clear_dynamic_callbacks()
 	_disconnect_member_views(_skill_reset_members_container, _on_skill_reset_member_clicked)
 	_disconnect_member_views(_tree_reset_members_container, _on_tree_reset_member_clicked)
+	if _research_tab_button != null and is_instance_valid(_research_tab_button) and _research_tab_button.pressed.is_connected(_on_research_tab_pressed):
+		_research_tab_button.pressed.disconnect(_on_research_tab_pressed)
 	if _skill_reset_tab_button != null and is_instance_valid(_skill_reset_tab_button) and _skill_reset_tab_button.pressed.is_connected(_on_skill_reset_tab_pressed):
 		_skill_reset_tab_button.pressed.disconnect(_on_skill_reset_tab_pressed)
 	if _rune_fusion_tab_button != null and is_instance_valid(_rune_fusion_tab_button) and _rune_fusion_tab_button.pressed.is_connected(_on_rune_fusion_tab_pressed):
 		_rune_fusion_tab_button.pressed.disconnect(_on_rune_fusion_tab_pressed)
 	if _skill_tree_reset_tab_button != null and is_instance_valid(_skill_tree_reset_tab_button) and _skill_tree_reset_tab_button.pressed.is_connected(_on_skill_tree_reset_tab_pressed):
 		_skill_tree_reset_tab_button.pressed.disconnect(_on_skill_tree_reset_tab_pressed)
+	if _research_unlock_button != null and is_instance_valid(_research_unlock_button) and _research_unlock_button.pressed.is_connected(_on_research_unlock_pressed):
+		_research_unlock_button.pressed.disconnect(_on_research_unlock_pressed)
+	if _research_edges_layer != null and is_instance_valid(_research_edges_layer) and _research_edges_layer.draw.is_connected(_on_research_edges_draw):
+		_research_edges_layer.draw.disconnect(_on_research_edges_draw)
+	if _research_tree_canvas != null and is_instance_valid(_research_tree_canvas) and _research_tree_canvas.resized.is_connected(_on_research_canvas_resized):
+		_research_tree_canvas.resized.disconnect(_on_research_canvas_resized)
 
 
 func _notification(what: int) -> void:
@@ -245,19 +314,22 @@ func _refresh_all() -> void:
 	_refresh_pending = false
 	if not is_node_ready() or not is_instance_valid(self):
 		return
+	_research_tab_button.text = tr("LIBRARY_TAB_RESEARCH")
 	_skill_reset_tab_button.text = tr("LIBRARY_TAB_SKILL_RESET")
 	_rune_fusion_tab_button.text = tr("LIBRARY_TAB_RUNE_FUSION")
 	_skill_tree_reset_tab_button.text = tr("LIBRARY_TAB_SKILLTREE_RESET")
+	_research_hint_label.text = tr("LIBRARY_RESEARCH_HINT")
 	_skill_reset_hint_label.text = tr("LIBRARY_SKILL_RESET_CHOOSE_HERO")
 	_rune_fusion_hint_label.text = tr("LIBRARY_RUNE_FUSION_HINT_FMT") % RuneFusionService.get_required_count()
 	_tree_reset_hint_label.text = tr("LIBRARY_TREE_RESET_CHOOSE_HERO")
 	_fusion_empty_label.text = tr("LIBRARY_FUSION_EMPTY")
 	_refresh_resources()
-	_sync_tabs()
 	_clear_dynamic_callbacks()
+	_refresh_research_tab()
 	_rebuild_skill_reset_tab()
 	_rebuild_rune_fusion_tab()
 	_rebuild_skill_tree_reset_tab()
+	_sync_tabs()
 
 
 func _refresh_resources() -> void:
@@ -270,16 +342,257 @@ func _refresh_resources() -> void:
 	_aurum_label.text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
 
 
+func _is_tab_unlocked(tab_idx: int) -> bool:
+	var acct: AccountState = _resolve_account_state()
+	match tab_idx:
+		TAB_SKILL_RESET:
+			return LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_SKILL_RESET)
+		TAB_RUNE_FUSION:
+			return LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES)
+		TAB_TREE_RESET:
+			return LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_TREE_RESET)
+		_:
+			return true
+
+
 func _sync_tabs() -> void:
-	var on_reset: bool = (_active_tab == 0)
-	var on_fusion: bool = (_active_tab == 1)
-	var on_tree_reset: bool = (_active_tab == 2)
+	var skill_unlocked: bool = _is_tab_unlocked(TAB_SKILL_RESET)
+	var rune_unlocked: bool = _is_tab_unlocked(TAB_RUNE_FUSION)
+	var tree_unlocked: bool = _is_tab_unlocked(TAB_TREE_RESET)
+
+	_skill_reset_tab_button.disabled = not skill_unlocked
+	_rune_fusion_tab_button.disabled = not rune_unlocked
+	_skill_tree_reset_tab_button.disabled = not tree_unlocked
+
+	_skill_reset_tab_button.tooltip_text = "" if skill_unlocked else tr("LIBRARY_TAB_LOCKED_HINT")
+	_rune_fusion_tab_button.tooltip_text = "" if rune_unlocked else tr("LIBRARY_TAB_LOCKED_HINT")
+	_skill_tree_reset_tab_button.tooltip_text = "" if tree_unlocked else tr("LIBRARY_TAB_LOCKED_HINT")
+
+	if not _is_tab_unlocked(_active_tab):
+		_active_tab = TAB_RESEARCH
+
+	var on_research: bool = (_active_tab == TAB_RESEARCH)
+	var on_reset: bool = (_active_tab == TAB_SKILL_RESET)
+	var on_fusion: bool = (_active_tab == TAB_RUNE_FUSION)
+	var on_tree_reset: bool = (_active_tab == TAB_TREE_RESET)
+
+	_research_tab.visible = on_research
 	_skill_reset_tab.visible = on_reset
 	_rune_fusion_tab.visible = on_fusion
 	_skill_tree_reset_tab.visible = on_tree_reset
+
+	_research_tab_button.theme_type_variation = &"AccentButton" if on_research else &""
 	_skill_reset_tab_button.theme_type_variation = &"AccentButton" if on_reset else &""
 	_rune_fusion_tab_button.theme_type_variation = &"AccentButton" if on_fusion else &""
 	_skill_tree_reset_tab_button.theme_type_variation = &"AccentButton" if on_tree_reset else &""
+
+
+func _refresh_research_tab() -> void:
+	_clear_research_buttons()
+	_research_edge_segments.clear()
+	_clear_container(_research_nodes_layer)
+
+	var acct: AccountState = _resolve_account_state()
+	var inv: Inventory = _resolve_inventory()
+	var nodes: Array[LibraryNodeDefinition] = LibraryNodeDefinition.all_nodes()
+	if nodes.is_empty():
+		return
+	if LibraryNodeDefinition.get_by_id(_selected_research_node_id) == null:
+		_selected_research_node_id = nodes[0].id
+
+	var canvas_w: float = maxf(680.0, _research_tree_canvas.size.x)
+	var centers: Dictionary = {}
+	var states: Dictionary = {}
+	for n: LibraryNodeDefinition in nodes:
+		var rect: Rect2 = _compute_research_node_rect(n, canvas_w)
+		centers[n.id] = rect.get_center()
+		states[n.id] = LibraryFeatureService.get_node_state(acct, inv, n)
+
+	for n: LibraryNodeDefinition in nodes:
+		var tgt_center: Vector2 = centers[n.id] as Vector2
+		var st_info: Dictionary = states[n.id] as Dictionary
+		var n_state: int = int(st_info["state"])
+		for prereq_id: String in n.prerequisite_node_ids:
+			if not centers.has(prereq_id):
+				continue
+			var src_center: Vector2 = centers[prereq_id] as Vector2
+			var edge_col: Color = Color(0.32, 0.36, 0.46, 0.72)
+			if n_state == LibraryFeatureService.NodeState.UNLOCKED:
+				edge_col = Color(0.95, 0.78, 0.30, 0.95)
+			elif n_state == LibraryFeatureService.NodeState.AVAILABLE:
+				edge_col = Color(0.42, 0.84, 1.0, 0.92)
+			_research_edge_segments.append({"from": src_center, "to": tgt_center, "color": edge_col})
+
+	for n: LibraryNodeDefinition in nodes:
+		var rect: Rect2 = _compute_research_node_rect(n, canvas_w)
+		var st_info: Dictionary = states[n.id] as Dictionary
+		var n_state: int = int(st_info["state"])
+		var btn: Button = _build_research_node_button(n, n_state, rect)
+		_research_nodes_layer.add_child(btn)
+		_research_node_buttons[n.id] = btn
+
+		var lbl: Label = Label.new()
+		lbl.name = "ResearchNodeLabel_%s" % n.id
+		lbl.text = n.get_localized_name()
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.position = Vector2(rect.get_center().x - RESEARCH_LABEL_WIDTH * 0.5, rect.end.y + 6.0)
+		lbl.size = Vector2(RESEARCH_LABEL_WIDTH, 42.0)
+		lbl.add_theme_font_size_override(&"font_size", 36)
+		lbl.add_theme_color_override(
+			&"font_color",
+			Color(0.98, 0.84, 0.38, 1.0)
+			if n_state == LibraryFeatureService.NodeState.UNLOCKED
+			else (Color(0.84, 0.94, 1.0, 1.0) if n_state == LibraryFeatureService.NodeState.AVAILABLE else Color(0.60, 0.64, 0.74, 0.9))
+		)
+		_research_nodes_layer.add_child(lbl)
+
+	_research_edges_layer.queue_redraw()
+	_refresh_research_detail(acct, inv)
+
+
+func _refresh_research_detail(acct: AccountState, inv: Inventory) -> void:
+	var node: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id(_selected_research_node_id)
+	if node == null:
+		return
+	var st_info: Dictionary = LibraryFeatureService.get_node_state(acct, inv, node)
+	var n_state: int = int(st_info["state"])
+	var is_unlocked: bool = bool(st_info["is_unlocked"])
+
+	_research_node_icon.texture = node.get_icon_texture()
+	_research_node_title_label.text = node.get_localized_name()
+	_research_node_desc_label.text = node.get_localized_description()
+
+	if is_unlocked:
+		_research_node_status_label.text = tr("LIBRARY_NODE_UNLOCKED_TAG")
+		_research_node_status_label.add_theme_color_override(&"font_color", Color(0.46, 0.92, 0.58, 1.0))
+	elif n_state == LibraryFeatureService.NodeState.AVAILABLE:
+		_research_node_status_label.text = tr("LIBRARY_NODE_AVAILABLE_TAG")
+		_research_node_status_label.add_theme_color_override(&"font_color", Color(0.42, 0.84, 1.0, 1.0))
+	else:
+		_research_node_status_label.text = tr("LIBRARY_NODE_LOCKED_TAG")
+		_research_node_status_label.add_theme_color_override(&"font_color", Color(0.68, 0.72, 0.80, 1.0))
+
+	var err_msg: String = str(st_info["error_message"])
+	_research_node_error_label.visible = (not is_unlocked and not err_msg.is_empty())
+	_research_node_error_label.text = err_msg
+
+	if is_unlocked:
+		_research_unlock_button.configure(tr("LIBRARY_NODE_UNLOCKED_TAG"), 0, false)
+		_research_unlock_button.disabled = true
+	else:
+		_research_unlock_button.configure(
+			tr("LIBRARY_NODE_UNLOCK_BTN"),
+			int(st_info["aurum_cost"]),
+			not bool(st_info["has_enough_aurum"])
+		)
+		_research_unlock_button.disabled = not bool(st_info["can_unlock"])
+
+
+func _build_research_node_button(
+	node: LibraryNodeDefinition,
+	n_state: int,
+	rect: Rect2
+) -> Button:
+	var is_selected: bool = (node.id == _selected_research_node_id)
+	var btn: Button = Button.new()
+	btn.name = "ResearchNode_%s" % node.id
+	btn.position = rect.position
+	btn.size = rect.size
+	btn.custom_minimum_size = rect.size
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	btn.text = ""
+	btn.tooltip_text = node.get_localized_name()
+
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.set_corner_radius_all(10)
+	var border_w: int = 5 if is_selected else 3
+	style.set_border_width_all(border_w)
+	match n_state:
+		LibraryFeatureService.NodeState.UNLOCKED:
+			style.bg_color = Color(0.22, 0.19, 0.10, 0.98)
+			style.border_color = Color(1.0, 0.92, 0.56, 1.0) if is_selected else Color(0.92, 0.74, 0.28, 0.95)
+		LibraryFeatureService.NodeState.AVAILABLE:
+			style.bg_color = Color(0.10, 0.20, 0.28, 0.98)
+			style.border_color = Color(0.84, 0.98, 1.0, 1.0) if is_selected else Color(0.38, 0.82, 0.98, 0.98)
+		_:
+			style.bg_color = Color(0.11, 0.12, 0.17, 0.94)
+			style.border_color = Color(0.68, 0.76, 0.92, 0.95) if is_selected else Color(0.30, 0.34, 0.44, 0.86)
+	btn.add_theme_stylebox_override(&"normal", style)
+	btn.add_theme_stylebox_override(&"hover", style)
+	btn.add_theme_stylebox_override(&"pressed", style)
+	btn.add_theme_stylebox_override(&"focus", style)
+
+	var icon_offset: float = (RESEARCH_NODE_SIZE - RESEARCH_NODE_ICON_SIZE) * 0.5
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.name = "NodeIcon"
+	icon_rect.texture = node.get_icon_texture()
+	icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.position = Vector2(icon_offset, icon_offset)
+	icon_rect.size = Vector2(RESEARCH_NODE_ICON_SIZE, RESEARCH_NODE_ICON_SIZE)
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if n_state == LibraryFeatureService.NodeState.LOCKED:
+		icon_rect.modulate = Color(0.58, 0.60, 0.68, 0.82)
+	btn.add_child(icon_rect)
+
+	ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
+	var cb: Callable = _on_research_node_pressed.bind(node.id)
+	btn.pressed.connect(cb)
+	_research_button_callbacks.append({"button": btn, "callback": cb})
+	return btn
+
+
+func _compute_research_node_rect(node: LibraryNodeDefinition, canvas_w: float) -> Rect2:
+	var col_idx: int = clampi(node.grid_col, 0, RESEARCH_COL_RATIOS.size() - 1)
+	var row_idx: int = clampi(node.grid_row, 0, RESEARCH_ROW_Y.size() - 1)
+	var cx: float = canvas_w * RESEARCH_COL_RATIOS[col_idx]
+	return Rect2(cx - RESEARCH_NODE_SIZE * 0.5, RESEARCH_ROW_Y[row_idx], RESEARCH_NODE_SIZE, RESEARCH_NODE_SIZE)
+
+
+func _clear_research_buttons() -> void:
+	for entry: Dictionary in _research_button_callbacks:
+		var raw_btn: Variant = entry.get("button", null)
+		if raw_btn == null or not is_instance_valid(raw_btn):
+			continue
+		var btn: Button = raw_btn as Button
+		var cb: Callable = entry.get("callback", Callable()) as Callable
+		if btn != null and btn.pressed.is_connected(cb):
+			btn.pressed.disconnect(cb)
+	_research_button_callbacks.clear()
+	_research_node_buttons.clear()
+
+
+func _on_research_canvas_resized() -> void:
+	if is_node_ready():
+		_refresh_research_tab()
+
+
+func _on_research_edges_draw() -> void:
+	for seg: Dictionary in _research_edge_segments:
+		var from_pt: Vector2 = seg["from"] as Vector2
+		var to_pt: Vector2 = seg["to"] as Vector2
+		var col: Color = seg["color"] as Color
+		_research_edges_layer.draw_line(from_pt, to_pt, col, 6.0, true)
+
+
+func _on_research_node_pressed(node_id: String) -> void:
+	select_research_node(node_id)
+
+
+func _on_research_unlock_pressed() -> void:
+	var acct: AccountState = _resolve_account_state()
+	var inv: Inventory = _resolve_inventory()
+	var node: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id(_selected_research_node_id)
+	if acct == null or node == null:
+		return
+	var res: DomainResult = LibraryFeatureService.try_unlock_node(acct, inv, node.id)
+	if res.is_failure():
+		_show_warning_toast(res.error_message)
+		return
+	_show_success_toast(tr("TOAST_LIBRARY_NODE_UNLOCKED_FMT") % node.get_localized_name())
+	_refresh_all()
 
 
 func _rebuild_skill_reset_tab() -> void:
@@ -482,8 +795,9 @@ func _build_fusion_card(group: Dictionary, inv: Inventory, reg: ItemRegistry) ->
 
 	var minus_btn: Button = Button.new()
 	minus_btn.name = "MinusButton"
+	minus_btn.theme_type_variation = &"CompactButton"
 	minus_btn.text = "-"
-	minus_btn.custom_minimum_size = Vector2(64.0, 64.0)
+	minus_btn.custom_minimum_size = Vector2(64.0, 0.0)
 	minus_btn.focus_mode = Control.FOCUS_NONE
 	minus_btn.disabled = (max_fusions <= 0 or chosen_count <= 1)
 	ButtonFeedback.attach(minus_btn, "ui_click", HapticsService.Preset.TAP)
@@ -502,8 +816,9 @@ func _build_fusion_card(group: Dictionary, inv: Inventory, reg: ItemRegistry) ->
 
 	var plus_btn: Button = Button.new()
 	plus_btn.name = "PlusButton"
+	plus_btn.theme_type_variation = &"CompactButton"
 	plus_btn.text = "+"
-	plus_btn.custom_minimum_size = Vector2(64.0, 64.0)
+	plus_btn.custom_minimum_size = Vector2(64.0, 0.0)
 	plus_btn.focus_mode = Control.FOCUS_NONE
 	plus_btn.disabled = (max_fusions <= 0 or chosen_count >= max_fusions)
 	ButtonFeedback.attach(plus_btn, "ui_click", HapticsService.Preset.TAP)
@@ -514,8 +829,9 @@ func _build_fusion_card(group: Dictionary, inv: Inventory, reg: ItemRegistry) ->
 
 	var max_btn: Button = Button.new()
 	max_btn.name = "MaxButton"
+	max_btn.theme_type_variation = &"CompactButton"
 	max_btn.text = tr("LIBRARY_FUSION_MAX")
-	max_btn.custom_minimum_size = Vector2(88.0, 64.0)
+	max_btn.custom_minimum_size = Vector2(88.0, 0.0)
 	max_btn.focus_mode = Control.FOCUS_NONE
 	var max_affordable: int = int(group["max_affordable_fusions"])
 	var target_max: int = maxi(1, max_affordable if max_affordable > 0 else max_fusions)
@@ -526,13 +842,16 @@ func _build_fusion_card(group: Dictionary, inv: Inventory, reg: ItemRegistry) ->
 	_button_callbacks.append({"button": max_btn, "callback": max_cb})
 	ctrl_row.add_child(max_btn)
 
-	var fuse_btn: Button = Button.new()
+	var fuse_btn: AurumButton = AurumButton.new()
 	fuse_btn.name = "FuseButton"
 	fuse_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fuse_btn.custom_minimum_size = Vector2(0.0, 64.0)
 	fuse_btn.focus_mode = Control.FOCUS_NONE
 	fuse_btn.theme_type_variation = &"AccentButton"
-	fuse_btn.text = tr("LIBRARY_FUSION_BTN_FMT") % GameConfig.format_number(int(preview["total_aurum_cost"]))
+	fuse_btn.configure(
+		tr("LIBRARY_FUSION_ACTION_BTN"),
+		int(preview["total_aurum_cost"]),
+		not bool(preview["has_enough_aurum"])
+	)
 	fuse_btn.disabled = not bool(preview["can_fuse"])
 	ButtonFeedback.attach(fuse_btn, "ui_click", HapticsService.Preset.CONFIRM)
 	var fuse_cb: Callable = _on_fuse_pressed.bind(key, r_def, src_rarity)
@@ -556,16 +875,20 @@ func _build_fusion_card(group: Dictionary, inv: Inventory, reg: ItemRegistry) ->
 	return card
 
 
+func _on_research_tab_pressed() -> void:
+	select_tab(TAB_RESEARCH)
+
+
 func _on_skill_reset_tab_pressed() -> void:
-	select_tab(0)
+	select_tab(TAB_SKILL_RESET)
 
 
 func _on_rune_fusion_tab_pressed() -> void:
-	select_tab(1)
+	select_tab(TAB_RUNE_FUSION)
 
 
 func _on_skill_tree_reset_tab_pressed() -> void:
-	select_tab(2)
+	select_tab(TAB_TREE_RESET)
 
 
 func _on_skill_reset_member_clicked(_member_view: MemberView, member: Member) -> void:
@@ -661,10 +984,14 @@ func _on_wallet_changed(_delta: int) -> void:
 
 
 func _clear_dynamic_callbacks() -> void:
+	_clear_research_buttons()
 	for entry: Dictionary in _button_callbacks:
-		var btn: Button = entry.get("button", null) as Button
+		var raw_btn: Variant = entry.get("button", null)
+		if raw_btn == null or not is_instance_valid(raw_btn):
+			continue
+		var btn: Button = raw_btn as Button
 		var cb: Callable = entry.get("callback", Callable()) as Callable
-		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(cb):
+		if btn != null and btn.pressed.is_connected(cb):
 			btn.pressed.disconnect(cb)
 	_button_callbacks.clear()
 

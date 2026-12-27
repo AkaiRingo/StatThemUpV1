@@ -324,37 +324,31 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="SpeedButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=365767265]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 80)
+[node name="LeftHudGroup" type="HBoxContainer" parent="MarginContainer/RootVBox/HudRowMargin/HudRow"]
 layout_mode = 2
-text = "x1"
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="LoopButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=588440769]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 80)
-layout_mode = 2
-toggle_mode = true
-text = "BATTLE_LOOP"
-
-[node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=1448967071]
+[node name="AfkButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/LeftHudGroup" unique_id=1448967071]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(168, 80)
 layout_mode = 2
 text = "AFK_BTN_SHORT"
 
-[node name="HudSpacer" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=1509272465]
+[node name="CenterHudGroup" type="HBoxContainer" parent="MarginContainer/RootVBox/HudRowMargin/HudRow"]
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_horizontal = 4
 mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="LeftActionSlot" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow"]
+[node name="LeftActionSlot" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="PrevStageButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/LeftActionSlot" unique_id=2072010546]
+[node name="PrevStageButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup/LeftActionSlot" unique_id=2072010546]
 unique_name_in_owner = true
 texture_filter = 1
 layout_mode = 1
@@ -366,7 +360,7 @@ grow_vertical = 2
 icon = ExtResource("4_arrow_left")
 icon_alignment = 1
 
-[node name="FleeButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/LeftActionSlot" unique_id=1628844870]
+[node name="FleeButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup/LeftActionSlot" unique_id=1628844870]
 unique_name_in_owner = true
 visible = false
 texture_filter = 1
@@ -380,20 +374,20 @@ icon = ExtResource("6_icon_battle_flee")
 icon_alignment = 1
 expand_icon = true
 
-[node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow" unique_id=914837471]
+[node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup" unique_id=914837471]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(156, 80)
 layout_mode = 2
 theme_type_variation = &"AccentButton"
 text = "BATTLE_START"
 
-[node name="RightActionSlot" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow"]
+[node name="RightActionSlot" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="NextStageButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/RightActionSlot" unique_id=680437893]
+[node name="NextStageButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup/RightActionSlot" unique_id=680437893]
 unique_name_in_owner = true
 texture_filter = 1
 layout_mode = 1
@@ -405,7 +399,7 @@ grow_vertical = 2
 icon = ExtResource("5_arrow_right")
 icon_alignment = 1
 
-[node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/RightActionSlot" unique_id=1892439118]
+[node name="RetryButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup/RightActionSlot" unique_id=1892439118]
 unique_name_in_owner = true
 visible = false
 texture_filter = 1
@@ -418,3 +412,23 @@ grow_vertical = 2
 icon = ExtResource("7_icon_battle_retry")
 icon_alignment = 1
 expand_icon = true
+
+[node name="RightHudGroup" type="HBoxContainer" parent="MarginContainer/RootVBox/HudRowMargin/HudRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="SpeedButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/RightHudGroup" unique_id=365767265]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 80)
+layout_mode = 2
+text = "x1"
+
+[node name="LoopButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/RightHudGroup" unique_id=588440769]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 80)
+layout_mode = 2
+toggle_mode = true
+text = "BATTLE_LOOP"

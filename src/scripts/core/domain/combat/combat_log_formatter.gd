@@ -33,24 +33,7 @@ static func format_event_summary(event: CombatActionEvent, unit_names_by_uid: Di
 		CombatActionEvent.Kind.BASIC_ATTACK:
 			if event.targets.is_empty():
 				return event.summary
-			var tgt: Dictionary = event.targets[0]
-			var target_uid: String = str(tgt.get("uid", ""))
-			var target_name: String = str(unit_names_by_uid.get(target_uid, tgt.get("name", "")))
-			if target_name.is_empty():
-				target_name = str(tgt.get("name", ""))
-			var total_dmg: int = int(tgt.get("damage", 0)) + int(tgt.get("shield_absorbed", 0))
-			var all_dodged: bool = bool(tgt.get("is_dodged", false))
-			var any_crit: bool = bool(tgt.get("is_crit", false))
-			var text: String = "%s -> %s" % [resolved_actor_name, target_name]
-			if all_dodged:
-				text += " (%s)" % TranslationServer.translate("BATTLE_DODGE")
-			else:
-				text += " -%d" % total_dmg
-				if event.hit_count > 1:
-					text += " (%s)" % (TranslationServer.translate("BATTLE_MULTI_HIT_FMT") % event.hit_count)
-				elif any_crit:
-					text += "!"
-			return text
+			return "%s: %s" % [resolved_actor_name, TranslationServer.translate("BATTLE_AUTO_ATTACK")]
 
 		CombatActionEvent.Kind.SKILL_CAST:
 			var skill_label: String = event.skill_name

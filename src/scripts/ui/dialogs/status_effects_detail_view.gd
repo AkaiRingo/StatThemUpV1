@@ -170,6 +170,8 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 	margin.add_child(hbox)
 
 	var icon_tex: Texture2D = _resolve_icon_texture(effect)
+	var src_skill_id: String = str(effect.get("source_skill_id", "")).strip_edges()
+	var is_shield: bool = (str(effect.get("id", "")) == "shield")
 	if icon_tex != null:
 		var icon_rect: TextureRect = TextureRect.new()
 		icon_rect.custom_minimum_size = Vector2(44, 44)
@@ -177,6 +179,9 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon_rect.texture = icon_tex
+		if is_shield and not src_skill_id.is_empty():
+			var sh_vis: Dictionary = CombatVisualProfile.get_shield_source_visual(src_skill_id)
+			icon_rect.modulate = sh_vis.get("tint", Color.WHITE) as Color
 		hbox.add_child(icon_rect)
 	else:
 		var badge: ColorRect = ColorRect.new()
@@ -190,6 +195,10 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 	hbox.add_child(text_vbox)
 
 	var title_text: String = _resolve_localized_text(effect, "name_key", "name")
+	if not src_skill_id.is_empty():
+		var src_name: String = _resolve_source_ability_name(src_skill_id)
+		if not src_name.is_empty():
+			title_text = "%s · %s" % [title_text, src_name]
 	var stacks: int = int(effect.get("stacks", 1))
 	if stacks > 1:
 		title_text = "%s x%d" % [title_text, stacks]
@@ -224,6 +233,16 @@ func _build_effect_row(effect: Dictionary, is_debuff: bool) -> PanelContainer:
 		hbox.add_child(dur_label)
 
 	return row_panel
+
+
+func _resolve_source_ability_name(source_skill_id: String) -> String:
+	var sk: SkillDefinition = SkillDefinition.get_by_id(source_skill_id)
+	if sk != null:
+		return sk.get_localized_name()
+	var p: PassiveDefinition = PassiveDefinition.get_by_id(source_skill_id)
+	if p != null:
+		return p.get_localized_name()
+	return ""
 
 
 func _is_effect_debuff(effect: Dictionary) -> bool:

@@ -161,8 +161,7 @@ func _apply_data() -> void:
 		_quantity_label.visible = false
 
 	var overall_pct: float = float(_chance_info.get("overall_chance_pct", 0.0))
-	var roll_count: int = maxi(1, int(_chance_info.get("roll_count", 1)))
-	_overall_chance_label.text = tr("WORLD_MAP_DROP_OVERALL_FMT") % [("%.1f%%" % overall_pct), roll_count]
+	_overall_chance_label.text = tr("WORLD_MAP_DROP_OVERALL_FMT") % ("%.1f%%" % overall_pct)
 
 	var raw_rarities: Variant = _chance_info.get("rarity_chances", [])
 	if raw_rarities is Array:

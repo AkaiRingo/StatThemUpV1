@@ -71,6 +71,9 @@ func get_badge_icon() -> TextureRect:
 
 
 func _ready() -> void:
+	custom_minimum_size.y = float(get_theme_constant(&"minimum_height", &"BottomNavButton"))
+	var icon_size: float = float(get_theme_constant(&"icon_size", &"BottomNavButton"))
+	_icon_rect.custom_minimum_size = Vector2(icon_size, icon_size)
 	_apply_visuals()
 	_set_pressed_content_offset(false)
 	if not button_down.is_connected(_on_button_down):

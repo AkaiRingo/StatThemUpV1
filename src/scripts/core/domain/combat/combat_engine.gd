@@ -664,15 +664,7 @@ func _execute_basic_attack(actor: CombatUnit) -> CombatActionEvent:
 
 	var actor_log_name: String = actor.get_battle_log_name()
 	var target_log_name: String = target.get_battle_log_name()
-	var summary_text: String = "%s -> %s" % [actor_log_name, target_log_name]
-	if all_dodged:
-		summary_text += " (%s)" % TranslationServer.translate("BATTLE_DODGE")
-	else:
-		summary_text += " -%d" % (total_hp_damage + total_shield_absorbed)
-		if hits > 1:
-			summary_text += " (%s)" % (TranslationServer.translate("BATTLE_MULTI_HIT_FMT") % hits)
-		elif any_crit:
-			summary_text += "!"
+	var summary_text: String = "%s: %s" % [actor_log_name, TranslationServer.translate("BATTLE_AUTO_ATTACK")]
 
 	return CombatActionEvent.new({
 		"kind": CombatActionEvent.Kind.BASIC_ATTACK,

@@ -180,11 +180,11 @@ func test_party_unit_card_layout_vitals_skills_and_reserved_localization() -> vo
 	assert_eq((s0.get_node("SlotContent/CooldownLabel") as Label).text, "4")
 	assert_true((s0.get_node("SlotContent/ReservedHighlight") as Panel).visible)
 	assert_true((s0.get_node("SlotContent/ReservedBanner") as PanelContainer).visible)
-	assert_eq((s0.get_node("SlotContent/ReservedBanner/ReservedLabel") as Label).text, "Reserved")
+	assert_eq((s0.get_node("SlotContent/ReservedBanner/ReservedLabel") as Label).text, "Next")
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_eq((s0.get_node("SlotContent/ReservedBanner/ReservedLabel") as Label).text, "Vorgemerkt")
+	assert_eq((s0.get_node("SlotContent/ReservedBanner/ReservedLabel") as Label).text, "Nächster")
 	TranslationServer.set_locale(prev_locale)
 
 	var s1: PanelContainer = card.get_skill_slot_node(1)

@@ -322,12 +322,15 @@ func _build_skill_card(
 	btn_row.add_theme_constant_override(&"separation", 10)
 	root_vbox.add_child(btn_row)
 
-	var reset_btn: Button = Button.new()
+	var reset_btn: AurumButton = AurumButton.new()
 	reset_btn.name = "ResetButton"
-	reset_btn.text = tr("LIBRARY_SKILL_RESET_BTN")
 	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reset_btn.custom_minimum_size = Vector2(0.0, 68.0)
 	reset_btn.focus_mode = Control.FOCUS_NONE
+	reset_btn.configure(
+		tr("LIBRARY_SKILL_RESET_BTN"),
+		int(preview["aurum_cost"]),
+		not bool(preview["has_enough_aurum"])
+	)
 	reset_btn.disabled = not bool(preview["can_reset"])
 	ButtonFeedback.attach(reset_btn, "ui_click", HapticsService.Preset.WARNING)
 	var reset_cb: Callable = _on_reset_skill_pressed.bind(character, skill)
@@ -458,9 +461,12 @@ func _on_wallet_changed(_delta: int) -> void:
 
 func _clear_dynamic_callbacks() -> void:
 	for entry: Dictionary in _button_callbacks:
-		var btn: Button = entry.get("button", null) as Button
+		var raw_btn: Variant = entry.get("button", null)
+		if raw_btn == null or not is_instance_valid(raw_btn):
+			continue
+		var btn: Button = raw_btn as Button
 		var cb: Callable = entry.get("callback", Callable()) as Callable
-		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(cb):
+		if btn != null and btn.pressed.is_connected(cb):
 			btn.pressed.disconnect(cb)
 	_button_callbacks.clear()
 

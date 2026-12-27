@@ -90,7 +90,7 @@ STAT_CAT_DEFENSIVE,Defensive,Defensiv
 STAT_CAT_ELEMENTAL,Elemental,Elementar
 STAT_CAT_UTILITY,Utility,Sonstiges
 TOAST_INVENTORY_FULL,Inventory is full.,Inventar ist voll.
-SKILL_RESERVED,Reserved,Vorgemerkt
+SKILL_RESERVED,Next,Nächster
 PARTY_STATUS_EFFECTS_TITLE,Status Effects,Statuseffekte
 PARTY_STATUS_BUFFS,Buffs,Buffs
 PARTY_STATUS_DEBUFFS,Debuffs,Debuffs
@@ -191,7 +191,7 @@ WORLD_MAP_BOSS_BADGE,BOSS,BOSS
 WORLD_MAP_RECOMMENDED_LV,Rec. Lv. %d,Empf. Lv. %d
 WORLD_MAP_ENEMIES,Enemies,Gegner
 WORLD_MAP_REWARDS,Rewards,Belohnungen
-WORLD_MAP_DROPS,Possible Drops,Mögliche Beute
+WORLD_MAP_DROPS,Drops,Beute
 WORLD_MAP_START_BATTLE,Battle,Kampf starten
 WORLD_MAP_LOCKED,Locked,Gesperrt
 WORLD_MAP_CLEARED,Cleared,Abgeschlossen
@@ -302,7 +302,7 @@ WORLD_MAP_GO_TO,Go to,Gehe zu
 WORLD_MAP_SELECT_MAP_HINT,Select a map to view stages,Karte auswählen um Stages anzuzeigen
 WORLD_MAP_CURRENT_STAGE_FMT,"Current: %s · %s","Aktuell: %s · %s"
 WORLD_MAP_DROP_CHANCES_TITLE,Drop Chances,Drop-Chancen
-WORLD_MAP_DROP_OVERALL_FMT,"Drop chance / victory: %s (%d rolls)","Drop-Chance / Sieg: %s (%d Würfe)"
+WORLD_MAP_DROP_OVERALL_FMT,Drop chance: %s,Drop-Chance: %s
 WORLD_MAP_DROP_QTY_FMT,"Quantity: %s","Menge: %s"
 WORLD_MAP_DROP_TAP_HINT,Tap an item to inspect drop rates,Item antippen für Drop-Chancen
 ENEMY_INFO_ACTIVE_EFFECTS,Active Effects,Aktive Effekte
@@ -316,7 +316,7 @@ STAT_STAGE_AIM_ESTIMATE_FMT,"On Stage %s: approx. %s Hit Chance","Auf Stage %s: 
 STAT_STAGE_EVA_ESTIMATE_FMT,"On Stage %s: approx. %s Dodge Chance","Auf Stage %s: ca. %s Ausweichchance"
 STAT_STAGE_INIT_ESTIMATE_FMT,"On Stage %s: approx. %s turns vs. enemies (%s speed)","Auf Stage %s: ca. %s Züge vs. Gegner (%s Tempo)"
 DROP_CHARACTER_CLASS_FMT,"Recruit: %s","Rekrut: %s"
-WORLD_MAP_DROP_CHAR_CHANCE_FMT,"Recruit chance / victory: %s","Rekrut-Chance / Sieg: %s"
+WORLD_MAP_DROP_CHAR_CHANCE_FMT,"Recruit chance: %s","Rekrut-Chance: %s"
 BATTLE_OUTCOME_NEW_HEROES,New Recruits,Neue Rekruten
 PARTY_STATUS_PERMANENT,Permanent,Permanent
 STATUS_STAGE_BUFF_NAME,Stage Bonus,Stage-Bonus
@@ -397,7 +397,7 @@ SKILL_RUNE_EXTRA_CLEANSE_ONE,"Rune: Cleanses 1 debuff.","Rune: Entfernt 1 Debuff
 SKILL_RUNE_EXTRA_CLEANSE_MANY,"Rune: Cleanses %d debuffs.","Rune: Entfernt %d Debuffs."
 RUNE_UNKNOWN_TITLE,Unknown Rune,Unbekannte Rune
 RUNE_UNKNOWN_HINT,"Unknown Rune — Find it on this stage to unlock details.","Unbekannte Rune — Finde sie auf dieser Stage, um Details freizuschalten."
-WORLD_MAP_DROP_RUNE_CHANCE_FMT,"Rune drop chance / victory: %s","Runen-Dropchance / Sieg: %s"
+WORLD_MAP_DROP_RUNE_CHANCE_FMT,"Rune drop chance: %s","Runen-Dropchance: %s"
 BATTLE_OUTCOME_NEW_RUNE_DISCOVERED,New Rune!,Neue Rune!
 MENU_LIBRARY,Library,Bibliothek
 LIBRARY_TAB_SKILL_RESET,Skill Reset,Skill-Reset
@@ -625,5 +625,23 @@ REWARD_EXP_NAME,Experience (EXP),Erfahrung (EP)
 REWARD_EXP_DESC,Each active hero receives this EXP on victory.,Jeder aktive Held erhält diese Erfahrung bei einem Sieg.
 REWARD_AURUM_NAME,Aurum,Aurum
 REWARD_AURUM_DESC,Added directly to your Aurum balance.,Wird direkt deinem Aurum-Bestand gutgeschrieben.
-WORLD_MAP_DROP_GUARANTEED,100% guaranteed per victory,100 % garantiert pro Sieg
+WORLD_MAP_DROP_GUARANTEED,"Drop chance: 100%","Drop-Chance: 100%"
 WORLD_MAP_DROP_FIRST_CLEAR_GUARANTEED,100% guaranteed on first clear,100 % garantiert beim Erstabschluss
+BATTLE_AUTO_ATTACK,Auto Attack,Auto Attack
+LIBRARY_FUSION_ACTION_BTN,Fuse,Verschmelzen
+LIBRARY_TAB_RESEARCH,Research,Forschung
+LIBRARY_RESEARCH_HINT,"Unlock Library features via the nodes below.","Schalte Bibliotheks-Funktionen über die Knoten unten frei."
+LIBRARY_NODE_UNLOCK_BTN,Unlock,Freischalten
+LIBRARY_NODE_UNLOCKED_TAG,Unlocked,Freigeschaltet
+LIBRARY_NODE_AVAILABLE_TAG,Available,Verfügbar
+LIBRARY_NODE_LOCKED_TAG,Locked,Gesperrt
+LIBRARY_NODE_PREREQ_HINT_FMT,"Requires: %s","Benötigt: %s"
+LIBRARY_TAB_LOCKED_HINT,"Unlock in Research first.","Zuerst unter Forschung freischalten."
+LIBRARY_NODE_RUNES_NAME,Runes,Runen
+LIBRARY_NODE_RUNES_DESC,"Unlocks Rune Socketing on skills and Rune Fusion in the Library.","Schaltet das Sockeln von Runen in Skills und die Runen-Fusion in der Bibliothek frei."
+LIBRARY_NODE_SKILL_RESET_NAME,Skill Reset,Skill-Reset
+LIBRARY_NODE_SKILL_RESET_DESC,"Unlocks resetting skill EXP into Mastery Essence in the Library.","Schaltet das Zurücksetzen von Skill-EP in Meisterschafts-Essenz in der Bibliothek frei."
+LIBRARY_NODE_TREE_RESET_NAME,Tree Reset,Tree-Reset
+LIBRARY_NODE_TREE_RESET_DESC,"Unlocks resetting hero skill trees in the Library.","Schaltet das Zurücksetzen von Helden-Skilltrees in der Bibliothek frei."
+TOAST_LIBRARY_NODE_UNLOCKED_FMT,"Unlocked %s!","%s freigeschaltet!"
+SKILL_RUNES_LOCKED_IN_LIBRARY,"Runes (Unlock in Library)","Runen (In Bibliothek freischalten)"

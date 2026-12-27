@@ -6,22 +6,167 @@
   "name_key": "CHAPTER_WOODS_02_NAME",
   "defaults": {
     "scale_base": 1.0,
-    "scale_step": 0.10,
+    "scale_step": 0.1,
     "boss_scale_multiplier": 1.35,
     "base_roll_count": 2,
     "boss_bonus_rolls": 2,
-    "drop_table_ids": ["dt_woods_ch2"]
+    "drop_table_ids": [
+      "dt_woods_ch2"
+    ]
   },
   "stages": [
-    { "stage": 11, "type": "battle", "enemies": ["forest_archer", "goblin_raider", "swamp_shaman"] },
-    { "stage": 12, "type": "battle", "enemies": ["forest_archer", "goblin_raider", "swamp_shaman"] },
-    { "stage": 13, "type": "battle", "enemies": ["forest_archer", "goblin_raider", "swamp_shaman"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_bulwark", "drop_chance": 0.22 }] } },
-    { "stage": 14, "type": "battle", "enemies": ["swamp_shaman", "goblin_raider", "swamp_shaman"] },
-    { "stage": 15, "type": "battle", "enemies": ["forest_archer", "swamp_shaman", "swamp_shaman"] },
-    { "stage": 16, "type": "battle", "enemies": ["forest_archer", "goblin_raider", "swamp_shaman", "swamp_shaman"] },
-    { "stage": 17, "type": "battle", "enemies": ["swamp_shaman", "goblin_raider", "swamp_shaman", "swamp_shaman"] },
-    { "stage": 18, "type": "battle", "enemies": ["forest_archer", "swamp_shaman", "swamp_shaman", "swamp_shaman"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_precision", "drop_chance": 0.22 }] } },
-    { "stage": 19, "type": "battle", "enemies": ["forest_archer", "goblin_raider", "swamp_shaman", "swamp_shaman"] },
-    { "stage": 20, "type": "battle", "is_boss": true, "enemies": ["boss_briar_warlord", "forest_archer", "goblin_raider"], "drop_table_ids": ["dt_woods_ch2", "dt_t1_boss_bonus"], "extra_drops": { "character_drops": [{ "class_id": "cleric", "drop_chance": 0.25 }] } }
+    {
+      "stage": 11,
+      "type": "battle",
+      "enemies": [
+        "forest_archer",
+        "goblin_raider",
+        "swamp_shaman"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 12,
+      "type": "battle",
+      "enemies": [
+        "forest_archer",
+        "goblin_raider",
+        "swamp_shaman"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 13,
+      "type": "battle",
+      "enemies": [
+        "forest_archer",
+        "goblin_raider",
+        "swamp_shaman"
+      ],
+      "extra_drops": {
+        "rune_drops": [
+          {
+            "rune_id": "rune_bulwark",
+            "drop_chance": 0.22
+          }
+        ]
+      },
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 14,
+      "type": "battle",
+      "enemies": [
+        "swamp_shaman",
+        "goblin_raider",
+        "swamp_shaman"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 15,
+      "type": "battle",
+      "enemies": [
+        "forest_archer",
+        "swamp_shaman",
+        "swamp_shaman"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 16,
+      "type": "battle",
+      "enemies": [
+        "forest_archer",
+        "goblin_raider",
+        "swamp_shaman",
+        "swamp_shaman"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 17,
+      "type": "battle",
+      "enemies": [
+        "swamp_shaman",
+        "goblin_raider",
+        "swamp_shaman",
+        "swamp_shaman"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 18,
+      "type": "battle",
+      "enemies": [
+        "forest_archer",
+        "swamp_shaman",
+        "swamp_shaman",
+        "swamp_shaman"
+      ],
+      "extra_drops": {
+        "rune_drops": [
+          {
+            "rune_id": "rune_precision",
+            "drop_chance": 0.22
+          }
+        ]
+      },
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 19,
+      "type": "battle",
+      "enemies": [
+        "forest_archer",
+        "goblin_raider",
+        "swamp_shaman",
+        "swamp_shaman"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 20,
+      "type": "battle",
+      "is_boss": true,
+      "enemies": [
+        "boss_briar_warlord",
+        "forest_archer",
+        "goblin_raider"
+      ],
+      "drop_table_ids": [
+        "dt_woods_ch2",
+        "dt_t1_boss_bonus"
+      ],
+      "extra_drops": {
+        "character_drops": [
+          {
+            "class_id": "cleric",
+            "drop_chance": 0.25
+          }
+        ]
+      },
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    }
   ]
 }

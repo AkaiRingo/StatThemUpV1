@@ -21,7 +21,7 @@ const CONFIRM_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/confi
 @onready var _tree_reset_frozen_note_label: Label = %TreeResetFrozenNoteLabel
 @onready var _tree_reset_cost_label: Label = %TreeResetCostLabel
 @onready var _tree_reset_hint_label: Label = %TreeResetHintLabel
-@onready var _tree_reset_confirm_button: Button = %TreeResetConfirmButton
+@onready var _tree_reset_confirm_button: AurumButton = %TreeResetConfirmButton
 
 var _character: Character = null
 var _dialogs_override: DialogService = null
@@ -81,7 +81,7 @@ func get_character() -> Character:
 	return _character
 
 
-func get_tree_reset_button() -> Button:
+func get_tree_reset_button() -> AurumButton:
 	return _tree_reset_confirm_button
 
 
@@ -149,7 +149,7 @@ func _refresh_all() -> void:
 		return
 
 	_subtitle_label.text = tr("LIBRARY_TAB_SKILLTREE_RESET")
-	_tree_reset_confirm_button.text = tr("LIBRARY_TREE_RESET_BTN")
+	_tree_reset_confirm_button.configure(tr("LIBRARY_TREE_RESET_BTN"), 0, false)
 
 	var inv: Inventory = _resolve_inventory()
 	var aurum_str: String = inv.wallet.format_aurum() if (inv != null and inv.wallet != null) else "0"
@@ -192,6 +192,11 @@ func _refresh_all() -> void:
 	_tree_reset_runes_label.text = tr("LIBRARY_TREE_RESET_RUNES_FMT") % int(preview["socketed_rune_count"])
 	_tree_reset_frozen_note_label.text = tr("LIBRARY_TREE_RESET_FROZEN_NOTE")
 	_tree_reset_cost_label.text = tr("LIBRARY_TREE_RESET_COST_FMT") % GameConfig.format_number(int(preview["aurum_cost"]))
+	_tree_reset_confirm_button.configure(
+		tr("LIBRARY_TREE_RESET_BTN"),
+		int(preview["aurum_cost"]),
+		not bool(preview["has_enough_aurum"])
+	)
 
 	var err_msg: String = str(preview["error_message"])
 	_tree_reset_hint_label.visible = not bool(preview["can_reset"]) and not err_msg.is_empty()

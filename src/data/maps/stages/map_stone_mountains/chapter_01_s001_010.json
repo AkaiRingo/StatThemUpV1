@@ -6,22 +6,167 @@
   "name_key": "CHAPTER_STONE_MOUNTAINS_01_NAME",
   "defaults": {
     "scale_base": 1.0,
-    "scale_step": 0.10,
+    "scale_step": 0.1,
     "boss_scale_multiplier": 1.35,
     "base_roll_count": 2,
     "boss_bonus_rolls": 2,
-    "drop_table_ids": ["dt_t2_stone_mountains_standard"]
+    "drop_table_ids": [
+      "dt_t2_stone_mountains_standard"
+    ]
   },
   "stages": [
-    { "stage": 1, "type": "battle", "enemies": ["skeleton_guard", "skeleton_guard", "crypt_assassin"] },
-    { "stage": 2, "type": "battle", "enemies": ["skeleton_guard", "skeleton_guard", "crypt_assassin"] },
-    { "stage": 3, "type": "battle", "enemies": ["skeleton_guard", "skeleton_guard", "crypt_assassin"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_venom", "drop_chance": 0.22 }] } },
-    { "stage": 4, "type": "battle", "enemies": ["crypt_assassin", "skeleton_guard", "crypt_assassin"] },
-    { "stage": 5, "type": "battle", "enemies": ["skeleton_guard", "crypt_assassin", "crypt_assassin"] },
-    { "stage": 6, "type": "battle", "enemies": ["skeleton_guard", "skeleton_guard", "crypt_assassin", "crypt_assassin"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_ember", "drop_chance": 0.20 }] } },
-    { "stage": 7, "type": "battle", "enemies": ["crypt_assassin", "skeleton_guard", "crypt_assassin", "crypt_assassin"] },
-    { "stage": 8, "type": "battle", "enemies": ["skeleton_guard", "crypt_assassin", "crypt_assassin", "crypt_assassin"] },
-    { "stage": 9, "type": "battle", "enemies": ["skeleton_guard", "skeleton_guard", "crypt_assassin", "crypt_assassin"], "extra_drops": { "rune_drops": [{ "rune_id": "rune_sunder", "drop_chance": 0.22 }] } },
-    { "stage": 10, "type": "battle", "is_boss": true, "enemies": ["boss_ash_lich", "skeleton_guard", "skeleton_guard"], "drop_table_ids": ["dt_t2_stone_mountains_standard", "dt_t2_boss_bonus"] }
+    {
+      "stage": 1,
+      "type": "battle",
+      "enemies": [
+        "skeleton_guard",
+        "skeleton_guard",
+        "crypt_assassin"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 2,
+      "type": "battle",
+      "enemies": [
+        "skeleton_guard",
+        "skeleton_guard",
+        "crypt_assassin"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 3,
+      "type": "battle",
+      "enemies": [
+        "skeleton_guard",
+        "skeleton_guard",
+        "crypt_assassin"
+      ],
+      "extra_drops": {
+        "rune_drops": [
+          {
+            "rune_id": "rune_venom",
+            "drop_chance": 0.22
+          }
+        ]
+      },
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 4,
+      "type": "battle",
+      "enemies": [
+        "crypt_assassin",
+        "skeleton_guard",
+        "crypt_assassin"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 5,
+      "type": "battle",
+      "enemies": [
+        "skeleton_guard",
+        "crypt_assassin",
+        "crypt_assassin"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 6,
+      "type": "battle",
+      "enemies": [
+        "skeleton_guard",
+        "skeleton_guard",
+        "crypt_assassin",
+        "crypt_assassin"
+      ],
+      "extra_drops": {
+        "rune_drops": [
+          {
+            "rune_id": "rune_ember",
+            "drop_chance": 0.2
+          }
+        ]
+      },
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 7,
+      "type": "battle",
+      "enemies": [
+        "crypt_assassin",
+        "skeleton_guard",
+        "crypt_assassin",
+        "crypt_assassin"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 8,
+      "type": "battle",
+      "enemies": [
+        "skeleton_guard",
+        "crypt_assassin",
+        "crypt_assassin",
+        "crypt_assassin"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 9,
+      "type": "battle",
+      "enemies": [
+        "skeleton_guard",
+        "skeleton_guard",
+        "crypt_assassin",
+        "crypt_assassin"
+      ],
+      "extra_drops": {
+        "rune_drops": [
+          {
+            "rune_id": "rune_sunder",
+            "drop_chance": 0.22
+          }
+        ]
+      },
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    },
+    {
+      "stage": 10,
+      "type": "battle",
+      "is_boss": true,
+      "enemies": [
+        "boss_ash_lich",
+        "skeleton_guard",
+        "skeleton_guard"
+      ],
+      "drop_table_ids": [
+        "dt_t2_stone_mountains_standard",
+        "dt_t2_boss_bonus"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
+    }
   ]
 }

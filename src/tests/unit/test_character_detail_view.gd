@@ -164,6 +164,7 @@ func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
 		saved_mona.progression.add_experience(500)
 		expected_pts_before = saved_mona.progression.available_stat_points
 	var str_before_save: int = saved_mona.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value()
+	var projected_delta: int = saved_mona.get_projected_primary_stat_delta(StatEnums.Type.STRENGTH, 2)
 	assert_true(saved_mona.spend_stat_point(StatEnums.Type.STRENGTH, 2))
 	assert_false(gs_a.is_team_dirty(), "Spending stat points must auto-save via Character.changed -> Team.changed.")
 
@@ -175,7 +176,7 @@ func test_character_stats_job_scaling_spend_and_sqlite_v6_persistence() -> void:
 	var reloaded_mona: Character = gs_b.get_team().members[0].character
 	assert_eq(reloaded_mona.progression.available_stat_points, expected_pts_before - 2)
 	assert_eq(int(reloaded_mona.get_spent_stats().get(StatEnums.Type.STRENGTH, 0)), 2)
-	assert_eq(reloaded_mona.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), str_before_save + 2)
+	assert_eq(reloaded_mona.get_total_stats().get_by_type(StatEnums.Type.STRENGTH).get_value(), str_before_save + projected_delta)
 
 
 func test_character_equipment_controller_equip_dequip_replace_and_full_inventory_rollback() -> void:

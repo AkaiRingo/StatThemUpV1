@@ -748,7 +748,7 @@ func test_combat_log_panel_icons_and_formatting() -> void:
 		"summary": "Mona -> Briar Archer -15",
 	})
 	assert_eq(CombatLogFormatter.format_event_summary(legacy_dot_ev, legacy_names), "#1 Briar Archer: Poison x2 -29 HP")
-	assert_eq(CombatLogFormatter.format_event_summary(legacy_basic_ev, legacy_names), "Mona -> #1 Briar Archer -15")
+	assert_eq(CombatLogFormatter.format_event_summary(legacy_basic_ev, legacy_names), "Mona: Auto Attack")
 
 
 func test_isolated_battle_stage_does_not_leak_to_global_gamestate_and_history_refreshes() -> void:

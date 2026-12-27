@@ -13,21 +13,17 @@ const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components
 const ENEMY_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn")
 const ITEM_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/item_stack_detail_view.tscn")
 const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
-const ENEMY_ICON_SLOT_SIZE: Vector2 = Vector2(96.0, 96.0)
+const STAGE_DETAIL_SLOT_SIZE: Vector2 = Vector2(96.0, 96.0)
+const ENEMY_ICON_SLOT_SIZE: Vector2 = STAGE_DETAIL_SLOT_SIZE
 
 @onready var _map_title_label: Label = %MapTitleLabel
 @onready var _map_progress_label: Label = %MapProgressLabel
-@onready var _stage_header_label: Label = %StageHeaderLabel
-@onready var _recommended_level_label: Label = %RecommendedLevelLabel
 @onready var _enemies_header_label: Label = %EnemiesHeaderLabel
-@onready var _enemies_tap_hint_label: Label = %EnemiesTapHintLabel
 @onready var _enemies_list: HFlowContainer = %EnemiesList
 @onready var _first_clear_section: VBoxContainer = %FirstClearSection
 @onready var _first_clear_header_label: Label = %FirstClearHeaderLabel
-@onready var _first_clear_status_label: Label = %FirstClearStatusLabel
 @onready var _first_clear_row: HFlowContainer = %FirstClearRow
 @onready var _drops_header_label: Label = %DropsHeaderLabel
-@onready var _drops_tap_hint_label: Label = %DropsTapHintLabel
 @onready var _drops_row: HFlowContainer = %DropsRow
 @onready var _stage_grid_scroll: ScrollContainer = %StageGridScroll
 @onready var _stage_grid: GridContainer = %StageGrid
@@ -223,7 +219,7 @@ func _apply_data() -> void:
 	_selected_stage = clampi(_selected_stage, 1, total_stages)
 	var cleared_in_map: int = _progress.get_highest_cleared_stage(map_def.id) if _progress != null else 0
 
-	_map_title_label.text = "%s (%s)" % [map_def.get_localized_name(), tr("WORLD_MAP_TIER_FMT") % map_def.tier]
+	_map_progress_label.visible = not _detail_only
 	_map_progress_label.text = "%d/%d %s" % [cleared_in_map, total_stages, tr("WORLD_MAP_CLEARED")]
 
 	_rebuild_stage_details(map_def)
@@ -238,16 +234,13 @@ func _apply_data() -> void:
 func _rebuild_stage_details(map_def: MapDefinition) -> void:
 	_current_encounter = map_def.build_encounter(_selected_stage)
 	_enemies_header_label.text = tr("WORLD_MAP_ENEMIES")
-	_enemies_tap_hint_label.text = tr("WORLD_MAP_ENEMY_TAP_HINT")
 	_drops_header_label.text = tr("WORLD_MAP_DROPS")
-	_drops_tap_hint_label.text = tr("WORLD_MAP_DROP_TAP_HINT")
 	_go_to_button.text = tr("WORLD_MAP_GO_TO")
 
 	var stage_title: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), _selected_stage]
 	if _current_encounter.is_boss_stage:
 		stage_title = "%s · [%s]" % [stage_title, tr("WORLD_MAP_BOSS_BADGE")]
-	_stage_header_label.text = stage_title
-	_recommended_level_label.text = tr("WORLD_MAP_RECOMMENDED_LV") % _current_encounter.recommended_level
+	_map_title_label.text = "%s · %s" % [map_def.get_localized_name(), stage_title]
 
 	_clear_enemy_entries()
 	for enemy_idx: int in range(_current_encounter.enemies.size()):
@@ -267,7 +260,7 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 		currency_entries.append(CurrencyRewardEntry.create_aurum(_current_encounter.aurum_reward))
 	for cur_entry: CurrencyRewardEntry in currency_entries:
 		var cur_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-		cur_slot.custom_minimum_size = Vector2(96.0, 96.0)
+		cur_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
 		cur_slot.init_currency_reward(cur_entry)
 		var cur_cb: Callable = _on_drop_slot_pressed.bind(cur_entry.to_drop_preview_dict())
 		cur_slot.pressed.connect(cur_cb)
@@ -288,7 +281,7 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			if def == null:
 				continue
 			var slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-			slot.custom_minimum_size = Vector2(96.0, 96.0)
+			slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
 			slot.init_neutral_definition(def)
 			var cb: Callable = _on_drop_slot_pressed.bind(chance_info)
 			slot.pressed.connect(cb)
@@ -303,7 +296,7 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 		)
 		for char_info: Dictionary in char_drops:
 			var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-			c_slot.custom_minimum_size = Vector2(96.0, 96.0)
+			c_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
 			var c_icon: Texture2D = char_info.get("icon", null) as Texture2D
 			c_slot.init_neutral_icon(c_icon, Color(0.95, 0.78, 0.34, 0.96))
 			var c_cb: Callable = _on_drop_slot_pressed.bind(char_info)
@@ -320,7 +313,7 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 		)
 		for rune_info: Dictionary in rune_drops:
 			var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-			r_slot.custom_minimum_size = Vector2(96.0, 96.0)
+			r_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
 			var is_disc: bool = bool(rune_info.get("is_discovered", false))
 			if is_disc:
 				var r_def: ItemDefinition = rune_info.get("definition", null) as ItemDefinition
@@ -428,15 +421,12 @@ func _build_enemy_card(enemy: EnemyDefinition, enemy_idx: int) -> PanelContainer
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var empty_style: StyleBoxEmpty = StyleBoxEmpty.new()
-	var hover_style: StyleBoxFlat = StyleBoxFlat.new()
-	hover_style.bg_color = Color(1.0, 0.96, 0.85, 0.08)
-	hover_style.set_corner_radius_all(8)
 	var pressed_style: StyleBoxFlat = StyleBoxFlat.new()
 	pressed_style.bg_color = Color(0.0, 0.0, 0.0, 0.16)
 	pressed_style.set_corner_radius_all(8)
 	btn.add_theme_stylebox_override(&"normal", empty_style)
 	btn.add_theme_stylebox_override(&"focus", empty_style)
-	btn.add_theme_stylebox_override(&"hover", hover_style)
+	btn.add_theme_stylebox_override(&"hover", empty_style)
 	btn.add_theme_stylebox_override(&"pressed", pressed_style)
 	var cb: Callable = _on_enemy_card_pressed.bind(enemy, enemy_idx)
 	ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
@@ -621,19 +611,12 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 	_first_clear_header_label.text = tr("WORLD_MAP_FIRST_CLEAR_TITLE")
 
 	var is_cleared: bool = _progress != null and _progress.is_stage_cleared(map_def.id, _selected_stage)
-	if is_cleared:
-		_first_clear_status_label.text = tr("WORLD_MAP_FIRST_CLEAR_CLAIMED")
-		_first_clear_status_label.add_theme_color_override(&"font_color", Color(0.62, 0.68, 0.78, 1.0))
-		_first_clear_row.modulate = Color(0.65, 0.65, 0.72, 0.65)
-	else:
-		_first_clear_status_label.text = tr("WORLD_MAP_FIRST_CLEAR_GUARANTEED_HINT")
-		_first_clear_status_label.add_theme_color_override(&"font_color", Color(0.68, 0.90, 0.72, 1.0))
-		_first_clear_row.modulate = Color.WHITE
+	_first_clear_row.modulate = Color(0.65, 0.65, 0.72, 0.65) if is_cleared else Color.WHITE
 
 	if fc_aurum > 0:
 		var fc_aurum_entry: CurrencyRewardEntry = CurrencyRewardEntry.create_aurum(fc_aurum, true)
 		var fc_cur_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-		fc_cur_slot.custom_minimum_size = Vector2(84.0, 84.0)
+		fc_cur_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
 		fc_cur_slot.init_currency_reward(fc_aurum_entry)
 		var fc_cur_cb: Callable = _on_drop_slot_pressed.bind(fc_aurum_entry.to_drop_preview_dict())
 		fc_cur_slot.pressed.connect(fc_cur_cb)
@@ -660,7 +643,7 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 				continue
 			var preview_stack: ItemStack = EquipmentStack.new(item_obj as Equipment) if item_obj is Equipment else ItemStack.new(item_obj, clampi(qty, 1, def.max_stack_size))
 			var slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-			slot.custom_minimum_size = Vector2(84.0, 84.0)
+			slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
 			slot.init(preview_stack)
 			var cb: Callable = _on_first_clear_item_pressed.bind(preview_stack)
 			slot.pressed.connect(cb)
@@ -685,7 +668,7 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 				continue
 			var r_stack: ItemStack = ItemStack.new(rune_obj, rune_qty)
 			var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-			r_slot.custom_minimum_size = Vector2(84.0, 84.0)
+			r_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
 			r_slot.init(r_stack)
 			var r_cb: Callable = _on_first_clear_item_pressed.bind(r_stack)
 			r_slot.pressed.connect(r_cb)
@@ -727,7 +710,7 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 		)
 		char_idx += 1
 		var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-		c_slot.custom_minimum_size = Vector2(84.0, 84.0)
+		c_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
 		c_slot.init_character(preview_ch)
 		var c_cb: Callable = _on_first_clear_character_pressed.bind(preview_ch)
 		c_slot.pressed.connect(c_cb)

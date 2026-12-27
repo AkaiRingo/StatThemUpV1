@@ -1,12 +1,5 @@
 TODOs:
-- Aktionen die Aurum kosten sollen einen "Aurum Button" erhalten. Der Button besteht aus dem Aurum Icon, Wert, Aktion (Buy, Invest, etc). Aufgefallen in Library->Skill Reset->Character Dialog. Gleiches Thema bei Fuse Rune.
-- Die Lib soll durch Knoten das Runen, Skill Reset, Tree Reset Feature freischalten.
-- Die Position des Battle Buttons sollte mittig sein. AFK links speed und loop rechts am Rand.
-- Der AFK Reward Dialog hat unten beim Loot die Option "New Rune!" anzuzeigen. Das "New Rune!" bitte entfernen.
-- Anordnung der Maps. Unten sollte die erste Map stehen und die nächsten Maps darüber. also die sortierung umdrehen. Wenn möglich dynamische Höhe für den Dialog. 4 Maps max height, dann scrollbalken.
-- In stage detail dialog: "Tap enemy to inspect detail", "Claimed" beim First clear bonus, "Tap an item to inspect drop rates" entfernen. Hover Effekt bei den Enemies entfernen. Enemies, First Clear, Drops sollen alle so groß sein wie die Drops. Rec. Level entfernen. Im Dialog Title "Tier N" entfernen und die Stage dort hin verschieben, also "Map Name" + "Stage". "Possible Drops" zu "Drops" ändern. Den "First Clear Bonus" von gelb zu weiß ändern, analog zu den anderen Sektionen. Den Abstand zwischen Enemies, First Clear und Drops etwas erhöhen. Jede Stage soll First Clear Bonus haben. erstmal einfach alle 25 Aurum. Beim Loot Exp und Aurum "100% guaranteed per vicotry" zu "Drop chance: 100%" ändern. Bei allen anderen Items "Drop chance / victory" ebenfalls zu "Drop chance" ändern. Im Drop Detail Dialog die Icons so groß/hoch wie die drei text rows daneben machen. Was heißt drop chance 35% (2 rolls)?
-- Im Battlelog steht für auto attack "Charakter -> Target -Damage". Das bitte zu "Charakter: Auto Attack", also analog zu den Skills.
-- Mage Skill Arcane Bold, bitte das Projektil größer machen und die aktuellen Impact visuals, also der kreis unter dem target und der zweite bold der aus dem Himmel kommt, bitte entfernen, sodass der Skill am Ende nur aus dem einen, größeren, Bolt besteht.
-- Alle Fähigkeiten die einen Schild erzeugen sollen visuell klar unterschieden werden können. Aktuell betrifft das mindestens: Living Fortress, Aegis Wall, Radiant Aegis, Guardian Ward, Aegis Oath
-- Party Card: Aktuell wird der nächste Skill mit "Reserved" gekenntzeichnet, das bitte zu "Next" ändern.
-- Charakter Details bei den Skills, "(Order 1-3)" entfernen.
+- Die Icons in dem Drop Details Dialog sind zu groß. Maps -> Stages -> Drops
+- Standard Größen für unsere Buttons definieren und anwenden.
+- Aurum Button: Abstand zwischen Aurumbetrag und Aktionstext hinzufügen
+- Die Buttons in der Bottom Navigation größer machen

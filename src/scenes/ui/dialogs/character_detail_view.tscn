@@ -245,16 +245,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
 text = "CHARACTER_SKILLS"
 
-[node name="SkillsPriorityHintLabel" type="Label" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn/SkillsHeaderRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.7, 0.74, 0.84, 1)
-theme_override_font_sizes/font_size = 32
-text = "CHARACTER_SKILLS_PRIORITY_HINT"
-vertical_alignment = 1
-clip_text = true
-
 [node name="SkillsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/AbilitiesRow/SkillsColumn"]
 unique_name_in_owner = true
 layout_mode = 2

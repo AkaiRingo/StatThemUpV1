@@ -181,7 +181,6 @@ func _sync_safe_area_mode() -> void:
 		return
 	var effective_internal: bool = use_internal_safe_area and not _has_ancestor_safe_area()
 	if effective_internal:
-		custom_minimum_size = Vector2(0.0, 120.0)
 		_safe_area.apply_left = true
 		_safe_area.apply_top = false
 		_safe_area.apply_right = true
@@ -193,7 +192,6 @@ func _sync_safe_area_mode() -> void:
 		_safe_area.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		_safe_area.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	else:
-		custom_minimum_size = Vector2(0.0, 96.0)
 		_safe_area.apply_left = false
 		_safe_area.apply_top = false
 		_safe_area.apply_right = false
@@ -205,6 +203,7 @@ func _sync_safe_area_mode() -> void:
 		_safe_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_safe_area.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_safe_area.refresh_safe_area()
+	custom_minimum_size.y = _safe_area.get_combined_minimum_size().y
 
 
 func _has_ancestor_safe_area() -> bool:

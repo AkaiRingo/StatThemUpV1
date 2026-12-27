@@ -557,7 +557,8 @@ func test_main_scene_battle_stage_world_map_launch_and_cleanup() -> void:
 	assert_not_null(map_dlg)
 	var map_view: WorldMapView = map_dlg.get_content_container().get_child(0) as WorldMapView
 	assert_not_null(map_view)
-	map_view.get_map_buttons()[0].pressed.emit()
+	var map_btns: Array[Button] = map_view.get_map_buttons()
+	map_btns[map_btns.size() - 1].pressed.emit()
 	await get_tree().process_frame
 	var stages_view: MapStagesDialogView = map_view.get_active_stages_view()
 	assert_not_null(stages_view)
@@ -2341,7 +2342,8 @@ func test_stage_detail_question_button_in_arena_bottom_right_opens_current_stage
 	assert_not_null(detail_view)
 	assert_true(detail_view.is_detail_only())
 	assert_eq(detail_view.get_selected_stage(), 10)
-	assert_true((detail_view.get_node("%StageHeaderLabel") as Label).text.contains(tr("WORLD_MAP_BOSS_BADGE")))
+	assert_true((detail_view.get_node("%MapTitleLabel") as Label).text.contains(tr("WORLD_MAP_BOSS_BADGE")))
+	assert_false((detail_view.get_node("%MapProgressLabel") as Label).visible)
 	assert_false((detail_view.get_node("%StageGridScroll") as Control).visible)
 	assert_false((detail_view.get_node("%GoToButton") as Control).visible)
 	assert_true(detail_view.get_stage_buttons().is_empty())
@@ -2432,7 +2434,7 @@ func test_hud_row_auto_removed_icons_and_zero_content_shift() -> void:
 	assert_eq(flee_btn.icon.resource_path, "res://assets/icons/icon_battle_flee.png")
 	assert_eq(retry_btn.icon.resource_path, "res://assets/icons/icon_battle_retry.png")
 
-	var tracked: Array[Control] = [speed_btn, loop_btn, afk_btn, left_slot, action_btn, right_slot]
+	var tracked: Array[Control] = [afk_btn, left_slot, action_btn, right_slot, speed_btn, loop_btn]
 	var baseline_x: Array[float] = []
 	var baseline_w: Array[float] = []
 	for ctrl: Control in tracked:
@@ -2440,6 +2442,14 @@ func test_hud_row_auto_removed_icons_and_zero_content_shift() -> void:
 		baseline_w.append(ctrl.size.x)
 		assert_gte(ctrl.size.y, 80.0)
 	assert_lte(hud_row.get_combined_minimum_size().x, 1040.0)
+	assert_lt(afk_btn.global_position.x, left_slot.global_position.x)
+	assert_lt(left_slot.global_position.x, action_btn.global_position.x)
+	assert_lt(action_btn.global_position.x, right_slot.global_position.x)
+	assert_lt(right_slot.global_position.x, speed_btn.global_position.x)
+	assert_lt(speed_btn.global_position.x, loop_btn.global_position.x)
+	var row_center_x: float = hud_row.global_position.x + hud_row.size.x * 0.5
+	var action_center_x: float = action_btn.global_position.x + action_btn.size.x * 0.5
+	assert_almost_eq(action_center_x, row_center_x, 2.0, "ActionButton must be centered in HudRow")
 
 	var assert_no_shift: Callable = func(state_name: String) -> void:
 		assert_lte(hud_row.get_combined_minimum_size().x, 1040.0, state_name)

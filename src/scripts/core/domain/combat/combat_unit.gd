@@ -509,9 +509,7 @@ func apply_status(
 	var eff_duration: int = -1 if def.is_permanent else (maxi(1, duration) if duration > 0 else def.default_duration)
 	for existing: StatusEffectInstance in status_effects:
 		if existing != null and not existing.is_expired() and existing.definition != null and existing.definition.id == def.id:
-			existing.refresh_or_stack(eff_duration, potency)
-			if not source_skill_id.is_empty():
-				existing.source_skill_id = source_skill_id
+			existing.refresh_or_stack(eff_duration, potency, source_skill_id)
 			return existing
 
 	var inst: StatusEffectInstance = StatusEffectInstance.new(def, eff_duration, potency, 1, source_uid, source_skill_id)

@@ -278,16 +278,20 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_ne(all_maps[0].battle_background, all_maps[1].battle_background)
 	var map_buttons: Array[Button] = view.get_map_buttons()
 	assert_eq(map_buttons.size(), 2)
-	var expected_map_names: Array[String] = ["Whispering Woods", "Stone Mountains"]
-	var expected_progress_texts: Array[String] = ["0/30 Cleared", "Locked"]
+	var expected_map_names: Array[String] = ["Stone Mountains", "Whispering Woods"]
+	var expected_progress_texts: Array[String] = ["Locked", "0/30 Cleared"]
+	var maps_scroll: ScrollContainer = view.get_node("%MapsScroll") as ScrollContainer
+	var expected_scroll_h: float = 2.0 * WorldMapView.MAP_CARD_MIN_HEIGHT + WorldMapView.MAPS_LIST_SEPARATION
+	assert_almost_eq(maps_scroll.custom_minimum_size.y, expected_scroll_h, 1.0)
 	for i: int in range(map_buttons.size()):
+		var map_def: MapDefinition = all_maps[all_maps.size() - 1 - i]
 		var map_btn: Button = map_buttons[i]
 		assert_eq(map_btn.mouse_filter, Control.MOUSE_FILTER_PASS)
 		assert_eq(map_btn.focus_mode, Control.FOCUS_NONE)
 		assert_gte(map_btn.custom_minimum_size.y, 180.0)
 		var bg_rect: TextureRect = map_btn.get_node_or_null("BackgroundClip/BackgroundRect") as TextureRect
 		assert_not_null(bg_rect)
-		var expected_bg: Texture2D = all_maps[i].battle_background if all_maps[i].battle_background != null else WorldMapView.FALLBACK_MAP_BACKGROUND
+		var expected_bg: Texture2D = map_def.battle_background if map_def.battle_background != null else WorldMapView.FALLBACK_MAP_BACKGROUND
 		assert_eq(bg_rect.texture, expected_bg)
 		assert_eq(bg_rect.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
 		assert_eq(bg_rect.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
@@ -300,16 +304,16 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 		assert_eq(name_lbl.text, expected_map_names[i])
 		assert_false(name_lbl.text.contains("Tier"))
 		assert_eq(progress_lbl.text, expected_progress_texts[i])
-	assert_false(map_buttons[0].disabled)
-	assert_true(map_buttons[1].disabled)
+	assert_true(map_buttons[0].disabled)
+	assert_false(map_buttons[1].disabled)
 
-	# 2. Tap Map 0 -> opens MapStagesDialogView stacked on DialogService
+	# 2. Tap Map 1 (Whispering Woods, bottom) -> opens MapStagesDialogView stacked on DialogService
 	progress.mark_stage_cleared("map_whispering_woods", 9)
 	await get_tree().process_frame
-	var updated_progress_lbl: Label = view.get_map_buttons()[0].find_child("ProgressLabel", true, false) as Label
+	var updated_progress_lbl: Label = view.get_map_buttons()[1].find_child("ProgressLabel", true, false) as Label
 	assert_not_null(updated_progress_lbl)
 	assert_eq(updated_progress_lbl.text, "9/30 Cleared")
-	view.get_map_buttons()[0].pressed.emit()
+	view.get_map_buttons()[1].pressed.emit()
 	await get_tree().process_frame
 
 	assert_eq(local_dialogs.get_stack_count(), 2)
@@ -342,8 +346,25 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 
 	assert_true(stages_view.select_stage(10))
 	await get_tree().process_frame
-	assert_true((stages_view.get_node("%StageHeaderLabel") as Label).text.contains("BOSS"))
+	var stage_title_lbl: Label = stages_view.get_node("%MapTitleLabel") as Label
+	assert_true(stage_title_lbl.text.contains("Whispering Woods"))
+	assert_true(stage_title_lbl.text.contains("Stage 1-10"))
+	assert_true(stage_title_lbl.text.contains("BOSS"))
+	assert_false(stage_title_lbl.text.contains("Tier"))
+	assert_null(stages_view.get_node_or_null("%RecommendedLevelLabel"))
+	assert_null(stages_view.get_node_or_null("%EnemiesTapHintLabel"))
+	assert_null(stages_view.get_node_or_null("%DropsTapHintLabel"))
+	assert_null(stages_view.get_node_or_null("%FirstClearStatusLabel"))
+	assert_eq((stages_view.get_node("%DropsHeaderLabel") as Label).text, "Drops")
+	var fc_hdr_col: Color = (stages_view.get_node("%FirstClearHeaderLabel") as Label).get_theme_color(&"font_color")
+	var en_hdr_col: Color = (stages_view.get_node("%EnemiesHeaderLabel") as Label).get_theme_color(&"font_color")
+	assert_eq(fc_hdr_col, en_hdr_col)
 	assert_gt((stages_view.get_node("%EnemiesList") as HFlowContainer).get_child_count(), 0)
+	var enemy_card_0: Control = stages_view.get_enemy_buttons()[0].get_parent() as Control
+	var fc_slot_0: SlotButtonView = stages_view.get_first_clear_slots()[0]
+	var drop_slot_0: SlotButtonView = stages_view.get_currency_drop_slots()[0]
+	assert_eq(enemy_card_0.size, drop_slot_0.size)
+	assert_eq(fc_slot_0.size, drop_slot_0.size)
 
 	# 3. Currency tiles (EXP & Aurum) + neutral icon-only drop slots -> tapping opens DropChancesDialogView
 	assert_null(stages_view.get_node_or_null("%RewardsLabel"))
@@ -366,7 +387,7 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	var cur_chances_view: DropChancesDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as DropChancesDialogView
 	assert_not_null(cur_chances_view)
 	assert_eq(cur_chances_view.get_rarity_row_count(), 0)
-	assert_eq((cur_chances_view.get_node("%OverallChanceLabel") as Label).text, tr("WORLD_MAP_DROP_GUARANTEED"))
+	assert_eq((cur_chances_view.get_node("%OverallChanceLabel") as Label).text, "Drop chance: 100%")
 	local_dialogs.close_current()
 	await get_tree().process_frame
 
@@ -381,6 +402,10 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_not_null(chances_view)
 	assert_null(chances_view.get_node_or_null("%CloseButton"))
 	assert_gt(chances_view.get_rarity_row_count(), 0)
+	var item_slot_node: SlotButtonView = chances_view.get_node("%ItemSlot") as SlotButtonView
+	assert_eq(item_slot_node.size, Vector2(104.0, 104.0))
+	var chance_text: String = (chances_view.get_node("%OverallChanceLabel") as Label).text
+	assert_true(chance_text.begins_with("Drop chance: ") and chance_text.ends_with("%"))
 	var back_btn: Button = chances_dialog.get_node("%BackButton") as Button
 	back_btn.pressed.emit()
 	assert_true(await wait_for_signal(local_dialogs.stack_changed, 1.0))
@@ -388,12 +413,12 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_eq(local_dialogs.get_current_dialog(), stages_dialog)
 	assert_true(stages_dialog.visible)
 
-	# 4. Localization EN/DE check on Go to button & recommended level
+	# 4. Localization EN/DE check on Go to button & Drops label
 	var prev_locale: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
 	assert_eq(go_to_btn.text, "Gehe zu")
-	assert_true((stages_view.get_node("%RecommendedLevelLabel") as Label).text.contains("Empf."))
+	assert_eq((stages_view.get_node("%DropsHeaderLabel") as Label).text, "Beute")
 	TranslationServer.set_locale(prev_locale)
 	await get_tree().process_frame
 
@@ -471,13 +496,8 @@ func test_map_stages_dialog_enemy_portraits_open_enemy_detail_view() -> void:
 		assert_null(enemy_vis[i].get_layer_texture("head"))
 		assert_eq(enemy_vis[i].modulate, enc_10.enemies[i].visual_tint)
 
-	var hint_lbl: Label = stages_view.get_node("%EnemiesTapHintLabel") as Label
-	assert_eq(hint_lbl.text, "Tap an enemy to inspect details")
-	TranslationServer.set_locale("de")
-	await get_tree().process_frame
-	assert_eq(hint_lbl.text, "Gegner antippen für Details")
-	TranslationServer.set_locale("en")
-	await get_tree().process_frame
+	assert_true(enemy_btns[0].get_theme_stylebox(&"hover") is StyleBoxEmpty)
+	assert_null(stages_view.get_node_or_null("%EnemiesTapHintLabel"))
 
 	# Clicking Boss enemy opens EnemyDetailView stacked above MapStagesDialogView
 	enemy_btns = stages_view.get_enemy_buttons()

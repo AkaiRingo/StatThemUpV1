@@ -58,15 +58,19 @@ func tick_duration() -> void:
 		remaining_turns -= 1
 
 
-func refresh_or_stack(new_turns: int, new_potency: int = 0) -> void:
+func refresh_or_stack(new_turns: int, new_potency: int = 0, new_source_skill_id: String = "") -> void:
 	var clamped_turns: int = maxi(1, new_turns)
 	var clamped_potency: int = maxi(0, new_potency)
 	if is_permanent():
 		remaining_turns = -1
+		if clamped_potency >= potency and not new_source_skill_id.is_empty():
+			source_skill_id = new_source_skill_id
 		potency = maxi(potency, clamped_potency)
 		return
 	if definition == null:
 		remaining_turns = maxi(remaining_turns, clamped_turns)
+		if clamped_potency >= potency and not new_source_skill_id.is_empty():
+			source_skill_id = new_source_skill_id
 		potency = maxi(potency, clamped_potency)
 		return
 
@@ -74,15 +78,21 @@ func refresh_or_stack(new_turns: int, new_potency: int = 0) -> void:
 		CombatEnums.StackBehavior.STACK_INTENSITY:
 			stacks = mini(definition.max_stacks, stacks + 1)
 			remaining_turns = maxi(remaining_turns, clamped_turns)
+			if clamped_potency >= potency and not new_source_skill_id.is_empty():
+				source_skill_id = new_source_skill_id
 			potency = maxi(potency, clamped_potency)
 		CombatEnums.StackBehavior.REPLACE_STRONGER:
 			if clamped_potency >= potency:
 				potency = clamped_potency
 				remaining_turns = clamped_turns
+				if not new_source_skill_id.is_empty():
+					source_skill_id = new_source_skill_id
 			else:
 				remaining_turns = maxi(remaining_turns, clamped_turns)
 		_:
 			remaining_turns = maxi(remaining_turns, clamped_turns)
+			if not new_source_skill_id.is_empty():
+				source_skill_id = new_source_skill_id
 			potency = maxi(potency, clamped_potency)
 
 
@@ -126,4 +136,5 @@ func to_ui_dict() -> Dictionary:
 		"remaining_turns": remaining_turns,
 		"stacks": stacks,
 		"potency": potency,
+		"source_skill_id": source_skill_id,
 	}

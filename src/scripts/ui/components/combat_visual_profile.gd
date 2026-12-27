@@ -52,6 +52,7 @@ const _SKILL_SPECS: Dictionary = {
 		"muzzle_scale": 1.3,
 		"impact_vfx": "vfx_iron_bastion",
 		"impact_scale": 2.5,
+		"impact_tint": Color(1.0, 0.90, 0.56, 1.0),
 		"impact_additive": false,
 	},
 	"knight_valiant_cleave": {
@@ -78,14 +79,16 @@ const _SKILL_SPECS: Dictionary = {
 	},
 	"knight_aegis_wall": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
-		"cast_accent_color": Color(0.70, 0.90, 1.0, 1.0),
+		"cast_accent_color": Color(0.45, 0.80, 1.0, 1.0),
 		"muzzle_vfx": "spark_burst",
 		"muzzle_scale": 1.35,
 		"aoe_vfx": "vfx_iron_bastion",
 		"aoe_scale": 2.6,
+		"aoe_tint": Color(0.45, 0.80, 1.15, 1.0),
 		"aoe_additive": false,
 		"impact_vfx": "vfx_iron_bastion",
 		"impact_scale": 2.0,
+		"impact_tint": Color(0.45, 0.80, 1.15, 1.0),
 		"impact_additive": false,
 	},
 	"knight_crushing_blow": {
@@ -103,26 +106,26 @@ const _SKILL_SPECS: Dictionary = {
 	"mage_arcane_bolt": {
 		"delivery": DeliveryMode.PROJECTILE,
 		"projectile_vfx": "vfx_proj_arcane",
-		"projectile_scale": 2.4,
+		"projectile_scale": 3.8,
 		"projectile_arc": 4.0,
 		"projectile_additive": false,
 		"projectile_duration": 0.30,
 		"trail_color": Color(0.74, 0.52, 1.0, 1.0),
-		"trail_width": 6.0,
+		"trail_width": 10.0,
 		"cast_accent_color": Color(0.78, 0.56, 1.0, 1.0),
 		"muzzle_vfx": "spark_burst",
 		"muzzle_scale": 1.3,
-		"impact_vfx": "vfx_arcane_burst",
-		"impact_scale": 2.1,
-		"impact_additive": false,
+		"impact_vfx": "",
+		"suppress_impact_vfx": true,
 	},
 	"mage_arcane_barrier": {
 		"delivery": DeliveryMode.SELF_VFX,
-		"cast_accent_color": Color(0.72, 0.54, 1.0, 1.0),
+		"cast_accent_color": Color(0.84, 0.44, 1.0, 1.0),
 		"muzzle_vfx": "spark_burst",
 		"muzzle_scale": 1.3,
-		"impact_vfx": "vfx_arcane_burst",
+		"impact_vfx": "vfx_radiant_aegis",
 		"impact_scale": 2.4,
+		"impact_tint": Color(0.84, 0.44, 1.0, 1.0),
 		"impact_additive": false,
 	},
 	"mage_ice_lance": {
@@ -216,14 +219,16 @@ const _SKILL_SPECS: Dictionary = {
 	},
 	"cleric_guardian_ward": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
-		"cast_accent_color": Color(0.76, 0.92, 1.0, 1.0),
+		"cast_accent_color": Color(0.36, 0.98, 0.60, 1.0),
 		"muzzle_vfx": "spark_burst",
 		"muzzle_scale": 1.4,
-		"aoe_vfx": "vfx_radiant_aegis",
+		"aoe_vfx": "vfx_heal_aoe",
 		"aoe_scale": 2.7,
+		"aoe_tint": Color(0.42, 1.0, 0.65, 1.0),
 		"aoe_additive": false,
 		"impact_vfx": "vfx_radiant_aegis",
 		"impact_scale": 2.0,
+		"impact_tint": Color(0.42, 1.0, 0.65, 1.0),
 		"impact_additive": false,
 	},
 	"mage_fireball": {
@@ -322,12 +327,13 @@ const _SKILL_SPECS: Dictionary = {
 	},
 	"cleric_radiant_aegis": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
-		"cast_accent_color": Color(1.0, 0.92, 0.56, 1.0),
+		"cast_accent_color": Color(1.0, 0.95, 0.46, 1.0),
 		"muzzle_vfx": "spark_burst",
 		"muzzle_scale": 1.35,
 		"aoe_vfx": "vfx_radiant_aegis",
 		"aoe_scale": 2.5,
 		"aoe_speed_scale": 1.0,
+		"aoe_tint": Color(1.15, 1.02, 0.50, 1.0),
 		"aoe_additive": false,
 	},
 	"cleric_sanctuary_light": {
@@ -636,6 +642,52 @@ static func get_skill_spec(skill_id: String, actor: CombatUnit) -> Dictionary:
 			spec["impact_vfx"] = "vfx_slime_purple_splash"
 		return spec
 	return get_basic_attack_spec(actor)
+
+
+const _SHIELD_SOURCE_VISUALS: Dictionary = {
+	"knight_iron_bastion": {
+		"tint": Color(1.0, 0.84, 0.36, 1.0),
+		"scale": Vector2(2.55, 2.55),
+	},
+	"knight_aegis_wall": {
+		"tint": Color(0.36, 0.72, 1.0, 1.0),
+		"scale": Vector2(2.65, 2.35),
+	},
+	"passive_knight_fortress": {
+		"tint": Color(0.95, 0.58, 0.28, 1.0),
+		"scale": Vector2(2.75, 2.60),
+	},
+	"mage_arcane_barrier": {
+		"tint": Color(0.84, 0.44, 1.0, 1.0),
+		"scale": Vector2(2.50, 2.50),
+	},
+	"passive_mage_ice_barrier": {
+		"tint": Color(0.58, 0.98, 1.0, 1.0),
+		"scale": Vector2(2.45, 2.45),
+	},
+	"cleric_radiant_aegis": {
+		"tint": Color(1.0, 0.95, 0.46, 1.0),
+		"scale": Vector2(2.60, 2.60),
+	},
+	"cleric_guardian_ward": {
+		"tint": Color(0.36, 0.98, 0.60, 1.0),
+		"scale": Vector2(2.55, 2.55),
+	},
+	"passive_cleric_aegis_oath": {
+		"tint": Color(1.0, 0.68, 0.88, 1.0),
+		"scale": Vector2(2.50, 2.65),
+	},
+}
+
+
+static func get_shield_source_visual(source_skill_id: String) -> Dictionary:
+	var key: String = source_skill_id.strip_edges()
+	if _SHIELD_SOURCE_VISUALS.has(key):
+		return (_SHIELD_SOURCE_VISUALS[key] as Dictionary).duplicate()
+	return {
+		"tint": Color.WHITE,
+		"scale": Vector2(2.5, 2.5),
+	}
 
 
 static func get_status_loop_spec(kind: CombatEnums.StatusKind) -> Dictionary:

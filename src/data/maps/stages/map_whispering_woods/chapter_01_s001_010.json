@@ -6,24 +6,35 @@
   "name_key": "CHAPTER_WOODS_01_NAME",
   "defaults": {
     "scale_base": 1.0,
-    "scale_step": 0.10,
+    "scale_step": 0.1,
     "boss_scale_multiplier": 1.35,
     "base_roll_count": 2,
     "boss_bonus_rolls": 2,
-    "drop_table_ids": ["dt_t1_materials", "dt_woods_gear_ch1"]
+    "drop_table_ids": [
+      "dt_t1_materials",
+      "dt_woods_gear_ch1"
+    ]
   },
   "stages": [
     {
       "stage": 1,
       "type": "battle",
       "recommended_level": 1,
-      "scale_multiplier": 0.80,
-      "enemies": ["green_slime"],
-      "drop_table_ids": ["dt_t1_materials"],
+      "scale_multiplier": 0.8,
+      "enemies": [
+        "green_slime"
+      ],
+      "drop_table_ids": [
+        "dt_t1_materials"
+      ],
       "first_clear_rewards": {
         "aurum": 25,
         "items": [
-          { "item_id": "mat_apple", "quantity": 2, "rarity": "common" }
+          {
+            "item_id": "mat_apple",
+            "quantity": 2,
+            "rarity": "common"
+          }
         ]
       }
     },
@@ -32,24 +43,42 @@
       "type": "battle",
       "recommended_level": 1,
       "scale_multiplier": 0.95,
-      "enemies": ["green_slime", "green_slime"],
-      "drop_table_ids": ["dt_t1_materials"],
+      "enemies": [
+        "green_slime",
+        "green_slime"
+      ],
+      "drop_table_ids": [
+        "dt_t1_materials"
+      ],
       "extra_drops": {
         "rune_drops": [
-          { "rune_id": "rune_might", "drop_chance": 0.25 }
+          {
+            "rune_id": "rune_might",
+            "drop_chance": 0.25
+          }
         ]
+      },
+      "first_clear_rewards": {
+        "aurum": 25
       }
     },
     {
       "stage": 3,
       "type": "battle",
       "recommended_level": 2,
-      "scale_multiplier": 0.80,
-      "enemies": ["green_slime", "purple_slime"],
+      "scale_multiplier": 0.8,
+      "enemies": [
+        "green_slime",
+        "purple_slime"
+      ],
       "first_clear_rewards": {
-        "aurum": 40,
+        "aurum": 25,
         "items": [
-          { "item_id": "eq_iron_helm", "quantity": 1, "rarity": "uncommon" }
+          {
+            "item_id": "eq_iron_helm",
+            "quantity": 1,
+            "rarity": "uncommon"
+          }
         ]
       }
     },
@@ -58,23 +87,42 @@
       "type": "battle",
       "recommended_level": 3,
       "scale_multiplier": 0.86,
-      "enemies": ["green_slime", "green_slime", "purple_slime"]
+      "enemies": [
+        "green_slime",
+        "green_slime",
+        "purple_slime"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
     },
     {
       "stage": 5,
       "type": "battle",
       "recommended_level": 3,
-      "scale_multiplier": 0.80,
-      "enemies": ["green_slime", "purple_slime", "purple_slime"],
+      "scale_multiplier": 0.8,
+      "enemies": [
+        "green_slime",
+        "purple_slime",
+        "purple_slime"
+      ],
       "extra_drops": {
         "rune_drops": [
-          { "rune_id": "rune_focus", "drop_chance": 0.25 }
+          {
+            "rune_id": "rune_focus",
+            "drop_chance": 0.25
+          }
         ]
       },
       "first_clear_rewards": {
-        "aurum": 60,
+        "aurum": 25,
         "characters": [
-          { "class_id": "ranger", "rarity": "uncommon", "starting_experience": 100, "name": "Kael" }
+          {
+            "class_id": "ranger",
+            "rarity": "uncommon",
+            "starting_experience": 100,
+            "name": "Kael"
+          }
         ]
       }
     },
@@ -82,12 +130,21 @@
       "stage": 6,
       "type": "battle",
       "recommended_level": 4,
-      "scale_multiplier": 0.90,
-      "enemies": ["green_slime", "green_slime", "purple_slime", "purple_slime"],
+      "scale_multiplier": 0.9,
+      "enemies": [
+        "green_slime",
+        "green_slime",
+        "purple_slime",
+        "purple_slime"
+      ],
       "first_clear_rewards": {
-        "aurum": 50,
+        "aurum": 25,
         "items": [
-          { "item_id": "eq_viking_sword", "quantity": 1, "rarity": "uncommon" }
+          {
+            "item_id": "eq_viking_sword",
+            "quantity": 1,
+            "rarity": "uncommon"
+          }
         ]
       }
     },
@@ -96,23 +153,43 @@
       "type": "battle",
       "recommended_level": 5,
       "scale_multiplier": 0.92,
-      "enemies": ["purple_slime", "green_slime", "purple_slime", "purple_slime"]
+      "enemies": [
+        "purple_slime",
+        "green_slime",
+        "purple_slime",
+        "purple_slime"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
     },
     {
       "stage": 8,
       "type": "battle",
       "recommended_level": 5,
       "scale_multiplier": 0.99,
-      "enemies": ["green_slime", "purple_slime", "purple_slime", "purple_slime"],
+      "enemies": [
+        "green_slime",
+        "purple_slime",
+        "purple_slime",
+        "purple_slime"
+      ],
       "extra_drops": {
         "rune_drops": [
-          { "rune_id": "rune_blessing", "drop_chance": 0.25 }
+          {
+            "rune_id": "rune_blessing",
+            "drop_chance": 0.25
+          }
         ]
       },
       "first_clear_rewards": {
-        "aurum": 75,
+        "aurum": 25,
         "runes": [
-          { "rune_id": "rune_might", "quantity": 1, "rarity": "uncommon" }
+          {
+            "rune_id": "rune_might",
+            "quantity": 1,
+            "rarity": "uncommon"
+          }
         ]
       }
     },
@@ -121,7 +198,15 @@
       "type": "battle",
       "recommended_level": 6,
       "scale_multiplier": 0.98,
-      "enemies": ["green_slime", "green_slime", "purple_slime", "purple_slime"]
+      "enemies": [
+        "green_slime",
+        "green_slime",
+        "purple_slime",
+        "purple_slime"
+      ],
+      "first_clear_rewards": {
+        "aurum": 25
+      }
     },
     {
       "stage": 10,
@@ -130,20 +215,44 @@
       "recommended_level": 6,
       "scale_multiplier": 1.0,
       "enemies": [
-        { "id": "boss_slime_king", "scale_mult": 1.0, "formation_pos": [0.90, 0.50] },
-        { "id": "green_slime", "scale_mult": 0.90 },
-        { "id": "green_slime", "scale_mult": 0.90 }
+        {
+          "id": "boss_slime_king",
+          "scale_mult": 1.0,
+          "formation_pos": [
+            0.9,
+            0.5
+          ]
+        },
+        {
+          "id": "green_slime",
+          "scale_mult": 0.9
+        },
+        {
+          "id": "green_slime",
+          "scale_mult": 0.9
+        }
       ],
-      "drop_table_ids": ["dt_t1_materials", "dt_woods_gear_ch1", "dt_t1_boss_bonus"],
+      "drop_table_ids": [
+        "dt_t1_materials",
+        "dt_woods_gear_ch1",
+        "dt_t1_boss_bonus"
+      ],
       "extra_drops": {
         "character_drops": [
-          { "class_id": "ranger", "drop_chance": 0.35 }
+          {
+            "class_id": "ranger",
+            "drop_chance": 0.35
+          }
         ]
       },
       "first_clear_rewards": {
-        "aurum": 150,
+        "aurum": 25,
         "items": [
-          { "item_id": "eq_viking_shield", "quantity": 1, "rarity": "rare" }
+          {
+            "item_id": "eq_viking_shield",
+            "quantity": 1,
+            "rarity": "rare"
+          }
         ]
       }
     }

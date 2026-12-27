@@ -984,6 +984,10 @@ func _sync_status_vfx_overlays() -> void:
 		var vfx_name: String = str(spec.get("vfx_name", ""))
 		if vfx_name.is_empty():
 			continue
+		if inst.definition.kind == CombatEnums.StatusKind.SHIELD:
+			var sh_vis: Dictionary = CombatVisualProfile.get_shield_source_visual(inst.source_skill_id)
+			spec["tint"] = sh_vis.get("tint", Color.WHITE) as Color
+			spec["scale_vec"] = sh_vis.get("scale", Vector2(2.5, 2.5)) as Vector2
 		candidates.append({
 			"vfx_name": vfx_name,
 			"priority": int(spec.get("priority", 0)),
@@ -1021,26 +1025,30 @@ func _sync_status_vfx_overlays() -> void:
 		var key_str: String = str(vfx_name)
 		var spec: Dictionary = desired_specs[key_str] as Dictionary
 		var target_layer: Node2D = _status_back_vfx_layer if bool(spec.get("behind", false)) else _status_front_vfx_layer
+		var scale_mag: float = float(spec.get("scale", 1.0))
+		var scale_vec: Vector2 = spec.get("scale_vec", Vector2(scale_mag, scale_mag)) as Vector2
+		var tint_col: Color = spec.get("tint", Color.WHITE) as Color
+		var offset_pos: Vector2 = spec.get("offset", Vector2.ZERO) as Vector2
+		var additive: bool = bool(spec.get("additive", false))
 		var existing: VfxPlayer = _status_vfx_players.get(key_str, null) as VfxPlayer
 		if existing != null and is_instance_valid(existing) and existing.get_parent() == target_layer:
 			existing.set_playback_speed(_vfx_speed_scale)
+			existing.modulate = tint_col
+			existing.scale = scale_vec
 			continue
 		if existing != null and is_instance_valid(existing):
 			existing.stop_effect()
 			existing.queue_free()
-		var scale_mag: float = float(spec.get("scale", 1.0))
-		var offset_pos: Vector2 = spec.get("offset", Vector2.ZERO) as Vector2
-		var additive: bool = bool(spec.get("additive", false))
 		var spawned: VfxPlayer = VfxPlayer.spawn_at(
 			target_layer,
 			key_str,
 			offset_pos,
-			Vector2(scale_mag, scale_mag),
+			scale_vec,
 			false,
 			additive,
 			VfxSheetLoader.DEFAULT_VFX_DIR,
 			_vfx_speed_scale,
-			Color.WHITE
+			tint_col
 		)
 		if spawned != null:
 			_status_vfx_players[key_str] = spawned

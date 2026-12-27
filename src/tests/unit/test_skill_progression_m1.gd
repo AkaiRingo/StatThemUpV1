@@ -330,8 +330,10 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 
 	# 2. SkillDetailView shows level, EXP bar, scaling bonus, and 3 rune slots (EN & DE); hides for enemy skill
 	var fb: SkillDefinition = SkillDefinition.get_by_id("mage_fireball")
+	var unlocked_acct: AccountState = AccountState.new(0, "m1_ui_acct")
+	unlocked_acct.unlock_all_library_nodes()
 	var skill_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
-	skill_view.set_dialog_service(local_dialogs)
+	skill_view.set_services(local_dialogs, null, null, null, unlocked_acct)
 	skill_view.init(fb, aria)
 	host.add_child(skill_view)
 	await get_tree().process_frame

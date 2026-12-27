@@ -279,15 +279,49 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	# 0. Verify bottom 3-tab bar ordering, safe-area fit, and TeamView-styled 4-column character grid
+	# 0. Verify bottom 4-tab bar ordering, safe-area fit, and feature-unlock gating
 	var tab_row: HBoxContainer = lib_view.get_tab_row()
 	var tab_buttons: Array[String] = []
 	for child: Node in tab_row.get_children():
 		tab_buttons.append(child.name)
-	assert_eq(tab_buttons, ["SkillResetTabButton", "RuneFusionTabButton", "SkillTreeResetTabButton"])
-	assert_gt(tab_row.global_position.y, (lib_view.get_node("%SkillResetTab") as Control).global_position.y)
+	assert_eq(tab_buttons, ["ResearchTabButton", "SkillResetTabButton", "RuneFusionTabButton", "SkillTreeResetTabButton"])
+	assert_gt(tab_row.global_position.y, (lib_view.get_node("%ResearchTab") as Control).global_position.y)
 	assert_eq((lib_view.get_node("%SkillResetMembersContainer") as GridContainer).columns, 4)
 	assert_eq((lib_view.get_node("%TreeResetMembersContainer") as GridContainer).columns, 4)
+	assert_eq(lib_view.get_active_tab(), LibraryView.TAB_RESEARCH)
+	assert_true(lib_view.get_skill_reset_tab_button().disabled)
+	assert_true(lib_view.get_rune_fusion_tab_button().disabled)
+	assert_true(lib_view.get_skill_tree_reset_tab_button().disabled)
+
+	# Unlock Runes -> Skill Reset -> Tree Reset via AurumButton in Research tab
+	var unlock_btn: AurumButton = lib_view.get_research_unlock_button()
+	assert_eq(unlock_btn.get_aurum_cost(), 100)
+	assert_true(unlock_btn.get_aurum_icon().visible)
+	assert_false(unlock_btn.disabled)
+	unlock_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES))
+	assert_false(lib_view.get_rune_fusion_tab_button().disabled)
+	assert_true(lib_view.get_skill_reset_tab_button().disabled)
+	assert_eq(inv.wallet.aurum, 4900)
+
+	lib_view.select_research_node("lib_unlock_skill_reset")
+	await get_tree().process_frame
+	assert_eq(unlock_btn.get_aurum_cost(), 250)
+	unlock_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_SKILL_RESET))
+	assert_false(lib_view.get_skill_reset_tab_button().disabled)
+
+	lib_view.select_research_node("lib_unlock_tree_reset")
+	await get_tree().process_frame
+	assert_eq(unlock_btn.get_aurum_cost(), 500)
+	unlock_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_TREE_RESET))
+	assert_false(lib_view.get_skill_tree_reset_tab_button().disabled)
+	assert_eq(inv.wallet.aurum, 4150)
+	inv.wallet.try_add_aurum(850) # restore 5000 for downstream assertions
 
 	var lib_safe: SafeAreaContainer = lib_dlg.get_node("SafeArea") as SafeAreaContainer
 	var lib_rect: Rect2 = lib_view.get_global_rect()
@@ -295,6 +329,8 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_gte(lib_rect.position.y, 0.0)
 	assert_lte(lib_rect.end.y, vp_rect.end.y)
 
+	lib_view.get_skill_reset_tab_button().pressed.emit()
+	await get_tree().process_frame
 	var skill_mvs: Array[MemberView] = lib_view.get_skill_reset_member_views()
 	assert_eq(skill_mvs.size(), 1)
 	assert_eq(skill_mvs[0].display_name, "Aria")
@@ -304,8 +340,8 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_eq(lib_view.get_rune_fusion_hint_label().text, "Fuse 3 identical runes into the next rarity.")
 	assert_lt(lib_view.get_skill_reset_hint_label().global_position.y, (lib_view.get_node("%SkillResetMembersScroll") as Control).global_position.y)
 
-	# 1. Tab 0: Clicking Aria opens LibrarySkillResetDialogView (hide_previous = false / keep parent)
-	assert_eq(lib_view.get_active_tab(), 0)
+	# 1. Tab 1: Clicking Aria opens LibrarySkillResetDialogView (hide_previous = false / keep parent)
+	assert_eq(lib_view.get_active_tab(), LibraryView.TAB_SKILL_RESET)
 	(skill_mvs[0].get_node("%TextureButton") as TextureButton).pressed.emit()
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 2)
@@ -316,7 +352,10 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_eq(skill_reset_dlg.get_hero_name_label().text, "Aria")
 	assert_eq(skill_reset_dlg.get_skill_card_nodes().size(), 3)
 	var fb_card: PanelContainer = skill_reset_dlg.get_skill_card_nodes()[0]
-	var reset_btn: Button = fb_card.find_child("ResetButton", true, false) as Button
+	var reset_btn: AurumButton = fb_card.find_child("ResetButton", true, false) as AurumButton
+	assert_not_null(reset_btn)
+	assert_eq(reset_btn.get_aurum_cost(), 600)
+	assert_true(reset_btn.get_aurum_icon().visible)
 	assert_false(reset_btn.disabled)
 
 	# Cancel preserves skill EXP
@@ -377,10 +416,10 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_false(skill_mvs[1].are_hints_enabled())
 	assert_false(skill_mvs[1].has_any_hint())
 
-	# 4. Tab 1: Rune Fusion Max (9 Common -> 3 Uncommon)
+	# 4. Tab 2: Rune Fusion Max (9 Common -> 3 Uncommon)
 	lib_view.get_rune_fusion_tab_button().pressed.emit()
 	await get_tree().process_frame
-	assert_eq(lib_view.get_active_tab(), 1)
+	assert_eq(lib_view.get_active_tab(), LibraryView.TAB_RUNE_FUSION)
 	assert_lt(lib_view.get_rune_fusion_hint_label().global_position.y, (lib_view.get_node("%FusionScroll") as Control).global_position.y)
 	assert_eq(lib_view.get_fusion_card_nodes().size(), 1)
 	var f_card: PanelContainer = lib_view.get_fusion_card_nodes()[0]
@@ -388,7 +427,10 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	max_btn.pressed.emit()
 	await get_tree().process_frame
 	f_card = lib_view.get_fusion_card_nodes()[0]
-	var fuse_btn: Button = f_card.find_child("FuseButton", true, false) as Button
+	var fuse_btn: AurumButton = f_card.find_child("FuseButton", true, false) as AurumButton
+	assert_not_null(fuse_btn)
+	assert_eq(fuse_btn.get_aurum_cost(), 300)
+	assert_true(fuse_btn.get_aurum_icon().visible)
 	fuse_btn.pressed.emit()
 	await get_tree().process_frame
 	assert_eq(RuneFusionService.get_inventory_rune_count(inv, "rune_might", ItemEnums.RarityType.COMMON), 0)
@@ -402,6 +444,7 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	# 4b. Filtered empty state when team has only ineligible heroes (EN & DE)
 	var empty_team: Team = Team.new([Member.new(knight, false, -1)], "ui_m3_empty_team")
 	var empty_acct: AccountState = AccountState.new(0, "ui_m3_empty_acct")
+	empty_acct.unlock_all_library_nodes()
 	var empty_lib_view: LibraryView = LIBRARY_VIEW_SCENE.instantiate() as LibraryView
 	empty_lib_view.set_services(local_dialogs, empty_team, inv, empty_acct, reg, prog, local_toasts)
 	host.add_child(empty_lib_view)
@@ -439,3 +482,82 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_eq(acct.mastery_exp_pool, 1400)
 	host.remove_child(sk_view)
 	sk_view.queue_free()
+
+
+func test_misc_todos_v18_persistence_afk_rune_banner_arcane_bolt_shields_and_char_detail() -> void:
+	# 1. SQLite v17 -> v18 migration preserves unlocked library nodes
+	DatabaseService.remove_database_files(TEST_DB)
+	var reg: ItemRegistry = _make_registry()
+	var db: DatabaseService = DatabaseService.new(TEST_DB)
+	assert_true(db.open(17))
+	db.close()
+	assert_true(db.open(18))
+	assert_eq(db.get_schema_version(), 18)
+	db.close()
+	DatabaseService.remove_database_files(TEST_DB)
+
+	var settings_a: AppSettingsService = AppSettingsService.new(TEST_DB)
+	add_child_autofree(settings_a)
+	var gs_a: GameStateService = GameStateService.new(settings_a, reg, "v18_inv", null, "v18_team")
+	add_child_autofree(gs_a)
+	gs_a.get_account_state().unlock_library_node("lib_unlock_runes")
+	gs_a.get_account_state().unlock_library_node("lib_unlock_skill_reset")
+	remove_child(gs_a)
+	remove_child(settings_a)
+
+	var settings_b: AppSettingsService = AppSettingsService.new(TEST_DB)
+	add_child_autofree(settings_b)
+	var gs_b: GameStateService = GameStateService.new(settings_b, reg, "v18_inv", null, "v18_team")
+	add_child_autofree(gs_b)
+	assert_true(LibraryFeatureService.is_feature_unlocked(gs_b.get_account_state(), LibraryFeatureService.FEATURE_RUNES))
+	assert_true(LibraryFeatureService.is_feature_unlocked(gs_b.get_account_state(), LibraryFeatureService.FEATURE_SKILL_RESET))
+	assert_false(LibraryFeatureService.is_feature_unlocked(gs_b.get_account_state(), LibraryFeatureService.FEATURE_TREE_RESET))
+
+	# 2. AFK reward dialog never displays "New Rune!"
+	var outcome_scene: PackedScene = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn")
+	var outcome_view: BattleOutcomeDialogView = outcome_scene.instantiate() as BattleOutcomeDialogView
+	add_child_autofree(outcome_view)
+	var afk_res: AfkClaimResult = AfkClaimResult.new({
+		"map_id": "map_whispering_woods",
+		"stage_number": 2,
+		"victories_claimed": 1,
+		"exp_awarded": 50,
+		"aurum_awarded": 50,
+		"granted_stacks": [ItemStack.new(_make_rune(reg, "rune_might", ItemEnums.RarityType.COMMON), 1)],
+		"newly_discovered_rune_ids": ["rune_might"],
+	})
+	outcome_view.init_afk_claim(afk_res, [], Dialogs)
+	await get_tree().process_frame
+	assert_false((outcome_view.get_node("%LootHeaderLabel") as Label).text.contains("New Rune!"))
+	assert_eq((outcome_view.get_node("%LootHeaderLabel") as Label).text, tr("BATTLE_VIEW_LOOT"))
+
+	# 3. CharacterDetailView no longer has "(Order 1-3)" hint label
+	var char_scene: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
+	var char_view: CharacterDetailView = char_scene.instantiate() as CharacterDetailView
+	add_child_autofree(char_view)
+	assert_null(char_view.get_node_or_null("%SkillsPriorityHintLabel"))
+
+	# 4. Mage Arcane Bolt uses larger projectile & suppresses impact VFX
+	var bolt_spec: Dictionary = CombatVisualProfile.get_skill_spec("mage_arcane_bolt", null)
+	assert_gt(float(bolt_spec["projectile_scale"]), 3.0)
+	assert_eq(str(bolt_spec["impact_vfx"]), "")
+	assert_true(bool(bolt_spec.get("suppress_impact_vfx", false)))
+
+	# 5. All shield abilities have distinct visual tints
+	var shield_ids: Array[String] = [
+		"passive_knight_fortress",
+		"knight_aegis_wall",
+		"cleric_radiant_aegis",
+		"cleric_guardian_ward",
+		"passive_cleric_aegis_oath",
+		"knight_iron_bastion",
+		"mage_arcane_barrier",
+		"passive_mage_ice_barrier",
+	]
+	var seen_colors: Dictionary = {}
+	for sid: String in shield_ids:
+		var vis: Dictionary = CombatVisualProfile.get_shield_source_visual(sid)
+		var col: Color = vis["tint"] as Color
+		var key: String = "%.2f,%.2f,%.2f" % [col.r, col.g, col.b]
+		assert_false(seen_colors.has(key), "Duplicate shield tint %s for %s" % [key, sid])
+		seen_colors[key] = sid
