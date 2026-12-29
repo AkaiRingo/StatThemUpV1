@@ -557,20 +557,14 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 func _format_dot_summary(
 	actor_name: String,
 	inst: StatusEffectInstance,
-	hp_damage: int,
-	shield_absorbed: int,
+	_hp_damage: int,
+	_shield_absorbed: int,
 	killed: bool
 ) -> String:
 	var effect_name: String = inst.definition.get_localized_name() if inst.definition != null else ""
 	if inst.stacks > 1:
 		effect_name = "%s x%d" % [effect_name, inst.stacks]
-	var text: String = ""
-	if shield_absorbed > 0 and hp_damage > 0:
-		text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_PARTIAL_FMT") % [actor_name, effect_name, hp_damage, shield_absorbed]
-	elif shield_absorbed > 0:
-		text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_ONLY_FMT") % [actor_name, effect_name, shield_absorbed]
-	else:
-		text = TranslationServer.translate("BATTLE_LOG_DOT_FMT") % [actor_name, effect_name, hp_damage]
+	var text: String = TranslationServer.translate("BATTLE_LOG_DOT_FMT") % [actor_name, effect_name]
 	if killed:
 		text += " (%s)" % TranslationServer.translate("BATTLE_DEFEATED_TAG")
 	return text

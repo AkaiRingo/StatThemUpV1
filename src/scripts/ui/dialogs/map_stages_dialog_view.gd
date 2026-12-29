@@ -33,6 +33,8 @@ var _map_id: String = ""
 var _progress: WorldMapProgress = null
 var _registry: ItemRegistry = null
 var _dialogs_override: DialogService = null
+var _account_state_override: AccountState = null
+var _bound_account_state: AccountState = null
 var _selected_stage: int = 1
 var _detail_only: bool = false
 var _current_encounter: StageEncounter = null
@@ -82,6 +84,7 @@ func init(
 		_selected_stage = 1
 
 	_connect_progress_signals()
+	_connect_account_signals()
 	_apply_data()
 
 
@@ -105,6 +108,14 @@ func init_data(data: Variant) -> void:
 
 func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
+
+
+func set_account_state(account_state: AccountState) -> void:
+	_disconnect_account_signals()
+	_account_state_override = account_state
+	_connect_account_signals()
+	if is_node_ready():
+		_apply_data()
 
 
 func get_map() -> MapDefinition:
@@ -190,6 +201,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_disconnect_progress_signals()
+	_disconnect_account_signals()
 	_clear_enemy_entries()
 	_clear_stage_buttons()
 	_clear_first_clear_slots()
@@ -304,32 +316,34 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_drops_row.add_child(c_slot)
 			_character_drop_slots.append(c_slot)
 			_drop_slot_callbacks.append({"slot": c_slot, "callback": c_cb})
-		var discovered_map: Dictionary = _progress.get_discovered_runes_map() if _progress != null else {}
-		var rune_drops: Array[Dictionary] = _current_encounter.drop_table.get_rune_drop_previews(
-			_registry,
-			_current_encounter.stage_number,
-			_current_encounter.is_boss_stage,
-			discovered_map
-		)
-		for rune_info: Dictionary in rune_drops:
-			var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-			r_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
-			var is_disc: bool = bool(rune_info.get("is_discovered", false))
-			if is_disc:
-				var r_def: ItemDefinition = rune_info.get("definition", null) as ItemDefinition
-				if r_def != null:
-					r_slot.init_neutral_definition(r_def)
-			else:
-				var unknown_tex: Texture2D = ResourceLoader.load("res://assets/icons/icon_rune_unknown.png") as Texture2D
-				r_slot.init_neutral_icon(unknown_tex, Color(0.32, 0.34, 0.42, 0.88))
-				var tex_btn: TextureButton = r_slot.get_node_or_null("%TextureButton") as TextureButton
-				if tex_btn != null:
-					tex_btn.modulate = Color(0.75, 0.78, 0.86, 0.92)
-			var r_cb: Callable = _on_drop_slot_pressed.bind(rune_info)
-			r_slot.pressed.connect(r_cb)
-			_drops_row.add_child(r_slot)
-			_rune_drop_slots.append(r_slot)
-			_drop_slot_callbacks.append({"slot": r_slot, "callback": r_cb})
+		var runes_unlocked: bool = _is_runes_feature_unlocked()
+		if runes_unlocked:
+			var discovered_map: Dictionary = _progress.get_discovered_runes_map() if _progress != null else {}
+			var rune_drops: Array[Dictionary] = _current_encounter.drop_table.get_rune_drop_previews(
+				_registry,
+				_current_encounter.stage_number,
+				_current_encounter.is_boss_stage,
+				discovered_map
+			)
+			for rune_info: Dictionary in rune_drops:
+				var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+				r_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
+				var is_disc: bool = bool(rune_info.get("is_discovered", false))
+				if is_disc:
+					var r_def: ItemDefinition = rune_info.get("definition", null) as ItemDefinition
+					if r_def != null:
+						r_slot.init_neutral_definition(r_def)
+				else:
+					var unknown_tex: Texture2D = ResourceLoader.load("res://assets/icons/icon_rune_unknown.png") as Texture2D
+					r_slot.init_neutral_icon(unknown_tex, Color(0.32, 0.34, 0.42, 0.88))
+					var tex_btn: TextureButton = r_slot.get_node_or_null("%TextureButton") as TextureButton
+					if tex_btn != null:
+						tex_btn.modulate = Color(0.75, 0.78, 0.86, 0.92)
+				var r_cb: Callable = _on_drop_slot_pressed.bind(rune_info)
+				r_slot.pressed.connect(r_cb)
+				_drops_row.add_child(r_slot)
+				_rune_drop_slots.append(r_slot)
+				_drop_slot_callbacks.append({"slot": r_slot, "callback": r_cb})
 
 	var stage_unlocked: bool = _progress == null or _progress.is_stage_unlocked(map_def.id, _selected_stage)
 	_go_to_button.disabled = not stage_unlocked
@@ -555,6 +569,40 @@ func _disconnect_progress_signals() -> void:
 		_progress.changed.disconnect(_on_progress_changed)
 
 
+func _connect_account_signals() -> void:
+	var acct: AccountState = _resolve_account_state()
+	if _bound_account_state == acct:
+		return
+	_disconnect_account_signals()
+	_bound_account_state = acct
+	if _bound_account_state != null and not _bound_account_state.library_nodes_changed.is_connected(_on_account_state_changed):
+		_bound_account_state.library_nodes_changed.connect(_on_account_state_changed)
+
+
+func _disconnect_account_signals() -> void:
+	if _bound_account_state != null and is_instance_valid(_bound_account_state):
+		if _bound_account_state.library_nodes_changed.is_connected(_on_account_state_changed):
+			_bound_account_state.library_nodes_changed.disconnect(_on_account_state_changed)
+	_bound_account_state = null
+
+
+func _on_account_state_changed() -> void:
+	if is_node_ready():
+		_apply_data()
+
+
+func _resolve_account_state() -> AccountState:
+	if _account_state_override != null:
+		return _account_state_override
+	var gs: GameStateService = _resolve_game_state()
+	return gs.get_account_state() if gs != null else null
+
+
+func _is_runes_feature_unlocked() -> bool:
+	var acct: AccountState = _resolve_account_state()
+	return acct != null and LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES)
+
+
 func _on_progress_changed() -> void:
 	if not _detail_only and _progress != null and _progress.selected_map_id == _map_id:
 		_selected_stage = maxi(1, _progress.selected_stage)
@@ -651,30 +699,31 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 			_first_clear_slots.append(slot)
 			_first_clear_slot_callbacks.append({"slot": slot, "callback": cb})
 
-		for raw_rune_entry: Variant in runes_arr:
-			if not (raw_rune_entry is Dictionary):
-				continue
-			var rune_entry: Dictionary = raw_rune_entry as Dictionary
-			var rune_id: String = str(rune_entry.get("rune_id", "")).strip_edges()
-			if rune_id.is_empty() or not _registry.has_definition(rune_id):
-				continue
-			var rune_qty: int = maxi(1, int(rune_entry.get("quantity", 1)))
-			var rune_rarity: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
-				rune_entry.get("rarity", ItemEnums.RarityType.COMMON),
-				ItemEnums.RarityType.COMMON
-			)
-			var rune_obj: Item = _registry.create_item_from_record("", rune_id, rune_rarity, {})
-			if rune_obj == null:
-				continue
-			var r_stack: ItemStack = ItemStack.new(rune_obj, rune_qty)
-			var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
-			r_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
-			r_slot.init(r_stack)
-			var r_cb: Callable = _on_first_clear_item_pressed.bind(r_stack)
-			r_slot.pressed.connect(r_cb)
-			_first_clear_row.add_child(r_slot)
-			_first_clear_slots.append(r_slot)
-			_first_clear_slot_callbacks.append({"slot": r_slot, "callback": r_cb})
+		if _is_runes_feature_unlocked():
+			for raw_rune_entry: Variant in runes_arr:
+				if not (raw_rune_entry is Dictionary):
+					continue
+				var rune_entry: Dictionary = raw_rune_entry as Dictionary
+				var rune_id: String = str(rune_entry.get("rune_id", "")).strip_edges()
+				if rune_id.is_empty() or not _registry.has_definition(rune_id):
+					continue
+				var rune_qty: int = maxi(1, int(rune_entry.get("quantity", 1)))
+				var rune_rarity: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
+					rune_entry.get("rarity", ItemEnums.RarityType.COMMON),
+					ItemEnums.RarityType.COMMON
+				)
+				var rune_obj: Item = _registry.create_item_from_record("", rune_id, rune_rarity, {})
+				if rune_obj == null:
+					continue
+				var r_stack: ItemStack = ItemStack.new(rune_obj, rune_qty)
+				var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+				r_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
+				r_slot.init(r_stack)
+				var r_cb: Callable = _on_first_clear_item_pressed.bind(r_stack)
+				r_slot.pressed.connect(r_cb)
+				_first_clear_row.add_child(r_slot)
+				_first_clear_slots.append(r_slot)
+				_first_clear_slot_callbacks.append({"slot": r_slot, "callback": r_cb})
 
 	var char_idx: int = 0
 	for raw_char_entry: Variant in chars_arr:

@@ -11,7 +11,8 @@ static func settle_victory(
 	registry: ItemRegistry,
 	progress: WorldMapProgress,
 	rng: RandomNumberGenerator = null,
-	turns_taken: int = 0
+	turns_taken: int = 0,
+	account_state: AccountState = null
 ) -> CombatResult:
 	if encounter == null:
 		return CombatResult.new({"outcome": CombatResult.Outcome.VICTORY, "turns_taken": turns_taken})
@@ -55,6 +56,7 @@ static func settle_victory(
 	var newly_discovered_rune_ids: Array[String] = []
 	var overflow_count: int = 0
 
+	var runes_unlocked: bool = (account_state == null or LibraryFeatureService.is_feature_unlocked(account_state, LibraryFeatureService.FEATURE_RUNES))
 	if encounter.drop_table != null:
 		if registry != null:
 			rolled_pairs = encounter.drop_table.roll_drops(
@@ -65,14 +67,15 @@ static func settle_victory(
 				local_rng,
 				encounter.map_stage_count
 			)
-		var rune_pairs: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
-			registry,
-			encounter.stage_number,
-			encounter.is_boss_stage,
-			local_rng
-		)
-		for rp: ItemQuantityPair in rune_pairs:
-			rolled_pairs.append(rp)
+		if runes_unlocked:
+			var rune_pairs: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
+				registry,
+				encounter.stage_number,
+				encounter.is_boss_stage,
+				local_rng
+			)
+			for rp: ItemQuantityPair in rune_pairs:
+				rolled_pairs.append(rp)
 		for pair: ItemQuantityPair in rolled_pairs:
 			if pair == null or pair.item == null or pair.quantity <= 0:
 				continue
@@ -173,7 +176,7 @@ static func settle_victory(
 						first_clear_granted_stacks.append(e_stack)
 
 		var raw_fc_runes: Variant = fc.get("runes", [])
-		if raw_fc_runes is Array and registry != null:
+		if runes_unlocked and raw_fc_runes is Array and registry != null:
 			for raw_rune_entry: Variant in raw_fc_runes as Array:
 				if not (raw_rune_entry is Dictionary):
 					continue

@@ -177,7 +177,8 @@ static func claim_rewards(
 	rng: RandomNumberGenerator = null,
 	progress: WorldMapProgress = null,
 	exp_multiplier_override: float = -1.0,
-	extra_buff_bonus: float = 0.0
+	extra_buff_bonus: float = 0.0,
+	account_state: AccountState = null
 ) -> AfkClaimResult:
 	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
 	if afk_state == null or stage_info.is_empty():
@@ -198,6 +199,8 @@ static func claim_rewards(
 	if map_def == null:
 		return AfkClaimResult.new()
 	var encounter: StageEncounter = map_def.build_encounter(eff_stage)
+	var total_afk_sec: int = int(pre_info.get("elapsed_seconds", 0))
+	var was_capped: bool = bool(pre_info.get("is_capped", false))
 	var victories: int = afk_state.consume_claimed_victories(resolved_now)
 	if victories <= 0:
 		return AfkClaimResult.new({
@@ -244,6 +247,7 @@ static func claim_rewards(
 	var recruited_chars: Array[Character] = []
 	var newly_discovered_rune_ids: Array[String] = []
 	var merged_stackables: Dictionary = {}
+	var runes_unlocked: bool = (account_state == null or LibraryFeatureService.is_feature_unlocked(account_state, LibraryFeatureService.FEATURE_RUNES))
 	if encounter.drop_table != null:
 		for _v: int in range(victories):
 			var single_drops: Array[ItemQuantityPair] = []
@@ -256,14 +260,15 @@ static func claim_rewards(
 					rng,
 					encounter.map_stage_count
 				)
-			var rune_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
-				registry,
-				encounter.stage_number,
-				encounter.is_boss_stage,
-				rng
-			)
-			for rd: ItemQuantityPair in rune_drops:
-				single_drops.append(rd)
+			if runes_unlocked:
+				var rune_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
+					registry,
+					encounter.stage_number,
+					encounter.is_boss_stage,
+					rng
+				)
+				for rd: ItemQuantityPair in rune_drops:
+					single_drops.append(rd)
 			for pair: ItemQuantityPair in single_drops:
 				if pair == null or pair.item == null or pair.quantity <= 0:
 					continue
@@ -315,6 +320,8 @@ static func claim_rewards(
 		"stage_number": eff_stage,
 		"elapsed_seconds_consumed": victories * AfkState.SECONDS_PER_VICTORY,
 		"remainder_seconds_preserved": afk_state.accumulated_seconds,
+		"total_afk_seconds": total_afk_sec,
+		"was_capped": was_capped,
 		"exp_awarded": total_exp,
 		"aurum_awarded": total_aurum,
 		"dropped_pairs": combined_pairs,

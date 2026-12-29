@@ -862,6 +862,8 @@ func test_floating_number_icons_pooling_and_battle_stage_spawn() -> void:
 			{"uid": hero_uid, "damage": 0, "shield_absorbed": 25, "heal": 0, "damage_type": int(CombatEnums.DamageType.PHYSICAL), "is_crit": false, "is_dodged": false, "is_blocked": true},
 			{"uid": hero_uid, "damage": 0, "shield_absorbed": 0, "heal": 35, "damage_type": int(CombatEnums.DamageType.TRUE), "is_crit": false, "is_dodged": false, "is_blocked": false},
 			{"uid": enemy_uid, "damage": 0, "shield_absorbed": 0, "heal": 0, "damage_type": int(CombatEnums.DamageType.PHYSICAL), "is_crit": false, "is_dodged": true, "is_blocked": false},
+			{"uid": enemy_uid, "damage": 33, "shield_absorbed": 0, "heal": 0, "damage_type": int(CombatEnums.DamageType.PHYSICAL), "is_crit": false, "is_dodged": false, "is_blocked": false},
+			{"uid": hero_uid, "damage": 14, "shield_absorbed": 0, "heal": 0, "damage_type": int(CombatEnums.DamageType.PHYSICAL), "is_crit": false, "is_dodged": false, "is_blocked": false},
 		],
 	})
 	battle_stage.get_engine().action_resolved.emit(evt)
@@ -876,22 +878,46 @@ func test_floating_number_icons_pooling_and_battle_stage_spawn() -> void:
 	})
 	battle_stage.get_engine().action_resolved.emit(dot_evt)
 
+	var poison_dot_evt: CombatActionEvent = CombatActionEvent.new({
+		"kind": CombatActionEvent.Kind.DOT_TICK,
+		"turn_number": 3,
+		"actor_uid": enemy_uid,
+		"targets": [
+			{"uid": enemy_uid, "damage": 12, "shield_absorbed": 0, "heal": 0, "damage_type": int(CombatEnums.DamageType.POISON), "is_crit": false, "is_dodged": false, "is_blocked": false},
+		],
+	})
+	battle_stage.get_engine().action_resolved.emit(poison_dot_evt)
+
 	var active: Array[FloatingNumber] = battle_stage.get_active_floating_numbers()
-	assert_eq(active.size(), 6)
+	assert_eq(active.size(), 9)
 	assert_eq(active[0].text, "-42")
-	assert_eq(active[0].get_icon_texture(), BattleStageView.ICON_COMBAT_DAMAGE)
-	assert_eq(active[0].get_icon_modulate(), Color(1.0, 0.45, 0.20, 1.0))
+	assert_false(active[0].is_icon_visible())
+	assert_eq(active[0].get_text_color(), Color(SkillDescriptionFormatter.VALUE_MAGIC_DAMAGE_HEX))
 	assert_eq(active[1].text, "-99!")
+	assert_eq(active[1].get_text_color(), Color("#ffdb38"))
 	assert_eq(active[1].get_icon_texture(), BattleStageView.ICON_COMBAT_CRIT)
 	assert_eq(active[1].get_icon_min_size(), Vector2(float(FloatingNumber.CRIT_ICON_SIZE), float(FloatingNumber.CRIT_ICON_SIZE)))
 	assert_eq(active[2].text, "-25")
+	assert_eq(active[2].get_text_color(), Color("#78c6ff"))
 	assert_eq(active[2].get_icon_texture(), BattleStageView.ICON_COMBAT_BLOCK)
 	assert_eq(active[3].text, "+35")
+	assert_eq(active[3].get_text_color(), Color(0.32, 0.98, 0.50, 1.0))
 	assert_eq(active[3].get_icon_texture(), BattleStageView.ICON_COMBAT_HEAL)
 	assert_eq(active[4].text, tr("BATTLE_DODGE"))
+	assert_eq(active[4].get_text_color(), Color("#d8dee9"))
 	assert_false(active[4].is_icon_visible())
-	assert_eq(active[5].text, "-18")
-	assert_eq(active[5].get_icon_texture(), BattleStageView.ICON_STATUS_BURN)
+	assert_eq(active[5].text, "-33")
+	assert_false(active[5].is_icon_visible())
+	assert_eq(active[5].get_text_color(), Color(1.0, 0.94, 0.86, 1.0))
+	assert_eq(active[6].text, "-14")
+	assert_false(active[6].is_icon_visible())
+	assert_eq(active[6].get_text_color(), Color("#ff5a5a"))
+	assert_eq(active[7].text, "-18")
+	assert_eq(active[7].get_text_color(), Color("#ff8a3d"))
+	assert_eq(active[7].get_icon_texture(), BattleStageView.ICON_STATUS_BURN)
+	assert_eq(active[8].text, "-12")
+	assert_eq(active[8].get_text_color(), Color("#b4d94c"))
+	assert_eq(active[8].get_icon_texture(), BattleStageView.ICON_STATUS_POISON)
 
 	# Ticking completes and recycles even when _running is false
 	battle_stage._process(0.50)
@@ -1051,6 +1077,7 @@ func test_combat_visual_profile_attack_styles_and_skill_overrides() -> void:
 
 	# Distinct pixel-art skill VFX mappings & rescaled status shield
 	assert_eq(str(CombatVisualProfile.get_skill_spec("knight_shield_bash", knight_unit)["cast_vfx"]), "vfx_shield_bash")
+	assert_eq(str(CombatVisualProfile.get_skill_spec("knight_guard_strike", knight_unit)["cast_vfx"]), "vfx_guard_strike")
 	assert_eq(str(CombatVisualProfile.get_skill_spec("knight_iron_bastion", knight_unit)["impact_vfx"]), "vfx_iron_bastion")
 	assert_eq(str(CombatVisualProfile.get_skill_spec("ranger_piercing_shot", ranger_unit)["projectile_vfx"]), "vfx_proj_pierce")
 	assert_eq(str(CombatVisualProfile.get_skill_spec("ranger_venom_volley", ranger_unit)["projectile_vfx"]), "vfx_proj_venom_arrow")
@@ -2939,6 +2966,46 @@ func test_entry_animation_modes_zap_debounce_and_flee() -> void:
 	assert_false(battle_stage.is_entry_debounce_pending())
 	assert_false(battle_stage.get_hero_tokens()[0].is_entering())
 	assert_false(battle_stage.get_enemy_tokens()[0].is_entering())
+
+
+func test_battle_speed_persists_across_stage_view_instances() -> void:
+	var speed_db: String = "user://test_battle_speed_persist.db"
+	DatabaseService.remove_database_files(speed_db)
+	var audio_a: AudioManager = AudioManager.new(2)
+	var haptics_a: HapticsService = HapticsService.new()
+	var settings_a: AppSettingsService = AppSettingsService.new(speed_db, audio_a, haptics_a)
+	add_child_autofree(audio_a)
+	add_child_autofree(haptics_a)
+	add_child_autofree(settings_a)
+
+	var stage_a: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	stage_a.set_app_settings(settings_a)
+	add_child_autofree(stage_a)
+	await get_tree().process_frame
+	assert_almost_eq(stage_a.get_speed_multiplier(), 1.0, 0.01)
+
+	var speed_btn_a: Button = stage_a.get_node("%SpeedButton") as Button
+	speed_btn_a.pressed.emit()
+	speed_btn_a.pressed.emit()
+	assert_almost_eq(stage_a.get_speed_multiplier(), 2.0, 0.01)
+	assert_almost_eq(settings_a.get_battle_speed_multiplier(), 2.0, 0.01)
+
+	# Simulate app restart with fresh AppSettingsService + BattleStageView
+	var audio_b: AudioManager = AudioManager.new(2)
+	var haptics_b: HapticsService = HapticsService.new()
+	var settings_b: AppSettingsService = AppSettingsService.new(speed_db, audio_b, haptics_b)
+	add_child_autofree(audio_b)
+	add_child_autofree(haptics_b)
+	add_child_autofree(settings_b)
+
+	var stage_b: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	stage_b.set_app_settings(settings_b)
+	add_child_autofree(stage_b)
+	await get_tree().process_frame
+	assert_almost_eq(stage_b.get_speed_multiplier(), 2.0, 0.01)
+	assert_eq((stage_b.get_node("%SpeedButton") as Button).text, "x2")
+
+	DatabaseService.remove_database_files(speed_db)
 
 
 

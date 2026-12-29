@@ -43,6 +43,8 @@ var _game_state_override: GameStateService = null
 var _active_map_view: WorldMapView = null
 var _connected_inventory: Inventory = null
 var _connected_game_state: GameStateService = null
+var _connected_team: Team = null
+var _connected_game_state_for_team: GameStateService = null
 
 
 func set_dialog_service(service: DialogService) -> void:
@@ -53,16 +55,24 @@ func set_inventory(inventory: Inventory) -> void:
 	_inventory = inventory
 	if is_node_ready():
 		_bind_inventory_badge_sources()
+		_bind_team_badge_sources()
 
 
 func set_team(team: Team) -> void:
 	_team = team
+	if is_node_ready():
+		_bind_team_badge_sources()
 
 
 func set_game_state(service: GameStateService) -> void:
 	_game_state_override = service
 	if is_node_ready():
 		_bind_inventory_badge_sources()
+		_bind_team_badge_sources()
+
+
+func get_team_button() -> BottomNavButton:
+	return _team_button
 
 
 func get_inventory_button() -> BottomNavButton:
@@ -154,10 +164,12 @@ func _ready() -> void:
 		if not btn.pressed.is_connected(handler):
 			btn.pressed.connect(handler)
 	_bind_inventory_badge_sources()
+	_bind_team_badge_sources()
 
 
 func _exit_tree() -> void:
 	_disconnect_inventory_badge_sources()
+	_disconnect_team_badge_sources()
 	_disconnect_active_map_view()
 	for entry: Dictionary in _get_button_bindings():
 		var btn: BaseButton = entry["button"] as BaseButton
@@ -324,6 +336,74 @@ func _refresh_inventory_badge() -> void:
 		if gs != null and is_instance_valid(gs):
 			target_inv = gs.get_inventory()
 	_inventory_button.set_badge_count(target_inv.get_unseen_stack_count() if target_inv != null else 0)
+	_refresh_team_badge()
+
+
+func _bind_team_badge_sources() -> void:
+	_disconnect_team_badge_sources()
+	if _team == null:
+		var gs: GameStateService = _get_game_state()
+		if gs != null and is_instance_valid(gs):
+			_connected_game_state_for_team = gs
+			if not _connected_game_state_for_team.team_loaded.is_connected(_on_game_state_team_loaded):
+				_connected_game_state_for_team.team_loaded.connect(_on_game_state_team_loaded)
+	var target_team: Team = _team
+	if target_team == null and _connected_game_state_for_team != null and is_instance_valid(_connected_game_state_for_team):
+		target_team = _connected_game_state_for_team.get_team()
+	if target_team != null and is_instance_valid(target_team):
+		_connected_team = target_team
+		if not _connected_team.changed.is_connected(_refresh_team_badge):
+			_connected_team.changed.connect(_refresh_team_badge)
+	_refresh_team_badge()
+
+
+func _disconnect_team_badge_sources() -> void:
+	if _connected_team != null and is_instance_valid(_connected_team):
+		if _connected_team.changed.is_connected(_refresh_team_badge):
+			_connected_team.changed.disconnect(_refresh_team_badge)
+	_connected_team = null
+	if _connected_game_state_for_team != null and is_instance_valid(_connected_game_state_for_team):
+		if _connected_game_state_for_team.team_loaded.is_connected(_on_game_state_team_loaded):
+			_connected_game_state_for_team.team_loaded.disconnect(_on_game_state_team_loaded)
+	_connected_game_state_for_team = null
+
+
+func _on_game_state_team_loaded(_team_obj: Team) -> void:
+	_bind_team_badge_sources()
+
+
+func _refresh_team_badge() -> void:
+	if _team_button == null or not is_instance_valid(_team_button):
+		return
+	var gs: GameStateService = _get_game_state()
+	var target_team: Team = _team if _team != null else (gs.get_team() if (gs != null and is_instance_valid(gs)) else null)
+	var target_inv: Inventory = _inventory if _inventory != null else (gs.get_inventory() if (gs != null and is_instance_valid(gs)) else null)
+	var actionable_count: int = _count_actionable_team_members(target_team, target_inv)
+	_team_button.set_badge_count(actionable_count)
+
+
+func _count_actionable_team_members(team: Team, inv: Inventory) -> int:
+	if team == null:
+		return 0
+	var count: int = 0
+	for member: Member in team.members:
+		if member == null or member.character == null:
+			continue
+		var ch: Character = member.character
+		var has_stat_pts: bool = (ch.progression != null and ch.progression.available_stat_points > 0)
+		var has_skill_pts: bool = (ch.get_available_skill_points() > 0)
+		var has_equippable_empty_slot: bool = (inv != null and not CharacterEquipmentController.get_equippable_empty_slot_counts(ch, inv).is_empty())
+		var has_empty_active_slot: bool = (
+			ch.get_skills().size() < Character.MAX_EQUIPPED_ACTIVE_SKILLS
+			and not ch.get_unequipped_unlocked_active_skills().is_empty()
+		)
+		var has_empty_passive_slot: bool = (
+			ch.get_equipped_passives().size() < Character.MAX_EQUIPPED_PASSIVE_SKILLS
+			and not ch.get_unequipped_unlocked_passive_skills().is_empty()
+		)
+		if has_stat_pts or has_skill_pts or has_equippable_empty_slot or has_empty_active_slot or has_empty_passive_slot:
+			count += 1
+	return count
 
 
 func _on_world_map_stage_go_to_requested(map_id: String, stage_number: int) -> void:

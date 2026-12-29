@@ -676,7 +676,7 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 		return
 	var anchor: Vector2 = t_token.get_floating_number_anchor()
 	if bool(t_info.get("is_dodged", false)):
-		_spawn_floating_number(anchor, tr("BATTLE_DODGE"), Color(0.76, 0.86, 1.0, 1.0), false, null, Color.WHITE)
+		_spawn_floating_number(anchor, tr("BATTLE_DODGE"), Color("#d8dee9"), false, null, Color.WHITE)
 		return
 
 	var dmg_hp: int = int(t_info.get("damage", 0))
@@ -686,12 +686,21 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 		t_token.play_hit_anim(1.0)
 		var is_crit: bool = bool(t_info.get("is_crit", false))
 		var is_blocked: bool = bool(t_info.get("is_blocked", false)) or (dmg_hp == 0 and shield_abs > 0)
+		var dt: CombatEnums.DamageType = int(t_info.get("damage_type", CombatEnums.DamageType.PHYSICAL)) as CombatEnums.DamageType
 		var txt: String = ("-%d!" % total_dmg) if is_crit else ("-%d" % total_dmg)
-		var icon_tex: Texture2D = ICON_COMBAT_CRIT if is_crit else (ICON_COMBAT_BLOCK if is_blocked else ICON_COMBAT_DAMAGE)
-		var col: Color = Color(1.0, 0.86, 0.22, 1.0) if is_crit else (Color(0.68, 0.82, 0.98, 1.0) if is_blocked else Color(1.0, 0.65, 0.40, 1.0))
-		if event.kind == CombatActionEvent.Kind.DOT_TICK:
-			var dt: CombatEnums.DamageType = int(t_info.get("damage_type", CombatEnums.DamageType.FIRE)) as CombatEnums.DamageType
+		var icon_tex: Texture2D = null
+		var col: Color = Color(1.0, 0.94, 0.86, 1.0)
+		if is_crit:
+			col = Color("#ffdb38")
+			icon_tex = ICON_COMBAT_CRIT
+		elif is_blocked:
+			col = Color("#78c6ff")
+			icon_tex = ICON_COMBAT_BLOCK
+		elif event.kind == CombatActionEvent.Kind.DOT_TICK and (dt == CombatEnums.DamageType.FIRE or dt == CombatEnums.DamageType.POISON):
+			col = Color("#ff8a3d") if dt == CombatEnums.DamageType.FIRE else Color("#b4d94c")
 			icon_tex = ICON_STATUS_BURN if dt == CombatEnums.DamageType.FIRE else ICON_STATUS_POISON
+		elif dt == CombatEnums.DamageType.MAGICAL or dt == CombatEnums.DamageType.FIRE or dt == CombatEnums.DamageType.ICE or dt == CombatEnums.DamageType.LIGHTNING:
+			col = Color(SkillDescriptionFormatter.VALUE_MAGIC_DAMAGE_HEX)
 		_spawn_floating_number(anchor, txt, col, is_crit, icon_tex, Color.WHITE)
 		var unit_scale: float = t_token.get_visual_scale_magnitude()
 		var impact_vfx: String = "vfx_impact_block" if is_blocked else ("vfx_impact_crit" if is_crit else str(spec.get("impact_vfx", "vfx_impact_hit")))

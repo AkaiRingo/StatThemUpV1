@@ -240,9 +240,9 @@ func test_skill_level_scaling_in_combat_engine_and_description_formatter() -> vo
 	var expected_lv10_val: int = maxi(1, roundi(float(m_dmg) * 1.50 * 1.45))
 	var expected_lv10_pct: int = roundi(1.50 * 1.45 * 100.0)
 	TranslationServer.set_locale("en")
-	assert_true(fireball.get_localized_description(mage_lv10).contains("%d Fire damage (%d%% M.Dmg)" % [expected_lv10_val, expected_lv10_pct]))
+	assert_true(fireball.get_localized_description(mage_lv10).contains("%d (%d%% M.Dmg)" % [expected_lv10_val, expected_lv10_pct]))
 	TranslationServer.set_locale("de")
-	assert_true(fireball.get_localized_description(mage_lv10).contains("%d Feuer-Schaden (%d%% M.Sch)" % [expected_lv10_val, expected_lv10_pct]))
+	assert_true(fireball.get_localized_description(mage_lv10).contains("%d (%d%% M.Sch)" % [expected_lv10_val, expected_lv10_pct]))
 	TranslationServer.set_locale(prev_locale)
 
 	var enemy_unit: CombatUnit = CombatUnit.from_enemy(EnemyDefinition.get_by_id("goblin_raider"), 1, 1, 0)
@@ -516,7 +516,7 @@ func test_skill_detail_next_level_value_preview_runes_config_and_localization() 
 		preview_lbl.text,
 		"Next Lv. · Damage: %s -> %s (+5%%)" % [GameConfig.format_number(rune_v2), GameConfig.format_number(rune_v3)]
 	)
-	assert_true(fb.get_localized_description(mage).contains("%d Fire damage" % rune_v2))
+	assert_true(fb.get_localized_description(mage).contains("%d (" % rune_v2))
 
 	# 4. Heal & Shield labels localize cleanly in EN & DE
 	var cleric: Character = Character.new("prev_cleric", "Clara", 0, "", 0, "cleric")

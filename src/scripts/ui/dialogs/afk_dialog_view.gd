@@ -10,11 +10,16 @@ const BATTLE_OUTCOME_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialog
 
 @onready var _cap_badge_label: Label = %CapBadgeLabel
 @onready var _target_stage_label: Label = %TargetStageLabel
+@onready var _rate_row: HFlowContainer = %RateRow
 @onready var _rate_label: Label = %RateLabel
+@onready var _rate_exp_label: Label = %RateExpLabel
+@onready var _rate_aurum_label: Label = %RateAurumLabel
 @onready var _elapsed_progress_bar: ProgressBar = %ElapsedProgressBar
 @onready var _timer_label: Label = %TimerLabel
 @onready var _victories_ready_label: Label = %VictoriesReadyLabel
-@onready var _pending_rewards_label: Label = %PendingRewardsLabel
+@onready var _pending_rewards_row: HBoxContainer = %PendingRewardsRow
+@onready var _pending_exp_label: Label = %PendingExpLabel
+@onready var _pending_aurum_label: Label = %PendingAurumLabel
 
 var _afk_state: AfkState = null
 var _progress: WorldMapProgress = null
@@ -22,6 +27,7 @@ var _team: Team = null
 var _inventory: Inventory = null
 var _registry: ItemRegistry = null
 var _dialogs_override: DialogService = null
+var _account_state_override: AccountState = null
 var _clock_override_utc: int = -1
 var _last_claim_result: AfkClaimResult = null
 var _host_dialog: DialogView = null
@@ -34,7 +40,8 @@ func init(
 	p_team: Team = null,
 	p_inventory: Inventory = null,
 	p_registry: ItemRegistry = null,
-	p_dialogs: DialogService = null
+	p_dialogs: DialogService = null,
+	p_account_state: AccountState = null
 ) -> void:
 	_disconnect_domain_signals()
 	var gs: GameStateService = _resolve_game_state()
@@ -44,6 +51,7 @@ func init(
 	_inventory = p_inventory if p_inventory != null else (gs.get_inventory() if gs != null else null)
 	_registry = p_registry if p_registry != null else _resolve_default_registry(gs)
 	_dialogs_override = p_dialogs
+	_account_state_override = p_account_state if p_account_state != null else (gs.get_account_state() if gs != null else null)
 	_dismiss_claim_handled = false
 	_connect_domain_signals()
 	refresh()
@@ -91,15 +99,16 @@ func refresh() -> void:
 	var has_cleared_stage: bool = bool(preview.get("has_cleared_stage", false))
 	if not has_cleared_stage:
 		_target_stage_label.text = tr("AFK_LOCKED_STAGE_LABEL")
-		_rate_label.visible = false
+		_rate_row.visible = false
 		_elapsed_progress_bar.max_value = float(AfkState.SECONDS_PER_VICTORY)
 		_elapsed_progress_bar.value = 0.0
 		_timer_label.text = tr("AFK_LOCKED_HINT")
 		_victories_ready_label.text = tr("AFK_VICTORIES_READY_FMT") % 0
-		_pending_rewards_label.visible = false
-		_pending_rewards_label.text = ""
+		_pending_rewards_row.visible = false
+		_pending_exp_label.text = ""
+		_pending_aurum_label.text = ""
 		return
-	_rate_label.visible = true
+	_rate_row.visible = true
 	var eff_map_id: String = str(preview.get("map_id", ""))
 	var eff_stage: int = maxi(1, int(preview.get("stage_number", 1)))
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
@@ -114,7 +123,9 @@ func refresh() -> void:
 	var exp_hr: int = int(preview.get("exp_per_hour", 0))
 	var exp_pct: int = int(round(float(preview.get("exp_multiplier", 0.25)) * 100.0))
 	var aurum_hr: int = int(preview.get("aurum_per_hour", 0))
-	_rate_label.text = tr("AFK_RATE_SCALED_FMT") % [exp_hr, exp_pct, aurum_hr]
+	_rate_label.text = tr("AFK_RATE_PREFIX")
+	_rate_exp_label.text = tr("AFK_RATE_EXP_FMT") % [exp_hr, exp_pct]
+	_rate_aurum_label.text = tr("AFK_RATE_AURUM_FMT") % aurum_hr
 
 	var is_capped: bool = bool(preview.get("is_capped", false))
 	var remainder_sec: int = int(preview.get("remainder_seconds", 0))
@@ -133,13 +144,9 @@ func refresh() -> void:
 	_victories_ready_label.text = tr("AFK_VICTORIES_READY_FMT") % victories
 	var pend_exp: int = int(preview.get("pending_exp", 0))
 	var pend_aurum: int = int(preview.get("pending_aurum", 0))
-	_pending_rewards_label.visible = (victories > 0)
-	_pending_rewards_label.text = (
-		"%s   |   %s" % [
-			tr("WORLD_MAP_EXP_FMT") % pend_exp,
-			tr("WORLD_MAP_AURUM_FMT") % pend_aurum,
-		]
-	) if victories > 0 else ""
+	_pending_rewards_row.visible = (victories > 0)
+	_pending_exp_label.text = ("+%d" % pend_exp) if victories > 0 else ""
+	_pending_aurum_label.text = ("+%d" % pend_aurum) if victories > 0 else ""
 
 
 func _enter_tree() -> void:
@@ -221,16 +228,28 @@ func _on_host_dialog_dismissed() -> void:
 	claim_pending_rewards()
 
 
-func claim_pending_rewards() -> AfkClaimResult:
-	if _afk_state == null:
+static func claim_and_open_outcome(
+	afk_state: AfkState,
+	progress: WorldMapProgress,
+	team: Team,
+	inventory: Inventory,
+	registry: ItemRegistry,
+	dialogs_svc: DialogService,
+	toasts_svc: ToastService = null,
+	account_state: AccountState = null,
+	clock_override_utc: int = -1,
+	close_current_first: bool = false,
+	close_guard_node: Node = null
+) -> AfkClaimResult:
+	if afk_state == null:
 		return null
-	var preview: Dictionary = AfkService.preview_rewards(_afk_state, _progress, _clock_override_utc)
+	var preview: Dictionary = AfkService.preview_rewards(afk_state, progress, clock_override_utc)
 	if not bool(preview.get("has_cleared_stage", false)) or int(preview.get("victories_ready", 0)) <= 0:
 		return null
 
 	var snapshots: Array[Dictionary] = []
-	if _team != null:
-		for member: Member in _team.active_members:
+	if team != null:
+		for member: Member in team.active_members:
 			if member == null or member.character == null:
 				continue
 			var ch: Character = member.character
@@ -243,17 +262,19 @@ func claim_pending_rewards() -> AfkClaimResult:
 			})
 
 	var res: AfkClaimResult = AfkService.claim_rewards(
-		_afk_state,
-		_team,
-		_inventory,
-		_registry,
-		_clock_override_utc,
+		afk_state,
+		team,
+		inventory,
+		registry,
+		clock_override_utc,
 		null,
-		_progress
+		progress,
+		-1.0,
+		0.0,
+		account_state
 	)
 	if res == null or res.victories_claimed <= 0:
 		return res
-	_last_claim_result = res
 
 	var participants: Array[Dictionary] = []
 	for snap: Dictionary in snapshots:
@@ -278,20 +299,40 @@ func claim_pending_rewards() -> AfkClaimResult:
 			"skill_deltas": sk_gain.get("skills", []),
 		})
 
-	refresh()
-	rewards_claimed.emit(res)
-
-	var toasts_svc: ToastService = _resolve_toasts()
 	if toasts_svc != null:
-		toasts_svc.show_success(tr("AFK_CLAIMED_TOAST_FMT") % [res.victories_claimed, res.exp_awarded, res.aurum_awarded])
-	var dialogs_svc: DialogService = _resolve_dialogs()
+		toasts_svc.show_success(TranslationServer.translate("AFK_CLAIMED_TOAST_FMT") % [res.victories_claimed, res.exp_awarded, res.aurum_awarded])
 	if dialogs_svc != null:
-		var current_dlg: DialogView = dialogs_svc.get_current_dialog()
-		if current_dlg != null and current_dlg.get_content_container().is_ancestor_of(self):
-			dialogs_svc.close_current()
+		if close_current_first:
+			var current_dlg: DialogView = dialogs_svc.get_current_dialog()
+			if current_dlg != null and (close_guard_node == null or current_dlg.get_content_container().is_ancestor_of(close_guard_node)):
+				dialogs_svc.close_current()
 		var outcome_view: BattleOutcomeDialogView = BATTLE_OUTCOME_DIALOG_SCENE.instantiate() as BattleOutcomeDialogView
 		outcome_view.init_afk_claim(res, participants, dialogs_svc)
 		dialogs_svc.open(outcome_view, true)
+	return res
+
+
+func claim_pending_rewards() -> AfkClaimResult:
+	if _afk_state == null:
+		return null
+	var res: AfkClaimResult = AfkDialogView.claim_and_open_outcome(
+		_afk_state,
+		_progress,
+		_team,
+		_inventory,
+		_registry,
+		_resolve_dialogs(),
+		_resolve_toasts(),
+		_account_state_override,
+		_clock_override_utc,
+		true,
+		self
+	)
+	if res == null or res.victories_claimed <= 0:
+		return res
+	_last_claim_result = res
+	refresh()
+	rewards_claimed.emit(res)
 	return res
 
 

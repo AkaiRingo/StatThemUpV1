@@ -183,14 +183,7 @@
         ]
       },
       "first_clear_rewards": {
-        "aurum": 25,
-        "runes": [
-          {
-            "rune_id": "rune_might",
-            "quantity": 1,
-            "rarity": "uncommon"
-          }
-        ]
+        "aurum": 25
       }
     },
     {

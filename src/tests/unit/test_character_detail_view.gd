@@ -33,8 +33,8 @@ func _make_test_gear_bundle() -> Dictionary:
 	var common: Rarity = registry.get_rarity(ItemEnums.RarityType.COMMON)
 	var rare: Rarity = registry.get_rarity(ItemEnums.RarityType.RARE)
 
-	var helm_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/equip_head_iron_helm.png") as Texture2D
-	var chest_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/equip_chest_plate.png") as Texture2D
+	var helm_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/chibi/viking_helm.png") as Texture2D
+	var chest_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/chibi/viking_chest.png") as Texture2D
 
 	var helm_def: ArmorDefinition = ArmorDefinition.new(
 		"test_helm",
@@ -601,7 +601,7 @@ func test_character_detail_view_skill_slot_click_opens_skill_detail() -> void:
 	var tooltip_tex_btn: TextureButton = skill_btns[0].get_node_or_null("%TextureButton") as TextureButton
 	assert_not_null(tooltip_tex_btn)
 	assert_false(tooltip_tex_btn.tooltip_text.contains("{") or tooltip_tex_btn.tooltip_text.contains("[url="))
-	assert_true(tooltip_tex_btn.tooltip_text.contains("%d Fire damage (150%% M.Dmg)" % expected_fb))
+	assert_true(tooltip_tex_btn.tooltip_text.contains("%d (150%% M.Dmg)" % expected_fb))
 
 	skill_btns[0].pressed.emit()
 	await get_tree().process_frame
@@ -623,7 +623,7 @@ func test_character_detail_view_skill_slot_click_opens_skill_detail() -> void:
 	var desc_rt: RichTextLabel = skill_view.get_description_rich_text()
 	assert_not_null(desc_rt)
 	assert_true(desc_rt.text.contains("[url=status:burn]"))
-	assert_true(desc_rt.get_parsed_text().contains("%d Fire damage (150%% M.Dmg)" % expected_fb))
+	assert_true(desc_rt.get_parsed_text().contains("%d (150%% M.Dmg)" % expected_fb))
 	assert_null(skill_view.find_child("EffectHintLabel", true, false))
 
 	desc_rt.meta_clicked.emit("status:burn")

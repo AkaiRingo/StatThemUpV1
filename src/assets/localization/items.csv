@@ -33,6 +33,14 @@ ITEM_EQ_PRIEST_HANDS_NAME,Priest Cuffs,Priesterstulpen
 ITEM_EQ_PRIEST_HANDS_DESC,"Blessed linen cuffs woven with golden thread.","Gesegnete Leinenstulpen, durchwirkt mit Goldfaden."
 ITEM_EQ_PRIEST_FEET_NAME,Priest Boots,Priesterstiefel
 ITEM_EQ_PRIEST_FEET_DESC,"Simple brown leather boots for temple pilgrims.","Schlichte braune Lederstiefel für Tempelpilger."
+ITEM_EQ_RANGER_HELM_NAME,Ranger Hood,Waldläuferkapuze
+ITEM_EQ_RANGER_HELM_DESC,"A forest-green leather hood that sharpens focus and aim.","Eine waldgrüne Lederkapuze, die Fokus und Zielgenauigkeit schärft."
+ITEM_EQ_RANGER_CHEST_NAME,Ranger Tunic,Waldläufertunika
+ITEM_EQ_RANGER_CHEST_DESC,"Supple leather armor built for swift movement in the wilds.","Geschmeidige Lederrüstung für schnelle Bewegungen in der Wildnis."
+ITEM_EQ_RANGER_HANDS_NAME,Ranger Gloves,Waldläuferhandschuhe
+ITEM_EQ_RANGER_HANDS_DESC,"Reinforced leather bracers for steady aim and crisp strikes.","Verstärkte Lederarmschienen für ruhige Hand und präzise Treffer."
+ITEM_EQ_RANGER_FEET_NAME,Ranger Boots,Waldläuferstiefel
+ITEM_EQ_RANGER_FEET_DESC,"Light-footed leather boots built for agility and initiative.","Leichtfüßige Lederstiefel für Beweglichkeit und Initiative."
 ITEM_CON_CAKE_NAME,Cake,Kuchen
 ITEM_CON_CAKE_DESC,"A hearty baked cake that boosts the team's Intelligence and Endurance.","Ein kräftiger Kuchen, der Intelligenz und Ausdauer des Teams stärkt."
 RARITY_COMMON,Common,Gewöhnlich

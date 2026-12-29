@@ -437,7 +437,11 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	progress.mark_stage_cleared("map_whispering_woods", 1)
 	await get_tree().process_frame
 	assert_eq((dlg_view.get_node("%TimerLabel") as Label).text, tr("AFK_OFFLINE_ONLY_HINT"))
-	assert_true((dlg_view.get_node("%RateLabel") as Label).text.contains("(25%)"))
+	assert_true((dlg_view.get_node("%RateExpLabel") as Label).text.contains("(25%)"))
+	assert_true((dlg_view.get_node("%RateExpIcon") as TextureRect).visible)
+	assert_true((dlg_view.get_node("%RateAurumIcon") as TextureRect).visible)
+	assert_eq((dlg_view.get_node("%RateExpIcon") as TextureRect).texture.resource_path, "res://assets/icons/icon_reward_exp.png")
+	assert_eq((dlg_view.get_node("%RateAurumIcon") as TextureRect).texture.resource_path, "res://assets/icons/icon_reward_aurum.png")
 
 	# Bank 2h offline
 	var t0: int = 1_700_000_000
@@ -500,6 +504,7 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	assert_false(afk_outcome_view.get_confirm_button().visible)
 	assert_false((afk_outcome_view.get_node("%ActionRow") as Control).visible)
 	assert_eq((afk_outcome_view.get_node("%OutcomeTitleLabel") as Label).text, "AFK Rewards!")
+	assert_true((afk_outcome_view.get_node("%StageSubtitleLabel") as Label).text.contains("AFK: 2h"))
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
 	assert_eq((afk_outcome_view.get_node("%OutcomeTitleLabel") as Label).text, "AFK-Belohnungen!")
@@ -557,12 +562,26 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	afk_hud_btn.pressed.emit()
 	await get_tree().process_frame
 
+	# With 2 victories ready, pressing AFK directly claims and opens BattleOutcomeDialogView (1-step claim)
 	var opened_afk_dlg: DialogView = local_dialogs.get_current_dialog()
 	assert_not_null(opened_afk_dlg)
-	assert_true(opened_afk_dlg.get_content_container().get_child(0) is AfkDialogView)
+	var direct_outcome: BattleOutcomeDialogView = opened_afk_dlg.get_content_container().get_child(0) as BattleOutcomeDialogView
+	assert_not_null(direct_outcome)
+	assert_eq(direct_outcome.get_afk_result().victories_claimed, 2)
+	assert_true((direct_outcome.get_node("%StageSubtitleLabel") as Label).text.contains("AFK: 2h"))
+	assert_eq(afk_hud_btn.text, tr("AFK_BTN_SHORT"))
+	assert_eq(afk.get_victories_ready(t0 + 18000), 0)
 
-	# Programmatic close_all() closes without claiming
 	local_dialogs.close_all()
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 0)
-	assert_eq(afk.get_victories_ready(t0 + 18000), 2)
+
+	# With 0 victories ready, pressing AFK opens AfkDialogView to inspect rate/progress
+	afk_hud_btn.pressed.emit()
+	await get_tree().process_frame
+	var info_dlg: DialogView = local_dialogs.get_current_dialog()
+	assert_not_null(info_dlg)
+	assert_true(info_dlg.get_content_container().get_child(0) is AfkDialogView)
+	local_dialogs.close_all()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 0)

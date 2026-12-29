@@ -155,6 +155,18 @@ Da reguläre Drops in `StageDropTable` (`src/scripts/core/domain/world/stage_dro
   - Dreiteiliger Stage-Titel bei `P >= 1`: z. B. `1-1-5` (ggf. mit kompaktem Prestige-Stepper oder Tippen zum Öffnen des Stage-Detail-Dialogs).
   - **`Prev`- / `Next`-Buttons navigieren weiterhin horizontal** durch die Stages (setzen `prestige_level` auf `0` oder höchste freigeschaltete/zuletzt genutzte Stufe — Default `0` für saubere Orientierung).
 
+### 5.2.1 Hervorhebung von Overflow Enemies
+
+Sobald eine Prestige-Welle das Arena-Limit überschreitet (`encounter.overflow_enemies > 0` bzw. `overflow_stat_multiplier > 1.0`), werden die dadurch verstärkten **Overflow Enemies** auf allen drei Ebenen klar hervorgehoben — visuell eindeutig von regulären Gegnern **und** von Bossen unterscheidbar:
+
+1. **Stage Details (`MapStagesDialogView` & `EnemyDetailView`):**
+   - Betroffene Gegner-Karten in `%EnemiesList` erhalten einen eigenen Overflow-Rahmen bzw. eine dezente Akzent-Tönung (z. B. violett-goldener Akzent abseits des roten Boss-Rahmens) sowie ein kompaktes Badge mit Multiplikator oder Overflow-Zähler (z. B. `×1.33` bzw. `+3`).
+   - Im `EnemyDetailView` erscheint bei aktivem Overflow ein entsprechender Hinweis/Badge (inkl. `overflow_enemies` und `overflow_stat_multiplier`).
+2. **Gegnerliste (`CombatDamageMeterView` -> Enemies-Spalte):**
+   - Zeilen verstärkter Gegner erhalten einen Overflow-Akzentrahmen bzw. ein kompaktes Overflow-Badge neben dem Namen, damit im Live-Kampf und im Replay sofort erkennbar ist, welche Gegner durch den Overflow-Bonus gestärkt wurden.
+3. **Battlefield (`BattleArenaView` / `BattleUnitToken`):**
+   - Overflow-verstärkte Gegner erhalten eine dezente visuelle Hervorhebung direkt auf dem Schlachtfeld (z. B. subtile Aura-/Umriss-Tönung, akzentuierte HP-Bar bzw. Namens-Badge/Markierung sowie eine leichte Skalierung oberhalb normaler Gegner, aber klar unterhalb der Boss-Skalierung `1.24×`).
+
 ### 5.3 AFK & Replays
 - **`AfkState` & `AfkService`:** Neues optionales Feld `target_prestige: int = 0`. Der Spieler kann AFK gezielt auf jeder bereits abgeschlossenen `(map_id, stage_number, prestige_level)`-Stufe laufen lassen; Offline-Drops und Rewards nutzen denselben `build_encounter(stage, prestige)`-Pfad.
 - **`CombatReplayRecord`:** Neues Feld `prestige_level: int = 0` in `meta` und `setup`, sodass Replays korrekt als `1-1-5` beschriftet sind.
@@ -184,6 +196,7 @@ ALTER TABLE combat_replays ADD COLUMN prestige_level INTEGER NOT NULL DEFAULT 0;
 
 ### M3 — UI-Integration
 - Prestige-Stepper in `MapStagesDialogView`, dreiteiliger Titel (`1-1-5`) in `BattleStageView`, Darstellung der skalierten Drop-Chancen in `DropChancesDialogView` (inkl. Prestige-Bonus-Hinweis).
+- Visuelle Hervorhebung von Overflow Enemies (`overflow_enemies > 0` / `overflow_stat_multiplier > 1.0`) in `MapStagesDialogView` (+ `EnemyDetailView`), `CombatDamageMeterView` (Enemies-Spalte) und auf dem Battlefield (`BattleArenaView` / `BattleUnitToken`).
 
 ### M4 — Balancing-CLI & Simulation
 - `--prestige=<n>` in `src/scripts/tools/balance_sim_cli.gd` ergänzen und Kurven für `1-1` (`P0..P25`) sowie `1-6` (Overflow-Check) simulieren.

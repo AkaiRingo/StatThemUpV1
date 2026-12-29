@@ -58,6 +58,7 @@ var _inventory_override: Inventory = null
 var _registry_override: ItemRegistry = null
 var _progress_override: WorldMapProgress = null
 var _afk_override: AfkState = null
+var _app_settings_override: AppSettingsService = null
 var _isolated_without_game_state: bool = false
 
 var _current_map_id: String = "map_whispering_woods"
@@ -79,6 +80,12 @@ var _pending_entry_mode: BattleArenaView.EntryMode = BattleArenaView.EntryMode.N
 
 func set_toast_service(service: ToastService) -> void:
 	_toasts_override = service
+
+
+func set_app_settings(settings_svc: AppSettingsService) -> void:
+	_app_settings_override = settings_svc
+	if is_node_ready():
+		_apply_persisted_battle_speed()
 
 
 func bind_services(
@@ -116,6 +123,7 @@ func bind_services(
 		)
 	)
 	_connect_service_signals()
+	_apply_persisted_battle_speed()
 	_update_afk_button_text()
 	_refresh_replay_history_ui()
 
@@ -449,7 +457,7 @@ func _ready() -> void:
 	if _meter_area != null and not _meter_area.resized.is_connected(_layout_meter_area):
 		_meter_area.resized.connect(_layout_meter_area)
 
-	_update_speed_button_text()
+	_apply_persisted_battle_speed()
 	_sync_all_ui(true, true)
 	_refresh_replay_history_ui()
 	_layout_meter_area()
@@ -678,20 +686,42 @@ func _on_speed_button_pressed() -> void:
 	_update_speed_button_text()
 	if _arena != null:
 		_arena.propagate_speed_multiplier(get_speed_multiplier())
+	var settings_svc: AppSettingsService = _resolve_app_settings()
+	if settings_svc != null:
+		settings_svc.set_battle_speed_multiplier(get_speed_multiplier(), true)
 
 
 func _on_afk_button_pressed() -> void:
 	var dialogs_svc: DialogService = _resolve_dialogs()
 	if dialogs_svc == null:
 		return
+	var afk_obj: AfkState = _resolve_afk_state()
+	var prog_obj: WorldMapProgress = _resolve_progress()
+	var gs: GameStateService = _resolve_game_state()
+	var acct_obj: AccountState = gs.get_account_state() if gs != null else null
+	var preview: Dictionary = AfkService.preview_rewards(afk_obj, prog_obj)
+	if bool(preview.get("has_cleared_stage", false)) and int(preview.get("victories_ready", 0)) > 0:
+		AfkDialogView.claim_and_open_outcome(
+			afk_obj,
+			prog_obj,
+			_resolve_team(),
+			_resolve_inventory(),
+			_resolve_registry(),
+			dialogs_svc,
+			_resolve_toasts(),
+			acct_obj
+		)
+		_update_afk_button_text()
+		return
 	var afk_view: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
 	afk_view.init(
-		_resolve_afk_state(),
-		_resolve_progress(),
+		afk_obj,
+		prog_obj,
 		_resolve_team(),
 		_resolve_inventory(),
 		_resolve_registry(),
-		dialogs_svc
+		dialogs_svc,
+		acct_obj
 	)
 	dialogs_svc.open(afk_view, false)
 
@@ -840,6 +870,8 @@ func _on_engine_battle_finished(result: CombatResult) -> void:
 			})
 
 	if result != null and result.outcome == CombatResult.Outcome.VICTORY and _engine != null:
+		var gs_for_acct: GameStateService = _resolve_game_state()
+		var acct_obj: AccountState = gs_for_acct.get_account_state() if gs_for_acct != null else null
 		_last_result = CombatRewardService.settle_victory(
 			_engine.encounter,
 			_resolve_team(),
@@ -847,7 +879,8 @@ func _on_engine_battle_finished(result: CombatResult) -> void:
 			_resolve_registry(),
 			_resolve_progress(),
 			_engine.rng,
-			result.turns_taken
+			result.turns_taken,
+			acct_obj
 		)
 		_last_result.elapsed_seconds = _engine.elapsed_battle_seconds
 	else:
@@ -1228,6 +1261,33 @@ func _is_replay_recording_enabled() -> bool:
 	if app_settings != null:
 		return app_settings.is_replay_recording_enabled()
 	return GameConfiguration.get_replay_recording_enabled_default()
+
+
+func _resolve_app_settings() -> AppSettingsService:
+	if _app_settings_override != null:
+		return _app_settings_override
+	if _isolated_without_game_state:
+		return null
+	if is_inside_tree():
+		var node: AppSettingsService = get_node_or_null("/root/AppSettings") as AppSettingsService
+		if node != null:
+			return node
+	return AppSettingsService.instance
+
+
+func _apply_persisted_battle_speed() -> void:
+	var settings_svc: AppSettingsService = _resolve_app_settings()
+	var target_index: int = 1
+	if settings_svc != null:
+		var saved_mult: float = settings_svc.get_battle_speed_multiplier()
+		for i: int in range(SPEED_OPTIONS.size()):
+			if is_equal_approx(SPEED_OPTIONS[i], saved_mult):
+				target_index = i
+				break
+	_speed_index = target_index
+	_update_speed_button_text()
+	if _arena != null:
+		_arena.propagate_speed_multiplier(get_speed_multiplier())
 
 
 func _resolve_game_state() -> GameStateService:

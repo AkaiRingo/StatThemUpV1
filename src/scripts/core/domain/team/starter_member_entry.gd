@@ -6,7 +6,7 @@ extends Resource
 @export var character_id: String = ""
 @export var display_name: String = ""
 @export_range(0, 999999999, 1) var experience: int = 0
-@export_file("*.png") var sprite_path: String = Character.DEFAULT_SPRITE_PATH
+@export var sprite_path: String = Character.DEFAULT_SPRITE_PATH
 @export var is_active: bool = false
 @export_range(-1, 5, 1) var position: int = -1
 @export var formation_position: Vector2 = Member.UNSET_FORMATION_POSITION

@@ -409,19 +409,40 @@ func _build_unit_from_snapshot(
 				elif item_def is EquipmentDefinition:
 					eq_list.append(Equipment.new(item_def as EquipmentDefinition, common_rar, null, "rpl_%s_%s" % [unit.uid, def_id]))
 		var eq_group: EquipmentGroup = EquipmentGroup.new(eq_list)
+		var equipped_active_ids: Array[String] = []
+		var proxy_raw_actives: Variant = snap.get("equipped_skill_ids", [])
+		if proxy_raw_actives is Array:
+			for aid_var: Variant in proxy_raw_actives as Array:
+				var aid: String = str(aid_var).strip_edges()
+				if not aid.is_empty():
+					equipped_active_ids.append(aid)
+		var equipped_passive_ids: Array[String] = []
+		var proxy_raw_passives: Variant = snap.get("equipped_passive_ids", [])
+		if proxy_raw_passives is Array:
+			for pid_var: Variant in proxy_raw_passives as Array:
+				var pid: String = str(pid_var).strip_edges()
+				if not pid.is_empty():
+					equipped_passive_ids.append(pid)
+		var empty_unlocked_nodes: Array[String] = []
+		var approx_exp: int = ExpTable.get_xp_for_level(maxi(1, unit.level))
 		var proxy_char: Character = Character.new(
 			unit.uid,
 			unit.display_name,
-			0,
+			approx_exp,
 			"",
 			0,
 			cls_id,
 			appearance,
 			eq_group,
 			{},
-			[],
+			equipped_active_ids,
 			{},
-			r_type
+			r_type,
+			{},
+			{},
+			empty_unlocked_nodes,
+			equipped_active_ids,
+			equipped_passive_ids
 		)
 		unit.character = proxy_char
 		unit.team = _detached_team if side == CombatUnit.BattleSide.LEFT else null

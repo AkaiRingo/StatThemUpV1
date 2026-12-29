@@ -6,7 +6,7 @@ extends RefCounted
 signal visuals_changed()
 signal changed()
 
-const DEFAULT_SPRITE_PATH: String = "res://assets/sprites/hero_knight.png"
+const DEFAULT_SPRITE_PATH: String = ""
 const MAX_EQUIPPED_ACTIVE_SKILLS: int = 3
 const MAX_EQUIPPED_PASSIVE_SKILLS: int = 3
 const RARITY_EXEMPT_BASE_STATS: Array[StatEnums.Type] = [

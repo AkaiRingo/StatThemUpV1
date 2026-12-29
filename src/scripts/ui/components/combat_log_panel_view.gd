@@ -15,6 +15,7 @@ const LOG_ROW_FONT_SIZE: int = 40
 
 @onready var _logs_empty_label: Label = %LogsEmptyLabel
 @onready var _logs_scroll: ScrollContainer = %LogsScroll
+@onready var _logs_rows_margin: MarginContainer = %LogsRowsMargin
 @onready var _logs_rows: VBoxContainer = %LogsRows
 
 var _log_entries: Array[Dictionary] = []
@@ -95,7 +96,7 @@ func highlight_log_event(event_index: int) -> void:
 	if _log_row_nodes_by_event.has(event_index) and _logs_scroll != null and is_instance_valid(_logs_scroll):
 		var target_panel: Control = _log_row_nodes_by_event[event_index] as Control
 		if target_panel != null and is_instance_valid(target_panel):
-			_logs_scroll.call_deferred("ensure_control_visible", target_panel)
+			call_deferred("_center_on_highlighted_row")
 
 
 func get_log_entries() -> Array[Dictionary]:
@@ -141,10 +142,15 @@ func get_logs_scroll() -> ScrollContainer:
 
 
 func _ready() -> void:
+	if _logs_scroll != null and not _logs_scroll.resized.is_connected(_on_logs_scroll_resized):
+		_logs_scroll.resized.connect(_on_logs_scroll_resized)
 	_rebuild_logs_ui()
+	_update_center_padding()
 
 
 func _exit_tree() -> void:
+	if _logs_scroll != null and is_instance_valid(_logs_scroll) and _logs_scroll.resized.is_connected(_on_logs_scroll_resized):
+		_logs_scroll.resized.disconnect(_on_logs_scroll_resized)
 	_disconnect_log_button_signals()
 	_log_row_nodes_by_event.clear()
 
@@ -256,6 +262,51 @@ func _rebuild_logs_ui() -> void:
 			int(entry.get("event_index", -1))
 		)
 		_logs_rows.add_child(row)
+	_update_center_padding()
+	if _highlighted_event_index >= 0 and _log_row_nodes_by_event.has(_highlighted_event_index):
+		call_deferred("_center_on_highlighted_row")
+
+
+func _on_logs_scroll_resized() -> void:
+	_update_center_padding()
+	if _highlighted_event_index >= 0 and _log_row_nodes_by_event.has(_highlighted_event_index):
+		call_deferred("_center_on_highlighted_row")
+
+
+func _update_center_padding() -> int:
+	if _logs_rows_margin == null or not is_instance_valid(_logs_rows_margin):
+		return 0
+	if not logs_clickable or _logs_scroll == null or not is_instance_valid(_logs_scroll):
+		_logs_rows_margin.add_theme_constant_override(&"margin_top", 0)
+		_logs_rows_margin.add_theme_constant_override(&"margin_bottom", 0)
+		return 0
+	var vp_h: float = _logs_scroll.size.y
+	if vp_h <= 1.0:
+		vp_h = maxf(LOG_ROW_MIN_HEIGHT, custom_minimum_size.y - 12.0)
+	var pad: int = maxi(0, int(floor((vp_h - LOG_ROW_MIN_HEIGHT) * 0.5)))
+	_logs_rows_margin.add_theme_constant_override(&"margin_top", pad)
+	_logs_rows_margin.add_theme_constant_override(&"margin_bottom", pad)
+	return pad
+
+
+func _center_on_highlighted_row() -> void:
+	if not is_node_ready() or not logs_clickable or _logs_scroll == null or not is_instance_valid(_logs_scroll):
+		return
+	if not _log_row_nodes_by_event.has(_highlighted_event_index):
+		return
+	var target_panel: Control = _log_row_nodes_by_event[_highlighted_event_index] as Control
+	if target_panel == null or not is_instance_valid(target_panel):
+		return
+	var pad: int = _update_center_padding()
+	var vp_h: float = _logs_scroll.size.y
+	if vp_h <= 1.0:
+		return
+	var row_h: float = target_panel.size.y if target_panel.size.y > 0.0 else LOG_ROW_MIN_HEIGHT
+	var target_center_y: float = float(pad) + target_panel.position.y + row_h * 0.5
+	var content_h: float = maxf(_logs_rows_margin.size.y, _logs_rows_margin.get_combined_minimum_size().y)
+	var max_scroll: int = maxi(0, int(ceil(content_h - vp_h)))
+	var desired_scroll: int = int(round(target_center_y - vp_h * 0.5))
+	_logs_scroll.scroll_vertical = clampi(desired_scroll, 0, max_scroll)
 
 
 func _on_log_row_button_pressed(event_index: int) -> void:

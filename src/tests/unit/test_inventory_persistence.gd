@@ -322,7 +322,7 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 	assert_not_null(catalog)
 	assert_not_null(starter)
 	assert_eq(catalog.rarities.size(), 6)
-	assert_eq(catalog.definitions.size(), 32)
+	assert_eq(catalog.definitions.size(), 36)
 
 	var registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
 	var legendary: Rarity = registry.get_rarity(ItemEnums.RarityType.LEGENDARY)
@@ -503,6 +503,30 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 		assert_eq(pdef.get_localized_name(), str(entry["en"]))
 		TranslationServer.set_locale("de")
 		assert_eq(pdef.get_localized_name(), str(entry["de"]))
+	var ranger_expected: Array[Dictionary] = [
+		{"id": "eq_ranger_helm", "en": "Ranger Hood", "de": "Waldläuferkapuze", "icon": "res://assets/icons/icon_ranger_helm.png", "overlay": "res://assets/sprites/equipment/chibi/ranger_helm.png"},
+		{"id": "eq_ranger_chest", "en": "Ranger Tunic", "de": "Waldläufertunika", "icon": "res://assets/icons/icon_ranger_chest.png", "overlay": "res://assets/sprites/equipment/chibi/ranger_chest.png"},
+		{"id": "eq_ranger_hands", "en": "Ranger Gloves", "de": "Waldläuferhandschuhe", "icon": "res://assets/icons/icon_ranger_hands.png", "overlay": "res://assets/sprites/equipment/chibi/ranger_hands.png"},
+		{"id": "eq_ranger_feet", "en": "Ranger Boots", "de": "Waldläuferstiefel", "icon": "res://assets/icons/icon_ranger_feet.png", "overlay": "res://assets/sprites/equipment/chibi/ranger_feet.png"},
+	]
+	for entry: Dictionary in ranger_expected:
+		var rid: String = str(entry["id"])
+		assert_true(registry.has_definition(rid), "Missing catalog definition %s" % rid)
+		assert_true(gs_autoload.get_registry().has_definition(rid), "Missing autoload definition %s" % rid)
+		var rdef: EquipmentDefinition = registry.get_definition(rid) as EquipmentDefinition
+		assert_not_null(rdef)
+		assert_not_null(rdef.get_thumbnail())
+		assert_eq(rdef.get_thumbnail().resource_path, str(entry["icon"]))
+		assert_not_null(rdef.get_visual())
+		assert_not_null(rdef.get_visual().get_texture())
+		assert_eq(rdef.get_visual().get_texture().resource_path, str(entry["overlay"]))
+		if rid == "eq_ranger_helm":
+			assert_true(rdef.get_visual().uses_equipment_hair)
+			assert_false(rdef.get_visual().hides_hair)
+		TranslationServer.set_locale("en")
+		assert_eq(rdef.get_localized_name(), str(entry["en"]))
+		TranslationServer.set_locale("de")
+		assert_eq(rdef.get_localized_name(), str(entry["de"]))
 	TranslationServer.set_locale("en")
 
 
@@ -534,7 +558,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	var inv_a: Inventory = gs_a.get_inventory()
 	assert_eq(inv_a.size, expected_size)
 	assert_eq(inv_a.wallet.aurum, expected_aurum)
-	assert_eq(inv_a.stacks.size(), 18)
+	assert_eq(inv_a.stacks.size(), 22)
 	assert_eq(inv_a.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_a.stacks[0].quantity, expected_apple_qty)
 	assert_eq(inv_a.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -566,6 +590,14 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	assert_eq(inv_a.stacks[16].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
 	assert_eq(inv_a.stacks[17].item.definition.id, "eq_priest_feet")
 	assert_eq(inv_a.stacks[17].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[18].item.definition.id, "eq_ranger_helm")
+	assert_eq(inv_a.stacks[18].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[19].item.definition.id, "eq_ranger_chest")
+	assert_eq(inv_a.stacks[19].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[20].item.definition.id, "eq_ranger_hands")
+	assert_eq(inv_a.stacks[20].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[21].item.definition.id, "eq_ranger_feet")
+	assert_eq(inv_a.stacks[21].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
 
 	# Mutate inventory and verify reload does NOT duplicate starter items.
 	inv_a.wallet.try_add_aurum(250)
@@ -591,7 +623,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 
 	var inv_b: Inventory = gs_b.get_inventory()
 	assert_eq(inv_b.wallet.aurum, expected_aurum + 250)
-	assert_eq(inv_b.stacks.size(), 18)
+	assert_eq(inv_b.stacks.size(), 22)
 	assert_eq(inv_b.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_b.stacks[0].quantity, expected_apple_qty - 2)
 	assert_eq(inv_b.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -602,7 +634,7 @@ func test_starter_inventory_seeds_once_persists_and_reseeds_on_reset() -> void:
 	assert_true(settings_b.reset_all_settings())
 	var inv_reset: Inventory = gs_b.get_inventory()
 	assert_eq(inv_reset.wallet.aurum, expected_aurum)
-	assert_eq(inv_reset.stacks.size(), 18)
+	assert_eq(inv_reset.stacks.size(), 22)
 	assert_eq(inv_reset.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_reset.stacks[0].quantity, expected_apple_qty)
 	assert_eq(inv_reset.stacks[1].item.definition.id, "mat_iron_scrap")
@@ -640,7 +672,7 @@ func test_starter_inventory_upgrades_legacy_empty_db_and_respects_emptied_invent
 
 	var inv_a: Inventory = gs_a.get_inventory()
 	assert_eq(inv_a.wallet.aurum, starter.starting_aurum)
-	assert_eq(inv_a.stacks.size(), 18)
+	assert_eq(inv_a.stacks.size(), 22)
 	assert_eq(inv_a.stacks[0].item.definition.id, "mat_apple")
 	assert_eq(inv_a.stacks[1].item.definition.id, "mat_iron_scrap")
 	assert_eq(inv_a.stacks[2].item.definition.id, "eq_iron_helm")
@@ -660,6 +692,14 @@ func test_starter_inventory_upgrades_legacy_empty_db_and_respects_emptied_invent
 	assert_eq(inv_a.stacks[16].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
 	assert_eq(inv_a.stacks[17].item.definition.id, "eq_priest_feet")
 	assert_eq(inv_a.stacks[17].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[18].item.definition.id, "eq_ranger_helm")
+	assert_eq(inv_a.stacks[18].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[19].item.definition.id, "eq_ranger_chest")
+	assert_eq(inv_a.stacks[19].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[20].item.definition.id, "eq_ranger_hands")
+	assert_eq(inv_a.stacks[20].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(inv_a.stacks[21].item.definition.id, "eq_ranger_feet")
+	assert_eq(inv_a.stacks[21].item.rarity.rarity_type, ItemEnums.RarityType.RARE)
 	assert_eq(settings_a.get_database().get_value("inventory.starter_seeded.player_inventory", ""), "1")
 
 	# Empty the inventory completely and spend all Aurum; reload must NOT re-seed.

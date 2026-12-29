@@ -234,6 +234,7 @@ func test_combat_and_status_pixelfx_sheets_load_cleanly() -> void:
 	var one_shot_names: Array[String] = [
 		"vfx_melee_slash",
 		"vfx_shield_bash",
+		"vfx_guard_strike",
 		"vfx_iron_bastion",
 		"vfx_melee_cleave",
 		"vfx_impact_hit",

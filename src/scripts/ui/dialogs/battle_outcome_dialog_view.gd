@@ -256,8 +256,11 @@ func _apply_data() -> void:
 		_outcome_title_label.text = tr("AFK_CLAIM_TITLE")
 		_outcome_title_label.add_theme_color_override("font_color", VICTORY_TITLE_COLOR)
 		var stage_sub: String = _format_stage_subtitle(_afk_result.map_id, _afk_result.stage_number)
+		var afk_secs: int = _afk_result.total_afk_seconds if _afk_result.total_afk_seconds > 0 else (_afk_result.elapsed_seconds_consumed + _afk_result.remainder_seconds_preserved)
+		var dur_fmt_key: String = "AFK_DURATION_CAPPED_FMT" if _afk_result.was_capped else "AFK_DURATION_FMT"
+		var dur_txt: String = tr(dur_fmt_key) % _format_afk_duration(afk_secs)
 		var vic_txt: String = tr("AFK_CLAIMED_VICTORY_ONE") if _afk_result.victories_claimed == 1 else (tr("AFK_CLAIMED_VICTORIES_FMT") % _afk_result.victories_claimed)
-		_outcome_subtitle_set(stage_sub, vic_txt)
+		_outcome_subtitle_set(stage_sub, "%s   |   %s" % [dur_txt, vic_txt])
 		_outcome_details_label.text = ""
 		_outcome_details_label.visible = false
 		_clear_first_clear_section()
@@ -319,6 +322,17 @@ func _outcome_subtitle_set(stage_sub: String, extra_sub: String) -> void:
 	else:
 		_stage_subtitle_label.text = extra_sub
 	_stage_subtitle_label.visible = not _stage_subtitle_label.text.is_empty()
+
+
+func _format_afk_duration(total_seconds: int) -> String:
+	var sec: int = maxi(0, total_seconds)
+	var hours: int = int(sec / 3600)
+	var mins: int = int((sec % 3600) / 60)
+	if hours > 0 and mins > 0:
+		return "%dh %02dm" % [hours, mins]
+	if hours > 0:
+		return "%dh" % hours
+	return "%dm" % mins
 
 
 func _apply_loot_stacks(

@@ -102,16 +102,24 @@ func test_all_4_classes_have_3_active_skills_with_icons_and_localization() -> vo
 	var fireball: SkillDefinition = SkillDefinition.get_by_id("mage_fireball")
 	var fb_before: int = maxi(1, roundi(float(mage.get_total_stats().get_by_type(StatEnums.Type.M_DAMAGE).get_value()) * 1.50))
 	TranslationServer.set_locale("en")
-	assert_true(fireball.get_localized_description(mage).contains("%d Fire damage (150%% M.Dmg)" % fb_before))
+	assert_true(fireball.get_localized_description(mage).contains("%d (150%% M.Dmg)" % fb_before))
+	assert_true(fireball.get_localized_bbcode_description(mage).contains("[color=%s]%d (150%% M.Dmg)[/color]" % [SkillDescriptionFormatter.VALUE_MAGIC_DAMAGE_HEX, fb_before]))
+	var guard_strike: SkillDefinition = SkillDefinition.get_by_id("knight_guard_strike")
+	var knight: Character = Character.new("c_knight_preview", "Bram", 100, "", 0, "knight")
+	var gs_val: int = maxi(1, roundi(float(knight.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value()) * 1.25))
+	assert_true(guard_strike.get_localized_bbcode_description(knight).contains("[color=%s]%d (125%% P.Dmg)[/color]" % [SkillDescriptionFormatter.VALUE_PHYS_DAMAGE_HEX, gs_val]))
+	var arcane_bolt: SkillDefinition = SkillDefinition.get_by_id("mage_arcane_bolt")
+	var ab_val: int = maxi(1, roundi(float(mage.get_total_stats().get_by_type(StatEnums.Type.M_DAMAGE).get_value()) * 1.30))
+	assert_true(arcane_bolt.get_localized_bbcode_description(mage).contains("[color=%s]%d (130%% M.Dmg)[/color]" % [SkillDescriptionFormatter.VALUE_MAGIC_DAMAGE_HEX, ab_val]))
 	TranslationServer.set_locale("de")
-	assert_true(fireball.get_localized_description(mage).contains("%d Feuer-Schaden (150%% M.Sch)" % fb_before))
+	assert_true(fireball.get_localized_description(mage).contains("%d (150%% M.Sch)" % fb_before))
 
 	mage.progression.available_stat_points += 5
 	assert_true(mage.spend_stat_point(StatEnums.Type.INTELLIGENCE, 5))
 	var fb_after: int = maxi(1, roundi(float(mage.get_total_stats().get_by_type(StatEnums.Type.M_DAMAGE).get_value()) * 1.50))
 	assert_gt(fb_after, fb_before)
 	TranslationServer.set_locale("en")
-	assert_true(fireball.get_localized_description(mage).contains("%d Fire damage (150%% M.Dmg)" % fb_after))
+	assert_true(fireball.get_localized_description(mage).contains("%d (150%% M.Dmg)" % fb_after))
 
 	TranslationServer.set_locale(prev_locale)
 

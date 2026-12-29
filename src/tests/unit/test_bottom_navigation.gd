@@ -349,3 +349,47 @@ func test_city_view_layout_localization_and_dialog_buttons() -> void:
 	assert_false(library_btn.pressed.is_connected(Callable(city_view, "_on_library_button_pressed")))
 	city_view.queue_free()
 	local_dialogs.close_all()
+
+
+func test_team_button_notification_badge_tracks_actionable_members() -> void:
+	var nav: BottomNavigationView = BOTTOM_NAV_SCENE.instantiate() as BottomNavigationView
+	var hero: Character = Character.new("bn_hero", "Mona", 0, "", 0, "knight")
+	var test_team: Team = Team.new([Member.new(hero, true, 0)], "bn_team")
+	var empty_inv: Inventory = Inventory.new(20, Wallet.new(0))
+	nav.set_team(test_team)
+	nav.set_inventory(empty_inv)
+	add_child_autofree(nav)
+	await get_tree().process_frame
+
+	var team_btn: BottomNavButton = nav.get_team_button()
+	assert_not_null(team_btn)
+	assert_false(team_btn.is_badge_visible())
+	assert_eq(team_btn.get_badge_count(), 0)
+
+	# Stat points available -> badge shows "!"
+	hero.progression.add_experience(100)
+	var gained_pts: int = hero.progression.available_stat_points
+	assert_gt(gained_pts, 0)
+	await get_tree().process_frame
+	assert_true(team_btn.is_badge_visible())
+	assert_eq(team_btn.get_badge_count(), 1)
+
+	# Spend stat points -> badge hides
+	assert_true(hero.spend_stat_point(StatEnums.Type.STRENGTH, gained_pts))
+	await get_tree().process_frame
+	assert_false(team_btn.is_badge_visible())
+
+	# Equippable item added for an empty slot -> badge shows "!"
+	var catalog: ItemCatalog = ItemRegistry.load_default_catalog()
+	var reg: ItemRegistry = ItemRegistry.from_catalog(catalog)
+	var helm_def: ArmorDefinition = reg.get_definition("eq_iron_helm") as ArmorDefinition
+	var rare: Rarity = reg.get_rarity(ItemEnums.RarityType.RARE)
+	assert_true(empty_inv.try_add_item(ItemQuantityPair.new(Armor.new(helm_def, rare), 1)).is_success)
+	await get_tree().process_frame
+	assert_true(team_btn.is_badge_visible())
+
+	# Cleanup disconnects signals cleanly
+	nav.get_parent().remove_child(nav)
+	assert_false(test_team.changed.is_connected(Callable(nav, "_refresh_team_badge")))
+	assert_false(empty_inv.changed.is_connected(Callable(nav, "_refresh_inventory_badge")))
+	nav.queue_free()

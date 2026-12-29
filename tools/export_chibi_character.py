@@ -38,6 +38,10 @@ SPRITE_EXPORTS: List[Tuple[str, str]] = [
     ("priest_chest", "src/assets/sprites/equipment/chibi/priest_chest.png"),
     ("priest_hands", "src/assets/sprites/equipment/chibi/priest_hands.png"),
     ("priest_feet", "src/assets/sprites/equipment/chibi/priest_feet.png"),
+    ("ranger_helm", "src/assets/sprites/equipment/chibi/ranger_helm.png"),
+    ("ranger_chest", "src/assets/sprites/equipment/chibi/ranger_chest.png"),
+    ("ranger_hands", "src/assets/sprites/equipment/chibi/ranger_hands.png"),
+    ("ranger_feet", "src/assets/sprites/equipment/chibi/ranger_feet.png"),
 ]
 
 ICON_EXPORTS: List[Tuple[str, str]] = [
@@ -55,6 +59,10 @@ ICON_EXPORTS: List[Tuple[str, str]] = [
     ("src/assets/sprites/equipment/chibi/priest_chest.png", "src/assets/icons/icon_priest_chest.png"),
     ("src/assets/sprites/equipment/chibi/priest_hands.png", "src/assets/icons/icon_priest_hands.png"),
     ("src/assets/sprites/equipment/chibi/priest_feet.png", "src/assets/icons/icon_priest_feet.png"),
+    ("src/assets/sprites/equipment/chibi/ranger_helm.png", "src/assets/icons/icon_ranger_helm.png"),
+    ("src/assets/sprites/equipment/chibi/ranger_chest.png", "src/assets/icons/icon_ranger_chest.png"),
+    ("src/assets/sprites/equipment/chibi/ranger_hands.png", "src/assets/icons/icon_ranger_hands.png"),
+    ("src/assets/sprites/equipment/chibi/ranger_feet.png", "src/assets/icons/icon_ranger_feet.png"),
 ]
 
 

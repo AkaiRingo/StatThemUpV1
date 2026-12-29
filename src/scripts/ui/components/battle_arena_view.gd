@@ -679,18 +679,8 @@ func _spawn_floating_number(
 
 func _color_for_damage_type(dmg_type: CombatEnums.DamageType) -> Color:
 	match dmg_type:
-		CombatEnums.DamageType.MAGICAL:
-			return Color(0.70, 0.84, 1.0, 1.0)
-		CombatEnums.DamageType.FIRE:
-			return Color(1.0, 0.45, 0.20, 1.0)
-		CombatEnums.DamageType.ICE:
-			return Color(0.55, 0.88, 1.0, 1.0)
-		CombatEnums.DamageType.LIGHTNING:
-			return Color(0.95, 0.92, 0.35, 1.0)
-		CombatEnums.DamageType.POISON:
-			return Color(0.45, 0.90, 0.38, 1.0)
-		CombatEnums.DamageType.TRUE:
-			return Color(1.0, 0.96, 0.65, 1.0)
+		CombatEnums.DamageType.MAGICAL, CombatEnums.DamageType.FIRE, CombatEnums.DamageType.ICE, CombatEnums.DamageType.LIGHTNING:
+			return Color(SkillDescriptionFormatter.VALUE_MAGIC_DAMAGE_HEX)
 	return Color(1.0, 0.94, 0.86, 1.0)
 
 
@@ -968,7 +958,7 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 	var kb_dir: float = 1.0 if actor_is_left else -1.0
 
 	if bool(t_info.get("is_dodged", false)):
-		_spawn_floating_number(anchor, tr("BATTLE_DODGE"), Color(0.76, 0.86, 1.0, 1.0), false, null, Color.WHITE)
+		_spawn_floating_number(anchor, tr("BATTLE_DODGE"), Color("#d8dee9"), false, null, Color.WHITE)
 		return
 
 	var dmg_hp: int = int(t_info.get("damage", 0))
@@ -981,26 +971,22 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 		var dmg_type: CombatEnums.DamageType = int(t_info.get("damage_type", CombatEnums.DamageType.PHYSICAL)) as CombatEnums.DamageType
 		var txt: String = ("-%d!" % total_dmg) if is_crit else ("-%d" % total_dmg)
 
-		var num_color: Color = Color(1.0, 0.40, 0.38, 1.0)
-		var icon_tex: Texture2D = ICON_COMBAT_DAMAGE
+		var num_color: Color = Color("#ff5a5a")
+		var icon_tex: Texture2D = null
 		var icon_tint: Color = Color.WHITE
 
 		if is_crit:
-			num_color = Color(1.0, 0.28, 0.28, 1.0) if is_left_target else Color(1.0, 0.86, 0.22, 1.0)
+			num_color = Color("#ff3838") if is_left_target else Color("#ffdb38")
 			icon_tex = ICON_COMBAT_CRIT
-			icon_tint = Color.WHITE
 		elif is_blocked:
-			num_color = Color(0.68, 0.82, 0.98, 1.0)
+			num_color = Color("#78c6ff")
 			icon_tex = ICON_COMBAT_BLOCK
-			icon_tint = Color.WHITE
 		elif event.kind == CombatActionEvent.Kind.DOT_TICK and (dmg_type == CombatEnums.DamageType.FIRE or dmg_type == CombatEnums.DamageType.POISON):
-			num_color = _color_for_damage_type(dmg_type)
+			num_color = Color("#ff8a3d") if dmg_type == CombatEnums.DamageType.FIRE else Color("#b4d94c")
 			icon_tex = ICON_STATUS_BURN if dmg_type == CombatEnums.DamageType.FIRE else ICON_STATUS_POISON
-			icon_tint = Color.WHITE
 		else:
-			num_color = Color(1.0, 0.40, 0.38, 1.0) if is_left_target else _color_for_damage_type(dmg_type)
-			icon_tex = ICON_COMBAT_DAMAGE
-			icon_tint = num_color
+			num_color = Color("#ff5a5a") if is_left_target else _color_for_damage_type(dmg_type)
+			icon_tex = null
 
 		_spawn_floating_number(anchor, txt, num_color, is_crit, icon_tex, icon_tint)
 

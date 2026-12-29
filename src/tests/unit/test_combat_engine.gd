@@ -598,7 +598,7 @@ func test_dot_and_hot_events_emit_status_metadata_and_localized_summaries() -> v
 	assert_eq(emitted[0].status_id, "poison")
 	assert_eq(emitted[0].status_stacks, 2)
 	assert_eq(emitted[0].actor_name, "#1 Briar Archer")
-	assert_eq(emitted[0].summary, "#1 Briar Archer: Poison x2 -28 HP")
+	assert_eq(emitted[0].summary, "#1 Briar Archer: Poison x2 Tick")
 
 	TranslationServer.set_locale("de")
 	enemy_u.display_name = "Dornen-Schütze"
@@ -606,7 +606,7 @@ func test_dot_and_hot_events_emit_status_metadata_and_localized_summaries() -> v
 	engine.tick_debug_statuses(enemy_u)
 	assert_eq(emitted.size(), 1)
 	assert_eq(emitted[0].actor_name, "#1 Dornen-Schütze")
-	assert_eq(emitted[0].summary, "#1 Dornen-Schütze: Gift x2 -28 LP")
+	assert_eq(emitted[0].summary, "#1 Dornen-Schütze: Gift x2 Tick")
 
 	# Burn with partial shield, Burn with full shield, and Regen HoT each emit separately
 	TranslationServer.set_locale("en")
@@ -620,7 +620,7 @@ func test_dot_and_hot_events_emit_status_metadata_and_localized_summaries() -> v
 	assert_eq(emitted[0].kind, CombatActionEvent.Kind.DOT_TICK)
 	assert_eq(emitted[0].status_id, "burn")
 	assert_eq(emitted[0].status_stacks, 1)
-	assert_eq(emitted[0].summary, "Kristina: Burn -15 HP (10 Shield)")
+	assert_eq(emitted[0].summary, "Kristina: Burn Tick")
 	assert_eq(emitted[1].kind, CombatActionEvent.Kind.HOT_TICK)
 	assert_eq(emitted[1].status_id, "regen")
 	assert_eq(emitted[1].summary, "Kristina: Regeneration +30 HP")
@@ -633,7 +633,7 @@ func test_dot_and_hot_events_emit_status_metadata_and_localized_summaries() -> v
 	engine.tick_debug_statuses(hero_u)
 	assert_eq(emitted.size(), 1)
 	assert_eq(emitted[0].status_id, "burn")
-	assert_eq(emitted[0].summary, "Kristina: Burn -18 (Shield)")
+	assert_eq(emitted[0].summary, "Kristina: Burn Tick")
 
 	TranslationServer.set_locale(prev_locale)
 

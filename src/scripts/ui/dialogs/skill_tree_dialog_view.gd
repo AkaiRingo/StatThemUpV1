@@ -20,6 +20,12 @@ const SPEC_SPLIT_ROW: int = 4
 const BRANCH_LABEL_WIDTH: float = 380.0
 const COL_CENTERS: Array[float] = [200.0, 460.0, 720.0]
 
+const ANIM_ROW_DELAY: float = 0.065
+const ANIM_COL_STAGGER: float = 0.025
+const ANIM_FADE_DUR: float = 0.16
+const ANIM_SCALE_DUR: float = 0.22
+const ANIM_EDGE_DUR: float = 0.12
+
 @onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _header_title_label: Label = %HeaderTitleLabel
 @onready var _specialization_label: Label = %SpecializationLabel
@@ -40,15 +46,21 @@ var _selected_node_id: String = ""
 var _node_buttons: Dictionary = {}
 var _button_callbacks: Array[Dictionary] = []
 var _edge_segments: Array[Dictionary] = []
+var _spec_banner_controls: Array[Control] = []
+var _build_tween: Tween = null
+var _pending_build_animation: bool = true
 var _refresh_pending: bool = false
 var _unlock_in_progress: bool = false
 
 
 func init(character: Character) -> void:
+	var char_changed: bool = (character != _character)
 	_disconnect_character_signals()
 	_character = character
 	_tree = character.get_skill_tree() if character != null else null
 	_selected_node_id = ""
+	if char_changed:
+		_pending_build_animation = true
 	_connect_character_signals()
 	if is_node_ready():
 		_refresh_all()
@@ -144,6 +156,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_kill_build_tween(true)
 	_disconnect_character_signals()
 	_clear_dynamic_callbacks()
 	if _tree_edges_layer != null and is_instance_valid(_tree_edges_layer) and _tree_edges_layer.draw.is_connected(_on_edges_draw):
@@ -170,6 +183,9 @@ func _refresh_all() -> void:
 	_rebuild_tree()
 	_update_node_selection_borders()
 	_tree_edges_layer.queue_redraw()
+	if _pending_build_animation:
+		_pending_build_animation = false
+		_play_tree_build_animation()
 
 
 func _refresh_header() -> void:
@@ -198,9 +214,11 @@ func _refresh_header() -> void:
 
 
 func _rebuild_tree() -> void:
+	_kill_build_tween(true)
 	_clear_dynamic_callbacks()
 	_node_buttons.clear()
 	_edge_segments.clear()
+	_spec_banner_controls.clear()
 	for child: Node in _nodes_layer.get_children():
 		_nodes_layer.remove_child(child)
 		child.queue_free()
@@ -214,11 +232,13 @@ func _rebuild_tree() -> void:
 	_tree_canvas.custom_minimum_size = Vector2(CANVAS_WIDTH, canvas_h)
 
 	var node_centers: Dictionary = {}
+	var node_rows: Dictionary = {}
 	var node_states: Dictionary = {}
 	for n: SkillTreeNodeDefinition in _tree.nodes:
 		if n == null:
 			continue
 		node_centers[n.id] = _compute_node_rect(n).get_center()
+		node_rows[n.id] = n.grid_row
 		node_states[n.id] = SkillTreeService.get_node_state(_character, n)
 
 	# Build edge segments behind nodes
@@ -238,7 +258,14 @@ func _rebuild_tree() -> void:
 				edge_color = Color(0.42, 0.84, 1.0, 0.92)
 			elif n_state == SkillTreeService.NodeState.EXCLUDED:
 				edge_color = Color(0.28, 0.24, 0.28, 0.55)
-			_edge_segments.append({"from": src_center, "to": tgt_center, "color": edge_color})
+			_edge_segments.append({
+				"from": src_center,
+				"to": tgt_center,
+				"color": edge_color,
+				"progress": 1.0,
+				"src_row": int(node_rows.get(prereq_id, 0)),
+				"tgt_row": n.grid_row,
+			})
 
 	# Add Specialization divider banner & branch column labels between row 3 and row 4
 	var spec_y: float = TOP_PAD + float(SPEC_SPLIT_ROW - 1) * ROW_STEP + NODE_SIZE + 26.0
@@ -249,6 +276,7 @@ func _rebuild_tree() -> void:
 	divider_lbl.position = Vector2(0.0, spec_y)
 	divider_lbl.size = Vector2(CANVAS_WIDTH, 54.0)
 	_nodes_layer.add_child(divider_lbl)
+	_spec_banner_controls.append(divider_lbl)
 
 	var branch_ids: Array[String] = []
 	for n: SkillTreeNodeDefinition in _tree.nodes:
@@ -268,6 +296,7 @@ func _rebuild_tree() -> void:
 		b_lbl.position = Vector2(COL_CENTERS[col_idx] - BRANCH_LABEL_WIDTH * 0.5, spec_y + 62.0)
 		b_lbl.size = Vector2(BRANCH_LABEL_WIDTH, 54.0)
 		_nodes_layer.add_child(b_lbl)
+		_spec_banner_controls.append(b_lbl)
 
 	# Render clickable icon-only node buttons
 	for n: SkillTreeNodeDefinition in _tree.nodes:
@@ -296,6 +325,8 @@ func _build_node_button(
 	btn.text = ""
 	btn.tooltip_text = node.get_localized_title()
 	btn.set_meta("node_state", n_state)
+	btn.set_meta("grid_row", node.grid_row)
+	btn.set_meta("grid_col", node.grid_col)
 
 	var style: StyleBoxFlat = _make_node_style(n_state, node.id == _selected_node_id)
 	btn.add_theme_stylebox_override(&"normal", style)
@@ -380,12 +411,84 @@ func _compute_node_rect(node: SkillTreeNodeDefinition) -> Rect2:
 	return Rect2(x, y, NODE_SIZE, NODE_SIZE)
 
 
+func _kill_build_tween(restore_final: bool) -> void:
+	if _build_tween != null:
+		if _build_tween.is_valid():
+			_build_tween.kill()
+		_build_tween = null
+	if restore_final:
+		for raw_btn: Variant in _node_buttons.values():
+			var btn: Button = raw_btn as Button
+			if btn != null and is_instance_valid(btn):
+				btn.scale = Vector2.ONE
+				btn.modulate.a = 1.0
+		for banner: Control in _spec_banner_controls:
+			if banner != null and is_instance_valid(banner):
+				banner.modulate.a = 1.0
+		for i: int in range(_edge_segments.size()):
+			_edge_segments[i]["progress"] = 1.0
+		if _tree_edges_layer != null and is_instance_valid(_tree_edges_layer):
+			_tree_edges_layer.queue_redraw()
+
+
+func _play_tree_build_animation() -> void:
+	_kill_build_tween(true)
+	if _node_buttons.is_empty():
+		return
+	for raw_btn: Variant in _node_buttons.values():
+		var btn: Button = raw_btn as Button
+		if btn == null or not is_instance_valid(btn):
+			continue
+		btn.pivot_offset = btn.size * 0.5
+		btn.scale = Vector2(0.72, 0.72)
+		btn.modulate.a = 0.0
+	for banner: Control in _spec_banner_controls:
+		if banner != null and is_instance_valid(banner):
+			banner.modulate.a = 0.0
+	for i: int in range(_edge_segments.size()):
+		_edge_segments[i]["progress"] = 0.0
+	_tree_edges_layer.queue_redraw()
+
+	_build_tween = create_tween()
+	_build_tween.set_parallel(true)
+	for raw_btn: Variant in _node_buttons.values():
+		var btn: Button = raw_btn as Button
+		if btn == null or not is_instance_valid(btn):
+			continue
+		var r_idx: float = float(btn.get_meta("grid_row", 0))
+		var c_idx: float = float(btn.get_meta("grid_col", 0))
+		var delay_s: float = r_idx * ANIM_ROW_DELAY + c_idx * ANIM_COL_STAGGER
+		_build_tween.tween_property(btn, ^"modulate:a", 1.0, ANIM_FADE_DUR).set_delay(delay_s).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_build_tween.tween_property(btn, ^"scale", Vector2.ONE, ANIM_SCALE_DUR).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	for i: int in range(_edge_segments.size()):
+		var tgt_row: float = float(_edge_segments[i].get("tgt_row", 1))
+		var edge_delay: float = maxf(0.0, tgt_row * ANIM_ROW_DELAY - 0.04)
+		_build_tween.tween_method(_set_edge_progress.bind(i), 0.0, 1.0, ANIM_EDGE_DUR).set_delay(edge_delay).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	var banner_delay: float = maxf(0.0, (float(SPEC_SPLIT_ROW) - 0.5) * ANIM_ROW_DELAY)
+	for banner: Control in _spec_banner_controls:
+		if banner != null and is_instance_valid(banner):
+			_build_tween.tween_property(banner, ^"modulate:a", 1.0, 0.18).set_delay(banner_delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _set_edge_progress(progress: float, edge_idx: int) -> void:
+	if edge_idx < 0 or edge_idx >= _edge_segments.size():
+		return
+	_edge_segments[edge_idx]["progress"] = clampf(progress, 0.0, 1.0)
+	if _tree_edges_layer != null and is_instance_valid(_tree_edges_layer):
+		_tree_edges_layer.queue_redraw()
+
+
 func _on_edges_draw() -> void:
 	for seg: Dictionary in _edge_segments:
+		var progress: float = float(seg.get("progress", 1.0))
+		if progress <= 0.001:
+			continue
 		var from_pt: Vector2 = seg["from"] as Vector2
 		var to_pt: Vector2 = seg["to"] as Vector2
 		var col: Color = seg["color"] as Color
-		_tree_edges_layer.draw_line(from_pt, to_pt, col, 6.0, true)
+		_tree_edges_layer.draw_line(from_pt, from_pt.lerp(to_pt, progress), col, 6.0, true)
 
 
 func _on_node_button_pressed(node_id: String) -> void:

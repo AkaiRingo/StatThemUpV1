@@ -293,31 +293,57 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_true(lib_view.get_rune_fusion_tab_button().disabled)
 	assert_true(lib_view.get_skill_tree_reset_tab_button().disabled)
 
-	# Unlock Runes -> Skill Reset -> Tree Reset via AurumButton in Research tab
-	var unlock_btn: AurumButton = lib_view.get_research_unlock_button()
-	assert_eq(unlock_btn.get_aurum_cost(), 100)
-	assert_true(unlock_btn.get_aurum_icon().visible)
-	assert_false(unlock_btn.disabled)
-	unlock_btn.pressed.emit()
+	# Research tab uses SkillTreeDialogView-style icon-only nodes (no inline detail panel, no node name labels)
+	assert_null(lib_view.get_node_or_null("%ResearchNodeDetailPanel"))
+	for rn_id: String in ["lib_unlock_runes", "lib_unlock_skill_reset", "lib_unlock_tree_reset"]:
+		var rn_btn: Button = lib_view.get_research_node_button(rn_id)
+		assert_not_null(rn_btn)
+		assert_eq(rn_btn.text, "")
+		for child: Node in rn_btn.get_children():
+			assert_false(child is Label)
+	for child: Node in (lib_view.get_node("%ResearchNodesLayer") as Node).get_children():
+		assert_false(child is Label)
+
+	# Unlock Runes -> Skill Reset -> Tree Reset via stacked LibraryNodeDetailDialogView + AurumButton
+	var runes_btn: Button = lib_view.get_research_node_button("lib_unlock_runes")
+	runes_btn.pressed.emit()
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	assert_true(lib_dlg.visible)
+	var runes_detail: LibraryNodeDetailDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as LibraryNodeDetailDialogView
+	assert_not_null(runes_detail)
+	assert_eq(runes_detail.get_unlock_button().get_aurum_cost(), 100)
+	assert_true(runes_detail.get_unlock_button().get_aurum_icon().visible)
+	assert_false(runes_detail.get_unlock_button().disabled)
+	runes_detail.get_unlock_button().pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
 	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES))
 	assert_false(lib_view.get_rune_fusion_tab_button().disabled)
 	assert_true(lib_view.get_skill_reset_tab_button().disabled)
 	assert_eq(inv.wallet.aurum, 4900)
 
-	lib_view.select_research_node("lib_unlock_skill_reset")
+	lib_view.get_research_node_button("lib_unlock_skill_reset").pressed.emit()
 	await get_tree().process_frame
-	assert_eq(unlock_btn.get_aurum_cost(), 250)
-	unlock_btn.pressed.emit()
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var skill_detail: LibraryNodeDetailDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as LibraryNodeDetailDialogView
+	assert_not_null(skill_detail)
+	assert_eq(skill_detail.get_unlock_button().get_aurum_cost(), 250)
+	skill_detail.get_unlock_button().pressed.emit()
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
 	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_SKILL_RESET))
 	assert_false(lib_view.get_skill_reset_tab_button().disabled)
 
-	lib_view.select_research_node("lib_unlock_tree_reset")
+	lib_view.get_research_node_button("lib_unlock_tree_reset").pressed.emit()
 	await get_tree().process_frame
-	assert_eq(unlock_btn.get_aurum_cost(), 500)
-	unlock_btn.pressed.emit()
+	assert_eq(local_dialogs.get_stack_count(), 2)
+	var tree_detail: LibraryNodeDetailDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as LibraryNodeDetailDialogView
+	assert_not_null(tree_detail)
+	assert_eq(tree_detail.get_unlock_button().get_aurum_cost(), 500)
+	tree_detail.get_unlock_button().pressed.emit()
 	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 1)
 	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_TREE_RESET))
 	assert_false(lib_view.get_skill_tree_reset_tab_button().disabled)
 	assert_eq(inv.wallet.aurum, 4150)

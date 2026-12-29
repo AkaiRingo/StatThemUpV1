@@ -178,14 +178,31 @@ func _open_afk_dialog_if_idle() -> void:
 	var gs: GameStateService = _resolve_game_state()
 	if dialogs_svc == null or gs == null or dialogs_svc.is_open():
 		return
+	var afk_obj: AfkState = gs.get_afk_state()
+	var prog_obj: WorldMapProgress = gs.get_world_map_progress()
+	var preview: Dictionary = AfkService.preview_rewards(afk_obj, prog_obj)
+	if bool(preview.get("has_cleared_stage", false)) and int(preview.get("victories_ready", 0)) > 0:
+		var toasts_svc: ToastService = get_node_or_null("/root/Toasts") as ToastService
+		AfkDialogView.claim_and_open_outcome(
+			afk_obj,
+			prog_obj,
+			gs.get_team(),
+			gs.get_inventory(),
+			gs.get_registry(),
+			dialogs_svc,
+			toasts_svc,
+			gs.get_account_state()
+		)
+		return
 	var afk_view: AfkDialogView = AFK_DIALOG_SCENE.instantiate() as AfkDialogView
 	afk_view.init(
-		gs.get_afk_state(),
-		gs.get_world_map_progress(),
+		afk_obj,
+		prog_obj,
 		gs.get_team(),
 		gs.get_inventory(),
 		gs.get_registry(),
-		dialogs_svc
+		dialogs_svc,
+		gs.get_account_state()
 	)
 	dialogs_svc.open(afk_view, false)
 

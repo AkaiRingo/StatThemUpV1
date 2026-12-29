@@ -10,17 +10,25 @@ extends PanelContainer
 const MEMBER_SCENE: PackedScene = preload("res://scenes/ui/components/member_view.tscn")
 const SKILL_RESET_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/library_skill_reset_dialog_view.tscn")
 const TREE_RESET_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/library_tree_reset_dialog_view.tscn")
+const LIBRARY_NODE_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/library_node_detail_dialog_view.tscn")
 
 const TAB_RESEARCH: int = 0
 const TAB_SKILL_RESET: int = 1
 const TAB_RUNE_FUSION: int = 2
 const TAB_TREE_RESET: int = 3
 
-const RESEARCH_NODE_SIZE: float = 124.0
-const RESEARCH_NODE_ICON_SIZE: float = 84.0
-const RESEARCH_COL_RATIOS: Array[float] = [0.20, 0.50, 0.80]
-const RESEARCH_ROW_Y: Array[float] = [28.0, 224.0]
-const RESEARCH_LABEL_WIDTH: float = 240.0
+const RESEARCH_CANVAS_WIDTH: float = 920.0
+const RESEARCH_NODE_SIZE: float = 128.0
+const RESEARCH_NODE_ICON_SIZE: float = 96.0
+const RESEARCH_TOP_PAD: float = 24.0
+const RESEARCH_ROW_STEP: float = 172.0
+const RESEARCH_COL_CENTERS: Array[float] = [200.0, 460.0, 720.0]
+
+const RESEARCH_ANIM_ROW_DELAY: float = 0.08
+const RESEARCH_ANIM_COL_STAGGER: float = 0.03
+const RESEARCH_ANIM_FADE_DUR: float = 0.18
+const RESEARCH_ANIM_SCALE_DUR: float = 0.24
+const RESEARCH_ANIM_EDGE_DUR: float = 0.14
 
 @onready var _mastery_pool_label: Label = %MasteryPoolLabel
 @onready var _aurum_label: Label = %AurumLabel
@@ -34,12 +42,6 @@ const RESEARCH_LABEL_WIDTH: float = 240.0
 @onready var _research_tree_canvas: Control = %ResearchTreeCanvas
 @onready var _research_edges_layer: Control = %ResearchEdgesLayer
 @onready var _research_nodes_layer: Control = %ResearchNodesLayer
-@onready var _research_node_icon: TextureRect = %ResearchNodeIcon
-@onready var _research_node_title_label: Label = %ResearchNodeTitleLabel
-@onready var _research_node_status_label: Label = %ResearchNodeStatusLabel
-@onready var _research_node_desc_label: Label = %ResearchNodeDescLabel
-@onready var _research_node_error_label: Label = %ResearchNodeErrorLabel
-@onready var _research_unlock_button: AurumButton = %ResearchUnlockButton
 @onready var _skill_reset_tab: VBoxContainer = %SkillResetTab
 @onready var _rune_fusion_tab: VBoxContainer = %RuneFusionTab
 @onready var _skill_tree_reset_tab: VBoxContainer = %SkillTreeResetTab
@@ -70,10 +72,13 @@ var _connected_wallet: Wallet = null
 var _connected_account: AccountState = null
 
 var _active_tab: int = TAB_RESEARCH
-var _selected_research_node_id: String = "lib_unlock_runes"
+var _selected_research_node_id: String = ""
 var _research_node_buttons: Dictionary = {}
 var _research_button_callbacks: Array[Dictionary] = []
 var _research_edge_segments: Array[Dictionary] = []
+var _research_build_tween: Tween = null
+var _pending_research_build_anim: bool = true
+var _research_build_anim_scheduled: bool = false
 var _fusion_counts: Dictionary = {}
 var _fusion_card_nodes: Array[PanelContainer] = []
 var _button_callbacks: Array[Dictionary] = []
@@ -121,12 +126,16 @@ func init_data(data: Variant) -> void:
 
 
 func select_tab(tab_idx: int) -> void:
+	var prev_tab: int = _active_tab
 	var target: int = clampi(tab_idx, TAB_RESEARCH, TAB_TREE_RESET)
 	if not _is_tab_unlocked(target):
 		target = TAB_RESEARCH
 	_active_tab = target
 	if is_node_ready():
 		_sync_tabs()
+		if prev_tab != TAB_RESEARCH and _active_tab == TAB_RESEARCH:
+			_pending_research_build_anim = true
+			_schedule_research_build_anim()
 
 
 func select_research_node(node_id: String) -> void:
@@ -134,7 +143,28 @@ func select_research_node(node_id: String) -> void:
 		return
 	_selected_research_node_id = node_id
 	if is_node_ready():
-		_refresh_research_tab()
+		_update_research_selection_borders()
+
+
+func open_research_node_detail(node_id: String) -> DialogView:
+	var node: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id(node_id)
+	if node == null:
+		return null
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return null
+	var acct: AccountState = _resolve_account_state()
+	var inv: Inventory = _resolve_inventory()
+	var st_info: Dictionary = LibraryFeatureService.get_node_state(acct, inv, node)
+	var detail_view: LibraryNodeDetailDialogView = LIBRARY_NODE_DETAIL_SCENE.instantiate() as LibraryNodeDetailDialogView
+	detail_view.init(node, st_info)
+	var dialog_holder: Dictionary = {"dialog": null}
+	detail_view.unlock_requested.connect(_on_research_node_unlock_requested.bind(dialog_holder))
+	_selected_research_node_id = node.id
+	_update_research_selection_borders()
+	var dlg: DialogView = dialogs_svc.open(detail_view, false, _on_research_detail_closed.bind(node.id))
+	dialog_holder["dialog"] = dlg
+	return dlg
 
 
 func get_active_tab() -> int:
@@ -163,10 +193,6 @@ func get_skill_tree_reset_tab_button() -> Button:
 
 func get_research_node_button(node_id: String) -> Button:
 	return _research_node_buttons.get(node_id, null) as Button
-
-
-func get_research_unlock_button() -> AurumButton:
-	return _research_unlock_button
 
 
 func get_skill_reset_hint_label() -> Label:
@@ -258,7 +284,6 @@ func _ready() -> void:
 	ButtonFeedback.attach(_skill_reset_tab_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_rune_fusion_tab_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_skill_tree_reset_tab_button, "ui_click", HapticsService.Preset.TAP)
-	ButtonFeedback.attach(_research_unlock_button, "ui_click", HapticsService.Preset.CONFIRM)
 	if not _research_tab_button.pressed.is_connected(_on_research_tab_pressed):
 		_research_tab_button.pressed.connect(_on_research_tab_pressed)
 	if not _skill_reset_tab_button.pressed.is_connected(_on_skill_reset_tab_pressed):
@@ -267,17 +292,15 @@ func _ready() -> void:
 		_rune_fusion_tab_button.pressed.connect(_on_rune_fusion_tab_pressed)
 	if not _skill_tree_reset_tab_button.pressed.is_connected(_on_skill_tree_reset_tab_pressed):
 		_skill_tree_reset_tab_button.pressed.connect(_on_skill_tree_reset_tab_pressed)
-	if not _research_unlock_button.pressed.is_connected(_on_research_unlock_pressed):
-		_research_unlock_button.pressed.connect(_on_research_unlock_pressed)
 	if not _research_edges_layer.draw.is_connected(_on_research_edges_draw):
 		_research_edges_layer.draw.connect(_on_research_edges_draw)
-	if not _research_tree_canvas.resized.is_connected(_on_research_canvas_resized):
-		_research_tree_canvas.resized.connect(_on_research_canvas_resized)
 	_connect_domain_signals()
 	_refresh_all()
+	_schedule_research_build_anim()
 
 
 func _exit_tree() -> void:
+	_kill_research_build_tween(true)
 	_disconnect_domain_signals()
 	_clear_dynamic_callbacks()
 	_disconnect_member_views(_skill_reset_members_container, _on_skill_reset_member_clicked)
@@ -290,12 +313,8 @@ func _exit_tree() -> void:
 		_rune_fusion_tab_button.pressed.disconnect(_on_rune_fusion_tab_pressed)
 	if _skill_tree_reset_tab_button != null and is_instance_valid(_skill_tree_reset_tab_button) and _skill_tree_reset_tab_button.pressed.is_connected(_on_skill_tree_reset_tab_pressed):
 		_skill_tree_reset_tab_button.pressed.disconnect(_on_skill_tree_reset_tab_pressed)
-	if _research_unlock_button != null and is_instance_valid(_research_unlock_button) and _research_unlock_button.pressed.is_connected(_on_research_unlock_pressed):
-		_research_unlock_button.pressed.disconnect(_on_research_unlock_pressed)
 	if _research_edges_layer != null and is_instance_valid(_research_edges_layer) and _research_edges_layer.draw.is_connected(_on_research_edges_draw):
 		_research_edges_layer.draw.disconnect(_on_research_edges_draw)
-	if _research_tree_canvas != null and is_instance_valid(_research_tree_canvas) and _research_tree_canvas.resized.is_connected(_on_research_canvas_resized):
-		_research_tree_canvas.resized.disconnect(_on_research_canvas_resized)
 
 
 func _notification(what: int) -> void:
@@ -388,6 +407,7 @@ func _sync_tabs() -> void:
 
 
 func _refresh_research_tab() -> void:
+	_kill_research_build_tween(true)
 	_clear_research_buttons()
 	_research_edge_segments.clear()
 	_clear_container(_research_nodes_layer)
@@ -397,15 +417,21 @@ func _refresh_research_tab() -> void:
 	var nodes: Array[LibraryNodeDefinition] = LibraryNodeDefinition.all_nodes()
 	if nodes.is_empty():
 		return
-	if LibraryNodeDefinition.get_by_id(_selected_research_node_id) == null:
-		_selected_research_node_id = nodes[0].id
 
-	var canvas_w: float = maxf(680.0, _research_tree_canvas.size.x)
+	var max_row: int = 0
+	for n: LibraryNodeDefinition in nodes:
+		if n.grid_row > max_row:
+			max_row = n.grid_row
+	var canvas_h: float = RESEARCH_TOP_PAD + float(max_row) * RESEARCH_ROW_STEP + RESEARCH_NODE_SIZE + 32.0
+	_research_tree_canvas.custom_minimum_size = Vector2(RESEARCH_CANVAS_WIDTH, canvas_h)
+
 	var centers: Dictionary = {}
+	var rows_by_id: Dictionary = {}
 	var states: Dictionary = {}
 	for n: LibraryNodeDefinition in nodes:
-		var rect: Rect2 = _compute_research_node_rect(n, canvas_w)
+		var rect: Rect2 = _compute_research_node_rect(n)
 		centers[n.id] = rect.get_center()
+		rows_by_id[n.id] = n.grid_row
 		states[n.id] = LibraryFeatureService.get_node_state(acct, inv, n)
 
 	for n: LibraryNodeDefinition in nodes:
@@ -421,92 +447,30 @@ func _refresh_research_tab() -> void:
 				edge_col = Color(0.95, 0.78, 0.30, 0.95)
 			elif n_state == LibraryFeatureService.NodeState.AVAILABLE:
 				edge_col = Color(0.42, 0.84, 1.0, 0.92)
-			_research_edge_segments.append({"from": src_center, "to": tgt_center, "color": edge_col})
+			_research_edge_segments.append({
+				"from": src_center,
+				"to": tgt_center,
+				"color": edge_col,
+				"progress": 1.0,
+				"src_row": int(rows_by_id.get(prereq_id, 0)),
+				"tgt_row": n.grid_row,
+			})
 
 	for n: LibraryNodeDefinition in nodes:
-		var rect: Rect2 = _compute_research_node_rect(n, canvas_w)
+		var rect: Rect2 = _compute_research_node_rect(n)
 		var st_info: Dictionary = states[n.id] as Dictionary
 		var n_state: int = int(st_info["state"])
 		var btn: Button = _build_research_node_button(n, n_state, rect)
 		_research_nodes_layer.add_child(btn)
 		_research_node_buttons[n.id] = btn
 
-		var lbl: Label = Label.new()
-		lbl.name = "ResearchNodeLabel_%s" % n.id
-		lbl.text = n.get_localized_name()
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.position = Vector2(rect.get_center().x - RESEARCH_LABEL_WIDTH * 0.5, rect.end.y + 6.0)
-		lbl.size = Vector2(RESEARCH_LABEL_WIDTH, 42.0)
-		lbl.add_theme_font_size_override(&"font_size", 36)
-		lbl.add_theme_color_override(
-			&"font_color",
-			Color(0.98, 0.84, 0.38, 1.0)
-			if n_state == LibraryFeatureService.NodeState.UNLOCKED
-			else (Color(0.84, 0.94, 1.0, 1.0) if n_state == LibraryFeatureService.NodeState.AVAILABLE else Color(0.60, 0.64, 0.74, 0.9))
-		)
-		_research_nodes_layer.add_child(lbl)
-
 	_research_edges_layer.queue_redraw()
-	_refresh_research_detail(acct, inv)
 
 
-func _refresh_research_detail(acct: AccountState, inv: Inventory) -> void:
-	var node: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id(_selected_research_node_id)
-	if node == null:
-		return
-	var st_info: Dictionary = LibraryFeatureService.get_node_state(acct, inv, node)
-	var n_state: int = int(st_info["state"])
-	var is_unlocked: bool = bool(st_info["is_unlocked"])
-
-	_research_node_icon.texture = node.get_icon_texture()
-	_research_node_title_label.text = node.get_localized_name()
-	_research_node_desc_label.text = node.get_localized_description()
-
-	if is_unlocked:
-		_research_node_status_label.text = tr("LIBRARY_NODE_UNLOCKED_TAG")
-		_research_node_status_label.add_theme_color_override(&"font_color", Color(0.46, 0.92, 0.58, 1.0))
-	elif n_state == LibraryFeatureService.NodeState.AVAILABLE:
-		_research_node_status_label.text = tr("LIBRARY_NODE_AVAILABLE_TAG")
-		_research_node_status_label.add_theme_color_override(&"font_color", Color(0.42, 0.84, 1.0, 1.0))
-	else:
-		_research_node_status_label.text = tr("LIBRARY_NODE_LOCKED_TAG")
-		_research_node_status_label.add_theme_color_override(&"font_color", Color(0.68, 0.72, 0.80, 1.0))
-
-	var err_msg: String = str(st_info["error_message"])
-	_research_node_error_label.visible = (not is_unlocked and not err_msg.is_empty())
-	_research_node_error_label.text = err_msg
-
-	if is_unlocked:
-		_research_unlock_button.configure(tr("LIBRARY_NODE_UNLOCKED_TAG"), 0, false)
-		_research_unlock_button.disabled = true
-	else:
-		_research_unlock_button.configure(
-			tr("LIBRARY_NODE_UNLOCK_BTN"),
-			int(st_info["aurum_cost"]),
-			not bool(st_info["has_enough_aurum"])
-		)
-		_research_unlock_button.disabled = not bool(st_info["can_unlock"])
-
-
-func _build_research_node_button(
-	node: LibraryNodeDefinition,
-	n_state: int,
-	rect: Rect2
-) -> Button:
-	var is_selected: bool = (node.id == _selected_research_node_id)
-	var btn: Button = Button.new()
-	btn.name = "ResearchNode_%s" % node.id
-	btn.position = rect.position
-	btn.size = rect.size
-	btn.custom_minimum_size = rect.size
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_filter = Control.MOUSE_FILTER_PASS
-	btn.text = ""
-	btn.tooltip_text = node.get_localized_name()
-
+func _make_research_node_style(n_state: int, is_selected: bool) -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.set_corner_radius_all(10)
-	var border_w: int = 5 if is_selected else 3
+	var border_w: int = 5 if is_selected else (4 if (n_state == LibraryFeatureService.NodeState.UNLOCKED or n_state == LibraryFeatureService.NodeState.AVAILABLE) else 3)
 	style.set_border_width_all(border_w)
 	match n_state:
 		LibraryFeatureService.NodeState.UNLOCKED:
@@ -518,6 +482,41 @@ func _build_research_node_button(
 		_:
 			style.bg_color = Color(0.11, 0.12, 0.17, 0.94)
 			style.border_color = Color(0.68, 0.76, 0.92, 0.95) if is_selected else Color(0.30, 0.34, 0.44, 0.86)
+	return style
+
+
+func _update_research_selection_borders() -> void:
+	for nid: Variant in _research_node_buttons.keys():
+		var btn: Button = _research_node_buttons[nid] as Button
+		if btn == null or not is_instance_valid(btn):
+			continue
+		var n_state: int = int(btn.get_meta("node_state", LibraryFeatureService.NodeState.LOCKED))
+		var style: StyleBoxFlat = _make_research_node_style(n_state, str(nid) == _selected_research_node_id)
+		btn.add_theme_stylebox_override(&"normal", style)
+		btn.add_theme_stylebox_override(&"hover", style)
+		btn.add_theme_stylebox_override(&"pressed", style)
+		btn.add_theme_stylebox_override(&"focus", style)
+
+
+func _build_research_node_button(
+	node: LibraryNodeDefinition,
+	n_state: int,
+	rect: Rect2
+) -> Button:
+	var btn: Button = Button.new()
+	btn.name = "ResearchNode_%s" % node.id
+	btn.position = rect.position
+	btn.size = rect.size
+	btn.custom_minimum_size = rect.size
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	btn.text = ""
+	btn.tooltip_text = node.get_localized_name()
+	btn.set_meta("node_state", n_state)
+	btn.set_meta("grid_row", node.grid_row)
+	btn.set_meta("grid_col", node.grid_col)
+
+	var style: StyleBoxFlat = _make_research_node_style(n_state, node.id == _selected_research_node_id)
 	btn.add_theme_stylebox_override(&"normal", style)
 	btn.add_theme_stylebox_override(&"hover", style)
 	btn.add_theme_stylebox_override(&"pressed", style)
@@ -544,11 +543,86 @@ func _build_research_node_button(
 	return btn
 
 
-func _compute_research_node_rect(node: LibraryNodeDefinition, canvas_w: float) -> Rect2:
-	var col_idx: int = clampi(node.grid_col, 0, RESEARCH_COL_RATIOS.size() - 1)
-	var row_idx: int = clampi(node.grid_row, 0, RESEARCH_ROW_Y.size() - 1)
-	var cx: float = canvas_w * RESEARCH_COL_RATIOS[col_idx]
-	return Rect2(cx - RESEARCH_NODE_SIZE * 0.5, RESEARCH_ROW_Y[row_idx], RESEARCH_NODE_SIZE, RESEARCH_NODE_SIZE)
+func _compute_research_node_rect(node: LibraryNodeDefinition) -> Rect2:
+	var col_idx: int = clampi(node.grid_col, 0, RESEARCH_COL_CENTERS.size() - 1)
+	var x: float = RESEARCH_COL_CENTERS[col_idx] - RESEARCH_NODE_SIZE * 0.5
+	var y: float = RESEARCH_TOP_PAD + float(node.grid_row) * RESEARCH_ROW_STEP
+	return Rect2(x, y, RESEARCH_NODE_SIZE, RESEARCH_NODE_SIZE)
+
+
+func _schedule_research_build_anim() -> void:
+	if not _pending_research_build_anim or _research_build_anim_scheduled or not is_inside_tree():
+		return
+	_research_build_anim_scheduled = true
+	call_deferred("_run_pending_research_build_anim")
+
+
+func _run_pending_research_build_anim() -> void:
+	_research_build_anim_scheduled = false
+	if not is_node_ready() or not is_instance_valid(self):
+		return
+	if not _pending_research_build_anim or _active_tab != TAB_RESEARCH:
+		return
+	_pending_research_build_anim = false
+	_play_research_build_animation()
+
+
+func _kill_research_build_tween(restore_final: bool) -> void:
+	if _research_build_tween != null:
+		if _research_build_tween.is_valid():
+			_research_build_tween.kill()
+		_research_build_tween = null
+	if restore_final:
+		for raw_btn: Variant in _research_node_buttons.values():
+			var btn: Button = raw_btn as Button
+			if btn != null and is_instance_valid(btn):
+				btn.scale = Vector2.ONE
+				btn.modulate.a = 1.0
+		for i: int in range(_research_edge_segments.size()):
+			_research_edge_segments[i]["progress"] = 1.0
+		if _research_edges_layer != null and is_instance_valid(_research_edges_layer):
+			_research_edges_layer.queue_redraw()
+
+
+func _play_research_build_animation() -> void:
+	_kill_research_build_tween(true)
+	if _research_node_buttons.is_empty():
+		return
+	for raw_btn: Variant in _research_node_buttons.values():
+		var btn: Button = raw_btn as Button
+		if btn == null or not is_instance_valid(btn):
+			continue
+		btn.pivot_offset = btn.size * 0.5
+		btn.scale = Vector2(0.72, 0.72)
+		btn.modulate.a = 0.0
+	for i: int in range(_research_edge_segments.size()):
+		_research_edge_segments[i]["progress"] = 0.0
+	_research_edges_layer.queue_redraw()
+
+	_research_build_tween = create_tween()
+	_research_build_tween.set_parallel(true)
+	for raw_btn: Variant in _research_node_buttons.values():
+		var btn: Button = raw_btn as Button
+		if btn == null or not is_instance_valid(btn):
+			continue
+		var r_idx: float = float(btn.get_meta("grid_row", 0))
+		var c_idx: float = float(btn.get_meta("grid_col", 0))
+		var delay_s: float = r_idx * RESEARCH_ANIM_ROW_DELAY + c_idx * RESEARCH_ANIM_COL_STAGGER
+		_research_build_tween.tween_property(btn, ^"modulate:a", 1.0, RESEARCH_ANIM_FADE_DUR).set_delay(delay_s).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_research_build_tween.tween_property(btn, ^"scale", Vector2.ONE, RESEARCH_ANIM_SCALE_DUR).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	for i: int in range(_research_edge_segments.size()):
+		var tgt_row: float = float(_research_edge_segments[i].get("tgt_row", 1))
+		var edge_delay: float = maxf(0.0, tgt_row * RESEARCH_ANIM_ROW_DELAY - 0.04)
+		_research_build_tween.tween_method(_set_research_edge_progress.bind(i), 0.0, 1.0, RESEARCH_ANIM_EDGE_DUR).set_delay(edge_delay).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _set_research_edge_progress(progress: float, edge_idx: int) -> void:
+	if edge_idx < 0 or edge_idx >= _research_edge_segments.size():
+		return
+	_research_edge_segments[edge_idx]["progress"] = clampf(progress, 0.0, 1.0)
+	if _research_edges_layer != null and is_instance_valid(_research_edges_layer):
+		_research_edges_layer.queue_redraw()
 
 
 func _clear_research_buttons() -> void:
@@ -564,27 +638,33 @@ func _clear_research_buttons() -> void:
 	_research_node_buttons.clear()
 
 
-func _on_research_canvas_resized() -> void:
-	if is_node_ready():
-		_refresh_research_tab()
-
-
 func _on_research_edges_draw() -> void:
 	for seg: Dictionary in _research_edge_segments:
+		var progress: float = float(seg.get("progress", 1.0))
+		if progress <= 0.001:
+			continue
 		var from_pt: Vector2 = seg["from"] as Vector2
 		var to_pt: Vector2 = seg["to"] as Vector2
 		var col: Color = seg["color"] as Color
-		_research_edges_layer.draw_line(from_pt, to_pt, col, 6.0, true)
+		_research_edges_layer.draw_line(from_pt, from_pt.lerp(to_pt, progress), col, 6.0, true)
 
 
 func _on_research_node_pressed(node_id: String) -> void:
-	select_research_node(node_id)
+	open_research_node_detail(node_id)
 
 
-func _on_research_unlock_pressed() -> void:
+func _on_research_detail_closed(node_id: String) -> void:
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
+	if _selected_research_node_id == node_id:
+		_selected_research_node_id = ""
+		_update_research_selection_borders()
+
+
+func _on_research_node_unlock_requested(node_id: String, dialog_holder: Dictionary) -> void:
 	var acct: AccountState = _resolve_account_state()
 	var inv: Inventory = _resolve_inventory()
-	var node: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id(_selected_research_node_id)
+	var node: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id(node_id)
 	if acct == null or node == null:
 		return
 	var res: DomainResult = LibraryFeatureService.try_unlock_node(acct, inv, node.id)
@@ -593,6 +673,11 @@ func _on_research_unlock_pressed() -> void:
 		return
 	_show_success_toast(tr("TOAST_LIBRARY_NODE_UNLOCKED_FMT") % node.get_localized_name())
 	_refresh_all()
+
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	var detail_dlg: DialogView = dialog_holder.get("dialog", null) as DialogView
+	if dialogs_svc != null and detail_dlg != null and is_instance_valid(detail_dlg) and dialogs_svc.get_current_dialog() == detail_dlg:
+		dialogs_svc.close_current()
 
 
 func _rebuild_skill_reset_tab() -> void:

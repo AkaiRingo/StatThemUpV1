@@ -20,6 +20,10 @@
 [ext_resource type="Resource" path="res://data/items/eq_priest_chest.tres" id="18_priest_chest"]
 [ext_resource type="Resource" path="res://data/items/eq_priest_hands.tres" id="19_priest_hands"]
 [ext_resource type="Resource" path="res://data/items/eq_priest_feet.tres" id="20_priest_feet"]
+[ext_resource type="Resource" path="res://data/items/eq_ranger_helm.tres" id="21_ranger_helm"]
+[ext_resource type="Resource" path="res://data/items/eq_ranger_chest.tres" id="22_ranger_chest"]
+[ext_resource type="Resource" path="res://data/items/eq_ranger_hands.tres" id="23_ranger_hands"]
+[ext_resource type="Resource" path="res://data/items/eq_ranger_feet.tres" id="24_ranger_feet"]
 
 [sub_resource type="Resource" id="Resource_starter_apple"]
 script = ExtResource("2_entry")
@@ -112,7 +116,27 @@ script = ExtResource("2_entry")
 definition = ExtResource("20_priest_feet")
 rarity_type = 3
 
+[sub_resource type="Resource" id="Resource_starter_ranger_helm"]
+script = ExtResource("2_entry")
+definition = ExtResource("21_ranger_helm")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_ranger_chest"]
+script = ExtResource("2_entry")
+definition = ExtResource("22_ranger_chest")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_ranger_hands"]
+script = ExtResource("2_entry")
+definition = ExtResource("23_ranger_hands")
+rarity_type = 3
+
+[sub_resource type="Resource" id="Resource_starter_ranger_feet"]
+script = ExtResource("2_entry")
+definition = ExtResource("24_ranger_feet")
+rarity_type = 3
+
 [resource]
 script = ExtResource("1_starter")
 starting_aurum = 500
-items = Array[ExtResource("2_entry")]([SubResource("Resource_starter_apple"), SubResource("Resource_starter_iron_scrap"), SubResource("Resource_starter_helm"), SubResource("Resource_starter_viking_helm"), SubResource("Resource_starter_viking_chest"), SubResource("Resource_starter_viking_hands"), SubResource("Resource_starter_viking_feet"), SubResource("Resource_starter_viking_sword"), SubResource("Resource_starter_viking_shield"), SubResource("Resource_starter_cake"), SubResource("Resource_starter_mage_helm"), SubResource("Resource_starter_mage_chest"), SubResource("Resource_starter_mage_hands"), SubResource("Resource_starter_mage_feet"), SubResource("Resource_starter_priest_helm"), SubResource("Resource_starter_priest_chest"), SubResource("Resource_starter_priest_hands"), SubResource("Resource_starter_priest_feet")])
+items = Array[ExtResource("2_entry")]([SubResource("Resource_starter_apple"), SubResource("Resource_starter_iron_scrap"), SubResource("Resource_starter_helm"), SubResource("Resource_starter_viking_helm"), SubResource("Resource_starter_viking_chest"), SubResource("Resource_starter_viking_hands"), SubResource("Resource_starter_viking_feet"), SubResource("Resource_starter_viking_sword"), SubResource("Resource_starter_viking_shield"), SubResource("Resource_starter_cake"), SubResource("Resource_starter_mage_helm"), SubResource("Resource_starter_mage_chest"), SubResource("Resource_starter_mage_hands"), SubResource("Resource_starter_mage_feet"), SubResource("Resource_starter_priest_helm"), SubResource("Resource_starter_priest_chest"), SubResource("Resource_starter_priest_hands"), SubResource("Resource_starter_priest_feet"), SubResource("Resource_starter_ranger_helm"), SubResource("Resource_starter_ranger_chest"), SubResource("Resource_starter_ranger_hands"), SubResource("Resource_starter_ranger_feet")])

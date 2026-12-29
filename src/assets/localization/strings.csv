@@ -105,15 +105,15 @@ SKILL_IRON_BASTION_DESC,"Gains {status:taunt} ({dur_0}), {status:def_up} ({dur_1
 SKILL_VALIANT_CLEAVE_NAME,Valiant Cleave,Tapferer Hieb
 SKILL_VALIANT_CLEAVE_DESC,"Deals {val_0} to all enemies and inflicts {status:atk_down} ({dur_1}).","Verursacht {val_0} an allen Gegnern und bewirkt {status:atk_down} ({dur_1})."
 SKILL_FIREBALL_NAME,Fireball,Feuerball
-SKILL_FIREBALL_DESC,"Deals {elmdmg_0} and inflicts {status:burn} ({dur_1}).","Verursacht {elmdmg_0} und bewirkt {status:burn} ({dur_1})."
+SKILL_FIREBALL_DESC,"Deals {val_0} and inflicts {status:burn} ({dur_1}).","Verursacht {val_0} und bewirkt {status:burn} ({dur_1})."
 SKILL_FROST_NOVA_NAME,Frost Nova,Frostnova
-SKILL_FROST_NOVA_DESC,"Deals {elmdmg_0} to all enemies and inflicts {status:slow} ({dur_1}).","Verursacht {elmdmg_0} an allen Gegnern und bewirkt {status:slow} ({dur_1})."
+SKILL_FROST_NOVA_DESC,"Deals {val_0} to all enemies and inflicts {status:slow} ({dur_1}).","Verursacht {val_0} an allen Gegnern und bewirkt {status:slow} ({dur_1})."
 SKILL_ARCANE_METEOR_NAME,Arcane Meteor,Arkaner Meteor
 SKILL_ARCANE_METEOR_DESC,"Deals {val_0} to all enemies and inflicts {status:def_down} ({dur_1}).","Verursacht {val_0} an allen Gegnern und bewirkt {status:def_down} ({dur_1})."
 SKILL_PIERCING_SHOT_NAME,Piercing Shot,Durchschlagsschuss
 SKILL_PIERCING_SHOT_DESC,"Deals {val_0} with {crit_0} Crit and inflicts {status:def_down} ({dur_1}).","Verursacht {val_0} mit {crit_0} Krit. und bewirkt {status:def_down} ({dur_1})."
 SKILL_VENOM_VOLLEY_NAME,Venom Volley,Giftpfeilsalve
-SKILL_VENOM_VOLLEY_DESC,"Deals {elmdmg_0} to all enemies and inflicts {status:poison} ({dur_1}).","Verursacht {elmdmg_0} an allen Gegnern und bewirkt {status:poison} ({dur_1})."
+SKILL_VENOM_VOLLEY_DESC,"Deals {val_0} to all enemies and inflicts {status:poison} ({dur_1}).","Verursacht {val_0} an allen Gegnern und bewirkt {status:poison} ({dur_1})."
 SKILL_WIND_STRIDE_NAME,Wind Stride,Windschritt
 SKILL_WIND_STRIDE_DESC,"Grants all allies {status:haste} ({dur_0}) and {status:atk_up} ({dur_1}).","Gewährt allen Verbündeten {status:haste} ({dur_0}) und {status:atk_up} ({dur_1})."
 SKILL_HOLY_MEND_NAME,Holy Mend,Heilige Heilung
@@ -125,13 +125,13 @@ SKILL_SANCTUARY_LIGHT_DESC,"Heals all allies for {val_0}, grants {status:def_up}
 SKILL_ENEMY_BRUTAL_CLEAVE_NAME,Brutal Cleave,Brutaler Hieb
 SKILL_ENEMY_BRUTAL_CLEAVE_DESC,"Deals {val_0}. {chance_1} chance to inflict {status:def_down} ({dur_1}).","Verursacht {val_0}. {chance_1} Chance auf {status:def_down} ({dur_1})."
 SKILL_ENEMY_POISON_SPIT_NAME,Venom Bolt,Giftbolzen
-SKILL_ENEMY_POISON_SPIT_DESC,"Deals {elmdmg_0} and inflicts {status:poison} ({dur_1}).","Verursacht {elmdmg_0} und bewirkt {status:poison} ({dur_1})."
+SKILL_ENEMY_POISON_SPIT_DESC,"Deals {val_0} and inflicts {status:poison} ({dur_1}).","Verursacht {val_0} und bewirkt {status:poison} ({dur_1})."
 SKILL_ENEMY_DARK_MEND_NAME,Dark Mend,Dunkle Heilung
 SKILL_ENEMY_DARK_MEND_DESC,"Heals the lowest-HP ally for {val_0} and grants {status:atk_up} ({dur_1}).","Heilt den Verbündeten mit den wenigsten LP um {val_0} und gewährt {status:atk_up} ({dur_1})."
 SKILL_ENEMY_CATACLYSM_NAME,Boss Cataclysm,Kataklysmus
-SKILL_ENEMY_CATACLYSM_DESC,"Deals {elmdmg_0} to all enemies, inflicts {status:burn} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Verursacht {elmdmg_0} an allen Gegnern, bewirkt {status:burn} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
+SKILL_ENEMY_CATACLYSM_DESC,"Deals {val_0} to all enemies, inflicts {status:burn} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Verursacht {val_0} an allen Gegnern, bewirkt {status:burn} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
 SKILL_ENEMY_SLIME_SLAM_NAME,Slime Quake,Schleimbeben
-SKILL_ENEMY_SLIME_SLAM_DESC,"Slams into all enemies for {elmdmg_0}, inflicts {status:poison} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Schmettert auf alle Gegner für {elmdmg_0}, bewirkt {status:poison} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
+SKILL_ENEMY_SLIME_SLAM_DESC,"Slams into all enemies for {val_0}, inflicts {status:poison} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Schmettert auf alle Gegner für {val_0}, bewirkt {status:poison} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
 STATUS_TAUNT_NAME,Taunt,Spott
 STATUS_TAUNT_DESC,"Forces single-target enemies to attack this unit. +15% Phys. & Magic Defense.","Zwingt Einzelziel-Gegner, diese Einheit anzugreifen. +15% Phys. & Mag. Abwehr."
 STATUS_DEF_UP_NAME,Defense Up,Abwehr +
@@ -288,6 +288,11 @@ BATTLE_AUTO_CLOSE_CONFIRM_FMT,"%s (%ds)","%s (%ds)"
 BATTLE_TIME_UP,Time expired!,Zeit abgelaufen!
 BATTLE_FARM_BUFF_FMT,+%d%% Farm,+%d%% Farm
 AFK_RATE_SCALED_FMT,"Rate: 1 Victory / Hour   |   +%d EXP (%d%%), +%d Aurum /h","Rate: 1 Sieg / Stunde   |   +%d EP (%d%%), +%d Aurum /h"
+AFK_RATE_PREFIX,"Rate: 1 Victory / Hour","Rate: 1 Sieg / Stunde"
+AFK_RATE_EXP_FMT,"+%d (%d%%) /h","+%d (%d%%) /h"
+AFK_RATE_AURUM_FMT,"+%d /h","+%d /h"
+AFK_DURATION_FMT,"AFK: %s","AFK: %s"
+AFK_DURATION_CAPPED_FMT,"AFK: %s (Max)","AFK: %s (Max)"
 BATTLE_TAB_LOGS,Logs,Protokoll
 BATTLE_METER_PER_SEC,/s,/s
 BATTLE_METER_HEROES_RATE_FMT,Party · %s,Team · %s
@@ -322,7 +327,7 @@ PARTY_STATUS_PERMANENT,Permanent,Permanent
 STATUS_STAGE_BUFF_NAME,Stage Bonus,Stage-Bonus
 STATUS_STAGE_BUFF_DESC,"+10% Physical & Magic Damage and Defense on cleared stages.","+10% Physischer & Magischer Schaden und Abwehr auf geschafften Stages."
 STATUS_STAGE_BUFF_DESC_FMT,"+%d%% Physical & Magic Damage and Defense on cleared stages.","+%d%% Physischer & Magischer Schaden und Abwehr auf geschafften Stages."
-BATTLE_LOG_DOT_FMT,"%s: %s -%d HP","%s: %s -%d LP"
+BATTLE_LOG_DOT_FMT,"%s: %s Tick","%s: %s Tick"
 BATTLE_LOG_DOT_SHIELD_PARTIAL_FMT,"%s: %s -%d HP (%d Shield)","%s: %s -%d LP (%d Schild)"
 BATTLE_LOG_DOT_SHIELD_ONLY_FMT,"%s: %s -%d (Shield)","%s: %s -%d (Schild)"
 BATTLE_LOG_HOT_FMT,"%s: %s +%d HP","%s: %s +%d LP"
@@ -443,19 +448,19 @@ SKILL_AEGIS_WALL_DESC,"Grants all allies {abs_0}{status:shield} ({scale_0}, {dur
 SKILL_CRUSHING_BLOW_NAME,Crushing Blow,Zerschmetternder Schlag
 SKILL_CRUSHING_BLOW_DESC,"Deals {val_0} and inflicts {status:def_down} ({dur_1}).","Verursacht {val_0} und bewirkt {status:def_down} ({dur_1})."
 SKILL_ARCANE_BOLT_NAME,Arcane Bolt,Arkaner Blitz
-SKILL_ARCANE_BOLT_DESC,"Deals {elmdmg_0}.","Verursacht {elmdmg_0}."
+SKILL_ARCANE_BOLT_DESC,"Deals {val_0}.","Verursacht {val_0}."
 SKILL_ARCANE_BARRIER_NAME,Arcane Barrier,Arkaner Schild
 SKILL_ARCANE_BARRIER_DESC,"Gains {abs_0}{status:shield} ({scale_0}, {dur_0}) and {status:atk_up} ({dur_1}).","Gewährt {abs_0}{status:shield} ({scale_0}, {dur_0}) und {status:atk_up} ({dur_1})."
 SKILL_ICE_LANCE_NAME,Ice Lance,Eislanze
-SKILL_ICE_LANCE_DESC,"Deals {elmdmg_0} with {crit_0} Crit. {chance_1} chance to inflict {status:stun} ({dur_1}).","Verursacht {elmdmg_0} mit {crit_0} Krit. {chance_1} Chance auf {status:stun} ({dur_1})."
+SKILL_ICE_LANCE_DESC,"Deals {val_0} with {crit_0} Crit. {chance_1} chance to inflict {status:stun} ({dur_1}).","Verursacht {val_0} mit {crit_0} Krit. {chance_1} Chance auf {status:stun} ({dur_1})."
 SKILL_QUICK_SHOT_NAME,Quick Shot,Schnellschuss
 SKILL_QUICK_SHOT_DESC,"Deals {val_0} with {crit_0} Crit.","Verursacht {val_0} mit {crit_0} Krit."
 SKILL_SNIPE_NAME,Snipe,Meisterschuss
 SKILL_SNIPE_DESC,"Deals {val_0} with {crit_0} Crit.","Verursacht {val_0} mit {crit_0} Krit."
 SKILL_TOXIC_TRAP_NAME,Toxic Trap,Giftfalle
-SKILL_TOXIC_TRAP_DESC,"Deals {elmdmg_0} to all enemies and inflicts {status:poison} ({dur_1}) and {status:slow} ({dur_2}).","Verursacht {elmdmg_0} an allen Gegnern und bewirkt {status:poison} ({dur_1}) und {status:slow} ({dur_2})."
+SKILL_TOXIC_TRAP_DESC,"Deals {val_0} to all enemies and inflicts {status:poison} ({dur_1}) and {status:slow} ({dur_2}).","Verursacht {val_0} an allen Gegnern und bewirkt {status:poison} ({dur_1}) und {status:slow} ({dur_2})."
 SKILL_SMITE_LIGHT_NAME,Smite of Light,Lichtschlag
-SKILL_SMITE_LIGHT_DESC,"Deals {elmdmg_0}. {chance_1} chance to inflict {status:atk_down} ({dur_1}).","Verursacht {elmdmg_0}. {chance_1} Chance auf {status:atk_down} ({dur_1})."
+SKILL_SMITE_LIGHT_DESC,"Deals {val_0}. {chance_1} chance to inflict {status:atk_down} ({dur_1}).","Verursacht {val_0}. {chance_1} Chance auf {status:atk_down} ({dur_1})."
 SKILL_DIVINE_BURST_NAME,Divine Burst,Göttliche Welle
 SKILL_DIVINE_BURST_DESC,"Heals all allies for {val_0} and cleanses {cleanse_1}.","Heilt alle Verbündeten um {val_0} und entfernt {cleanse_1}."
 SKILL_GUARDIAN_WARD_NAME,Guardian Ward,Wächtersegen

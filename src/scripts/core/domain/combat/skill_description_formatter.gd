@@ -7,6 +7,8 @@ const STATUS_BUFF_HEX: String = "#6ce88c"
 const STATUS_SHIELD_HEX: String = "#78c6ff"
 const STATUS_DEBUFF_HEX: String = "#ff7a7a"
 const VALUE_DAMAGE_HEX: String = "#f8dc78"
+const VALUE_PHYS_DAMAGE_HEX: String = "#f4935a"
+const VALUE_MAGIC_DAMAGE_HEX: String = "#c49bff"
 const VALUE_HEAL_HEX: String = "#78eca0"
 const VALUE_SHIELD_HEX: String = "#78c6ff"
 const VALUE_ACCENT_HEX: String = "#f8dc78"
@@ -307,12 +309,12 @@ static func _resolve_token(
 		"elmdmg":
 			var dmg_plain: String = CombatEnums.get_damage_type_name(fx.damage_type)
 			var scale_plain: String = format_pure_scaling(fx, 1)
-			var dmg_hex: String = str(DAMAGE_TYPE_COLORS.get(fx.damage_type, VALUE_DAMAGE_HEX))
+			var dmg_hex: String = str(DAMAGE_TYPE_COLORS.get(fx.damage_type, val_hex))
 			var dmg_colored: String = ("[color=%s]%s[/color]" % [dmg_hex, dmg_plain]) if use_bbcode else dmg_plain
-			var scale_colored: String = ("[color=%s]%s[/color]" % [VALUE_DAMAGE_HEX, scale_plain]) if use_bbcode else scale_plain
+			var scale_colored: String = ("[color=%s]%s[/color]" % [val_hex, scale_plain]) if use_bbcode else scale_plain
 			var elem_abs: int = compute_owner_effect_value(fx, owner, stats_override, 1)
 			if elem_abs > 0:
-				var abs_colored: String = ("[color=%s]%d[/color]" % [VALUE_DAMAGE_HEX, elem_abs]) if use_bbcode else str(elem_abs)
+				var abs_colored: String = ("[color=%s]%d[/color]" % [val_hex, elem_abs]) if use_bbcode else str(elem_abs)
 				return str(TranslationServer.translate("SKILL_ELEM_DMG_WITH_VAL_FMT")) % [abs_colored, dmg_colored, scale_colored]
 			return str(TranslationServer.translate("SKILL_ELEM_DMG_NO_VAL_FMT")) % [scale_colored, dmg_colored]
 		"dmg":
@@ -350,7 +352,9 @@ static func _get_effect_value_hex(fx: SkillEffectData) -> String:
 		return VALUE_HEAL_HEX
 	if fx.kind == CombatEnums.SkillEffectKind.SHIELD:
 		return VALUE_SHIELD_HEX
-	return VALUE_DAMAGE_HEX
+	if fx.scaling_stat == StatEnums.Type.M_DAMAGE:
+		return VALUE_MAGIC_DAMAGE_HEX
+	return VALUE_PHYS_DAMAGE_HEX
 
 
 static func _format_owner_scaling_part(fx: SkillEffectData, skill_level: int = 1) -> String:

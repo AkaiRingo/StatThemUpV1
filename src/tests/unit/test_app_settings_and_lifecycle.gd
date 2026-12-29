@@ -73,6 +73,7 @@ func test_app_settings_persistence_locale_and_reset() -> void:
 	audio_a.set_bus_muted(AudioManager.BUS_SFX, true)
 	haptics_a.set_enabled(false)
 	assert_true(settings_a.set_locale("de_DE", false))
+	assert_true(settings_a.set_battle_speed_multiplier(2.0, false))
 
 	assert_true(settings_a.is_dirty())
 	assert_eq(settings_a.get_locale(), "de")
@@ -95,12 +96,14 @@ func test_app_settings_persistence_locale_and_reset() -> void:
 	assert_true(audio_b.is_bus_muted(AudioManager.BUS_SFX))
 	assert_false(haptics_b.is_enabled())
 	assert_eq(settings_b.get_locale(), "de")
+	assert_almost_eq(settings_b.get_battle_speed_multiplier(), 2.0, 0.001)
 
 	assert_true(settings_b.reset_all_settings())
 	assert_almost_eq(audio_b.get_bus_volume(AudioManager.BUS_MUSIC), 0.7, 0.001)
 	assert_false(audio_b.is_bus_muted(AudioManager.BUS_SFX))
 	assert_true(haptics_b.is_enabled())
 	assert_eq(settings_b.get_locale(), "en")
+	assert_almost_eq(settings_b.get_battle_speed_multiplier(), 1.0, 0.001)
 	assert_eq(TranslationServer.translate("BTN_SETTINGS"), "Settings")
 
 

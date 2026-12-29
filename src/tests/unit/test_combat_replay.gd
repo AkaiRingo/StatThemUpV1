@@ -9,6 +9,7 @@ const BATTLE_STAGE_SCENE: PackedScene = preload("res://scenes/ui/components/batt
 const BATTLE_REPLAY_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/battle_replay_dialog_view.tscn")
 const SETTINGS_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/settings_dialog_view.tscn")
 const TOKEN_SCENE: PackedScene = preload("res://scenes/ui/components/battle_unit_token.tscn")
+const LOG_PANEL_SCENE: PackedScene = preload("res://scenes/ui/components/combat_log_panel_view.tscn")
 const TEST_DB: String = "user://test_combat_replay.db"
 
 
@@ -472,10 +473,10 @@ func test_battle_stage_outcome_replay_button_history_tab_flee_and_viewer() -> vo
 	(replay_view.get_node("%RestartButton") as Button).pressed.emit()
 	await get_tree().process_frame
 
-	# Tapping a party card opens read-only HeroCombatBreakdownDialogView (NOT CharacterDetailView)
+	# Tapping a party card opens CharacterDetailView (while meter/log click opens HeroCombatBreakdownDialogView)
 	r_card0.get_portrait_button().pressed.emit()
 	await get_tree().process_frame
-	assert_true(local_dialogs.get_current_dialog().get_content_container().get_child(0) is HeroCombatBreakdownDialogView)
+	assert_true(local_dialogs.get_current_dialog().get_content_container().get_child(0) is CharacterDetailView)
 	local_dialogs.close_current()
 	await get_tree().process_frame
 
@@ -690,7 +691,7 @@ func test_combat_log_panel_icons_and_formatting() -> void:
 		"status_id": "poison",
 		"status_stacks": 2,
 		"targets": [{"uid": "e0", "damage": 29, "damage_type": int(CombatEnums.DamageType.POISON)}],
-		"summary": "Briar Archer: Poison x2 -29 HP",
+		"summary": "Briar Archer: Poison x2 Tick",
 	})
 	var ev_hot: CombatActionEvent = CombatActionEvent.new({
 		"kind": CombatActionEvent.Kind.HOT_TICK,
@@ -724,7 +725,7 @@ func test_combat_log_panel_icons_and_formatting() -> void:
 	assert_true(regen_icon.visible)
 	assert_eq(regen_icon.texture, StatusEffectDefinition.get_by_id("regen").get_icon_texture())
 	assert_false(sys_icon.visible)
-	assert_eq((log_panel.get_row_control(2).find_child("LogLabel", true, false) as Label).text, "[T3] Briar Archer: Poison x2 -29 HP")
+	assert_eq((log_panel.get_row_control(2).find_child("LogLabel", true, false) as Label).text, "[T3] Briar Archer: Poison x2 Tick")
 
 	# Legacy unnumbered replay events resolve enemy actor/target names via unit_names_by_uid
 	var legacy_names: Dictionary = {"h0": "Mona", "e0": "#1 Briar Archer"}
@@ -736,7 +737,7 @@ func test_combat_log_panel_icons_and_formatting() -> void:
 		"status_id": "poison",
 		"status_stacks": 2,
 		"targets": [{"uid": "e0", "name": "Briar Archer", "damage": 29, "damage_type": int(CombatEnums.DamageType.POISON)}],
-		"summary": "Briar Archer: Poison x2 -29 HP",
+		"summary": "Briar Archer: Poison x2 Tick",
 	})
 	var legacy_basic_ev: CombatActionEvent = CombatActionEvent.new({
 		"kind": CombatActionEvent.Kind.BASIC_ATTACK,
@@ -747,7 +748,7 @@ func test_combat_log_panel_icons_and_formatting() -> void:
 		"targets": [{"uid": "e0", "name": "Briar Archer", "damage": 15, "shield_absorbed": 0, "is_crit": false, "is_dodged": false}],
 		"summary": "Mona -> Briar Archer -15",
 	})
-	assert_eq(CombatLogFormatter.format_event_summary(legacy_dot_ev, legacy_names), "#1 Briar Archer: Poison x2 -29 HP")
+	assert_eq(CombatLogFormatter.format_event_summary(legacy_dot_ev, legacy_names), "#1 Briar Archer: Poison x2 Tick")
 	assert_eq(CombatLogFormatter.format_event_summary(legacy_basic_ev, legacy_names), "Mona: Auto Attack")
 
 
@@ -817,3 +818,29 @@ func test_isolated_battle_stage_does_not_leak_to_global_gamestate_and_history_re
 	await get_tree().process_frame
 	assert_false(local_dialogs.is_open())
 	assert_eq(meter.get_history_row_count(), 0, "Clicking a stale/deleted replay row must refresh the History list.")
+
+
+func test_combat_log_panel_centers_highlighted_entry() -> void:
+	var host: Control = Control.new()
+	host.size = Vector2(960, 200)
+	add_child_autofree(host)
+	var log_panel: CombatLogPanelView = LOG_PANEL_SCENE.instantiate() as CombatLogPanelView
+	log_panel.set_logs_clickable(true)
+	log_panel.custom_minimum_size = Vector2(960, 164)
+	log_panel.size = Vector2(960, 164)
+	host.add_child(log_panel)
+	await get_tree().process_frame
+
+	for i: int in range(12):
+		log_panel.append_log_entry("Event %d" % i, Color.WHITE, i + 1, null, i)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var scroll: ScrollContainer = log_panel.get_logs_scroll()
+	var vp_center_y: float = scroll.get_global_rect().get_center().y
+	for idx: int in [0, 5, 11]:
+		log_panel.highlight_log_event(idx)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var row_center_y: float = log_panel.get_row_control(idx).get_global_rect().get_center().y
+		assert_almost_eq(row_center_y, vp_center_y, 6.0, "Highlighted log entry %d should stay vertically centered." % idx)

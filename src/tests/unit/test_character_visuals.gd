@@ -25,8 +25,8 @@ func _make_test_registry() -> Dictionary:
 	var rare: Rarity = registry.get_rarity(ItemEnums.RarityType.RARE)
 
 	var closed_helm_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/chibi/viking_helm.png") as Texture2D
-	var plate_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/equip_chest_plate.png") as Texture2D
-	var greaves_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/equip_legs_greaves.png") as Texture2D
+	var plate_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/chibi/viking_chest.png") as Texture2D
+	var greaves_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/chibi/viking_feet.png") as Texture2D
 	var sword_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/chibi/viking_sword.png") as Texture2D
 	var shield_tex: Texture2D = ResourceLoader.load("res://assets/sprites/equipment/chibi/viking_shield.png") as Texture2D
 
@@ -148,6 +148,10 @@ func _make_test_registry() -> Dictionary:
 		"priest_chest_def": registry.get_definition("eq_priest_chest") as ArmorDefinition,
 		"priest_hands_def": registry.get_definition("eq_priest_hands") as ArmorDefinition,
 		"priest_feet_def": registry.get_definition("eq_priest_feet") as ArmorDefinition,
+		"ranger_helm_def": registry.get_definition("eq_ranger_helm") as ArmorDefinition,
+		"ranger_chest_def": registry.get_definition("eq_ranger_chest") as ArmorDefinition,
+		"ranger_hands_def": registry.get_definition("eq_ranger_hands") as ArmorDefinition,
+		"ranger_feet_def": registry.get_definition("eq_ranger_feet") as ArmorDefinition,
 		"plate_def": plate_def,
 		"greaves_def": greaves_def,
 		"sword_def": sword_def,
@@ -254,6 +258,10 @@ func test_resolver_class_outfits_equipment_overrides_and_hair_hiding() -> void:
 	var priest_chest_def: ArmorDefinition = data["priest_chest_def"] as ArmorDefinition
 	var priest_hands_def: ArmorDefinition = data["priest_hands_def"] as ArmorDefinition
 	var priest_feet_def: ArmorDefinition = data["priest_feet_def"] as ArmorDefinition
+	var ranger_helm_def: ArmorDefinition = data["ranger_helm_def"] as ArmorDefinition
+	var ranger_chest_def: ArmorDefinition = data["ranger_chest_def"] as ArmorDefinition
+	var ranger_hands_def: ArmorDefinition = data["ranger_hands_def"] as ArmorDefinition
+	var ranger_feet_def: ArmorDefinition = data["ranger_feet_def"] as ArmorDefinition
 	var sword_def: EquipmentDefinition = data["sword_def"] as EquipmentDefinition
 	var ring_def: ArmorDefinition = data["ring_def"] as ArmorDefinition
 
@@ -391,6 +399,18 @@ func test_resolver_class_outfits_equipment_overrides_and_hair_hiding() -> void:
 	assert_eq((map_priest["hands"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/priest_hands.png")
 	assert_eq((map_priest["legs"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/priest_feet.png")
 
+	# Equip full Ranger set and verify resolved layers (ranger hood uses equipment hair)
+	character.equipment_group.swap_or_add_equipment(Armor.new(ranger_helm_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(ranger_chest_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(ranger_hands_def, rare))
+	character.equipment_group.swap_or_add_equipment(Armor.new(ranger_feet_def, rare))
+	var map_ranger: Dictionary = _layers_by_id(CharacterVisualResolver.resolve_layers(character))
+	assert_eq((map_ranger["head"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/ranger_helm.png")
+	assert_eq((map_ranger["hair"]["texture"] as Texture2D).resource_path, "res://assets/sprites/characters/chibi/hair_equipment.png")
+	assert_eq((map_ranger["chest"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/ranger_chest.png")
+	assert_eq((map_ranger["hands"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/ranger_hands.png")
+	assert_eq((map_ranger["legs"]["texture"] as Texture2D).resource_path, "res://assets/sprites/equipment/chibi/ranger_feet.png")
+
 
 func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and_cleanup() -> void:
 	var data: Dictionary = _make_test_registry()
@@ -409,6 +429,10 @@ func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and
 	var priest_chest_def: ArmorDefinition = data["priest_chest_def"] as ArmorDefinition
 	var priest_hands_def: ArmorDefinition = data["priest_hands_def"] as ArmorDefinition
 	var priest_feet_def: ArmorDefinition = data["priest_feet_def"] as ArmorDefinition
+	var ranger_helm_def: ArmorDefinition = data["ranger_helm_def"] as ArmorDefinition
+	var ranger_chest_def: ArmorDefinition = data["ranger_chest_def"] as ArmorDefinition
+	var ranger_hands_def: ArmorDefinition = data["ranger_hands_def"] as ArmorDefinition
+	var ranger_feet_def: ArmorDefinition = data["ranger_feet_def"] as ArmorDefinition
 	var closed_helm_def: ArmorDefinition = data["closed_helm_def"] as ArmorDefinition
 
 	var char_a: Character = Character.new(
@@ -519,6 +543,17 @@ func test_character_visuals_node_live_updates_pixel_anchors_shader_isolation_and
 	assert_eq(vis_a.get_layer_texture("chest").resource_path, "res://assets/sprites/equipment/chibi/priest_chest.png")
 	assert_eq(vis_a.get_layer_texture("hands").resource_path, "res://assets/sprites/equipment/chibi/priest_hands.png")
 	assert_eq(vis_a.get_layer_texture("legs").resource_path, "res://assets/sprites/equipment/chibi/priest_feet.png")
+
+	# Swapping to full Ranger set updates vis_a live and uses equipment hair
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(ranger_helm_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(ranger_chest_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(ranger_hands_def, rare))
+	char_a.equipment_group.swap_or_add_equipment(Armor.new(ranger_feet_def, rare))
+	assert_eq(vis_a.get_layer_texture("head").resource_path, "res://assets/sprites/equipment/chibi/ranger_helm.png")
+	assert_eq(vis_a.get_layer_texture("hair").resource_path, "res://assets/sprites/characters/chibi/hair_equipment.png")
+	assert_eq(vis_a.get_layer_texture("chest").resource_path, "res://assets/sprites/equipment/chibi/ranger_chest.png")
+	assert_eq(vis_a.get_layer_texture("hands").resource_path, "res://assets/sprites/equipment/chibi/ranger_hands.png")
+	assert_eq(vis_a.get_layer_texture("legs").resource_path, "res://assets/sprites/equipment/chibi/ranger_feet.png")
 
 	# Swapping to closed helm hides hair live
 	char_a.equipment_group.swap_or_add_equipment(Armor.new(closed_helm_def, rare))

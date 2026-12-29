@@ -51,7 +51,12 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="LogsRows" type="VBoxContainer" parent="MarginContainer/InnerVBox/LogsScroll"]
+[node name="LogsRowsMargin" type="MarginContainer" parent="MarginContainer/InnerVBox/LogsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LogsRows" type="VBoxContainer" parent="MarginContainer/InnerVBox/LogsScroll/LogsRowsMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

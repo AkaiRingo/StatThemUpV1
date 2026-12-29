@@ -41,7 +41,8 @@ func init_active_skills(
 			"id": sk.id,
 			"title": sk.get_localized_name(),
 			"meta": meta,
-			"description": sk.get_localized_description(owner),
+			"description": sk.get_localized_bbcode_description(owner),
+			"use_bbcode": true,
 			"icon": sk.get_icon_texture(),
 			"accent": Color(0.98, 0.84, 0.38, 1.0),
 		})
@@ -147,11 +148,21 @@ func _rebuild() -> void:
 		meta_lbl.add_theme_color_override(&"font_color", Color(0.68, 0.88, 0.72, 1.0))
 		text_vbox.add_child(meta_lbl)
 
-		var desc_lbl: Label = Label.new()
-		desc_lbl.text = str(entry.get("description", ""))
-		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.add_theme_color_override(&"font_color", Color(0.84, 0.88, 0.96, 1.0))
-		text_vbox.add_child(desc_lbl)
+		if bool(entry.get("use_bbcode", false)):
+			var desc_rt: RichTextLabel = RichTextLabel.new()
+			desc_rt.bbcode_enabled = true
+			desc_rt.fit_content = true
+			desc_rt.scroll_active = false
+			desc_rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			desc_rt.text = str(entry.get("description", ""))
+			desc_rt.add_theme_color_override(&"default_color", Color(0.84, 0.88, 0.96, 1.0))
+			text_vbox.add_child(desc_rt)
+		else:
+			var desc_lbl: Label = Label.new()
+			desc_lbl.text = str(entry.get("description", ""))
+			desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			desc_lbl.add_theme_color_override(&"font_color", Color(0.84, 0.88, 0.96, 1.0))
+			text_vbox.add_child(desc_lbl)
 
 		var equip_btn: Button = Button.new()
 		equip_btn.name = "PickButton_%s" % str(entry.get("id", ""))

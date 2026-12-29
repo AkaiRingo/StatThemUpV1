@@ -31,6 +31,13 @@
       "no_actor": true
     },
     {
+      "name": "vfx_guard_strike",
+      "effect": "custom/pixel-guard-strike",
+      "fps": 16,
+      "seed": 5,
+      "no_actor": true
+    },
+    {
       "name": "vfx_iron_bastion",
       "effect": "custom/pixel-iron-bastion",
       "fps": 12,

@@ -534,14 +534,36 @@ func test_ui_inventory_rune_filter_skill_socketing_map_discovery_and_outcome() -
 	host.remove_child(sk_view)
 	sk_view.queue_free()
 
-	# 3. MapStagesDialogView & DropChancesDialogView: undiscovered '?' hides all details vs discovered reveals all 6 rarities
+	# 3. MapStagesDialogView & DropChancesDialogView: hidden while Runes locked in Library;
+	#    once unlocked, undiscovered '?' hides all details vs discovered reveals all 6 rarities
 	var prog: WorldMapProgress = WorldMapProgress.new()
 	prog.mark_stage_cleared("map_whispering_woods", 1)
 	prog.select_stage("map_whispering_woods", 2)
+	var gate_acct: AccountState = AccountState.new()
 	var stages_view: MapStagesDialogView = MAP_STAGES_SCENE.instantiate() as MapStagesDialogView
 	stages_view.set_dialog_service(local_dialogs)
+	stages_view.set_account_state(gate_acct)
 	stages_view.init("map_whispering_woods", prog, reg, local_dialogs, 2, false)
 	host.add_child(stages_view)
+	await get_tree().process_frame
+
+	assert_eq(stages_view.get_rune_drop_slots().size(), 0, "Runes must be hidden in Stage Details until unlocked in Library.")
+
+	# Actual combat & AFK rune drops are also gated while Runes feature is locked
+	var stage2_enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(2)
+	var locked_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	locked_rng.seed = 42
+	var locked_inv: Inventory = Inventory.new(30, Wallet.new(0))
+	var locked_res: CombatResult = CombatRewardService.settle_victory(stage2_enc, Team.new([], "t_gate"), locked_inv, reg, prog, locked_rng, 5, gate_acct)
+	assert_eq(locked_res.newly_discovered_rune_ids.size(), 0)
+	var locked_rune_count: int = 0
+	for st: ItemStack in locked_inv.stacks:
+		if st.item is RuneItem:
+			locked_rune_count += 1
+	assert_eq(locked_rune_count, 0)
+
+	# Unlock Runes in Library -> Stage Details refreshes live and reveals '?' rune slot
+	gate_acct.unlock_library_node("lib_unlock_runes")
 	await get_tree().process_frame
 
 	assert_eq(stages_view.get_rune_drop_slots().size(), 1)

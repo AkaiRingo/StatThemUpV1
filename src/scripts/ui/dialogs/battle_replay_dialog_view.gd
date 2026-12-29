@@ -6,6 +6,7 @@ extends PanelContainer
 ## clickable log-to-event jumping, and live Hero/Enemy breakdown drilldowns.
 
 const HERO_BREAKDOWN_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/hero_combat_breakdown_dialog_view.tscn")
+const CHARACTER_DETAIL_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
 const ENEMY_DETAIL_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/enemy_detail_view.tscn")
 const SKILL_DETAIL_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_detail_view.tscn")
 const SPEED_OPTIONS: Array[float] = [0.5, 1.0, 1.5, 2.0, 4.0]
@@ -31,6 +32,7 @@ var _player: CombatReplayPlayer = CombatReplayPlayer.new()
 var _record: CombatReplayRecord = null
 var _registry: ItemRegistry = null
 var _dialogs_override: DialogService = null
+var _game_state_override: GameStateService = null
 var _playing: bool = false
 var _step_target_cursor: int = -1
 var _speed_index: int = 1
@@ -530,13 +532,55 @@ func _on_speed_pressed() -> void:
 		_arena.propagate_speed_multiplier(get_speed_multiplier())
 
 
+func set_game_state(gs: GameStateService) -> void:
+	_game_state_override = gs
+
+
 func _on_party_card_character_selected(character: Character) -> void:
-	if character == null:
+	if character == null or not is_node_ready():
 		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc == null:
+		return
+	var matched_unit: CombatUnit = null
 	for h_unit: CombatUnit in _player.heroes:
 		if h_unit != null and h_unit.character == character:
-			_on_meter_hero_pressed(h_unit)
-			return
+			matched_unit = h_unit
+			break
+	var target_char: Character = _resolve_character_for_detail(matched_unit, character)
+	if target_char == null:
+		return
+	var gs: GameStateService = _resolve_game_state()
+	var is_live_char: bool = (target_char != character)
+	var inv: Inventory = gs.get_inventory() if (is_live_char and gs != null) else null
+	var toasts_svc: ToastService = get_node_or_null("/root/Toasts") as ToastService if is_inside_tree() else ToastService.instance
+	var detail_view: CharacterDetailView = CHARACTER_DETAIL_DIALOG_SCENE.instantiate() as CharacterDetailView
+	detail_view.set_services(dialogs_svc, inv, toasts_svc if is_live_char else null)
+	if gs != null and is_live_char:
+		detail_view.set_world_progress(gs.get_world_map_progress())
+	detail_view.init(target_char)
+	dialogs_svc.open(detail_view, false)
+
+
+func _resolve_character_for_detail(h_unit: CombatUnit, fallback_char: Character) -> Character:
+	if _record != null and _record.battle_mode == CombatReplayRecord.MODE_PVE_STAGE and h_unit != null:
+		var gs: GameStateService = _resolve_game_state()
+		var team_obj: Team = gs.get_team() if gs != null else null
+		if team_obj != null:
+			for member: Member in team_obj.members:
+				if member != null and member.character != null and member.character.id == h_unit.uid:
+					return member.character
+	return fallback_char
+
+
+func _resolve_game_state() -> GameStateService:
+	if _game_state_override != null:
+		return _game_state_override
+	if is_inside_tree():
+		var node: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+		if node != null:
+			return node
+	return GameStateService.instance
 
 
 func _on_party_card_skill_info_requested(_character: Character, skill: SkillDefinition, _slot_index: int) -> void:

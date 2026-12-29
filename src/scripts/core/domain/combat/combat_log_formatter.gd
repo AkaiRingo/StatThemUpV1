@@ -59,21 +59,11 @@ static func format_event_summary(event: CombatActionEvent, unit_names_by_uid: Di
 			var dot_name: String = dot_def.get_localized_name() if dot_def != null else event.status_id
 			if event.status_stacks > 1:
 				dot_name = "%s x%d" % [dot_name, event.status_stacks]
-			var hp_dmg: int = 0
-			var sh_abs: int = 0
 			var killed: bool = false
 			if not event.targets.is_empty():
 				var dot_tgt: Dictionary = event.targets[0]
-				hp_dmg = int(dot_tgt.get("damage", 0))
-				sh_abs = int(dot_tgt.get("shield_absorbed", 0))
 				killed = bool(dot_tgt.get("killed", false))
-			var dot_text: String = ""
-			if sh_abs > 0 and hp_dmg > 0:
-				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_PARTIAL_FMT") % [resolved_actor_name, dot_name, hp_dmg, sh_abs]
-			elif sh_abs > 0:
-				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_SHIELD_ONLY_FMT") % [resolved_actor_name, dot_name, sh_abs]
-			else:
-				dot_text = TranslationServer.translate("BATTLE_LOG_DOT_FMT") % [resolved_actor_name, dot_name, hp_dmg]
+			var dot_text: String = TranslationServer.translate("BATTLE_LOG_DOT_FMT") % [resolved_actor_name, dot_name]
 			if killed:
 				dot_text += " (%s)" % TranslationServer.translate("BATTLE_DEFEATED_TAG")
 			return dot_text

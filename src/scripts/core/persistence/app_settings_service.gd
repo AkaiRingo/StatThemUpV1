@@ -8,10 +8,13 @@ signal settings_loaded()
 signal settings_saved()
 signal locale_changed(locale: String)
 signal replay_recording_changed(enabled: bool)
+signal battle_speed_changed(multiplier: float)
 signal data_reset()
 
 const SETTINGS_KEY_LOCALE: String = "app.locale"
 const SETTINGS_KEY_REPLAY_RECORDING_ENABLED: String = "combat.replay_recording_enabled"
+const SETTINGS_KEY_BATTLE_SPEED_MULTIPLIER: String = "combat.battle_speed_multiplier"
+const DEFAULT_BATTLE_SPEED_MULTIPLIER: float = 1.0
 const SETTINGS_KEY_INVENTORY_SORT_PRIMARY: String = "inventory.sort_primary"
 const SETTINGS_KEY_INVENTORY_SORT_SECONDARY: String = "inventory.sort_secondary"
 const SETTINGS_KEY_INVENTORY_SORT_DIRECTION: String = "inventory.sort_direction"
@@ -26,6 +29,7 @@ var _audio: AudioManager = null
 var _haptics: HapticsService = null
 var _locale: String = DEFAULT_LOCALE
 var _replay_recording_enabled: bool = true
+var _battle_speed_multiplier: float = DEFAULT_BATTLE_SPEED_MULTIPLIER
 var _ready_ok: bool = false
 var _is_loading: bool = false
 var _dirty: bool = false
@@ -107,6 +111,13 @@ func load_all() -> bool:
 	else:
 		_replay_recording_enabled = default_rec
 
+	if _db.has_key(SETTINGS_KEY_BATTLE_SPEED_MULTIPLIER):
+		var raw_speed: String = _db.get_value(SETTINGS_KEY_BATTLE_SPEED_MULTIPLIER, str(DEFAULT_BATTLE_SPEED_MULTIPLIER)).strip_edges()
+		var parsed_speed: float = float(raw_speed) if raw_speed.is_valid_float() else DEFAULT_BATTLE_SPEED_MULTIPLIER
+		_battle_speed_multiplier = parsed_speed if (is_finite(parsed_speed) and parsed_speed > 0.0) else DEFAULT_BATTLE_SPEED_MULTIPLIER
+	else:
+		_battle_speed_multiplier = DEFAULT_BATTLE_SPEED_MULTIPLIER
+
 	_is_loading = false
 	_dirty = false
 	settings_loaded.emit()
@@ -123,6 +134,7 @@ func save() -> bool:
 		ok = _haptics.save_settings_to_db(_db) and ok
 	ok = _db.set_value(SETTINGS_KEY_LOCALE, _locale) and ok
 	ok = _db.set_value(SETTINGS_KEY_REPLAY_RECORDING_ENABLED, "1" if _replay_recording_enabled else "0") and ok
+	ok = _db.set_value(SETTINGS_KEY_BATTLE_SPEED_MULTIPLIER, str(_battle_speed_multiplier)) and ok
 	if ok:
 		_dirty = false
 		settings_saved.emit()
@@ -175,6 +187,22 @@ func set_replay_recording_enabled(enabled: bool, persist_immediately: bool = fal
 	return true
 
 
+func get_battle_speed_multiplier() -> float:
+	return _battle_speed_multiplier
+
+
+func set_battle_speed_multiplier(multiplier: float, persist_immediately: bool = false) -> bool:
+	var safe_mult: float = multiplier if (is_finite(multiplier) and multiplier > 0.0) else DEFAULT_BATTLE_SPEED_MULTIPLIER
+	var changed: bool = not is_equal_approx(_battle_speed_multiplier, safe_mult)
+	_battle_speed_multiplier = safe_mult
+	if changed:
+		_dirty = true
+		battle_speed_changed.emit(_battle_speed_multiplier)
+	if persist_immediately:
+		return save()
+	return true
+
+
 func reset_all_settings() -> bool:
 	if _db == null or not _db.is_open():
 		return false
@@ -187,11 +215,13 @@ func reset_all_settings() -> bool:
 		_haptics.reset_defaults()
 	_locale = DEFAULT_LOCALE
 	_replay_recording_enabled = GameConfiguration.get_replay_recording_enabled_default()
+	_battle_speed_multiplier = DEFAULT_BATTLE_SPEED_MULTIPLIER
 	TranslationServer.set_locale(_locale)
 	_is_loading = false
 	var saved_ok: bool = save()
 	locale_changed.emit(_locale)
 	replay_recording_changed.emit(_replay_recording_enabled)
+	battle_speed_changed.emit(_battle_speed_multiplier)
 	data_reset.emit()
 	return saved_ok
 

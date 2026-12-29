@@ -35,7 +35,7 @@ const IMPACT_CENTER_VFX_NAMES: Array[String] = [
 const _SKILL_SPECS: Dictionary = {
 	"knight_shield_bash": {
 		"delivery": DeliveryMode.MELEE_LEAP,
-		"cast_accent_color": Color(1.0, 0.90, 0.55, 1.0),
+		"cast_accent_color": Color(1.0, 0.44, 0.36, 1.0),
 		"muzzle_vfx": "spark_burst",
 		"muzzle_scale": 1.25,
 		"cast_vfx": "vfx_shield_bash",
@@ -43,7 +43,7 @@ const _SKILL_SPECS: Dictionary = {
 		"cast_speed_scale": 1.0,
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.2,
-		"impact_tint": Color(1.0, 0.92, 0.56, 1.0),
+		"impact_tint": Color(1.0, 0.56, 0.44, 1.0),
 	},
 	"knight_iron_bastion": {
 		"delivery": DeliveryMode.SELF_VFX,
@@ -71,7 +71,7 @@ const _SKILL_SPECS: Dictionary = {
 		"cast_accent_color": Color(0.72, 0.86, 1.0, 1.0),
 		"muzzle_vfx": "spark_burst",
 		"muzzle_scale": 1.2,
-		"cast_vfx": "vfx_shield_bash",
+		"cast_vfx": "vfx_guard_strike",
 		"cast_scale": 2.3,
 		"cast_speed_scale": 1.05,
 		"impact_vfx": "vfx_impact_hit",
