@@ -1012,6 +1012,7 @@ func _on_first_clear_character_pressed(character: Character) -> void:
 		return
 	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
 	detail_view.set_services(dialogs_svc, null, null)
+	detail_view.set_compare_enabled(false)
 	detail_view.init(character)
 	dialogs_svc.open(detail_view, false)
 

@@ -854,6 +854,52 @@ func has_stat_rolls() -> bool:
 	return not _stat_rolls.is_empty()
 
 
+func create_base_level_one_snapshot() -> Character:
+	var empty_spent: Dictionary = {}
+	var empty_order: Array[String] = []
+	var empty_skill_exp: Dictionary = {}
+	var empty_skill_runes: Dictionary = {}
+	var empty_unlocked_nodes: Array[String] = []
+	var empty_equipped_active: Array[String] = []
+	var empty_equipped_passive: Array[String] = []
+	return Character.new(
+		id,
+		display_name,
+		0,
+		sprite_path,
+		0,
+		base_class_id,
+		null,
+		null,
+		empty_spent,
+		empty_order,
+		get_stat_rolls(),
+		get_rarity(),
+		empty_skill_exp,
+		empty_skill_runes,
+		empty_unlocked_nodes,
+		empty_equipped_active,
+		empty_equipped_passive
+	)
+
+
+static func get_summary_stats_for(character: Character) -> Array[Stat]:
+	var out: Array[Stat] = []
+	if character == null:
+		return out
+	var total: StatGroup = character.get_total_stats()
+	out.append(total.get_by_type(StatEnums.Type.MAX_HEALTH))
+	out.append(total.get_by_type(StatEnums.Type.MAX_MANA))
+	out.append(total.get_by_type(StatEnums.Type.P_DAMAGE))
+	out.append(total.get_by_type(StatEnums.Type.M_DAMAGE))
+	out.append(total.get_by_type(StatEnums.Type.P_DEFENSE))
+	out.append(total.get_by_type(StatEnums.Type.M_DEFENSE))
+	out.append(total.get_by_type(StatEnums.Type.CRIT_CHANCE))
+	for primary_stat: Stat in total.get_by_category(StatEnums.Category.PRIMARY):
+		out.append(primary_stat)
+	return out
+
+
 static func create_rolled(
 	p_base_class_id: String,
 	p_display_name: String,

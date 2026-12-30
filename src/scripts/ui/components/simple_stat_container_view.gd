@@ -6,13 +6,16 @@ extends GridContainer
 const STAT_VIEW_SCENE: PackedScene = preload("res://scenes/ui/components/stat_view.tscn")
 
 var _stats: Array[Stat] = []
+var _compare_baselines: Dictionary = {}
 var _owner_character: Character = null
 var _world_progress_override: WorldMapProgress = null
 var _dialogs_override: DialogService = null
+var _include_stage_buff: bool = true
 
 
-func init(stats: Array[Stat]) -> void:
+func init(stats: Array[Stat], compare_baselines: Dictionary = {}) -> void:
 	_stats = stats.duplicate()
+	_compare_baselines = compare_baselines.duplicate()
 	_apply_data()
 
 
@@ -46,6 +49,22 @@ func set_world_progress(progress: WorldMapProgress) -> void:
 			(child as StatView).set_world_progress(progress)
 
 
+func set_include_stage_buff(enabled: bool) -> void:
+	_include_stage_buff = enabled
+	for child: Node in get_children():
+		if child is StatView:
+			(child as StatView).set_include_stage_buff(enabled)
+
+
+func get_stat_view(stat_type: StatEnums.Type) -> StatView:
+	for child: Node in get_children():
+		if child is StatView:
+			var sv: StatView = child as StatView
+			if sv.get_stat() != null and sv.get_stat().type == stat_type:
+				return sv
+	return null
+
+
 func _ready() -> void:
 	_apply_data()
 
@@ -64,5 +83,8 @@ func _apply_data() -> void:
 		view.set_dialog_service(_dialogs_override)
 		view.set_owner_character(_owner_character)
 		view.set_world_progress(_world_progress_override)
+		view.set_include_stage_buff(_include_stage_buff)
 		add_child(view)
 		view.init(stat_obj, false, false)
+		if _compare_baselines.has(stat_obj.type):
+			view.set_compare_baseline(int(_compare_baselines[stat_obj.type]))

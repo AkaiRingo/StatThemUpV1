@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/character_summary_card_view.gd" id="1_summary_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/simple_stat_container_view.tscn" id="3_simple_stats"]
+
+[node name="CharacterSummaryCardView" type="PanelContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("1_summary_card")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopHeaderRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CharacterPreview" type="PanelContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 148)
+clip_contents = true
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="PreviewCenter" type="CenterContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow/CharacterPreview"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CharacterVisuals" parent="MarginContainer/VBoxContainer/TopHeaderRow/CharacterPreview/PreviewCenter" instance=ExtResource("2_char_visuals")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 138)
+layout_mode = 2
+auto_play = true
+
+[node name="IdentityCol" type="VBoxContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="MetaRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RarityLabel" type="Label" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol/MetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text = ""
+vertical_alignment = 1
+
+[node name="RoleTagLabel" type="Label" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol/MetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="TitleRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 44
+text = ""
+vertical_alignment = 1
+clip_text = true
+
+[node name="JobCrestIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LevelLabel" type="Label" parent="MarginContainer/VBoxContainer/TopHeaderRow/IdentityCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+theme_override_font_sizes/font_size = 34
+text = "Lv. 1"
+vertical_alignment = 1
+
+[node name="StatsSectionPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="SimpleStatContainer" parent="MarginContainer/VBoxContainer/StatsSectionPanel" instance=ExtResource("3_simple_stats")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/v_separation = 6

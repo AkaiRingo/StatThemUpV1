@@ -385,7 +385,7 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	# Sorted: Active alphabetical (Amy, Zoe) then Inactive alphabetical (Ben, Cat)
 	var views: Array[MemberView] = team_view.get_member_views()
 	assert_eq(views.size(), 4)
-	assert_eq((team_view.get_node("%MembersContainer") as GridContainer).columns, 4)
+	assert_eq(team_view.get_roster_list_view().get_members_container().columns, 4)
 	assert_gte((views[0].get_node("%CharacterContainer") as PanelContainer).custom_minimum_size.y, 176.0)
 	assert_gte((views[0].get_node("%CharacterVisuals") as CharacterVisuals).size.y, 166.0)
 	var ordered_names: Array[String] = []
@@ -582,9 +582,11 @@ func test_team_view_sorting_formation_detail_dialog_setup_mode_and_cleanup() -> 
 	assert_eq(reordered_names, ["Ben", "Zoe", "Amy", "Cat"])
 
 	# Verify clean signal disconnect on _exit_tree
+	var roster_list: CharacterRosterListView = team_view.get_roster_list_view()
 	host.remove_child(team_view)
 	assert_false(toggle_btn.pressed.is_connected(Callable(team_view, "_on_toggle_state_pressed")))
-	assert_false(ben_view.clicked.is_connected(Callable(team_view, "_on_member_clicked")))
+	assert_false(roster_list.member_clicked.is_connected(Callable(team_view, "_on_member_clicked")))
+	assert_false(ben_view.clicked.is_connected(Callable(roster_list, "_on_member_clicked")))
 	assert_false(formation.member_formation_moved.is_connected(Callable(team_view, "_on_formation_member_moved")))
 	team_view.queue_free()
 
@@ -681,8 +683,9 @@ func test_team_view_class_filter_bar_filtering_empty_state_and_cleanup() -> void
 	await get_tree().process_frame
 
 	var solo_filter_bar: ClassFilterBarView = solo_view.get_class_filter_bar()
-	var empty_lbl: Label = solo_view.get_node("%EmptyFilterLabel") as Label
-	var members_scroll: ScrollContainer = solo_view.get_node("%MembersScrollContainer") as ScrollContainer
+	var solo_roster: CharacterRosterListView = solo_view.get_roster_list_view()
+	var empty_lbl: Label = solo_roster.get_empty_label()
+	var members_scroll: ScrollContainer = solo_roster.get_scroll_container()
 	solo_filter_bar.get_filter_button("cleric").pressed.emit()
 	assert_eq(solo_view.get_selected_class_filter(), "cleric")
 	assert_true(solo_view.get_member_views().is_empty())
@@ -794,9 +797,10 @@ func test_team_view_roster_height_shows_two_and_half_rows_in_dialog_viewport() -
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	var members_scroll: ScrollContainer = team_view.get_node("%MembersScrollContainer") as ScrollContainer
-	var members_grid: GridContainer = team_view.get_node("%MembersContainer") as GridContainer
-	var empty_lbl: Label = team_view.get_node("%EmptyFilterLabel") as Label
+	var roster_list: CharacterRosterListView = team_view.get_roster_list_view()
+	var members_scroll: ScrollContainer = roster_list.get_scroll_container()
+	var members_grid: GridContainer = roster_list.get_members_container()
+	var empty_lbl: Label = roster_list.get_empty_label()
 	var views: Array[MemberView] = team_view.get_member_views()
 	assert_eq(views.size(), 12)
 	assert_eq(members_grid.columns, 4)

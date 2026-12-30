@@ -11,14 +11,12 @@ enum State {
 signal state_changed(new_state: State)
 signal character_detail_requested(character: Character)
 
-const MEMBER_SCENE: PackedScene = preload("res://scenes/ui/components/member_view.tscn")
+const MEMBER_SCENE: PackedScene = CharacterRosterListView.MEMBER_SCENE
 const FORMATION_SCENE: PackedScene = preload("res://scenes/ui/components/formation_view.tscn")
 const CHARACTER_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_detail_view.tscn")
 
 @onready var _formation_container: PanelContainer = %FormationContainer
-@onready var _members_scroll_container: ScrollContainer = %MembersScrollContainer
-@onready var _members_container: GridContainer = %MembersContainer
-@onready var _empty_filter_label: Label = %EmptyFilterLabel
+@onready var _roster_list_view: CharacterRosterListView = %RosterListView
 @onready var _setup_indicator: Control = %SetupIndicator
 @onready var _actions: HBoxContainer = %Actions
 @onready var _class_filter_bar: ClassFilterBarView = %ClassFilterBarView
@@ -39,9 +37,8 @@ func set_dialog_service(service: DialogService) -> void:
 
 func set_inventory(inventory: Inventory) -> void:
 	_inventory_override = inventory
-	if is_node_ready():
-		for mv: MemberView in get_member_views():
-			mv.set_inventory(inventory)
+	if is_node_ready() and _roster_list_view != null:
+		_roster_list_view.set_inventory(inventory)
 
 
 func get_inventory() -> Inventory:
@@ -69,12 +66,14 @@ func get_formation_view() -> FormationView:
 	return _current_formation_view
 
 
+func get_roster_list_view() -> CharacterRosterListView:
+	return _roster_list_view
+
+
 func get_member_views() -> Array[MemberView]:
-	var views: Array[MemberView] = []
-	for child: Node in _members_container.get_children():
-		if child is MemberView:
-			views.append(child as MemberView)
-	return views
+	if _roster_list_view == null:
+		return []
+	return _roster_list_view.get_member_views()
 
 
 func get_selected_class_filter() -> String:
@@ -101,10 +100,11 @@ func _ready() -> void:
 		if gs != null:
 			_data = gs.get_team()
 	_clear_children(_formation_container)
-	_clear_children(_members_container)
 	_setup_indicator.visible = false
 	_apply_state_button_visuals()
 	ButtonFeedback.attach(_toggle_state_button, "ui_click", HapticsService.Preset.TAP)
+	if not _roster_list_view.member_clicked.is_connected(_on_member_clicked):
+		_roster_list_view.member_clicked.connect(_on_member_clicked)
 	if not _class_filter_bar.class_selected.is_connected(_on_class_filter_selected):
 		_class_filter_bar.class_selected.connect(_on_class_filter_selected)
 	_class_filter_bar.init(_selected_class_filter)
@@ -118,16 +118,12 @@ func _exit_tree() -> void:
 		_init_tween.kill()
 	_init_tween = null
 	_disconnect_formation_signals()
+	if _roster_list_view != null and is_instance_valid(_roster_list_view) and _roster_list_view.member_clicked.is_connected(_on_member_clicked):
+		_roster_list_view.member_clicked.disconnect(_on_member_clicked)
 	if _class_filter_bar != null and is_instance_valid(_class_filter_bar) and _class_filter_bar.class_selected.is_connected(_on_class_filter_selected):
 		_class_filter_bar.class_selected.disconnect(_on_class_filter_selected)
 	if _toggle_state_button != null and is_instance_valid(_toggle_state_button) and _toggle_state_button.pressed.is_connected(_on_toggle_state_pressed):
 		_toggle_state_button.pressed.disconnect(_on_toggle_state_pressed)
-	if _members_container != null and is_instance_valid(_members_container):
-		for child: Node in _members_container.get_children():
-			if child is MemberView:
-				var mv: MemberView = child as MemberView
-				if mv.clicked.is_connected(_on_member_clicked):
-					mv.clicked.disconnect(_on_member_clicked)
 
 
 func _apply_data() -> void:
@@ -156,44 +152,15 @@ func _disconnect_formation_signals() -> void:
 
 
 func _initialize_member_views() -> void:
-	for child: Node in _members_container.get_children():
-		if child is MemberView:
-			var existing: MemberView = child as MemberView
-			if existing.clicked.is_connected(_on_member_clicked):
-				existing.clicked.disconnect(_on_member_clicked)
-	_clear_children(_members_container)
-
-	var inv: Inventory = _get_inventory()
-	for member: Member in _data.members:
-		if member == null or member.character == null:
-			continue
-		if _selected_class_filter != JobDefinition.FILTER_ALL and member.character.base_class_id != _selected_class_filter:
-			continue
-		var view: MemberView = MEMBER_SCENE.instantiate() as MemberView
-		if inv != null:
-			view.set_inventory(inv)
-		view.init(member)
-		view.clicked.connect(_on_member_clicked)
-		_members_container.add_child(view)
-
-	_sort_member_views()
-	var has_no_matches: bool = get_member_views().is_empty() and _selected_class_filter != JobDefinition.FILTER_ALL
-	_members_scroll_container.visible = not has_no_matches
-	_empty_filter_label.visible = has_no_matches
+	_roster_list_view.set_inventory(_get_inventory())
+	_roster_list_view.set_hints_enabled(true)
+	_roster_list_view.set_empty_text_key("TEAM_FILTER_EMPTY")
+	_roster_list_view.set_show_empty_on_all(false)
+	_roster_list_view.init(_data.members, _selected_class_filter, "")
 
 
 func _sort_member_views() -> void:
-	var views: Array[MemberView] = get_member_views()
-	views.sort_custom(
-		func(a: MemberView, b: MemberView) -> bool:
-			if a.is_active != b.is_active:
-				return a.is_active
-			if int(a.rarity_type) != int(b.rarity_type):
-				return int(a.rarity_type) > int(b.rarity_type)
-			return a.display_name.nocasecmp_to(b.display_name) < 0
-	)
-	for idx: int in range(views.size()):
-		_members_container.move_child(views[idx], idx)
+	_roster_list_view.sort_member_views()
 
 
 func _update_active_count() -> void:
@@ -252,6 +219,7 @@ func _open_character_detail(character: Character) -> void:
 		return
 	var detail_view: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
 	detail_view.set_services(dialogs_svc, _get_inventory())
+	detail_view.set_team(_data)
 	detail_view.init(character)
 	dialogs_svc.open(detail_view, true)
 

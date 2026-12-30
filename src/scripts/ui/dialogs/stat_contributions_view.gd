@@ -18,18 +18,21 @@ var _character: Character = null
 var _encounter_override: StageEncounter = null
 var _world_progress_override: WorldMapProgress = null
 var _connected_progress: WorldMapProgress = null
+var _include_stage_buff: bool = true
 
 
 func init(
 	stat: Stat,
 	character: Character = null,
 	encounter_override: StageEncounter = null,
-	world_progress_override: WorldMapProgress = null
+	world_progress_override: WorldMapProgress = null,
+	include_stage_buff: bool = true
 ) -> void:
 	_stat = stat
 	_character = character
 	_encounter_override = encounter_override
 	_world_progress_override = world_progress_override
+	_include_stage_buff = include_stage_buff
 	_sync_progress_signal()
 	_apply_data()
 
@@ -43,12 +46,14 @@ func init_data(data: Variant) -> void:
 		var raw_char: Variant = dict.get("character", null)
 		var raw_enc: Variant = dict.get("encounter", null)
 		var raw_prog: Variant = dict.get("world_progress", null)
+		var include_buff: bool = bool(dict.get("include_stage_buff", true))
 		if raw_stat is Stat:
 			init(
 				raw_stat as Stat,
 				raw_char as Character if raw_char is Character else null,
 				raw_enc as StageEncounter if raw_enc is StageEncounter else null,
-				raw_prog as WorldMapProgress if raw_prog is WorldMapProgress else null
+				raw_prog as WorldMapProgress if raw_prog is WorldMapProgress else null,
+				include_buff
 			)
 
 
@@ -166,7 +171,7 @@ func _resolve_world_progress() -> WorldMapProgress:
 
 
 func _get_active_stage_buff_ratio() -> float:
-	if _character == null or _stat == null or not StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+	if _character == null or _stat == null or not _include_stage_buff or not StatusEffectDefinition.is_stage_buff_stat(_stat.type):
 		return 0.0
 	var prog: WorldMapProgress = _resolve_world_progress()
 	if prog == null:
@@ -182,7 +187,7 @@ func _get_active_stage_buff_ratio() -> float:
 
 func _sync_progress_signal() -> void:
 	var target: WorldMapProgress = null
-	if _character != null and _stat != null and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+	if _character != null and _stat != null and _include_stage_buff and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
 		target = _resolve_world_progress()
 	if target == _connected_progress:
 		return

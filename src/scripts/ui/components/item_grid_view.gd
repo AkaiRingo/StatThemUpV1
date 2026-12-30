@@ -153,6 +153,7 @@ func _on_character_clicked(character: Character) -> void:
 	detail_view.set_services(dialogs_svc, inv, _get_toasts())
 	if world_progress != null:
 		detail_view.set_world_progress(world_progress)
+	detail_view.set_compare_enabled(false)
 	detail_view.init(character)
 	dialogs_svc.open(detail_view, false)
 

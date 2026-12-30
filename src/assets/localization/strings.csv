@@ -665,3 +665,13 @@ REWARD_MASTERY_EXP_DESC,Added directly to your account Mastery Essence pool.,Wir
 PRESTIGE_MAX_SHORT,MAX,MAX
 BATTLE_PRESTIGE_DOWN_SHORT,Prestige -1,Prestige -1
 BATTLE_PRESTIGE_UP_SHORT,Prestige +1,Prestige +1
+CHARACTER_COMPARE,Compare,Vergleichen
+CHARACTER_COMPARE_PICKER_TITLE,Compare With...,Vergleichen mit...
+CHARACTER_COMPARE_NO_OTHERS,No other heroes available to compare.,Keine weiteren Helden zum Vergleichen.
+CHARACTER_COMPARE_CURRENT_TAG,Current,Aktuell
+CHARACTER_COMPARE_CANDIDATE_TAG,Compared,Vergleich
+CHARACTER_COMPARE_BASE_TOGGLE,Base Stats (Lv. 1),Basiswerte (Lv. 1)
+CHARACTER_COMPARE_BASE_TOGGLE_HINT,"Compare at Lv. 1 without gear, skills, or buffs","Vergleich auf Lv. 1 ohne Ausrüstung, Skills oder Buffs"
+CHARACTER_COMPARE_LEVEL_BASE_FMT,Lv. %d -> Base Lv. 1,Lv. %d -> Basis Lv. 1
+CHARACTER_COMPARE_LEVEL_BASE_ONE,Base Lv. 1,Basis Lv. 1
+CHARACTER_COMPARE_EMPTY_PICKER,No other heroes available.,Keine weiteren Helden verfügbar.

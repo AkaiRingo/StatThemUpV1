@@ -11,6 +11,7 @@ const SKILL_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_d
 const SKILL_TREE_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_tree_dialog_view.tscn")
 const ABILITY_PICKER_SCENE: PackedScene = preload("res://scenes/ui/dialogs/ability_picker_dialog_view.tscn")
 const PASSIVE_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/passive_detail_dialog_view.tscn")
+const CHARACTER_PICKER_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_picker_dialog_view.tscn")
 
 @onready var _character_preview: PanelContainer = %CharacterPreview
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
@@ -19,6 +20,7 @@ const PASSIVE_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/passi
 @onready var _job_crest_icon: TextureRect = %JobCrestIcon
 @onready var _exp_progress: ExpProgressView = %ExpProgress
 @onready var _simple_stat_container: SimpleStatContainerView = %SimpleStatContainer
+@onready var _compare_button: Button = %CompareButton
 @onready var _all_stats_button: Button = %AllStatsButton
 @onready var _available_stat_points_badge: Control = %AvailableStatPointsBadge
 @onready var _available_stat_points_label: Label = %AvailableStatPointsLabel
@@ -34,6 +36,8 @@ var _equipment_controller: CharacterEquipmentController = CharacterEquipmentCont
 var _dialogs_override: DialogService = null
 var _toasts_override: ToastService = null
 var _world_progress_override: WorldMapProgress = null
+var _team_override: Team = null
+var _compare_enabled: bool = true
 var _connected_inventory: Inventory = null
 var _skill_slot_callbacks: Array[Callable] = []
 var _skill_move_left_callbacks: Array[Callable] = []
@@ -71,6 +75,25 @@ func set_world_progress(progress: WorldMapProgress) -> void:
 	_world_progress_override = progress
 	if is_node_ready() and _simple_stat_container != null:
 		_simple_stat_container.set_world_progress(progress)
+
+
+func set_team(team: Team) -> void:
+	_team_override = team
+
+
+func set_compare_enabled(enabled: bool) -> void:
+	_compare_enabled = enabled
+	if is_node_ready() and _compare_button != null:
+		_compare_button.visible = _compare_enabled
+		_compare_button.disabled = (not _compare_enabled) or (_character == null)
+
+
+func is_compare_enabled() -> bool:
+	return _compare_enabled
+
+
+func get_compare_button() -> Button:
+	return _compare_button
 
 
 func get_character() -> Character:
@@ -159,23 +182,13 @@ func get_skill_level_label(slot_index: int) -> Label:
 
 
 func get_simple_stats() -> Array[Stat]:
-	var out: Array[Stat] = []
-	if _character == null:
-		return out
-	var total: StatGroup = _character.get_total_stats()
-	out.append(total.get_by_type(StatEnums.Type.MAX_HEALTH))
-	out.append(total.get_by_type(StatEnums.Type.MAX_MANA))
-	out.append(total.get_by_type(StatEnums.Type.P_DAMAGE))
-	out.append(total.get_by_type(StatEnums.Type.M_DAMAGE))
-	out.append(total.get_by_type(StatEnums.Type.P_DEFENSE))
-	out.append(total.get_by_type(StatEnums.Type.M_DEFENSE))
-	out.append(total.get_by_type(StatEnums.Type.CRIT_CHANCE))
-	for primary_stat: Stat in total.get_by_category(StatEnums.Category.PRIMARY):
-		out.append(primary_stat)
-	return out
+	return Character.get_summary_stats_for(_character)
 
 
 func _ready() -> void:
+	ButtonFeedback.attach(_compare_button, "ui_click", HapticsService.Preset.TAP)
+	if not _compare_button.pressed.is_connected(_on_compare_button_pressed):
+		_compare_button.pressed.connect(_on_compare_button_pressed)
 	ButtonFeedback.attach(_all_stats_button, "ui_click", HapticsService.Preset.TAP)
 	if not _all_stats_button.pressed.is_connected(_on_all_stats_button_pressed):
 		_all_stats_button.pressed.connect(_on_all_stats_button_pressed)
@@ -222,6 +235,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_disconnect_character_signals()
 	_disconnect_inventory_signal()
+	if _compare_button != null and is_instance_valid(_compare_button) and _compare_button.pressed.is_connected(_on_compare_button_pressed):
+		_compare_button.pressed.disconnect(_on_compare_button_pressed)
 	if _all_stats_button != null and is_instance_valid(_all_stats_button) and _all_stats_button.pressed.is_connected(_on_all_stats_button_pressed):
 		_all_stats_button.pressed.disconnect(_on_all_stats_button_pressed)
 	if _skill_tree_button != null and is_instance_valid(_skill_tree_button) and _skill_tree_button.pressed.is_connected(_on_skill_tree_button_pressed):
@@ -275,11 +290,15 @@ func _apply_data() -> void:
 		_job_crest_icon.tooltip_text = ""
 		_available_stat_points_badge.visible = false
 		_available_skill_points_badge.visible = false
+		_compare_button.visible = _compare_enabled
+		_compare_button.disabled = true
 		_equipment_container.set_empty_slot_hints({})
 		_clear_skill_slots()
 		_clear_passive_slots()
 		return
 
+	_compare_button.visible = _compare_enabled
+	_compare_button.disabled = not _compare_enabled
 	_rarity_label.visible = true
 	_rarity_label.text = _character.rarity.get_display_name() if _character.rarity != null else ""
 	_rarity_label.add_theme_color_override(&"font_color", RarityColorMapper.map(_character.rarity))
@@ -310,6 +329,7 @@ func _refresh_localized_texts() -> void:
 	if _character.display_name.is_empty():
 		_name_label.text = tr("CHARACTER_DETAIL_TITLE")
 	_job_crest_icon.tooltip_text = _character.job.get_display_name() if _character.job != null else ""
+	_compare_button.text = tr("CHARACTER_COMPARE")
 	_skill_tree_button.text = tr("CHARACTER_SKILL_TREE")
 	_populate_skill_slots()
 	_populate_passive_slots()
@@ -442,6 +462,28 @@ func _update_stat_points_badge() -> void:
 	var pts: int = _character.progression.available_stat_points
 	_available_stat_points_label.text = str(pts)
 	_available_stat_points_badge.visible = (pts > 0)
+
+
+func _on_compare_button_pressed() -> void:
+	if not _compare_enabled or _character == null:
+		return
+	var team_ref: Team = _resolve_team()
+	var has_other: bool = false
+	if team_ref != null:
+		for m: Member in team_ref.members:
+			if m != null and m.character != null and m.character.id != _character.id:
+				has_other = true
+				break
+	if not has_other:
+		_show_info_toast(tr("CHARACTER_COMPARE_NO_OTHERS"))
+		return
+	var dialogs_svc: DialogService = _get_dialogs()
+	if dialogs_svc == null:
+		return
+	var picker: CharacterPickerDialogView = CHARACTER_PICKER_SCENE.instantiate() as CharacterPickerDialogView
+	picker.set_services(dialogs_svc, _world_progress_override)
+	picker.init(_character, team_ref)
+	dialogs_svc.open(picker, true)
 
 
 func _on_all_stats_button_pressed() -> void:
@@ -781,6 +823,15 @@ func _get_dialogs() -> DialogService:
 		return _dialogs_override
 	var node: DialogService = (get_node_or_null("/root/Dialogs") as DialogService) if is_inside_tree() else null
 	return node if node != null else DialogService.instance
+
+
+func _resolve_team() -> Team:
+	if _team_override != null:
+		return _team_override
+	var gs: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
+	if gs == null:
+		gs = GameStateService.instance
+	return gs.get_team() if gs != null else null
 
 
 func _get_toasts() -> ToastService:

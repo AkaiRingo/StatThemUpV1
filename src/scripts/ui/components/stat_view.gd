@@ -22,6 +22,7 @@ var _owner_character: Character = null
 var _world_progress_override: WorldMapProgress = null
 var _connected_progress: WorldMapProgress = null
 var _dialogs_override: DialogService = null
+var _include_stage_buff: bool = true
 
 
 func init(
@@ -71,6 +72,19 @@ func set_world_progress(progress: WorldMapProgress) -> void:
 		_update_visibility_and_value()
 
 
+func set_include_stage_buff(enabled: bool) -> void:
+	if _include_stage_buff == enabled:
+		return
+	_include_stage_buff = enabled
+	_sync_progress_signal()
+	if is_node_ready() and _stat != null:
+		_update_visibility_and_value()
+
+
+func is_stage_buff_included() -> bool:
+	return _include_stage_buff
+
+
 func get_display_value() -> int:
 	if _stat == null:
 		return 0
@@ -114,15 +128,15 @@ func has_compare_baseline() -> bool:
 func get_compare_delta() -> int:
 	if not _has_compare_baseline or _stat == null:
 		return 0
-	return _stat.get_value() - _compare_baseline_value
+	return get_display_value() - _compare_baseline_value
 
 
 func is_compare_new_stat() -> bool:
-	return _has_compare_baseline and _stat != null and _compare_baseline_value <= 0 and _stat.get_value() > 0
+	return _has_compare_baseline and _stat != null and _compare_baseline_value <= 0 and get_display_value() > 0
 
 
 func is_compare_lost_stat() -> bool:
-	return _has_compare_baseline and _stat != null and _compare_baseline_value > 0 and _stat.get_value() <= 0
+	return _has_compare_baseline and _stat != null and _compare_baseline_value > 0 and get_display_value() <= 0
 
 
 func _ready() -> void:
@@ -167,11 +181,11 @@ func _update_visibility_and_value() -> void:
 	if _stat == null:
 		return
 	if _has_compare_baseline:
-		var cur_val: int = _stat.get_value()
+		var cur_val: int = get_display_value()
 		var base_val: int = _compare_baseline_value
 		var diff: int = cur_val - base_val
 		visible = not (_is_hidden_on_zero_value and cur_val <= 0 and base_val <= 0)
-		_value.text = _stat.format_value()
+		_value.text = GameConfig.format_number(cur_val)
 		if base_val <= 0 and cur_val > 0:
 			_display_name.add_theme_color_override(&"font_color", PREVIEW_POSITIVE_COLOR)
 			_value.add_theme_color_override(&"font_color", PREVIEW_POSITIVE_COLOR)
@@ -236,7 +250,12 @@ func _on_button_pressed() -> void:
 		if _owner_character != null:
 			dialogs_svc.open_scene(
 				CONTRIBUTIONS_SCENE,
-				{"stat": _stat, "character": _owner_character, "world_progress": _world_progress_override},
+				{
+					"stat": _stat,
+					"character": _owner_character,
+					"world_progress": _world_progress_override,
+					"include_stage_buff": _include_stage_buff,
+				},
 				false
 			)
 		else:
@@ -253,7 +272,7 @@ func _resolve_world_progress() -> WorldMapProgress:
 
 
 func _get_active_stage_buff_ratio() -> float:
-	if _owner_character == null or _stat == null or _has_compare_baseline or not StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+	if _owner_character == null or _stat == null or not _include_stage_buff or not StatusEffectDefinition.is_stage_buff_stat(_stat.type):
 		return 0.0
 	var prog: WorldMapProgress = _resolve_world_progress()
 	return prog.get_active_stage_buff_bonus() if prog != null else 0.0
@@ -261,7 +280,7 @@ func _get_active_stage_buff_ratio() -> float:
 
 func _sync_progress_signal() -> void:
 	var target: WorldMapProgress = null
-	if _owner_character != null and _stat != null and not _has_compare_baseline and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+	if _owner_character != null and _stat != null and _include_stage_buff and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
 		target = _resolve_world_progress()
 	if target == _connected_progress:
 		return
