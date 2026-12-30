@@ -585,3 +585,37 @@ func test_world_map_no_afk_button_afk_dialog_view_and_battle_stage_sync() -> voi
 	local_dialogs.close_all()
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 0)
+
+
+func test_afk_target_prestige_persistence_and_scaling() -> void:
+	DatabaseService.remove_database_files(TEST_DB)
+	var db: DatabaseService = DatabaseService.new(TEST_DB)
+	assert_true(db.open())
+	assert_gte(db.get_schema_version(), 19)
+
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	prog.mark_stage_prestige_cleared("map_whispering_woods", 1, 5)
+	assert_true(prog.select_stage("map_whispering_woods", 1, 5))
+	assert_true(WorldAfkRepository.save_world_progress(db, prog, WorldAfkRepository.PLAYER_WORLD_ID))
+
+	var t0: int = 1_700_020_000
+	var afk: AfkState = AfkState.new()
+	assert_true(afk.begin_offline_session("map_whispering_woods", 1, t0, 5))
+	assert_eq(afk.target_prestige, 5)
+	assert_true(WorldAfkRepository.save_afk_state(db, afk, WorldAfkRepository.PLAYER_AFK_ID))
+
+	var loaded_prog: WorldMapProgress = WorldAfkRepository.load_world_progress(db, WorldAfkRepository.PLAYER_WORLD_ID)
+	var loaded_afk: AfkState = WorldAfkRepository.load_afk_state(db, WorldAfkRepository.PLAYER_AFK_ID)
+	assert_eq(loaded_prog.get_highest_cleared_prestige("map_whispering_woods", 1), 5)
+	assert_eq(loaded_prog.selected_prestige, 5)
+	assert_eq(loaded_afk.target_prestige, 5)
+
+	var t1: int = t0 + 3600
+	assert_eq(loaded_afk.end_offline_session(t1), 3600)
+	var enc_p0: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1, 0)
+	var enc_p5: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1, 5)
+	var preview: Dictionary = AfkService.preview_rewards(loaded_afk, loaded_prog, t1)
+	assert_eq(int(preview["prestige_level"]), 5)
+	assert_gt(int(preview["pending_aurum"]), enc_p0.aurum_reward)
+	assert_eq(int(preview["pending_aurum"]), enc_p5.aurum_reward)
+	db.close()

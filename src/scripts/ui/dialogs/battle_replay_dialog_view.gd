@@ -453,7 +453,7 @@ func _update_header_ui() -> void:
 	if _record.battle_mode == CombatReplayRecord.MODE_PVE_STAGE and not _record.map_id.is_empty():
 		var map_def: MapDefinition = MapDefinition.get_by_id(_record.map_id)
 		if map_def != null:
-			var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), _record.stage_number]
+			var stage_str: String = PrestigeScaling.format_stage_label(map_def.tier, _record.stage_number, _record.prestige_level)
 			if _record.is_boss_stage:
 				stage_str += " [%s]" % tr("WORLD_MAP_BOSS_BADGE")
 			title = "%s · %s" % [map_def.get_localized_name(), stage_str]
@@ -637,13 +637,15 @@ func _on_meter_enemy_pressed(unit: CombatUnit) -> void:
 		return
 	var map_tier: int = 1
 	var stage_num: int = 1
+	var prestige_lvl: int = 0
 	if _record != null:
 		var map_def: MapDefinition = MapDefinition.get_by_id(_record.map_id)
 		map_tier = map_def.tier if map_def != null else 1
 		stage_num = _record.stage_number
+		prestige_lvl = _record.prestige_level
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_DIALOG_SCENE.instantiate() as EnemyDetailView
 	enemy_view.set_dialog_service(dialogs_svc)
-	enemy_view.init(unit, map_tier, stage_num)
+	enemy_view.init(unit, map_tier, stage_num, dialogs_svc, prestige_lvl)
 	dialogs_svc.open(enemy_view, false)
 
 

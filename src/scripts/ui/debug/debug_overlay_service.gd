@@ -492,12 +492,41 @@ func _on_sandbox_pressed() -> void:
 		router.change_scene(SANDBOX_SCENE_PATH)
 
 
-func _on_reset_db_pressed() -> void:
+func reset_db_to_configuration() -> bool:
+	var dialogs_svc: DialogService = get_node_or_null("/root/Dialogs") as DialogService
+	if dialogs_svc == null:
+		dialogs_svc = DialogService.instance
+	if dialogs_svc != null:
+		dialogs_svc.close_all()
+	var gs: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+	if gs == null:
+		gs = GameStateService.instance
+	if gs != null:
+		gs.reload_configuration_from_disk()
 	var settings_svc: AppSettingsService = get_node_or_null("/root/AppSettings") as AppSettingsService
+	if settings_svc == null:
+		settings_svc = AppSettingsService.instance
+	var ok: bool = false
 	if settings_svc != null:
-		settings_svc.reset_all_settings()
-		log_message("AppSettings reset via DebugOverlay.")
+		ok = settings_svc.reset_all_settings()
+	var team_cfg_name: String = "none"
+	var member_count: int = 0
+	if gs != null:
+		var team_cfg: StarterTeamConfig = gs.get_starter_team_config()
+		if team_cfg != null:
+			team_cfg_name = team_cfg.resource_path.get_file() if not team_cfg.resource_path.is_empty() else "inline"
+		var cur_team: Team = gs.get_team()
+		if cur_team != null:
+			member_count = cur_team.members.size()
+	log_message("DB reset to GameConfiguration (team=%s, members=%d)." % [team_cfg_name, member_count])
 	var toasts_svc: ToastService = get_node_or_null("/root/Toasts") as ToastService
+	if toasts_svc == null:
+		toasts_svc = ToastService.instance
 	if toasts_svc != null:
 		toasts_svc.show_success(tr("SETTINGS_RESET_DONE"))
 	refresh_metrics()
+	return ok
+
+
+func _on_reset_db_pressed() -> void:
+	reset_db_to_configuration()

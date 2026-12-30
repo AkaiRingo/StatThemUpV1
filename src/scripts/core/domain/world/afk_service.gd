@@ -28,9 +28,12 @@ static func _resolve_current_progress_stage(progress: WorldMapProgress) -> Dicti
 			if sel_total > 0:
 				var sel_stage: int = clampi(progress.selected_stage, 1, sel_total)
 				if progress.is_stage_cleared(sel_map.id, sel_stage) and sel_map.is_battle_stage(sel_stage):
+					var highest_p: int = maxi(0, progress.get_highest_cleared_prestige(sel_map.id, sel_stage))
+					var eff_p: int = clampi(progress.selected_prestige, 0, highest_p)
 					return {
 						"map_id": sel_map.id,
 						"stage_number": sel_stage,
+						"prestige_level": eff_p,
 					}
 				var highest_in_sel: int = progress.get_highest_cleared_stage(sel_map.id)
 				var highest_battle_in_sel: int = _find_highest_cleared_battle_stage(sel_map, highest_in_sel)
@@ -38,6 +41,7 @@ static func _resolve_current_progress_stage(progress: WorldMapProgress) -> Dicti
 					return {
 						"map_id": sel_map.id,
 						"stage_number": highest_battle_in_sel,
+						"prestige_level": maxi(0, progress.get_highest_cleared_prestige(sel_map.id, highest_battle_in_sel)),
 					}
 	var maps: Array[MapDefinition] = MapDefinition.all_maps()
 	for idx: int in range(maps.size() - 1, -1, -1):
@@ -48,6 +52,7 @@ static func _resolve_current_progress_stage(progress: WorldMapProgress) -> Dicti
 			return {
 				"map_id": m.id,
 				"stage_number": highest_battle,
+				"prestige_level": maxi(0, progress.get_highest_cleared_prestige(m.id, highest_battle)),
 			}
 	return {}
 
@@ -59,10 +64,15 @@ static func resolve_effective_stage(afk_state: AfkState, progress: WorldMapProgr
 			var afk_total: int = afk_map.get_effective_stage_count()
 			if afk_total > 0:
 				var clamped_stage: int = clampi(afk_state.target_stage, 1, afk_total)
+				var target_p: int = PrestigeScaling.clamp_prestige(afk_state.target_prestige)
 				if afk_map.is_battle_stage(clamped_stage) and (progress == null or progress.is_stage_cleared(afk_map.id, clamped_stage)):
+					var eff_p: int = target_p
+					if progress != null:
+						eff_p = clampi(target_p, 0, maxi(0, progress.get_highest_cleared_prestige(afk_map.id, clamped_stage)))
 					return {
 						"map_id": afk_map.id,
 						"stage_number": clamped_stage,
+						"prestige_level": eff_p,
 					}
 	return _resolve_current_progress_stage(progress)
 
@@ -105,6 +115,7 @@ static func preview_rewards(
 			"is_away": false,
 			"map_id": "",
 			"stage_number": 0,
+			"prestige_level": 0,
 			"encounter": null,
 			"elapsed_seconds": 0,
 			"raw_elapsed_seconds": 0,
@@ -123,8 +134,9 @@ static func preview_rewards(
 
 	var eff_map_id: String = str(stage_info.get("map_id", ""))
 	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
+	var eff_prestige: int = PrestigeScaling.clamp_prestige(int(stage_info.get("prestige_level", 0)))
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
-	var enc: StageEncounter = map_def.build_encounter(eff_stage) if map_def != null else null
+	var enc: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige) if map_def != null else null
 	var base_exp_hr: int = enc.exp_reward if enc != null else 0
 	var exp_hr: int = compute_offline_exp_per_victory(base_exp_hr, exp_multiplier_override, extra_buff_bonus)
 	var aurum_hr: int = enc.aurum_reward if enc != null else 0
@@ -135,6 +147,7 @@ static func preview_rewards(
 			"is_away": false,
 			"map_id": eff_map_id,
 			"stage_number": eff_stage,
+			"prestige_level": eff_prestige,
 			"encounter": enc,
 			"elapsed_seconds": 0,
 			"raw_elapsed_seconds": 0,
@@ -158,6 +171,7 @@ static func preview_rewards(
 	out["has_cleared_stage"] = true
 	out["map_id"] = eff_map_id
 	out["stage_number"] = eff_stage
+	out["prestige_level"] = eff_prestige
 	out["encounter"] = enc
 	out["exp_multiplier"] = eff_exp_mult
 	out["base_exp_per_hour"] = base_exp_hr
@@ -185,6 +199,7 @@ static func claim_rewards(
 		return AfkClaimResult.new()
 	var eff_map_id: String = str(stage_info.get("map_id", ""))
 	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
+	var eff_prestige: int = PrestigeScaling.clamp_prestige(int(stage_info.get("prestige_level", 0)))
 
 	var resolved_now: int = now_utc if now_utc >= 0 else int(Time.get_unix_time_from_system())
 	var pre_info: Dictionary = afk_state.compute_progress(resolved_now)
@@ -192,13 +207,14 @@ static func claim_rewards(
 		return AfkClaimResult.new({
 			"map_id": eff_map_id,
 			"stage_number": eff_stage,
+			"prestige_level": eff_prestige,
 			"remainder_seconds_preserved": int(pre_info.get("remainder_seconds", 0)),
 		})
 
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id)
 	if map_def == null:
 		return AfkClaimResult.new()
-	var encounter: StageEncounter = map_def.build_encounter(eff_stage)
+	var encounter: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige)
 	var total_afk_sec: int = int(pre_info.get("elapsed_seconds", 0))
 	var was_capped: bool = bool(pre_info.get("is_capped", false))
 	var victories: int = afk_state.consume_claimed_victories(resolved_now)
@@ -206,6 +222,7 @@ static func claim_rewards(
 		return AfkClaimResult.new({
 			"map_id": eff_map_id,
 			"stage_number": eff_stage,
+			"prestige_level": eff_prestige,
 			"remainder_seconds_preserved": afk_state.accumulated_seconds,
 		})
 
@@ -258,14 +275,16 @@ static func claim_rewards(
 					encounter.stage_number,
 					encounter.is_boss_stage,
 					rng,
-					encounter.map_stage_count
+					encounter.map_stage_count,
+					encounter.prestige_level
 				)
 			if runes_unlocked:
 				var rune_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
 					registry,
 					encounter.stage_number,
 					encounter.is_boss_stage,
-					rng
+					rng,
+					encounter.prestige_level
 				)
 				for rd: ItemQuantityPair in rune_drops:
 					single_drops.append(rd)
@@ -290,7 +309,8 @@ static func claim_rewards(
 				rng,
 				encounter.map_tier,
 				registry,
-				encounter.map_stage_count
+				encounter.map_stage_count,
+				encounter.prestige_level
 			)
 			for dropped_ch: Character in dropped_chars:
 				if dropped_ch == null:
@@ -318,6 +338,7 @@ static func claim_rewards(
 		"victories_claimed": victories,
 		"map_id": eff_map_id,
 		"stage_number": eff_stage,
+		"prestige_level": eff_prestige,
 		"elapsed_seconds_consumed": victories * AfkState.SECONDS_PER_VICTORY,
 		"remainder_seconds_preserved": afk_state.accumulated_seconds,
 		"total_afk_seconds": total_afk_sec,
@@ -353,15 +374,20 @@ static func begin_offline_at_current_stage(
 
 	var cur_map_id: String = str(cur_info["map_id"])
 	var cur_stage: int = int(cur_info["stage_number"])
+	var cur_prestige: int = PrestigeScaling.clamp_prestige(int(cur_info.get("prestige_level", 0)))
 	var resolved_now: int = now_utc if now_utc >= 0 else int(Time.get_unix_time_from_system())
 
 	var auto_claim_res: AfkClaimResult = null
 	if (
 		afk_state.accumulated_seconds >= AfkState.SECONDS_PER_VICTORY
 		and not afk_state.target_map_id.is_empty()
-		and (afk_state.target_map_id != cur_map_id or afk_state.target_stage != cur_stage)
+		and (
+			afk_state.target_map_id != cur_map_id
+			or afk_state.target_stage != cur_stage
+			or afk_state.target_prestige != cur_prestige
+		)
 	):
 		auto_claim_res = claim_rewards(afk_state, team, inventory, registry, resolved_now, rng, progress)
 
-	var ok: bool = afk_state.begin_offline_session(cur_map_id, cur_stage, resolved_now)
+	var ok: bool = afk_state.begin_offline_session(cur_map_id, cur_stage, resolved_now, cur_prestige)
 	return {"ok": ok, "auto_claim": auto_claim_res}

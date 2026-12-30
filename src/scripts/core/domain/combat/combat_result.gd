@@ -12,6 +12,7 @@ enum Outcome {
 var outcome: Outcome = Outcome.ONGOING
 var map_id: String = ""
 var stage_number: int = 1
+var prestige_level: int = 0
 var turns_taken: int = 0
 var exp_awarded: int = 0
 var aurum_awarded: int = 0
@@ -25,6 +26,7 @@ var skill_exp_gains: Dictionary = {}
 var newly_discovered_rune_ids: Array[String] = []
 var was_first_clear: bool = false
 var first_clear_aurum_awarded: int = 0
+var first_clear_mastery_exp_awarded: int = 0
 var first_clear_granted_stacks: Array[ItemStack] = []
 var first_clear_recruited_characters: Array[Character] = []
 
@@ -33,6 +35,7 @@ func _init(p_config: Dictionary = {}) -> void:
 	outcome = int(p_config.get("outcome", Outcome.ONGOING)) as Outcome
 	map_id = str(p_config.get("map_id", ""))
 	stage_number = maxi(1, int(p_config.get("stage_number", 1)))
+	prestige_level = maxi(0, int(p_config.get("prestige_level", 0)))
 	turns_taken = maxi(0, int(p_config.get("turns_taken", 0)))
 	exp_awarded = maxi(0, int(p_config.get("exp_awarded", 0)))
 	aurum_awarded = maxi(0, int(p_config.get("aurum_awarded", 0)))
@@ -65,6 +68,7 @@ func _init(p_config: Dictionary = {}) -> void:
 				newly_discovered_rune_ids.append(rid)
 	was_first_clear = bool(p_config.get("was_first_clear", false))
 	first_clear_aurum_awarded = maxi(0, int(p_config.get("first_clear_aurum_awarded", 0)))
+	first_clear_mastery_exp_awarded = maxi(0, int(p_config.get("first_clear_mastery_exp_awarded", 0)))
 	var raw_fc_stacks: Variant = p_config.get("first_clear_granted_stacks", [])
 	if raw_fc_stacks is Array:
 		for fc_s: Variant in raw_fc_stacks as Array:
@@ -80,6 +84,7 @@ func _init(p_config: Dictionary = {}) -> void:
 func has_first_clear_rewards() -> bool:
 	return was_first_clear and (
 		first_clear_aurum_awarded > 0
+		or first_clear_mastery_exp_awarded > 0
 		or not first_clear_granted_stacks.is_empty()
 		or not first_clear_recruited_characters.is_empty()
 	)

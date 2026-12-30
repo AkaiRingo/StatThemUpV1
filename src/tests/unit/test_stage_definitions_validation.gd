@@ -30,7 +30,8 @@ const CHAR_DROP_KEYS: Array[String] = [
 const STAGE_KEYS: Array[String] = [
 	"stage", "type", "name_key", "is_boss", "recommended_level", "enemies",
 	"scale_multiplier", "effective_scale", "exp_reward", "aurum_reward",
-	"drop_table_ids", "extra_drops", "first_clear_rewards", "workstation"
+	"drop_table_ids", "extra_drops", "first_clear_rewards", "workstation",
+	"prestige_reinforcements", "prestige_first_clear_overrides"
 ]
 const ENEMY_OBJ_KEYS: Array[String] = [
 	"id", "scale_mult", "effective_scale", "level", "formation_pos", "is_boss"
@@ -39,7 +40,7 @@ const WORKSTATION_KEYS: Array[String] = [
 	"resource_id", "max_slots", "base_yield_per_hour", "bonus_stat", "preferred_class_ids"
 ]
 const FIRST_CLEAR_KEYS: Array[String] = [
-	"aurum", "items", "runes", "characters"
+	"aurum", "items", "runes", "characters", "mastery_exp"
 ]
 const FIRST_CLEAR_ITEM_KEYS: Array[String] = ["item_id", "quantity", "rarity"]
 const FIRST_CLEAR_RUNE_KEYS: Array[String] = ["rune_id", "quantity", "rarity"]
@@ -254,6 +255,30 @@ func test_schema_validator_rejects_typos_gaps_bad_refs_and_invalid_contracts() -
 	assert_true(_has_error_containing(ref_errs, "base_yield_per_hour"))
 	assert_true(_has_error_containing(ref_errs, "NOT_A_STAT"))
 	assert_true(_has_error_containing(ref_errs, "wizard"))
+
+	# Prestige optional fields: valid config passes, invalid refs/keys rejected
+	var prestige_ok_doc: Dictionary = base_doc.duplicate(true)
+	var pst0: Dictionary = (prestige_ok_doc["stages"] as Array)[0] as Dictionary
+	pst0["prestige_reinforcements"] = ["goblin_raider"]
+	pst0["prestige_first_clear_overrides"] = {
+		"2": {"aurum": 100, "mastery_exp": 25},
+		"6": {"aurum": 300, "mastery_exp": 150, "items": [{"item_id": "mat_apple", "quantity": 4, "rarity": "rare"}]},
+	}
+	var prestige_ok_errs: Array[String] = _validate_chapter_dict(prestige_ok_doc, "test_map", 1, enemy_ids, item_reg, {}, {}, "p_ok.json", known_tables)
+	assert_eq(prestige_ok_errs.size(), 0, "Valid prestige fields must pass: " + "\n".join(prestige_ok_errs))
+
+	var prestige_bad_doc: Dictionary = base_doc.duplicate(true)
+	var pbst0: Dictionary = (prestige_bad_doc["stages"] as Array)[0] as Dictionary
+	pbst0["prestige_reinforcements"] = ["no_such_enemy"]
+	pbst0["prestige_first_clear_overrides"] = {
+		"abc": {"aurum": 10},
+		"5": {"aurum": 50, "mastery_exp": -5, "unknown_fc": 1},
+	}
+	var prestige_bad_errs: Array[String] = _validate_chapter_dict(prestige_bad_doc, "test_map", 1, enemy_ids, item_reg, {}, {}, "p_bad.json", known_tables)
+	assert_true(_has_error_containing(prestige_bad_errs, "no_such_enemy"))
+	assert_true(_has_error_containing(prestige_bad_errs, "prestige_first_clear_overrides"))
+	assert_true(_has_error_containing(prestige_bad_errs, "mastery_exp"))
+	assert_true(_has_error_containing(prestige_bad_errs, "unknown_fc"))
 
 
 func test_loader_spawn_overrides_drop_tables_and_graceful_invalid_fallbacks() -> void:
@@ -683,6 +708,32 @@ func _validate_chapter_dict(
 		if st.has("first_clear_rewards"):
 			_validate_first_clear_rewards(st["first_clear_rewards"], item_reg, s_ctx + ".first_clear_rewards", errors)
 
+		if st.has("prestige_reinforcements"):
+			if not (st["prestige_reinforcements"] is Array):
+				errors.append("%s.prestige_reinforcements: must be an array" % s_ctx)
+			else:
+				var pr_arr: Array = st["prestige_reinforcements"] as Array
+				for pr_idx: int in range(pr_arr.size()):
+					var pr_val: Variant = pr_arr[pr_idx]
+					if not (pr_val is String):
+						errors.append("%s.prestige_reinforcements[%d]: must be a string" % [s_ctx, pr_idx])
+					else:
+						var pr_eid: String = str(pr_val).strip_edges()
+						if not enemy_ids.has(pr_eid):
+							errors.append("%s.prestige_reinforcements[%d]: unknown enemy_id '%s'" % [s_ctx, pr_idx, pr_eid])
+
+		if st.has("prestige_first_clear_overrides"):
+			if not (st["prestige_first_clear_overrides"] is Dictionary):
+				errors.append("%s.prestige_first_clear_overrides: must be an object" % s_ctx)
+			else:
+				var pfco: Dictionary = st["prestige_first_clear_overrides"] as Dictionary
+				for raw_pkey: Variant in pfco.keys():
+					var pkey: String = str(raw_pkey).strip_edges()
+					if not pkey.is_valid_int() or int(pkey) < 1 or int(pkey) > GameConfiguration.get_max_prestige_level():
+						errors.append("%s.prestige_first_clear_overrides: invalid prestige key '%s'" % [s_ctx, pkey])
+					else:
+						_validate_first_clear_rewards(pfco[raw_pkey], item_reg, "%s.prestige_first_clear_overrides.%s" % [s_ctx, pkey], errors)
+
 		if s_type == StageDefinition.TYPE_BATTLE:
 			if not st.has("enemies") or not (st["enemies"] is Array) or (st["enemies"] as Array).is_empty():
 				errors.append("%s: battle stage must have non-empty enemies array" % s_ctx)
@@ -849,6 +900,8 @@ func _validate_first_clear_rewards(raw_fc: Variant, item_reg: ItemRegistry, ctx:
 		return
 	var fc: Dictionary = raw_fc as Dictionary
 	_check_whitelist(fc, FIRST_CLEAR_KEYS, ctx, errors)
+	if fc.has("mastery_exp") and (not StageChapterLoader.is_json_int(fc["mastery_exp"]) or int(fc["mastery_exp"]) < 0):
+		errors.append("%s: mastery_exp must be integer >= 0" % ctx)
 	if fc.has("items") and fc["items"] is Array:
 		var items: Array = fc["items"] as Array
 		for i: int in range(items.size()):

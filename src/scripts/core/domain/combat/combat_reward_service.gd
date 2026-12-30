@@ -17,13 +17,22 @@ static func settle_victory(
 	if encounter == null:
 		return CombatResult.new({"outcome": CombatResult.Outcome.VICTORY, "turns_taken": turns_taken})
 
-	var was_first_clear: bool = (
-		progress != null
-		and not encounter.map_id.is_empty()
-		and not progress.is_stage_cleared(encounter.map_id, encounter.stage_number)
+	var prev_best_prestige: int = (
+		progress.get_highest_cleared_prestige(encounter.map_id, encounter.stage_number)
+		if (progress != null and not encounter.map_id.is_empty())
+		else -1
 	)
+	var was_first_clear: bool = false
+	if progress != null and not encounter.map_id.is_empty():
+		if encounter.prestige_level == 0:
+			was_first_clear = not progress.is_stage_cleared(encounter.map_id, encounter.stage_number)
+		else:
+			was_first_clear = (
+				PrestigeScaling.is_milestone_prestige(encounter.prestige_level)
+				and encounter.prestige_level > prev_best_prestige
+			)
 	if progress != null:
-		progress.mark_stage_cleared(encounter.map_id, encounter.stage_number)
+		progress.mark_stage_prestige_cleared(encounter.map_id, encounter.stage_number, encounter.prestige_level)
 
 	var local_rng: RandomNumberGenerator = rng
 	if local_rng == null:
@@ -65,14 +74,16 @@ static func settle_victory(
 				encounter.stage_number,
 				encounter.is_boss_stage,
 				local_rng,
-				encounter.map_stage_count
+				encounter.map_stage_count,
+				encounter.prestige_level
 			)
 		if runes_unlocked:
 			var rune_pairs: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
 				registry,
 				encounter.stage_number,
 				encounter.is_boss_stage,
-				local_rng
+				local_rng,
+				encounter.prestige_level
 			)
 			for rp: ItemQuantityPair in rune_pairs:
 				rolled_pairs.append(rp)
@@ -96,7 +107,8 @@ static func settle_victory(
 			local_rng,
 			encounter.map_tier,
 			registry,
-			encounter.map_stage_count
+			encounter.map_stage_count,
+			encounter.prestige_level
 		)
 		for dropped_ch: Character in dropped_chars:
 			if dropped_ch == null:
@@ -106,6 +118,7 @@ static func settle_victory(
 			recruited_chars.append(dropped_ch)
 
 	var first_clear_aurum: int = 0
+	var first_clear_mastery_exp: int = 0
 	var first_clear_granted_stacks: Array[ItemStack] = []
 	var first_clear_recruited_chars: Array[Character] = []
 
@@ -114,6 +127,10 @@ static func settle_victory(
 		first_clear_aurum = maxi(0, int(fc.get("aurum", 0)))
 		if first_clear_aurum > 0 and inventory != null and inventory.wallet != null:
 			inventory.wallet.try_add_aurum(first_clear_aurum)
+
+		first_clear_mastery_exp = maxi(0, int(fc.get("mastery_exp", 0)))
+		if first_clear_mastery_exp > 0 and account_state != null:
+			account_state.add_mastery_exp(first_clear_mastery_exp)
 
 		var raw_fc_items: Variant = fc.get("items", [])
 		if raw_fc_items is Array and registry != null:
@@ -244,6 +261,7 @@ static func settle_victory(
 		"outcome": CombatResult.Outcome.VICTORY,
 		"map_id": encounter.map_id,
 		"stage_number": encounter.stage_number,
+		"prestige_level": encounter.prestige_level,
 		"turns_taken": turns_taken,
 		"exp_awarded": encounter.exp_reward,
 		"aurum_awarded": encounter.aurum_reward + first_clear_aurum,
@@ -255,6 +273,7 @@ static func settle_victory(
 		"newly_discovered_rune_ids": newly_discovered_rune_ids,
 		"was_first_clear": was_first_clear,
 		"first_clear_aurum_awarded": first_clear_aurum,
+		"first_clear_mastery_exp_awarded": first_clear_mastery_exp,
 		"first_clear_granted_stacks": first_clear_granted_stacks,
 		"first_clear_recruited_characters": first_clear_recruited_chars,
 	})

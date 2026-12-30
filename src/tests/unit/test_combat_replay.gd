@@ -820,6 +820,45 @@ func test_isolated_battle_stage_does_not_leak_to_global_gamestate_and_history_re
 	assert_eq(meter.get_history_row_count(), 0, "Clicking a stale/deleted replay row must refresh the History list.")
 
 
+func test_combat_replay_persists_prestige_level_and_overflow_metadata() -> void:
+	DatabaseService.remove_database_files(TEST_DB)
+	var db: DatabaseService = DatabaseService.new(TEST_DB)
+	assert_true(db.open())
+	assert_gte(db.get_schema_version(), 19)
+
+	var team: Team = _make_test_team()
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(6, 10)
+	assert_true(enc.has_overflow_enemies())
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 909
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup(team.active_members, enc, rng, 0.0, 60.0, team)
+	var recorder: CombatReplayRecorder = CombatReplayRecorder.new()
+	recorder.attach(engine, CombatReplayRecord.MODE_PVE_STAGE, team)
+	engine.run_to_completion()
+	var rec: CombatReplayRecord = recorder.get_finalized_record()
+	assert_not_null(rec)
+	assert_eq(rec.prestige_level, 10)
+	assert_true(rec.side_b_label.contains("1-6-10"))
+	assert_true(CombatReplayRepository.save_replay(db, rec, 5))
+
+	var metas: Array[Dictionary] = CombatReplayRepository.list_replay_metas(db, CombatReplayRecord.MODE_PVE_STAGE)
+	assert_eq(metas.size(), 1)
+	assert_eq(int(metas[0].get("prestige_level", 0)), 10)
+
+	var loaded: CombatReplayRecord = CombatReplayRepository.load_replay(db, rec.replay_id)
+	assert_not_null(loaded)
+	assert_eq(loaded.prestige_level, 10)
+	var player: CombatReplayPlayer = CombatReplayPlayer.new()
+	assert_true(player.load_record(loaded, reg))
+	assert_eq(player.enemies.size(), 6)
+	assert_true(player.enemies[0].has_overflow_boost())
+	assert_eq(player.enemies[0].overflow_enemies, 8)
+	assert_almost_eq(player.enemies[0].overflow_stat_multiplier, enc.overflow_stat_multiplier, 0.001)
+	db.close()
+
+
 func test_combat_log_panel_centers_highlighted_entry() -> void:
 	var host: Control = Control.new()
 	host.size = Vector2(960, 200)

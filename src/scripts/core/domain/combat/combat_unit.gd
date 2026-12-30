@@ -9,6 +9,14 @@ enum BattleSide {
 }
 
 const BASIC_ATTACK_SOURCE_ID: String = "basic_attack"
+const DEFAULT_ENEMY_FORMATION_POSITIONS: Array[Vector2] = [
+	Vector2(0.16, 0.50), # Frontline center
+	Vector2(0.44, 0.24), # Midline top
+	Vector2(0.44, 0.76), # Midline bottom
+	Vector2(0.78, 0.50), # Backline center
+	Vector2(0.16, 0.20), # Frontline top
+	Vector2(0.78, 0.80), # Backline bottom
+]
 
 var uid: String = ""
 var display_name: String = ""
@@ -36,6 +44,9 @@ var status_effects: Array[StatusEffectInstance] = []
 var reserved_skill_slot: int = -1
 var reserved_is_manual: bool = false
 var is_boss: bool = false
+var is_overflow_boosted: bool = false
+var overflow_enemies: int = 0
+var overflow_stat_multiplier: float = 1.0
 var damage_done: int = 0
 var healing_done: int = 0
 var damage_taken: int = 0
@@ -85,7 +96,11 @@ static func from_enemy(
 	stage_effective_scale: float = -1.0,
 	boss_scale_multiplier: float = 1.35,
 	scale_base: float = 1.0,
-	scale_step: float = 0.10
+	scale_step: float = 0.10,
+	prestige_stat_multiplier: float = 1.0,
+	p_overflow_enemies: int = 0,
+	p_overflow_stat_multiplier: float = 1.0,
+	occupied_positions: Array[Vector2] = []
 ) -> CombatUnit:
 	var resolved_enemy: EnemyDefinition = enemy
 	if resolved_enemy == null and spawn_spec != null:
@@ -111,7 +126,7 @@ static func from_enemy(
 	if spawn_spec != null and spawn_spec.has_formation_override:
 		unit.formation_position = spawn_spec.formation_pos_override
 	else:
-		unit.formation_position = _compute_enemy_formation_pos(resolved_enemy, unit.slot_index)
+		unit.formation_position = _compute_enemy_formation_pos(resolved_enemy, unit.slot_index, occupied_positions)
 
 	var eff_scale: float = -1.0
 	var total_mult: float = 1.0
@@ -124,6 +139,16 @@ static func from_enemy(
 	else:
 		eff_scale = -1.0
 		total_mult = maxf(0.01, stage_scale_multiplier) * (spawn_spec.scale_mult if spawn_spec != null else 1.0)
+
+	var safe_prestige_mult: float = maxf(0.01, prestige_stat_multiplier)
+	if eff_scale > 0.0:
+		eff_scale *= safe_prestige_mult
+	else:
+		total_mult *= safe_prestige_mult
+
+	unit.overflow_enemies = maxi(0, p_overflow_enemies)
+	unit.overflow_stat_multiplier = maxf(1.0, p_overflow_stat_multiplier)
+	unit.is_overflow_boosted = (unit.overflow_enemies > 0 and unit.overflow_stat_multiplier > 1.0001)
 
 	var stats: StatGroup = resolved_enemy.build_scaled_stats(
 		map_tier,
@@ -164,19 +189,43 @@ func get_battle_log_name() -> String:
 	return "#%d %s" % [slot_index + 1, display_name]
 
 
-static func _compute_enemy_formation_pos(enemy: EnemyDefinition, idx: int) -> Vector2:
-	var x_coord: float = 0.22
+func has_overflow_boost() -> bool:
+	return (not is_hero) and is_overflow_boosted and overflow_enemies > 0 and overflow_stat_multiplier > 1.0001
+
+
+static func get_default_enemy_formation_position(slot_index: int) -> Vector2:
+	return DEFAULT_ENEMY_FORMATION_POSITIONS[posmod(slot_index, DEFAULT_ENEMY_FORMATION_POSITIONS.size())]
+
+
+static func _compute_enemy_formation_pos(
+	enemy: EnemyDefinition,
+	idx: int,
+	occupied: Array[Vector2] = []
+) -> Vector2:
+	if occupied.is_empty():
+		return get_default_enemy_formation_position(idx)
+
+	var order: Array[int] = [0, 4, 1, 2, 3, 5]
 	if enemy != null:
 		match enemy.formation_role:
 			"mid":
-				x_coord = 0.48
+				order = [1, 2, 0, 3, 4, 5]
 			"back":
-				x_coord = 0.78
-			_:
-				x_coord = 0.20
-	var y_slots: Array[float] = [0.50, 0.25, 0.75, 0.38]
-	var y_coord: float = y_slots[idx % y_slots.size()]
-	return Vector2(x_coord, y_coord)
+				order = [3, 5, 1, 2, 0, 4]
+
+	var best_candidate: Vector2 = get_default_enemy_formation_position(order[posmod(idx, order.size())])
+	var best_min_dist: float = -1.0
+	for slot_i: int in order:
+		var candidate: Vector2 = DEFAULT_ENEMY_FORMATION_POSITIONS[slot_i]
+		var min_dist: float = INF
+		for other: Vector2 in occupied:
+			min_dist = minf(min_dist, candidate.distance_to(other))
+		if min_dist >= Team.MIN_SPAWN_SPACING:
+			return candidate
+		if min_dist > best_min_dist:
+			best_min_dist = min_dist
+			best_candidate = candidate
+	return best_candidate
 
 
 func is_alive() -> bool:

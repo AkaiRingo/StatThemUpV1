@@ -6,6 +6,7 @@ extends RefCounted
 var victories_claimed: int = 0
 var map_id: String = ""
 var stage_number: int = 1
+var prestige_level: int = 0
 var elapsed_seconds_consumed: int = 0
 var remainder_seconds_preserved: int = 0
 var total_afk_seconds: int = 0
@@ -24,6 +25,7 @@ func _init(p_config: Dictionary = {}) -> void:
 	victories_claimed = maxi(0, int(p_config.get("victories_claimed", 0)))
 	map_id = str(p_config.get("map_id", ""))
 	stage_number = maxi(1, int(p_config.get("stage_number", 1)))
+	prestige_level = maxi(0, int(p_config.get("prestige_level", 0)))
 	elapsed_seconds_consumed = maxi(0, int(p_config.get("elapsed_seconds_consumed", 0)))
 	remainder_seconds_preserved = maxi(0, int(p_config.get("remainder_seconds_preserved", 0)))
 	var raw_total_sec: int = int(p_config.get("total_afk_seconds", elapsed_seconds_consumed + remainder_seconds_preserved))

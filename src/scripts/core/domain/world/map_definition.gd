@@ -191,19 +191,22 @@ func is_battle_stage(stage_number: int) -> bool:
 	return stage_def != null and stage_def.is_battle_stage()
 
 
-func get_recommended_level(stage_number: int) -> int:
+func get_recommended_level(stage_number: int, prestige_level: int = 0) -> int:
 	var total_stages: int = get_effective_stage_count()
 	var clamped: int = clampi(stage_number, 1, maxi(1, total_stages))
 	var stage_def: StageDefinition = get_stage_definition(clamped)
+	var base_rec: int = 1
 	if stage_def != null and stage_def.recommended_level > 0:
-		return stage_def.recommended_level
-	var rec: int = min_recommended_level + int(floor(float(clamped - 1) * level_per_stage))
-	if stage_def != null and stage_def.is_boss:
-		rec += 1
-	return maxi(1, rec)
+		base_rec = stage_def.recommended_level
+	else:
+		base_rec = min_recommended_level + int(floor(float(clamped - 1) * level_per_stage))
+		if stage_def != null and stage_def.is_boss:
+			base_rec += 1
+		base_rec = maxi(1, base_rec)
+	return PrestigeScaling.compute_recommended_level(base_rec, prestige_level)
 
 
-func build_encounter(stage_number: int) -> StageEncounter:
+func build_encounter(stage_number: int, prestige_level: int = 0) -> StageEncounter:
 	var total_stages: int = get_effective_stage_count()
 	var clamped: int = clampi(stage_number, 1, maxi(1, total_stages))
 	var chapter: StageChapterDefinition = get_chapter_for_stage(clamped)
@@ -217,6 +220,7 @@ func build_encounter(stage_number: int) -> StageEncounter:
 	var boss_scale_mult: float = chapter.boss_scale_multiplier if chapter != null else StageChapterDefinition.DEFAULT_BOSS_SCALE_MULTIPLIER
 	var stage_scale_mult: float = stage_def.scale_multiplier if stage_def != null else 1.0
 	var stage_eff_scale: float = stage_def.effective_scale if stage_def != null else -1.0
+	var eff_prestige: int = PrestigeScaling.clamp_prestige(prestige_level) if (stage_def != null and stage_def.is_battle_stage()) else 0
 
 	var resolved_enemies: Array[EnemyDefinition] = []
 	var resolved_spawns: Array[EnemySpawnSpec] = []
@@ -230,26 +234,70 @@ func build_encounter(stage_number: int) -> StageEncounter:
 			resolved_enemies.append(enemy_def)
 			resolved_spawns.append(spec.with_resolved_enemy_def(enemy_def))
 
-	var total_exp: int = 0
-	var total_aurum: int = 0
+	var base_exp: int = 0
+	var base_aurum: int = 0
 	if stage_def != null and stage_def.exp_reward_override >= 0:
-		total_exp = stage_def.exp_reward_override
+		base_exp = stage_def.exp_reward_override
 	else:
 		for enemy: EnemyDefinition in resolved_enemies:
-			total_exp += enemy.calculate_exp_reward(tier, clamped)
+			base_exp += enemy.calculate_exp_reward(tier, clamped)
 
 	if stage_def != null and stage_def.aurum_reward_override >= 0:
-		total_aurum = stage_def.aurum_reward_override
+		base_aurum = stage_def.aurum_reward_override
 	else:
 		for enemy: EnemyDefinition in resolved_enemies:
-			total_aurum += enemy.calculate_aurum_reward(tier, clamped)
+			base_aurum += enemy.calculate_aurum_reward(tier, clamped)
+
+	var total_exp: int = PrestigeScaling.scale_reward_amount(base_exp, eff_prestige)
+	var total_aurum: int = PrestigeScaling.scale_reward_amount(base_aurum, eff_prestige)
 
 	var eff_drop_table: StageDropTable = get_effective_drop_table(clamped)
 	if eff_drop_table != null and total_stages > 0:
 		eff_drop_table.default_map_stage_count = total_stages
 
+	var overflow_enemies: int = 0
+	var overflow_stat_mult: float = 1.0
+	var prestige_stat_mult: float = 1.0
+	var drop_chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(eff_prestige)
+	var bonus_rolls: int = PrestigeScaling.compute_bonus_rolls(eff_prestige)
 	var first_clear: Dictionary = stage_def.first_clear_rewards if stage_def != null else {}
 	var workstation_cfg: Dictionary = stage_def.workstation_config if stage_def != null else {}
+
+	if eff_prestige > 0 and stage_def != null and stage_def.is_battle_stage():
+		var reinforcement_pool: Array[EnemyDefinition] = PrestigeScaling.build_reinforcement_pool(stage_def, resolved_spawns)
+		var wave_info: Dictionary = PrestigeScaling.compute_wave_counts(
+			resolved_spawns.size(),
+			eff_prestige,
+			not reinforcement_pool.is_empty()
+		)
+		var actual_extra: int = int(wave_info["actual_extra"])
+		overflow_enemies = int(wave_info["overflow_enemies"])
+		overflow_stat_mult = float(wave_info["overflow_stat_mult"])
+		prestige_stat_mult = PrestigeScaling.compute_total_stat_multiplier(eff_prestige, overflow_stat_mult)
+
+		if actual_extra > 0 and not reinforcement_pool.is_empty():
+			var base_spawn_scale_by_id: Dictionary = {}
+			for b_spec: EnemySpawnSpec in resolved_spawns:
+				if b_spec != null and b_spec.enemy_def != null and not b_spec.resolve_is_boss(b_spec.enemy_def):
+					if not base_spawn_scale_by_id.has(b_spec.enemy_def.id):
+						base_spawn_scale_by_id[b_spec.enemy_def.id] = b_spec.scale_mult
+			for k: int in range(actual_extra):
+				var reinf_def: EnemyDefinition = reinforcement_pool[k % reinforcement_pool.size()]
+				var reinf_scale_mult: float = float(base_spawn_scale_by_id.get(reinf_def.id, 1.0))
+				resolved_enemies.append(reinf_def)
+				resolved_spawns.append(EnemySpawnSpec.new({
+					"enemy_id": reinf_def.id,
+					"enemy_def": reinf_def,
+					"scale_mult": reinf_scale_mult,
+				}))
+
+		first_clear = PrestigeScaling.build_milestone_first_clear_reward(
+			self,
+			clamped,
+			eff_prestige,
+			base_aurum,
+			eff_drop_table
+		)
 
 	return StageEncounter.new({
 		"map_id": id,
@@ -260,7 +308,7 @@ func build_encounter(stage_number: int) -> StageEncounter:
 		"is_boss_stage": boss_flag,
 		"enemies": resolved_enemies,
 		"enemy_spawns": resolved_spawns,
-		"recommended_level": get_recommended_level(clamped),
+		"recommended_level": get_recommended_level(clamped, eff_prestige),
 		"exp_reward": total_exp,
 		"aurum_reward": total_aurum,
 		"drop_table": eff_drop_table,
@@ -272,6 +320,12 @@ func build_encounter(stage_number: int) -> StageEncounter:
 		"map_stage_count": maxi(1, total_stages),
 		"first_clear_rewards": first_clear,
 		"workstation_config": workstation_cfg,
+		"prestige_level": eff_prestige,
+		"overflow_enemies": overflow_enemies,
+		"overflow_stat_multiplier": overflow_stat_mult,
+		"prestige_stat_multiplier": prestige_stat_mult,
+		"drop_chance_multiplier": drop_chance_mult,
+		"prestige_bonus_rolls": bonus_rolls,
 	})
 
 

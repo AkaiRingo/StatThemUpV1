@@ -5,6 +5,7 @@ extends PanelContainer
 ## height-limited 2x5 scrollable stage grid below, and "Go to" preview button at bottom.
 
 signal stage_selected(map_id: String, stage_number: int)
+signal prestige_selected(map_id: String, stage_number: int, prestige_level: int)
 signal go_to_requested(map_id: String, stage_number: int)
 
 const SLOT_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/slot_button_view.tscn")
@@ -18,6 +19,14 @@ const ENEMY_ICON_SLOT_SIZE: Vector2 = STAGE_DETAIL_SLOT_SIZE
 
 @onready var _map_title_label: Label = %MapTitleLabel
 @onready var _map_progress_label: Label = %MapProgressLabel
+@onready var _prestige_section: PanelContainer = %PrestigeSection
+@onready var _prestige_row: HBoxContainer = %PrestigeRow
+@onready var _prestige_label: Label = %PrestigeLabel
+@onready var _prestige_dec_button: Button = %PrestigeDecButton
+@onready var _prestige_value_label: Label = %PrestigeValueLabel
+@onready var _prestige_inc_button: Button = %PrestigeIncButton
+@onready var _prestige_max_button: Button = %PrestigeMaxButton
+@onready var _prestige_slider: HSlider = %PrestigeSlider
 @onready var _enemies_header_label: Label = %EnemiesHeaderLabel
 @onready var _enemies_list: HFlowContainer = %EnemiesList
 @onready var _first_clear_section: VBoxContainer = %FirstClearSection
@@ -36,6 +45,9 @@ var _dialogs_override: DialogService = null
 var _account_state_override: AccountState = null
 var _bound_account_state: AccountState = null
 var _selected_stage: int = 1
+var _selected_prestige: int = 0
+var _prestige_editable: bool = true
+var _syncing_prestige_slider: bool = false
 var _detail_only: bool = false
 var _current_encounter: StageEncounter = null
 
@@ -59,7 +71,8 @@ func init(
 	registry: ItemRegistry = null,
 	dialogs_svc: DialogService = null,
 	stage_number: int = -1,
-	detail_only: bool = false
+	detail_only: bool = false,
+	prestige_level: int = -1
 ) -> void:
 	_disconnect_progress_signals()
 	_map_id = map_id
@@ -83,6 +96,18 @@ func init(
 	else:
 		_selected_stage = 1
 
+	var target_prestige: int = 0
+	if prestige_level >= 0:
+		target_prestige = PrestigeScaling.clamp_prestige(prestige_level)
+	elif _progress != null and _progress.selected_map_id == _map_id and _progress.selected_stage == _selected_stage:
+		target_prestige = PrestigeScaling.clamp_prestige(_progress.selected_prestige)
+	elif _progress != null and _is_prestige_feature_unlocked():
+		target_prestige = _progress.get_default_prestige_for_stage(_map_id, _selected_stage, _resolve_account_state())
+	if _progress != null:
+		var max_sel_p: int = _progress.get_max_selectable_prestige(_map_id, _selected_stage, _resolve_account_state())
+		target_prestige = clampi(target_prestige, 0, max_sel_p)
+	_selected_prestige = target_prestige
+
 	_connect_progress_signals()
 	_connect_account_signals()
 	_apply_data()
@@ -100,7 +125,8 @@ func init_data(data: Variant) -> void:
 			r_val as ItemRegistry if r_val is ItemRegistry else null,
 			d_val as DialogService if d_val is DialogService else null,
 			int(dict.get("stage_number", -1)),
-			bool(dict.get("detail_only", false))
+			bool(dict.get("detail_only", false)),
+			int(dict.get("prestige_level", -1))
 		)
 	else:
 		init("")
@@ -124,6 +150,40 @@ func get_map() -> MapDefinition:
 
 func get_selected_stage() -> int:
 	return _selected_stage
+
+
+func get_selected_prestige() -> int:
+	return _selected_prestige
+
+
+func set_prestige_editable(editable: bool) -> void:
+	_prestige_editable = editable
+	if is_node_ready():
+		_apply_data()
+
+
+func is_prestige_stepper_visible() -> bool:
+	return _prestige_section != null and _prestige_section.visible
+
+
+func get_prestige_dec_button() -> Button:
+	return _prestige_dec_button
+
+
+func get_prestige_inc_button() -> Button:
+	return _prestige_inc_button
+
+
+func get_prestige_max_button() -> Button:
+	return _prestige_max_button
+
+
+func get_prestige_slider() -> HSlider:
+	return _prestige_slider
+
+
+func get_prestige_value_label() -> Label:
+	return _prestige_value_label
 
 
 func is_detail_only() -> bool:
@@ -180,10 +240,16 @@ func select_stage(stage_number: int) -> bool:
 		return false
 	if _progress != null and not _progress.is_stage_unlocked(_map_id, stage_number):
 		return false
+	var prev_stage: int = _selected_stage
 	_selected_stage = clampi(stage_number, 1, map_def.get_effective_stage_count())
+	if _selected_stage != prev_stage:
+		if _progress != null and _is_prestige_feature_unlocked():
+			_selected_prestige = _progress.get_default_prestige_for_stage(_map_id, _selected_stage, _resolve_account_state())
+		else:
+			_selected_prestige = 0
 	if _progress != null:
-		if _progress.selected_map_id != _map_id or _progress.selected_stage != _selected_stage:
-			_progress.select_stage(_map_id, _selected_stage)
+		if _progress.selected_map_id != _map_id or _progress.selected_stage != _selected_stage or _progress.selected_prestige != _selected_prestige:
+			_progress.select_stage(_map_id, _selected_stage, _selected_prestige)
 		else:
 			_apply_data()
 	else:
@@ -192,10 +258,46 @@ func select_stage(stage_number: int) -> bool:
 	return true
 
 
+func select_prestige(prestige_level: int) -> bool:
+	var map_def: MapDefinition = MapDefinition.get_by_id(_map_id)
+	if map_def == null or not map_def.is_battle_stage(_selected_stage):
+		return false
+	if not _is_prestige_feature_unlocked():
+		return false
+	if _progress == null:
+		return false
+	var acct: AccountState = _resolve_account_state()
+	var max_sel_p: int = _progress.get_max_selectable_prestige(_map_id, _selected_stage, acct)
+	var clamped_p: int = clampi(prestige_level, 0, max_sel_p)
+	if not _progress.is_prestige_unlocked(_map_id, _selected_stage, clamped_p, acct):
+		return false
+	_selected_prestige = clamped_p
+	if not _detail_only:
+		if _progress.selected_map_id != _map_id or _progress.selected_stage != _selected_stage or _progress.selected_prestige != _selected_prestige:
+			_progress.select_stage(_map_id, _selected_stage, _selected_prestige)
+		else:
+			_apply_data()
+	else:
+		_apply_data()
+	prestige_selected.emit(_map_id, _selected_stage, _selected_prestige)
+	return true
+
+
 func _ready() -> void:
 	ButtonFeedback.attach(_go_to_button, "ui_click", HapticsService.Preset.CONFIRM)
+	ButtonFeedback.attach(_prestige_dec_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_prestige_inc_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_prestige_max_button, "ui_click", HapticsService.Preset.TAP)
 	if not _go_to_button.pressed.is_connected(_on_go_to_button_pressed):
 		_go_to_button.pressed.connect(_on_go_to_button_pressed)
+	if not _prestige_dec_button.pressed.is_connected(_on_prestige_dec_pressed):
+		_prestige_dec_button.pressed.connect(_on_prestige_dec_pressed)
+	if not _prestige_inc_button.pressed.is_connected(_on_prestige_inc_pressed):
+		_prestige_inc_button.pressed.connect(_on_prestige_inc_pressed)
+	if not _prestige_max_button.pressed.is_connected(_on_prestige_max_pressed):
+		_prestige_max_button.pressed.connect(_on_prestige_max_pressed)
+	if not _prestige_slider.value_changed.is_connected(_on_prestige_slider_value_changed):
+		_prestige_slider.value_changed.connect(_on_prestige_slider_value_changed)
 	_apply_data()
 
 
@@ -208,6 +310,14 @@ func _exit_tree() -> void:
 	_clear_drop_slots()
 	if _go_to_button != null and is_instance_valid(_go_to_button) and _go_to_button.pressed.is_connected(_on_go_to_button_pressed):
 		_go_to_button.pressed.disconnect(_on_go_to_button_pressed)
+	if _prestige_dec_button != null and is_instance_valid(_prestige_dec_button) and _prestige_dec_button.pressed.is_connected(_on_prestige_dec_pressed):
+		_prestige_dec_button.pressed.disconnect(_on_prestige_dec_pressed)
+	if _prestige_inc_button != null and is_instance_valid(_prestige_inc_button) and _prestige_inc_button.pressed.is_connected(_on_prestige_inc_pressed):
+		_prestige_inc_button.pressed.disconnect(_on_prestige_inc_pressed)
+	if _prestige_max_button != null and is_instance_valid(_prestige_max_button) and _prestige_max_button.pressed.is_connected(_on_prestige_max_pressed):
+		_prestige_max_button.pressed.disconnect(_on_prestige_max_pressed)
+	if _prestige_slider != null and is_instance_valid(_prestige_slider) and _prestige_slider.value_changed.is_connected(_on_prestige_slider_value_changed):
+		_prestige_slider.value_changed.disconnect(_on_prestige_slider_value_changed)
 
 
 func _notification(what: int) -> void:
@@ -229,11 +339,21 @@ func _apply_data() -> void:
 
 	var total_stages: int = map_def.get_effective_stage_count()
 	_selected_stage = clampi(_selected_stage, 1, total_stages)
+	var acct: AccountState = _resolve_account_state()
+	var prestige_unlocked: bool = _is_prestige_feature_unlocked()
+	if acct != null and not prestige_unlocked:
+		_selected_prestige = 0
+	elif _progress != null:
+		var max_sel_p: int = _progress.get_max_selectable_prestige(map_def.id, _selected_stage, acct)
+		_selected_prestige = clampi(_selected_prestige, 0, max_sel_p)
+	else:
+		_selected_prestige = PrestigeScaling.clamp_prestige(_selected_prestige)
 	var cleared_in_map: int = _progress.get_highest_cleared_stage(map_def.id) if _progress != null else 0
 
 	_map_progress_label.visible = not _detail_only
 	_map_progress_label.text = "%d/%d %s" % [cleared_in_map, total_stages, tr("WORLD_MAP_CLEARED")]
 
+	_update_prestige_stepper(map_def, prestige_unlocked, acct)
 	_rebuild_stage_details(map_def)
 	_stage_grid_scroll.visible = not _detail_only
 	_go_to_button.visible = not _detail_only
@@ -243,13 +363,37 @@ func _apply_data() -> void:
 		_rebuild_stage_grid(map_def, total_stages)
 
 
+func _update_prestige_stepper(map_def: MapDefinition, prestige_unlocked: bool, acct: AccountState) -> void:
+	if _prestige_section == null:
+		return
+	var highest_cleared_p: int = _progress.get_highest_cleared_prestige(map_def.id, _selected_stage) if _progress != null else -1
+	var can_show: bool = prestige_unlocked and map_def.is_battle_stage(_selected_stage) and highest_cleared_p >= 0
+	_prestige_section.visible = can_show
+	if not can_show:
+		return
+	var max_sel_p: int = _progress.get_max_selectable_prestige(map_def.id, _selected_stage, acct) if _progress != null else 0
+	_prestige_label.text = tr("PRESTIGE_LABEL")
+	_prestige_value_label.text = tr("PRESTIGE_VALUE_FMT") % [_selected_prestige, GameConfiguration.get_max_prestige_level()]
+	_prestige_dec_button.disabled = (not _prestige_editable) or (_selected_prestige <= 0)
+	_prestige_inc_button.disabled = (not _prestige_editable) or (_selected_prestige >= max_sel_p)
+	_prestige_max_button.text = tr("PRESTIGE_MAX_SHORT")
+	_prestige_max_button.disabled = (not _prestige_editable) or (_selected_prestige >= max_sel_p)
+	_syncing_prestige_slider = true
+	_prestige_slider.min_value = 0.0
+	_prestige_slider.max_value = float(maxi(1, max_sel_p))
+	_prestige_slider.step = 1.0
+	_prestige_slider.value = float(_selected_prestige)
+	_prestige_slider.editable = _prestige_editable and (max_sel_p > 0)
+	_syncing_prestige_slider = false
+
+
 func _rebuild_stage_details(map_def: MapDefinition) -> void:
-	_current_encounter = map_def.build_encounter(_selected_stage)
+	_current_encounter = map_def.build_encounter(_selected_stage, _selected_prestige)
 	_enemies_header_label.text = tr("WORLD_MAP_ENEMIES")
 	_drops_header_label.text = tr("WORLD_MAP_DROPS")
 	_go_to_button.text = tr("WORLD_MAP_GO_TO")
 
-	var stage_title: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), _selected_stage]
+	var stage_title: String = PrestigeScaling.format_stage_label(map_def.tier, _selected_stage, _selected_prestige)
 	if _current_encounter.is_boss_stage:
 		stage_title = "%s · [%s]" % [stage_title, tr("WORLD_MAP_BOSS_BADGE")]
 	_map_title_label.text = "%s · %s" % [map_def.get_localized_name(), stage_title]
@@ -286,7 +430,8 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_current_encounter.map_tier,
 			_current_encounter.stage_number,
 			_current_encounter.is_boss_stage,
-			_current_encounter.map_stage_count
+			_current_encounter.map_stage_count,
+			_selected_prestige
 		)
 		for chance_info: Dictionary in unique_drops:
 			var def: ItemDefinition = chance_info.get("definition", null) as ItemDefinition
@@ -304,7 +449,8 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_current_encounter.stage_number,
 			_current_encounter.is_boss_stage,
 			_current_encounter.map_tier,
-			_current_encounter.map_stage_count
+			_current_encounter.map_stage_count,
+			_selected_prestige
 		)
 		for char_info: Dictionary in char_drops:
 			var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -323,7 +469,8 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 				_registry,
 				_current_encounter.stage_number,
 				_current_encounter.is_boss_stage,
-				discovered_map
+				discovered_map,
+				_selected_prestige
 			)
 			for rune_info: Dictionary in rune_drops:
 				var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -384,14 +531,18 @@ func _build_enemy_card(enemy: EnemyDefinition, enemy_idx: int) -> PanelContainer
 	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	card.clip_contents = true
+	var is_overflow: bool = (_current_encounter != null and _current_encounter.has_overflow_enemies())
 	var card_style: StyleBoxFlat = StyleBoxFlat.new()
 	card_style.set_corner_radius_all(8)
-	card_style.set_border_width_all(3 if enemy.is_boss else 2)
+	card_style.set_border_width_all(3 if (enemy.is_boss or is_overflow) else 2)
 	card_style.content_margin_left = 0.0
 	card_style.content_margin_top = 0.0
 	card_style.content_margin_right = 0.0
 	card_style.content_margin_bottom = 0.0
-	if enemy.is_boss:
+	if is_overflow:
+		card_style.bg_color = Color(0.18, 0.10, 0.26, 0.96)
+		card_style.border_color = Color(0.76, 0.42, 0.98, 0.98)
+	elif enemy.is_boss:
 		card_style.bg_color = Color(0.20, 0.11, 0.13, 0.96)
 		card_style.border_color = Color(0.95, 0.45, 0.34, 0.95)
 	else:
@@ -466,12 +617,18 @@ func _on_enemy_card_pressed(enemy: EnemyDefinition, slot_index: int) -> void:
 	var boss_scale_mult: float = StageChapterDefinition.DEFAULT_BOSS_SCALE_MULTIPLIER
 	var scale_base: float = StageChapterDefinition.DEFAULT_SCALE_BASE
 	var scale_step: float = StageChapterDefinition.DEFAULT_SCALE_STEP
+	var prestige_stat_mult: float = 1.0
+	var overflow_enemies: int = 0
+	var overflow_stat_mult: float = 1.0
 	if _current_encounter != null:
 		stage_scale_mult = _current_encounter.stage_scale_multiplier
 		stage_eff_scale = _current_encounter.stage_effective_scale
 		boss_scale_mult = _current_encounter.boss_scale_multiplier
 		scale_base = _current_encounter.scale_base
 		scale_step = _current_encounter.scale_step
+		prestige_stat_mult = _current_encounter.prestige_stat_multiplier
+		overflow_enemies = _current_encounter.overflow_enemies
+		overflow_stat_mult = _current_encounter.overflow_stat_multiplier
 		if slot_index >= 0 and slot_index < _current_encounter.enemy_spawns.size():
 			spawn_spec = _current_encounter.enemy_spawns[slot_index]
 	var preview_unit: CombatUnit = CombatUnit.from_enemy(
@@ -485,16 +642,40 @@ func _on_enemy_card_pressed(enemy: EnemyDefinition, slot_index: int) -> void:
 		stage_eff_scale,
 		boss_scale_mult,
 		scale_base,
-		scale_step
+		scale_step,
+		prestige_stat_mult,
+		overflow_enemies,
+		overflow_stat_mult
 	)
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_SCENE.instantiate() as EnemyDetailView
 	enemy_view.set_dialog_service(dialogs_svc)
-	enemy_view.init(preview_unit, map_tier, stage_num)
+	enemy_view.init(preview_unit, map_tier, stage_num, dialogs_svc, _selected_prestige)
 	dialogs_svc.open(enemy_view, false)
 
 
 func _on_stage_button_pressed(stage_number: int) -> void:
 	select_stage(stage_number)
+
+
+func _on_prestige_dec_pressed() -> void:
+	select_prestige(_selected_prestige - 1)
+
+
+func _on_prestige_inc_pressed() -> void:
+	select_prestige(_selected_prestige + 1)
+
+
+func _on_prestige_max_pressed() -> void:
+	if _progress == null:
+		return
+	var max_sel_p: int = _progress.get_max_selectable_prestige(_map_id, _selected_stage, _resolve_account_state())
+	select_prestige(max_sel_p)
+
+
+func _on_prestige_slider_value_changed(new_value: float) -> void:
+	if _syncing_prestige_slider or not _prestige_editable:
+		return
+	select_prestige(int(round(new_value)))
 
 
 func _on_drop_slot_pressed(chance_info: Dictionary) -> void:
@@ -504,7 +685,7 @@ func _on_drop_slot_pressed(chance_info: Dictionary) -> void:
 	var map_def: MapDefinition = MapDefinition.get_by_id(_map_id)
 	var subtitle: String = ""
 	if map_def != null:
-		var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), _selected_stage]
+		var stage_str: String = PrestigeScaling.format_stage_label(map_def.tier, _selected_stage, _selected_prestige)
 		if _current_encounter != null and _current_encounter.is_boss_stage:
 			stage_str = "%s · [%s]" % [stage_str, tr("WORLD_MAP_BOSS_BADGE")]
 		subtitle = "%s · %s" % [map_def.get_localized_name(), stage_str]
@@ -518,6 +699,11 @@ func _on_go_to_button_pressed() -> void:
 		return
 	if _progress != null and not _progress.is_stage_unlocked(_map_id, _selected_stage):
 		return
+	if _progress != null:
+		var acct: AccountState = _resolve_account_state()
+		var max_sel_p: int = _progress.get_max_selectable_prestige(_map_id, _selected_stage, acct)
+		var eff_p: int = clampi(_selected_prestige, 0, max_sel_p)
+		_progress.select_stage(_map_id, _selected_stage, eff_p)
 	stage_selected.emit(_map_id, _selected_stage)
 	go_to_requested.emit(_map_id, _selected_stage)
 
@@ -603,9 +789,15 @@ func _is_runes_feature_unlocked() -> bool:
 	return acct != null and LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES)
 
 
+func _is_prestige_feature_unlocked() -> bool:
+	var acct: AccountState = _resolve_account_state()
+	return acct != null and LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_STAGE_PRESTIGE)
+
+
 func _on_progress_changed() -> void:
 	if not _detail_only and _progress != null and _progress.selected_map_id == _map_id:
 		_selected_stage = maxi(1, _progress.selected_stage)
+		_selected_prestige = maxi(0, _progress.selected_prestige)
 	_apply_data()
 
 
@@ -638,12 +830,24 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 	_clear_first_clear_slots()
 	if _first_clear_section == null or _current_encounter == null:
 		return
+	var preview_milestone: int = PrestigeScaling.get_milestone_for_preview(_selected_prestige) if _selected_prestige > 0 else 0
 	var fc: Dictionary = _current_encounter.first_clear_rewards
+	if _selected_prestige > 0 and (_selected_prestige != preview_milestone or fc.is_empty()):
+		var base_enc: StageEncounter = map_def.build_encounter(_selected_stage, 0)
+		var base_aurum: int = base_enc.aurum_reward if base_enc != null else 0
+		fc = PrestigeScaling.build_milestone_first_clear_reward(
+			map_def,
+			_selected_stage,
+			preview_milestone,
+			base_aurum,
+			_current_encounter.drop_table
+		)
 	if fc.is_empty():
 		_first_clear_section.visible = false
 		return
 
 	var fc_aurum: int = maxi(0, int(fc.get("aurum", 0)))
+	var fc_mastery: int = maxi(0, int(fc.get("mastery_exp", 0)))
 	var raw_items: Variant = fc.get("items", [])
 	var items_arr: Array = raw_items as Array if raw_items is Array else []
 	var raw_runes: Variant = fc.get("runes", [])
@@ -651,14 +855,24 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 	var raw_chars: Variant = fc.get("characters", [])
 	var chars_arr: Array = raw_chars as Array if raw_chars is Array else []
 
-	if fc_aurum <= 0 and items_arr.is_empty() and runes_arr.is_empty() and chars_arr.is_empty():
+	if fc_aurum <= 0 and fc_mastery <= 0 and items_arr.is_empty() and runes_arr.is_empty() and chars_arr.is_empty():
 		_first_clear_section.visible = false
 		return
 
 	_first_clear_section.visible = true
-	_first_clear_header_label.text = tr("WORLD_MAP_FIRST_CLEAR_TITLE")
+	if _selected_prestige > 0:
+		_first_clear_header_label.text = tr("WORLD_MAP_FIRST_CLEAR_PRESTIGE_FMT") % [tr("WORLD_MAP_FIRST_CLEAR_TITLE"), preview_milestone]
+	else:
+		_first_clear_header_label.text = tr("WORLD_MAP_FIRST_CLEAR_TITLE")
 
-	var is_cleared: bool = _progress != null and _progress.is_stage_cleared(map_def.id, _selected_stage)
+	var is_cleared: bool = (
+		_progress != null
+		and (
+			_progress.is_stage_prestige_cleared(map_def.id, _selected_stage, preview_milestone)
+			if _selected_prestige > 0
+			else _progress.is_stage_cleared(map_def.id, _selected_stage)
+		)
+	)
 	_first_clear_row.modulate = Color(0.65, 0.65, 0.72, 0.65) if is_cleared else Color.WHITE
 
 	if fc_aurum > 0:
@@ -671,6 +885,17 @@ func _rebuild_first_clear_rewards(map_def: MapDefinition) -> void:
 		_first_clear_row.add_child(fc_cur_slot)
 		_first_clear_slots.append(fc_cur_slot)
 		_first_clear_slot_callbacks.append({"slot": fc_cur_slot, "callback": fc_cur_cb})
+
+	if fc_mastery > 0:
+		var fc_mastery_entry: CurrencyRewardEntry = CurrencyRewardEntry.create_mastery_exp(fc_mastery, true)
+		var fc_mas_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+		fc_mas_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
+		fc_mas_slot.init_currency_reward(fc_mastery_entry)
+		var fc_mas_cb: Callable = _on_drop_slot_pressed.bind(fc_mastery_entry.to_drop_preview_dict())
+		fc_mas_slot.pressed.connect(fc_mas_cb)
+		_first_clear_row.add_child(fc_mas_slot)
+		_first_clear_slots.append(fc_mas_slot)
+		_first_clear_slot_callbacks.append({"slot": fc_mas_slot, "callback": fc_mas_cb})
 
 	if _registry != null:
 		for raw_item_entry: Variant in items_arr:

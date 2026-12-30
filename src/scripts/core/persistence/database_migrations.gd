@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 18
+const LATEST_SCHEMA_VERSION: int = 19
 
 
 static func get_default_migrations() -> Dictionary:
@@ -26,6 +26,7 @@ static func get_default_migrations() -> Dictionary:
 		16: _v16_statements(),
 		17: _v17_statements(),
 		18: _v18_statements(),
+		19: _v19_statements(),
 	}
 
 
@@ -359,4 +360,13 @@ static func _v17_statements() -> Array[String]:
 static func _v18_statements() -> Array[String]:
 	return [
 		"ALTER TABLE account_state ADD COLUMN unlocked_library_nodes_json TEXT NOT NULL DEFAULT '[]';",
+	]
+
+
+static func _v19_statements() -> Array[String]:
+	return [
+		"ALTER TABLE world_map_progress ADD COLUMN cleared_prestige_json TEXT NOT NULL DEFAULT '{}';",
+		"ALTER TABLE world_map_progress ADD COLUMN selected_prestige INTEGER NOT NULL DEFAULT 0;",
+		"ALTER TABLE afk_sessions ADD COLUMN target_prestige INTEGER NOT NULL DEFAULT 0;",
+		"ALTER TABLE combat_replays ADD COLUMN prestige_level INTEGER NOT NULL DEFAULT 0;",
 	]

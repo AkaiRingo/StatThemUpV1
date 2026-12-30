@@ -650,3 +650,18 @@ LIBRARY_NODE_TREE_RESET_NAME,Tree Reset,Tree-Reset
 LIBRARY_NODE_TREE_RESET_DESC,"Unlocks resetting hero skill trees in the Library.","Schaltet das Zurücksetzen von Helden-Skilltrees in der Bibliothek frei."
 TOAST_LIBRARY_NODE_UNLOCKED_FMT,"Unlocked %s!","%s freigeschaltet!"
 SKILL_RUNES_LOCKED_IN_LIBRARY,"Runes (Unlock in Library)","Runen (In Bibliothek freischalten)"
+WORLD_MAP_STAGE_PRESTIGE_FMT,Stage %s-%d-%d,Abschnitt %s-%d-%d
+LIBRARY_NODE_PRESTIGE_NAME,Stage Prestige,Stage-Prestige
+LIBRARY_NODE_PRESTIGE_DESC,"Unlocks Stage Prestige (P1-P10) for cleared stages with stronger enemies and better loot.","Schaltet Stage-Prestige (P1-P10) für abgeschlossene Stages mit stärkeren Gegnern und besserer Beute frei."
+PRESTIGE_LABEL,Prestige,Prestige
+PRESTIGE_VALUE_FMT,P%d / P%d,P%d / P%d
+WORLD_MAP_FIRST_CLEAR_PRESTIGE_FMT,"%s (P%d)","%s (P%d)"
+WORLD_MAP_DROP_PRESTIGE_ROLLS_FMT,"Prestige P%d: +%d bonus rolls & higher rarity","Prestige P%d: +%d Bonus-Würfe & höhere Seltenheit"
+WORLD_MAP_DROP_PRESTIGE_RARITY_FMT,"Prestige P%d: higher rarity","Prestige P%d: höhere Seltenheit"
+WORLD_MAP_DROP_PRESTIGE_CHANCE_FMT,"Prestige P%d: x%.2f drop chance","Prestige P%d: x%.2f Drop-Chance"
+ENEMY_OVERFLOW_BADGE_FMT,"Overflow +%d (x%.2f Stats)","Overflow +%d (x%.2f Werte)"
+REWARD_MASTERY_EXP_NAME,Mastery Essence,Meisterschafts-Essenz
+REWARD_MASTERY_EXP_DESC,Added directly to your account Mastery Essence pool.,Wird direkt deiner Konto-Meisterschafts-Essenz gutgeschrieben.
+PRESTIGE_MAX_SHORT,MAX,MAX
+BATTLE_PRESTIGE_DOWN_SHORT,Prestige -1,Prestige -1
+BATTLE_PRESTIGE_UP_SHORT,Prestige +1,Prestige +1

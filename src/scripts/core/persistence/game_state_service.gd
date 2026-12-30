@@ -18,7 +18,7 @@ signal state_reset()
 const DEFAULT_GAME_CONFIG_PATH: String = GameConfiguration.DEFAULT_CONFIG_PATH
 const DEFAULT_CATALOG_PATH: String = "res://data/item_catalog.tres"
 const DEFAULT_STARTER_CONFIG_PATH: String = "res://data/starter_inventory.tres"
-const DEFAULT_STARTER_TEAM_CONFIG_PATH: String = "res://data/starter_team.tres"
+const DEFAULT_STARTER_TEAM_CONFIG_PATH: String = "res://data/starter_team_default.tres"
 const STARTER_SEEDED_KEY_PREFIX: String = "inventory.starter_seeded."
 const TEAM_STARTER_SEEDED_KEY_PREFIX: String = "team.starter_seeded."
 
@@ -34,6 +34,12 @@ var _starter_config: StarterInventoryConfig = null
 var _starter_team_config: StarterTeamConfig = null
 var _use_default_resources: bool = true
 var _explicit_game_configuration: bool = false
+var _explicit_registry: bool = false
+var _explicit_starter_config: bool = false
+var _explicit_starter_team_config: bool = false
+var _game_config_file_mtime: int = 0
+var _starter_inv_file_mtime: int = 0
+var _starter_team_file_mtime: int = 0
 var _inventory_id: String = InventoryRepository.PLAYER_INVENTORY_ID
 var _team_id: String = TeamRepository.PLAYER_TEAM_ID
 var _world_id: String = WorldAfkRepository.PLAYER_WORLD_ID
@@ -73,6 +79,9 @@ func _init(
 	_settings = p_settings
 	game_configuration = p_game_configuration
 	_explicit_game_configuration = (p_game_configuration != null)
+	_explicit_registry = (p_registry != null)
+	_explicit_starter_config = (p_starter_config != null)
+	_explicit_starter_team_config = (p_starter_team_config != null)
 	_registry = p_registry
 	_use_default_resources = (p_registry == null and p_game_configuration == null)
 	_starter_config = p_starter_config
@@ -90,26 +99,7 @@ func _ready() -> void:
 	if _settings == null:
 		var node: AppSettingsService = get_node_or_null("/root/AppSettings") as AppSettingsService
 		_settings = node if node != null else AppSettingsService.instance
-	if game_configuration == null and _use_default_resources:
-		game_configuration = GameConfiguration.load_default()
-	if game_configuration != null:
-		if self == get_node_or_null("/root/GameState") or _explicit_game_configuration or not GameConfiguration.has_active():
-			GameConfiguration.set_active(game_configuration)
-		if _registry == null and game_configuration.item_catalog != null:
-			_registry = ItemRegistry.from_catalog(game_configuration.item_catalog)
-		if _starter_config == null and (_use_default_resources or _explicit_game_configuration) and game_configuration.starter_inventory != null:
-			_starter_config = game_configuration.starter_inventory
-		if _starter_team_config == null and (_use_default_resources or _explicit_game_configuration) and game_configuration.starter_team != null:
-			_starter_team_config = game_configuration.starter_team
-	if _registry == null:
-		var catalog: ItemCatalog = null
-		if ResourceLoader.exists(DEFAULT_CATALOG_PATH):
-			catalog = ResourceLoader.load(DEFAULT_CATALOG_PATH) as ItemCatalog
-		_registry = ItemRegistry.from_catalog(catalog) if catalog != null else ItemRegistry.create_default()
-	if _starter_config == null and _use_default_resources and ResourceLoader.exists(DEFAULT_STARTER_CONFIG_PATH):
-		_starter_config = ResourceLoader.load(DEFAULT_STARTER_CONFIG_PATH) as StarterInventoryConfig
-	if _starter_team_config == null and _use_default_resources and ResourceLoader.exists(DEFAULT_STARTER_TEAM_CONFIG_PATH):
-		_starter_team_config = ResourceLoader.load(DEFAULT_STARTER_TEAM_CONFIG_PATH) as StarterTeamConfig
+	_apply_game_configuration(false)
 	if _settings != null and not _settings.data_reset.is_connected(_on_settings_data_reset):
 		_settings.data_reset.connect(_on_settings_data_reset)
 	load_or_create_inventory()
@@ -152,6 +142,11 @@ func _notification(what: int) -> void:
 			handle_app_resumed()
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			handle_app_quit()
+
+
+func reload_configuration_from_disk() -> bool:
+	_apply_game_configuration(true)
+	return game_configuration != null
 
 
 func get_game_configuration() -> GameConfiguration:
@@ -394,7 +389,7 @@ func load_or_create_afk_state() -> AfkState:
 	var resumed_added: int = 0
 	var ended_offline: bool = false
 	if loaded == null:
-		loaded = AfkState.new()
+		loaded = AfkState.new({"cap_hours": GameConfiguration.get_default_afk_cap_hours()})
 		if db != null:
 			WorldAfkRepository.save_afk_state(db, loaded, _afk_id)
 	elif loaded.is_away:
@@ -515,6 +510,7 @@ func clear_combat_replays(battle_mode: String = "") -> bool:
 
 
 func reset_game_state() -> bool:
+	_apply_game_configuration(false)
 	_disconnect_inventory_signals()
 	_disconnect_team_signals()
 	_disconnect_world_signals()
@@ -538,7 +534,7 @@ func reset_game_state() -> bool:
 	_inventory = _create_initial_inventory()
 	_team = _create_initial_team()
 	_world_map_progress = WorldMapProgress.new()
-	_afk_state = AfkState.new()
+	_afk_state = AfkState.new({"cap_hours": GameConfiguration.get_default_afk_cap_hours()})
 	_account_state = AccountState.new(0, _account_id)
 	if db != null:
 		ok = InventoryRepository.save_inventory(db, _inventory) and ok
@@ -592,10 +588,64 @@ func _has_starter_team_content() -> bool:
 	return _starter_team_config != null and _starter_team_config.has_starter_content()
 
 
+static func _get_resource_mtime(path: String) -> int:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return 0
+	return int(FileAccess.get_modified_time(path))
+
+
+func _apply_game_configuration(force_reload_disk: bool = false) -> void:
+	if _use_default_resources:
+		var cfg_mtime: int = _get_resource_mtime(DEFAULT_GAME_CONFIG_PATH)
+		if force_reload_disk or game_configuration == null or (cfg_mtime > 0 and cfg_mtime != _game_config_file_mtime):
+			var reloaded: GameConfiguration = GameConfiguration.reload_default() if (force_reload_disk or game_configuration != null) else GameConfiguration.load_default()
+			if reloaded != null:
+				game_configuration = reloaded
+			_game_config_file_mtime = cfg_mtime
+			_starter_inv_file_mtime = _get_resource_mtime(game_configuration.starter_inventory.resource_path) if (game_configuration != null and game_configuration.starter_inventory != null) else 0
+			_starter_team_file_mtime = _get_resource_mtime(game_configuration.starter_team.resource_path) if (game_configuration != null and game_configuration.starter_team != null) else 0
+		elif game_configuration != null:
+			if game_configuration.starter_team != null and not game_configuration.starter_team.resource_path.is_empty():
+				var team_path: String = game_configuration.starter_team.resource_path
+				var team_mtime: int = _get_resource_mtime(team_path)
+				if team_mtime > 0 and team_mtime != _starter_team_file_mtime:
+					var reloaded_team: StarterTeamConfig = ResourceLoader.load(team_path, "", ResourceLoader.CACHE_MODE_REPLACE) as StarterTeamConfig
+					if reloaded_team != null:
+						game_configuration.starter_team = reloaded_team
+					_starter_team_file_mtime = team_mtime
+			if game_configuration.starter_inventory != null and not game_configuration.starter_inventory.resource_path.is_empty():
+				var inv_path: String = game_configuration.starter_inventory.resource_path
+				var inv_mtime: int = _get_resource_mtime(inv_path)
+				if inv_mtime > 0 and inv_mtime != _starter_inv_file_mtime:
+					var reloaded_inv: StarterInventoryConfig = ResourceLoader.load(inv_path, "", ResourceLoader.CACHE_MODE_REPLACE) as StarterInventoryConfig
+					if reloaded_inv != null:
+						game_configuration.starter_inventory = reloaded_inv
+					_starter_inv_file_mtime = inv_mtime
+	if game_configuration != null:
+		if self == get_node_or_null("/root/GameState") or _explicit_game_configuration or not GameConfiguration.has_active():
+			GameConfiguration.set_active(game_configuration)
+		if not _explicit_registry and game_configuration.item_catalog != null:
+			_registry = ItemRegistry.from_catalog(game_configuration.item_catalog)
+		if not _explicit_starter_config and (_use_default_resources or _explicit_game_configuration):
+			_starter_config = game_configuration.starter_inventory
+		if not _explicit_starter_team_config and (_use_default_resources or _explicit_game_configuration):
+			_starter_team_config = game_configuration.starter_team
+	if _registry == null:
+		var catalog: ItemCatalog = null
+		if ResourceLoader.exists(DEFAULT_CATALOG_PATH):
+			catalog = ResourceLoader.load(DEFAULT_CATALOG_PATH) as ItemCatalog
+		_registry = ItemRegistry.from_catalog(catalog) if catalog != null else ItemRegistry.create_default()
+	if game_configuration == null and _use_default_resources:
+		if not _explicit_starter_config and _starter_config == null and ResourceLoader.exists(DEFAULT_STARTER_CONFIG_PATH):
+			_starter_config = ResourceLoader.load(DEFAULT_STARTER_CONFIG_PATH) as StarterInventoryConfig
+		if not _explicit_starter_team_config and _starter_team_config == null and ResourceLoader.exists(DEFAULT_STARTER_TEAM_CONFIG_PATH):
+			_starter_team_config = ResourceLoader.load(DEFAULT_STARTER_TEAM_CONFIG_PATH) as StarterTeamConfig
+
+
 func _create_initial_inventory() -> Inventory:
 	if _starter_config != null:
 		return _starter_config.create_inventory(_registry, _inventory_id)
-	return Inventory.new(GameConfig.INVENTORY_DEFAULT_SIZE, Wallet.new(0), [], _inventory_id)
+	return Inventory.new(GameConfiguration.get_default_inventory_size(), Wallet.new(0), [], _inventory_id)
 
 
 func _create_initial_team() -> Team:

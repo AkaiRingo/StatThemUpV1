@@ -5,7 +5,7 @@
 [ext_resource type="Resource" path="res://data/enemy_catalog.tres" id="3_enemies"]
 [ext_resource type="Resource" path="res://data/map_catalog.tres" id="4_maps"]
 [ext_resource type="Resource" path="res://data/starter_inventory.tres" id="5_starter_inv"]
-[ext_resource type="Resource" path="res://data/starter_team.tres" id="6_starter_team"]
+[ext_resource type="Resource" path="res://data/starter_team_default.tres" id="6_starter_team"]
 
 [resource]
 script = ExtResource("1_game_cfg")

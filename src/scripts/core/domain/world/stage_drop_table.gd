@@ -54,7 +54,8 @@ func get_rarity_weights_for_stage(
 	stage_number: int,
 	is_boss: bool,
 	map_stage_count: int = -1,
-	weights_override: Dictionary = {}
+	weights_override: Dictionary = {},
+	prestige_level: int = 0
 ) -> Dictionary:
 	var eff_override: Dictionary = weights_override if not weights_override.is_empty() else rarity_weights_override
 	if not eff_override.is_empty():
@@ -67,20 +68,27 @@ func get_rarity_weights_for_stage(
 				override_out[parsed_rt] = maxf(0.0, float(eff_override[raw_k]))
 		return override_out
 
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
 	var eff_stage_count: int = maxi(1, map_stage_count if map_stage_count > 0 else default_map_stage_count)
 	var tier: int = maxi(1, map_tier)
 	var stage: int = clampi(stage_number, 1, eff_stage_count)
 	var denom: float = maxf(1.0, float(eff_stage_count * 3 - 1))
-	var progress: float = clampf(float((tier - 1) * eff_stage_count + (stage - 1)) / denom, 0.0, 1.0)
+	var base_progress: float = clampf(float((tier - 1) * eff_stage_count + (stage - 1)) / denom, 0.0, 1.0)
+	var progress: float = clampf(base_progress + PrestigeScaling.compute_rarity_progress_shift(p), 0.0, 1.0)
 	var legendary_stage_gate: int = maxi(1, int(ceil(float(eff_stage_count) * 0.5)))
 	var mythic_stage_gate: int = maxi(1, int(ceil(float(eff_stage_count) * (2.0 / 3.0))))
 
+	var rare_unlocked: bool = (tier > 1 or stage >= 3 or is_boss or p >= 1)
+	var epic_unlocked: bool = (tier >= 2 or stage >= 10 or is_boss or p >= 3)
+	var legendary_unlocked: bool = (tier >= 3 or (tier >= 2 and (stage >= legendary_stage_gate or is_boss)) or p >= 6)
+	var mythic_unlocked: bool = ((tier >= 3 and (stage >= mythic_stage_gate or is_boss)) or p >= 8)
+
 	var common_w: float = maxf(0.10, 0.72 - progress * 0.56 - (0.14 if is_boss else 0.0))
 	var uncommon_w: float = 0.24 + progress * 0.20 + (0.10 if is_boss else 0.0)
-	var rare_w: float = (0.06 + progress * 0.28 + (0.16 if is_boss else 0.0)) if (tier > 1 or stage >= 3 or is_boss) else 0.0
-	var epic_w: float = maxf(0.0, 0.02 + progress * 0.20 + (0.14 if is_boss else 0.0)) if (tier >= 2 or stage >= 10 or is_boss) else 0.0
-	var legendary_w: float = maxf(0.0, (progress - 0.22) * 0.16 + (0.08 if is_boss else 0.0)) if (tier >= 3 or (tier >= 2 and (stage >= legendary_stage_gate or is_boss))) else 0.0
-	var mythic_w: float = maxf(0.0, (progress - 0.52) * 0.10 + (0.05 if is_boss else 0.0)) if (tier >= 3 and (stage >= mythic_stage_gate or is_boss)) else 0.0
+	var rare_w: float = (0.06 + progress * 0.28 + (0.16 if is_boss else 0.0)) if rare_unlocked else 0.0
+	var epic_w: float = maxf(0.0, 0.02 + progress * 0.20 + (0.14 if is_boss else 0.0)) if epic_unlocked else 0.0
+	var legendary_w: float = maxf(0.005 if p >= 6 else 0.0, (progress - 0.22) * 0.16 + (0.08 if is_boss else 0.0)) if legendary_unlocked else 0.0
+	var mythic_w: float = maxf(0.005 if p >= 8 else 0.0, (progress - 0.52) * 0.10 + (0.05 if is_boss else 0.0)) if mythic_unlocked else 0.0
 
 	return {
 		ItemEnums.RarityType.COMMON: common_w,
@@ -111,22 +119,28 @@ func get_preview_entries(
 	map_tier: int,
 	stage_number: int,
 	is_boss: bool,
-	map_stage_count: int = -1
+	map_stage_count: int = -1,
+	prestige_level: int = 0
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
 	var eligible: Array[StageDropEntry] = get_eligible_entries(stage_number, is_boss)
+	var min_qty_bonus: int = PrestigeScaling.compute_stackable_min_quantity_bonus(p)
+	var max_qty_prestige_bonus: int = PrestigeScaling.compute_stackable_max_quantity_bonus(p)
 
 	for entry: StageDropEntry in eligible:
 		var def: ItemDefinition = registry.get_definition(entry.item_definition_id) if registry != null else null
 		if def == null:
 			continue
 		var qty_bonus: int = _get_quantity_scale_bonus(def, map_tier, stage_number, is_boss)
-		var min_q: int = entry.min_quantity
-		var max_q: int = entry.max_quantity + qty_bonus
+		var min_q: int = mini(def.max_stack_size, entry.min_quantity + min_qty_bonus)
+		var max_q: int = mini(def.max_stack_size, entry.max_quantity + qty_bonus + max_qty_prestige_bonus)
 		if not def.is_stackable():
 			min_q = 1
 			max_q = 1
+		else:
+			max_q = maxi(min_q, max_q)
 
 		var unlocked_rarities: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, weights)
 		var eff_min_rarity: ItemEnums.RarityType = unlocked_rarities[0]
@@ -139,6 +153,7 @@ func get_preview_entries(
 			"min_rarity": eff_min_rarity,
 			"max_rarity": eff_max_rarity,
 			"boss_only": entry.boss_only,
+			"prestige_level": p,
 		})
 	return out
 
@@ -149,7 +164,8 @@ func get_item_drop_chances(
 	map_tier: int,
 	stage_number: int,
 	is_boss: bool,
-	map_stage_count: int = -1
+	map_stage_count: int = -1,
+	prestige_level: int = 0
 ) -> Dictionary:
 	if item_definition_id.is_empty():
 		return {}
@@ -167,8 +183,10 @@ func get_item_drop_chances(
 	if total_weight <= 0.0:
 		return {}
 
-	var roll_total: int = base_roll_count + (boss_bonus_rolls if is_boss else 0)
-	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var bonus_rolls: int = PrestigeScaling.compute_bonus_rolls(p)
+	var roll_total: int = base_roll_count + (boss_bonus_rolls if is_boss else 0) + bonus_rolls
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
 	var per_roll_by_rarity: Dictionary = {}
 	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
 		per_roll_by_rarity[rt] = 0.0
@@ -178,6 +196,8 @@ func get_item_drop_chances(
 	var max_q: int = 1
 	var total_per_roll: float = 0.0
 	var qty_bonus: int = _get_quantity_scale_bonus(def, map_tier, stage_number, is_boss)
+	var min_qty_bonus: int = PrestigeScaling.compute_stackable_min_quantity_bonus(p)
+	var max_qty_prestige_bonus: int = PrestigeScaling.compute_stackable_max_quantity_bonus(p)
 
 	for entry: StageDropEntry in eligible:
 		if entry.item_definition_id != item_definition_id:
@@ -186,8 +206,8 @@ func get_item_drop_chances(
 		var entry_prob: float = maxf(0.01, entry.weight) / total_weight
 		total_per_roll += entry_prob
 		if def.is_stackable():
-			min_q = mini(min_q, entry.min_quantity)
-			max_q = maxi(max_q, entry.max_quantity + qty_bonus)
+			min_q = mini(min_q, mini(def.max_stack_size, entry.min_quantity + min_qty_bonus))
+			max_q = maxi(max_q, mini(def.max_stack_size, entry.max_quantity + qty_bonus + max_qty_prestige_bonus))
 		else:
 			min_q = 1
 			max_q = 1
@@ -220,14 +240,17 @@ func get_item_drop_chances(
 		})
 
 	var overall_p: float = 1.0 - pow(1.0 - clampf(total_per_roll, 0.0, 1.0), float(roll_total))
+	var eff_min_q: int = 1 if min_q == 999999 else min_q
 	return {
 		"item_definition_id": item_definition_id,
 		"definition": def,
-		"min_quantity": 1 if min_q == 999999 else min_q,
-		"max_quantity": maxi(1, max_q),
+		"min_quantity": eff_min_q,
+		"max_quantity": maxi(eff_min_q, max_q),
 		"roll_count": roll_total,
 		"overall_chance_pct": overall_p * 100.0,
 		"rarity_chances": rarity_chances,
+		"prestige_level": p,
+		"prestige_bonus_rolls": bonus_rolls,
 	}
 
 
@@ -236,7 +259,8 @@ func get_unique_drop_previews(
 	map_tier: int,
 	stage_number: int,
 	is_boss: bool,
-	map_stage_count: int = -1
+	map_stage_count: int = -1,
+	prestige_level: int = 0
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen: Dictionary = {}
@@ -246,7 +270,7 @@ func get_unique_drop_previews(
 		if item_id.is_empty() or seen.has(item_id):
 			continue
 		seen[item_id] = true
-		var info: Dictionary = get_item_drop_chances(registry, item_id, map_tier, stage_number, is_boss, map_stage_count)
+		var info: Dictionary = get_item_drop_chances(registry, item_id, map_tier, stage_number, is_boss, map_stage_count, prestige_level)
 		if not info.is_empty():
 			out.append(info)
 	return out
@@ -260,10 +284,19 @@ func get_eligible_character_drops(stage_number: int, is_boss: bool) -> Array[Cha
 	return out
 
 
-func get_character_drop_previews(stage_number: int, is_boss: bool, map_tier: int = 1, map_stage_count: int = -1) -> Array[Dictionary]:
+func get_character_drop_previews(
+	stage_number: int,
+	is_boss: bool,
+	map_tier: int = 1,
+	map_stage_count: int = -1,
+	prestige_level: int = 0
+) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p)
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
 	for c_entry: CharacterDropEntry in get_eligible_character_drops(stage_number, is_boss):
+		var eff_chance: float = clampf(c_entry.drop_chance * chance_mult, 0.0, 1.0)
 		var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_bounds(
 			c_entry.min_rarity,
 			c_entry.max_rarity,
@@ -276,15 +309,15 @@ func get_character_drop_previews(stage_number: int, is_boss: bool, map_tier: int
 		if sum_rw <= 0.0:
 			rarity_chances.append({
 				"rarity": unlocked[0],
-				"per_roll_pct": c_entry.drop_chance * 100.0,
-				"stage_chance_pct": c_entry.drop_chance * 100.0,
+				"per_roll_pct": eff_chance * 100.0,
+				"stage_chance_pct": eff_chance * 100.0,
 			})
 		else:
 			for rt: ItemEnums.RarityType in unlocked:
 				var w: float = maxf(0.0, float(rarity_weights.get(rt, 0.0)))
 				if w <= 0.0:
 					continue
-				var p_rt: float = c_entry.drop_chance * (w / sum_rw)
+				var p_rt: float = eff_chance * (w / sum_rw)
 				rarity_chances.append({
 					"rarity": rt,
 					"per_roll_pct": p_rt * 100.0,
@@ -296,11 +329,13 @@ func get_character_drop_previews(stage_number: int, is_boss: bool, map_tier: int
 			"base_class_id": c_entry.base_class_id,
 			"display_name": c_entry.get_display_name(),
 			"icon": c_entry.get_icon_texture(),
-			"drop_chance_pct": c_entry.drop_chance * 100.0,
+			"drop_chance_pct": eff_chance * 100.0,
 			"boss_only": c_entry.boss_only,
 			"min_rarity": unlocked[0],
 			"max_rarity": unlocked[unlocked.size() - 1],
 			"rarity_chances": rarity_chances,
+			"prestige_level": p,
+			"drop_chance_multiplier": chance_mult,
 		})
 	return out
 
@@ -311,7 +346,8 @@ func roll_character_drops(
 	rng: RandomNumberGenerator = null,
 	map_tier: int = 1,
 	registry: ItemRegistry = null,
-	map_stage_count: int = -1
+	map_stage_count: int = -1,
+	prestige_level: int = 0
 ) -> Array[Character]:
 	var out: Array[Character] = []
 	var eligible: Array[CharacterDropEntry] = get_eligible_character_drops(stage_number, is_boss)
@@ -321,9 +357,12 @@ func roll_character_drops(
 	if local_rng == null:
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
-	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p)
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
 	for c_entry: CharacterDropEntry in eligible:
-		if local_rng.randf() < c_entry.drop_chance:
+		var eff_chance: float = clampf(c_entry.drop_chance * chance_mult, 0.0, 1.0)
+		if local_rng.randf() < eff_chance:
 			var rolled_rarity: ItemEnums.RarityType = _pick_rarity_for_bounds(
 				c_entry.min_rarity,
 				c_entry.max_rarity,
@@ -348,9 +387,12 @@ func get_rune_drop_previews(
 	registry: ItemRegistry,
 	stage_number: int,
 	is_boss: bool,
-	discovered_rune_ids: Dictionary = {}
+	discovered_rune_ids: Dictionary = {},
+	prestige_level: int = 0
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p)
 	var weights: Dictionary = GameConfiguration.get_rune_rarity_weights()
 	var total_w: float = 0.0
 	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
@@ -366,7 +408,7 @@ func get_rune_drop_previews(
 		if rune_def == null:
 			continue
 
-		var eff_chance: float = r_entry.get_effective_drop_chance(is_boss)
+		var eff_chance: float = clampf(r_entry.get_effective_drop_chance(is_boss) * chance_mult, 0.0, 1.0)
 		var rarity_chances: Array[Dictionary] = []
 		for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
 			var w: float = maxf(0.0, float(weights.get(rt, 0.0)))
@@ -388,6 +430,8 @@ func get_rune_drop_previews(
 			"overall_chance_pct": eff_chance * 100.0,
 			"roll_count": 1,
 			"rarity_chances": rarity_chances,
+			"prestige_level": p,
+			"drop_chance_multiplier": chance_mult,
 		})
 	return out
 
@@ -396,7 +440,8 @@ func roll_rune_drops(
 	registry: ItemRegistry,
 	stage_number: int,
 	is_boss: bool,
-	rng: RandomNumberGenerator = null
+	rng: RandomNumberGenerator = null,
+	prestige_level: int = 0
 ) -> Array[ItemQuantityPair]:
 	var out: Array[ItemQuantityPair] = []
 	var eligible: Array[RuneDropEntry] = get_eligible_rune_drops(stage_number)
@@ -407,9 +452,12 @@ func roll_rune_drops(
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
 
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p)
 	var weights: Dictionary = GameConfiguration.get_rune_rarity_weights()
 	for r_entry: RuneDropEntry in eligible:
-		if local_rng.randf() >= r_entry.get_effective_drop_chance(is_boss):
+		var eff_chance: float = clampf(r_entry.get_effective_drop_chance(is_boss) * chance_mult, 0.0, 1.0)
+		if local_rng.randf() >= eff_chance:
 			continue
 		var rolled_rarity: ItemEnums.RarityType = _pick_rarity_for_bounds(
 			ItemEnums.RarityType.COMMON,
@@ -446,7 +494,8 @@ func roll_drops(
 	stage_number: int,
 	is_boss: bool,
 	rng: RandomNumberGenerator = null,
-	map_stage_count: int = -1
+	map_stage_count: int = -1,
+	prestige_level: int = 0
 ) -> Array[ItemQuantityPair]:
 	var out: Array[ItemQuantityPair] = []
 	if registry == null:
@@ -461,8 +510,12 @@ func roll_drops(
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
 
-	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count)
-	var roll_total: int = base_roll_count + (boss_bonus_rolls if is_boss else 0)
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var bonus_rolls: int = PrestigeScaling.compute_bonus_rolls(p)
+	var min_qty_bonus: int = PrestigeScaling.compute_stackable_min_quantity_bonus(p)
+	var max_qty_prestige_bonus: int = PrestigeScaling.compute_stackable_max_quantity_bonus(p)
+	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
+	var roll_total: int = base_roll_count + (boss_bonus_rolls if is_boss else 0) + bonus_rolls
 	var merged_stackables: Dictionary = {}
 
 	for _r: int in range(roll_total):
@@ -477,11 +530,9 @@ func roll_drops(
 		var qty_bonus: int = _get_quantity_scale_bonus(def, map_tier, stage_number, is_boss)
 		var qty: int = 1
 		if def.is_stackable():
-			qty = clampi(
-				local_rng.randi_range(chosen_entry.min_quantity, chosen_entry.max_quantity + qty_bonus),
-				1,
-				def.max_stack_size
-			)
+			var min_q: int = clampi(chosen_entry.min_quantity + min_qty_bonus, 1, def.max_stack_size)
+			var max_q: int = clampi(chosen_entry.max_quantity + qty_bonus + max_qty_prestige_bonus, min_q, def.max_stack_size)
+			qty = local_rng.randi_range(min_q, max_q)
 
 		if def.is_stackable():
 			var merge_key: String = "%s:%d" % [chosen_entry.item_definition_id, int(rolled_rarity)]

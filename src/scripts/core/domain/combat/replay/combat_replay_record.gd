@@ -17,6 +17,7 @@ var battle_mode: String = MODE_PVE_STAGE
 var created_at_utc: int = 0
 var map_id: String = ""
 var stage_number: int = 1
+var prestige_level: int = 0
 var is_boss_stage: bool = false
 var outcome: int = int(CombatResult.Outcome.ONGOING)
 var timed_out: bool = false
@@ -41,6 +42,7 @@ func _init(p_config: Dictionary = {}) -> void:
 	created_at_utc = maxi(0, int(p_config.get("created_at_utc", 0)))
 	map_id = str(p_config.get("map_id", ""))
 	stage_number = maxi(1, int(p_config.get("stage_number", 1)))
+	prestige_level = maxi(0, int(p_config.get("prestige_level", 0)))
 	is_boss_stage = bool(p_config.get("is_boss_stage", false))
 	outcome = int(p_config.get("outcome", int(CombatResult.Outcome.ONGOING)))
 	timed_out = bool(p_config.get("timed_out", false))
@@ -76,6 +78,7 @@ func to_meta_dict() -> Dictionary:
 		"created_at_utc": created_at_utc,
 		"map_id": map_id,
 		"stage_number": stage_number,
+		"prestige_level": prestige_level,
 		"is_boss_stage": is_boss_stage,
 		"outcome": outcome,
 		"timed_out": timed_out,

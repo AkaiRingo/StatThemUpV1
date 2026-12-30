@@ -24,32 +24,63 @@ static func save_replay(
 	if not db.begin_transaction(true):
 		return false
 
-	var insert_sql: String = (
-		"INSERT OR REPLACE INTO combat_replays ("
-		+ "replay_id, schema_version, battle_mode, created_at_utc, map_id, stage_number, "
-		+ "is_boss_stage, outcome, timed_out, turns_taken, elapsed_seconds, "
-		+ "side_a_label, side_b_label, summary_json, payload_encoding, payload_data, is_pinned"
-		+ ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
-	)
-	var inserted: bool = db.execute(insert_sql, [
-		record.replay_id,
-		record.schema_version,
-		mode,
-		created_utc,
-		record.map_id,
-		record.stage_number,
-		1 if record.is_boss_stage else 0,
-		record.outcome,
-		1 if record.timed_out else 0,
-		record.turns_taken,
-		record.elapsed_seconds,
-		record.side_a_label,
-		record.side_b_label,
-		summary_json,
-		resolved_encoding,
-		payload_str,
-		1 if record.is_pinned else 0,
-	])
+	var has_prestige_col: bool = db.get_schema_version() >= 19
+	var inserted: bool = false
+	if has_prestige_col:
+		var insert_sql_v19: String = (
+			"INSERT OR REPLACE INTO combat_replays ("
+			+ "replay_id, schema_version, battle_mode, created_at_utc, map_id, stage_number, "
+			+ "prestige_level, is_boss_stage, outcome, timed_out, turns_taken, elapsed_seconds, "
+			+ "side_a_label, side_b_label, summary_json, payload_encoding, payload_data, is_pinned"
+			+ ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		)
+		inserted = db.execute(insert_sql_v19, [
+			record.replay_id,
+			record.schema_version,
+			mode,
+			created_utc,
+			record.map_id,
+			record.stage_number,
+			maxi(0, record.prestige_level),
+			1 if record.is_boss_stage else 0,
+			record.outcome,
+			1 if record.timed_out else 0,
+			record.turns_taken,
+			record.elapsed_seconds,
+			record.side_a_label,
+			record.side_b_label,
+			summary_json,
+			resolved_encoding,
+			payload_str,
+			1 if record.is_pinned else 0,
+		])
+	else:
+		var insert_sql: String = (
+			"INSERT OR REPLACE INTO combat_replays ("
+			+ "replay_id, schema_version, battle_mode, created_at_utc, map_id, stage_number, "
+			+ "is_boss_stage, outcome, timed_out, turns_taken, elapsed_seconds, "
+			+ "side_a_label, side_b_label, summary_json, payload_encoding, payload_data, is_pinned"
+			+ ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+		)
+		inserted = db.execute(insert_sql, [
+			record.replay_id,
+			record.schema_version,
+			mode,
+			created_utc,
+			record.map_id,
+			record.stage_number,
+			1 if record.is_boss_stage else 0,
+			record.outcome,
+			1 if record.timed_out else 0,
+			record.turns_taken,
+			record.elapsed_seconds,
+			record.side_a_label,
+			record.side_b_label,
+			summary_json,
+			resolved_encoding,
+			payload_str,
+			1 if record.is_pinned else 0,
+		])
 	if not inserted:
 		db.rollback()
 		return false
@@ -79,16 +110,18 @@ static func list_replay_metas(
 	if db == null or not db.is_open() or db.get_schema_version() < 17:
 		return out
 	var safe_limit: int = maxi(1, limit)
-	var rows: Array[Dictionary] = db.fetch_all(
+	var has_prestige_col: bool = db.get_schema_version() >= 19
+	var select_sql: String = (
 		"SELECT replay_id, schema_version, battle_mode, created_at_utc, map_id, stage_number, "
+		+ ("prestige_level, " if has_prestige_col else "")
 		+ "is_boss_stage, outcome, timed_out, turns_taken, elapsed_seconds, "
 		+ "side_a_label, side_b_label, summary_json, is_pinned "
 		+ "FROM combat_replays "
 		+ "WHERE battle_mode = ? "
 		+ "ORDER BY is_pinned DESC, created_at_utc DESC, rowid DESC "
-		+ "LIMIT ?;",
-		[battle_mode, safe_limit]
+		+ "LIMIT ?;"
 	)
+	var rows: Array[Dictionary] = db.fetch_all(select_sql, [battle_mode, safe_limit])
 	for row: Dictionary in rows:
 		var summary_dict: Dictionary = {}
 		var raw_sum: String = str(row.get("summary_json", "{}"))
@@ -102,6 +135,7 @@ static func list_replay_metas(
 			"created_at_utc": int(row.get("created_at_utc", 0)),
 			"map_id": str(row.get("map_id", "")),
 			"stage_number": int(row.get("stage_number", 1)),
+			"prestige_level": maxi(0, int(row.get("prestige_level", 0))),
 			"is_boss_stage": int(row.get("is_boss_stage", 0)) != 0,
 			"outcome": int(row.get("outcome", int(CombatResult.Outcome.ONGOING))),
 			"timed_out": int(row.get("timed_out", 0)) != 0,
@@ -118,8 +152,10 @@ static func list_replay_metas(
 static func load_replay(db: DatabaseService, replay_id: String) -> CombatReplayRecord:
 	if db == null or not db.is_open() or db.get_schema_version() < 17 or replay_id.is_empty():
 		return null
+	var has_prestige_col: bool = db.get_schema_version() >= 19
 	var row: Dictionary = db.fetch_one(
 		"SELECT replay_id, schema_version, battle_mode, created_at_utc, map_id, stage_number, "
+		+ ("prestige_level, " if has_prestige_col else "")
 		+ "is_boss_stage, outcome, timed_out, turns_taken, elapsed_seconds, "
 		+ "side_a_label, side_b_label, summary_json, payload_encoding, payload_data, is_pinned "
 		+ "FROM combat_replays WHERE replay_id = ? LIMIT 1;",
@@ -137,6 +173,7 @@ static func load_replay(db: DatabaseService, replay_id: String) -> CombatReplayR
 		"created_at_utc": int(row.get("created_at_utc", 0)),
 		"map_id": str(row.get("map_id", "")),
 		"stage_number": int(row.get("stage_number", 1)),
+		"prestige_level": maxi(0, int(row.get("prestige_level", 0))),
 		"is_boss_stage": int(row.get("is_boss_stage", 0)) != 0,
 		"outcome": int(row.get("outcome", int(CombatResult.Outcome.ONGOING))),
 		"timed_out": int(row.get("timed_out", 0)) != 0,

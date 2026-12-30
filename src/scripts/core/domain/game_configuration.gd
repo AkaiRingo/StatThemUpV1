@@ -75,6 +75,20 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(10.0, 240.0, 5.0) var entry_enemy_leap_arc_min_px: float = 70.0
 @export_range(10.0, 280.0, 5.0) var entry_enemy_leap_arc_max_px: float = 110.0
 
+@export_group("Stage Prestige")
+@export_range(0, 100, 1) var max_prestige_level: int = 10
+@export_range(1, 20, 1) var prestige_enemy_step_interval: int = 1
+@export_range(1, 20, 1) var prestige_milestone_interval: int = 2
+@export_range(1, 20, 1) var prestige_bonus_roll_interval: int = 1
+@export_range(1, 12, 1) var max_enemies_per_wave: int = 6
+@export_range(0.0, 2.0, 0.05) var prestige_overflow_alpha: float = 0.70
+@export_range(0.0, 2.0, 0.01) var prestige_stat_linear_per_level: float = 0.25
+@export_range(1.0, 2.0, 0.01) var prestige_stat_exp_base: float = 1.18
+@export_range(0.0, 10.0, 0.1) var prestige_rec_level_per_level: float = 3.0
+@export_range(0.0, 1.0, 0.01) var prestige_drop_chance_per_level: float = 0.20
+@export_range(0.0, 2.0, 0.01) var prestige_reward_mult_per_level: float = 0.35
+@export_range(0.0, 0.3, 0.005) var prestige_rarity_progress_shift_per_level: float = 0.06
+
 static var _active: GameConfiguration = null
 
 
@@ -82,6 +96,34 @@ static func load_default() -> GameConfiguration:
 	if ResourceLoader.exists(DEFAULT_CONFIG_PATH):
 		return ResourceLoader.load(DEFAULT_CONFIG_PATH) as GameConfiguration
 	return null
+
+
+static func reload_default() -> GameConfiguration:
+	if not ResourceLoader.exists(DEFAULT_CONFIG_PATH):
+		return null
+	var cfg: GameConfiguration = ResourceLoader.load(
+		DEFAULT_CONFIG_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_REPLACE
+	) as GameConfiguration
+	if cfg != null:
+		if cfg.starter_team != null and not cfg.starter_team.resource_path.is_empty() and ResourceLoader.exists(cfg.starter_team.resource_path):
+			var reloaded_team: StarterTeamConfig = ResourceLoader.load(
+				cfg.starter_team.resource_path,
+				"",
+				ResourceLoader.CACHE_MODE_REPLACE
+			) as StarterTeamConfig
+			if reloaded_team != null:
+				cfg.starter_team = reloaded_team
+		if cfg.starter_inventory != null and not cfg.starter_inventory.resource_path.is_empty() and ResourceLoader.exists(cfg.starter_inventory.resource_path):
+			var reloaded_inv: StarterInventoryConfig = ResourceLoader.load(
+				cfg.starter_inventory.resource_path,
+				"",
+				ResourceLoader.CACHE_MODE_REPLACE
+			) as StarterInventoryConfig
+			if reloaded_inv != null:
+				cfg.starter_inventory = reloaded_inv
+	return cfg
 
 
 static func get_active() -> GameConfiguration:
@@ -102,6 +144,20 @@ static func set_active(config: GameConfiguration) -> void:
 		EnemyDefinition.clear_catalog_cache()
 		MapDefinition.clear_catalog_cache()
 		SkillTreeDefinition.clear_catalog_cache()
+
+
+static func get_default_inventory_size() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.default_inventory_size if cfg != null else GameConfig.INVENTORY_DEFAULT_SIZE)
+
+
+static func get_default_afk_cap_hours() -> int:
+	var cfg: GameConfiguration = get_active()
+	return clampi(
+		cfg.default_afk_cap_hours if cfg != null else AfkState.DEFAULT_CAP_HOURS,
+		AfkState.MIN_CAP_HOURS,
+		AfkState.MAX_CAP_HOURS
+	)
 
 
 static func get_offline_exp_multiplier(extra_bonus: float = 0.0) -> float:
@@ -309,6 +365,66 @@ static func get_entry_enemy_leap_arc_max_px() -> float:
 	var min_arc: float = get_entry_enemy_leap_arc_min_px()
 	var max_arc: float = cfg.entry_enemy_leap_arc_max_px if cfg != null else 110.0
 	return maxf(min_arc, max_arc)
+
+
+static func get_max_prestige_level() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(0, cfg.max_prestige_level if cfg != null else 10)
+
+
+static func get_prestige_enemy_step_interval() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.prestige_enemy_step_interval if cfg != null else 1)
+
+
+static func get_prestige_milestone_interval() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.prestige_milestone_interval if cfg != null else 2)
+
+
+static func get_prestige_bonus_roll_interval() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.prestige_bonus_roll_interval if cfg != null else 1)
+
+
+static func get_max_enemies_per_wave() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.max_enemies_per_wave if cfg != null else 6)
+
+
+static func get_prestige_overflow_alpha() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.prestige_overflow_alpha if cfg != null else 0.70)
+
+
+static func get_prestige_stat_linear_per_level() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.prestige_stat_linear_per_level if cfg != null else 0.25)
+
+
+static func get_prestige_stat_exp_base() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(1.0, cfg.prestige_stat_exp_base if cfg != null else 1.18)
+
+
+static func get_prestige_rec_level_per_level() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.prestige_rec_level_per_level if cfg != null else 3.0)
+
+
+static func get_prestige_drop_chance_per_level() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.prestige_drop_chance_per_level if cfg != null else 0.20)
+
+
+static func get_prestige_reward_mult_per_level() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.prestige_reward_mult_per_level if cfg != null else 0.35)
+
+
+static func get_prestige_rarity_progress_shift_per_level() -> float:
+	var cfg: GameConfiguration = get_active()
+	return maxf(0.0, cfg.prestige_rarity_progress_shift_per_level if cfg != null else 0.06)
 
 
 static func reset_active() -> void:

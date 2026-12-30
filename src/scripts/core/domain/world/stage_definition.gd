@@ -20,6 +20,8 @@ var drop_table_ids: Array[String] = []
 var drop_table: StageDropTable = null
 var first_clear_rewards: Dictionary = {}
 var workstation_config: Dictionary = {}
+var prestige_reinforcements: Array[String] = []
+var prestige_first_clear_overrides: Dictionary = {}
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -80,6 +82,17 @@ func _init(p_config: Dictionary = {}) -> void:
 	var raw_workstation: Variant = p_config.get("workstation_config", p_config.get("workstation", {}))
 	if raw_workstation is Dictionary:
 		workstation_config = (raw_workstation as Dictionary).duplicate(true)
+
+	var raw_reinforcements: Variant = p_config.get("prestige_reinforcements", [])
+	if raw_reinforcements is Array:
+		for raw_eid: Variant in raw_reinforcements as Array:
+			var eid: String = str(raw_eid).strip_edges()
+			if not eid.is_empty():
+				prestige_reinforcements.append(eid)
+
+	var raw_prestige_fc: Variant = p_config.get("prestige_first_clear_overrides", {})
+	if raw_prestige_fc is Dictionary:
+		prestige_first_clear_overrides = (raw_prestige_fc as Dictionary).duplicate(true)
 
 
 func is_battle_stage() -> bool:

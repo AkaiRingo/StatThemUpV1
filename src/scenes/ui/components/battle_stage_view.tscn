@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" path="res://assets/icons/icon_battle_flee.png" id="6_icon_battle_flee"]
 [ext_resource type="Texture2D" path="res://assets/icons/icon_battle_retry.png" id="7_icon_battle_retry"]
 [ext_resource type="Script" path="res://scripts/ui/components/battle_arena_view.gd" id="8_battle_arena"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_arrow_down_btn.png" id="9_arrow_down_btn"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui_arrow_up.png" id="10_arrow_up"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_stage_root"]
 
@@ -374,12 +376,32 @@ icon = ExtResource("6_icon_battle_flee")
 icon_alignment = 1
 expand_icon = true
 
+[node name="PrestigeDownButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("9_arrow_down_btn")
+icon_alignment = 1
+
 [node name="ActionButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup" unique_id=914837471]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(156, 80)
 layout_mode = 2
 theme_type_variation = &"AccentButton"
 text = "BATTLE_START"
+
+[node name="PrestigeUpButton" type="Button" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("10_arrow_up")
+icon_alignment = 1
 
 [node name="RightActionSlot" type="Control" parent="MarginContainer/RootVBox/HudRowMargin/HudRow/CenterHudGroup"]
 unique_name_in_owner = true

@@ -111,10 +111,11 @@ func refresh() -> void:
 	_rate_row.visible = true
 	var eff_map_id: String = str(preview.get("map_id", ""))
 	var eff_stage: int = maxi(1, int(preview.get("stage_number", 1)))
+	var eff_prestige: int = maxi(0, int(preview.get("prestige_level", 0)))
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
 	var map_name: String = map_def.get_localized_name() if map_def != null else eff_map_id
-	var tier_str: String = str(map_def.tier) if map_def != null else "1"
-	var stage_label: String = tr("WORLD_MAP_STAGE_FMT") % [tier_str, eff_stage]
+	var tier_int: int = map_def.tier if map_def != null else 1
+	var stage_label: String = PrestigeScaling.format_stage_label(tier_int, eff_stage, eff_prestige)
 
 	var elapsed_sec: int = int(preview.get("elapsed_seconds", 0))
 	var stage_fmt: String = tr("AFK_TARGET_FMT") if elapsed_sec > 0 else tr("AFK_CURRENT_STAGE_FMT")

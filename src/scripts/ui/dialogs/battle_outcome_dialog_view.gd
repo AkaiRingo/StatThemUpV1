@@ -255,7 +255,7 @@ func _apply_data() -> void:
 	if _afk_result != null:
 		_outcome_title_label.text = tr("AFK_CLAIM_TITLE")
 		_outcome_title_label.add_theme_color_override("font_color", VICTORY_TITLE_COLOR)
-		var stage_sub: String = _format_stage_subtitle(_afk_result.map_id, _afk_result.stage_number)
+		var stage_sub: String = _format_stage_subtitle(_afk_result.map_id, _afk_result.stage_number, _afk_result.prestige_level)
 		var afk_secs: int = _afk_result.total_afk_seconds if _afk_result.total_afk_seconds > 0 else (_afk_result.elapsed_seconds_consumed + _afk_result.remainder_seconds_preserved)
 		var dur_fmt_key: String = "AFK_DURATION_CAPPED_FMT" if _afk_result.was_capped else "AFK_DURATION_FMT"
 		var dur_txt: String = tr(dur_fmt_key) % _format_afk_duration(afk_secs)
@@ -271,7 +271,7 @@ func _apply_data() -> void:
 			afk_currencies.append(CurrencyRewardEntry.create_aurum(_afk_result.aurum_awarded))
 		_apply_loot_stacks(_afk_result.granted_stacks, _afk_result.recruited_characters, afk_currencies)
 	else:
-		_stage_subtitle_label.text = _format_stage_subtitle(_result.map_id, _result.stage_number)
+		_stage_subtitle_label.text = _format_stage_subtitle(_result.map_id, _result.stage_number, _result.prestige_level)
 		_stage_subtitle_label.visible = not _stage_subtitle_label.text.is_empty()
 
 		if _result.outcome == CombatResult.Outcome.VICTORY:
@@ -535,11 +535,11 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	return row_panel
 
 
-func _format_stage_subtitle(map_id: String, stage_number: int) -> String:
+func _format_stage_subtitle(map_id: String, stage_number: int, prestige_level: int = 0) -> String:
 	var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
 	if map_def == null:
 		return ""
-	var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), stage_number]
+	var stage_str: String = PrestigeScaling.format_stage_label(map_def.tier, stage_number, prestige_level)
 	if map_def.is_boss_stage(stage_number):
 		stage_str += " [%s]" % tr("WORLD_MAP_BOSS_BADGE")
 	return "%s · %s" % [map_def.get_localized_name(), stage_str]
@@ -561,6 +561,8 @@ func _apply_first_clear_section() -> void:
 	var fc_currencies: Array[CurrencyRewardEntry] = []
 	if _result.first_clear_aurum_awarded > 0:
 		fc_currencies.append(CurrencyRewardEntry.create_aurum(_result.first_clear_aurum_awarded, true))
+	if _result.first_clear_mastery_exp_awarded > 0:
+		fc_currencies.append(CurrencyRewardEntry.create_mastery_exp(_result.first_clear_mastery_exp_awarded, true))
 
 	var valid_stacks: Array[ItemStack] = []
 	for st: ItemStack in _result.first_clear_granted_stacks:

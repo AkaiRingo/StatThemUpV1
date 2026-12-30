@@ -9,6 +9,7 @@ extends PanelContainer
 @onready var _stage_subtitle_label: Label = %StageSubtitleLabel
 @onready var _quantity_label: Label = %QuantityLabel
 @onready var _overall_chance_label: Label = %OverallChanceLabel
+@onready var _prestige_bonus_label: Label = %PrestigeBonusLabel
 @onready var _rarity_panel: Control = %RarityPanel
 @onready var _rarity_rows: VBoxContainer = %RarityRows
 
@@ -60,6 +61,10 @@ func _apply_data() -> void:
 
 	_title_label.text = tr("WORLD_MAP_DROP_CHANCES_TITLE")
 	_clear_rarity_rows()
+	var prestige_lv: int = maxi(0, int(_chance_info.get("prestige_level", 0)))
+	if _prestige_bonus_label != null:
+		_prestige_bonus_label.visible = false
+		_prestige_bonus_label.text = ""
 
 	if bool(_chance_info.get("is_currency_reward", false)):
 		var cur_entry: CurrencyRewardEntry = _chance_info.get("entry", null) as CurrencyRewardEntry
@@ -98,6 +103,10 @@ func _apply_data() -> void:
 		_quantity_label.visible = not _quantity_label.text.is_empty()
 		var rune_pct: float = float(_chance_info.get("overall_chance_pct", 0.0))
 		_overall_chance_label.text = tr("WORLD_MAP_DROP_RUNE_CHANCE_FMT") % ("%.1f%%" % rune_pct)
+		if prestige_lv > 0 and _prestige_bonus_label != null:
+			var r_mult: float = float(_chance_info.get("drop_chance_multiplier", PrestigeScaling.compute_drop_chance_multiplier(prestige_lv)))
+			_prestige_bonus_label.text = tr("WORLD_MAP_DROP_PRESTIGE_CHANCE_FMT") % [prestige_lv, r_mult]
+			_prestige_bonus_label.visible = true
 		_rarity_panel.visible = true
 		var raw_rune_rarities: Variant = _chance_info.get("rarity_chances", [])
 		if raw_rune_rarities is Array:
@@ -125,6 +134,10 @@ func _apply_data() -> void:
 		_stage_subtitle_label.visible = not _stage_subtitle.is_empty()
 		_quantity_label.visible = false
 		_overall_chance_label.text = tr("WORLD_MAP_DROP_CHAR_CHANCE_FMT") % ("%.1f%%" % drop_pct)
+		if prestige_lv > 0 and _prestige_bonus_label != null:
+			var c_mult: float = float(_chance_info.get("drop_chance_multiplier", PrestigeScaling.compute_drop_chance_multiplier(prestige_lv)))
+			_prestige_bonus_label.text = tr("WORLD_MAP_DROP_PRESTIGE_CHANCE_FMT") % [prestige_lv, c_mult]
+			_prestige_bonus_label.visible = true
 		var raw_char_rarities: Variant = _chance_info.get("rarity_chances", [])
 		if raw_char_rarities is Array and not (raw_char_rarities as Array).is_empty():
 			for raw_entry: Variant in raw_char_rarities as Array:
@@ -162,6 +175,13 @@ func _apply_data() -> void:
 
 	var overall_pct: float = float(_chance_info.get("overall_chance_pct", 0.0))
 	_overall_chance_label.text = tr("WORLD_MAP_DROP_OVERALL_FMT") % ("%.1f%%" % overall_pct)
+	if prestige_lv > 0 and _prestige_bonus_label != null:
+		var bonus_rolls: int = maxi(0, int(_chance_info.get("prestige_bonus_rolls", PrestigeScaling.compute_bonus_rolls(prestige_lv))))
+		if bonus_rolls > 0:
+			_prestige_bonus_label.text = tr("WORLD_MAP_DROP_PRESTIGE_ROLLS_FMT") % [prestige_lv, bonus_rolls]
+		else:
+			_prestige_bonus_label.text = tr("WORLD_MAP_DROP_PRESTIGE_RARITY_FMT") % prestige_lv
+		_prestige_bonus_label.visible = true
 
 	var raw_rarities: Variant = _chance_info.get("rarity_chances", [])
 	if raw_rarities is Array:

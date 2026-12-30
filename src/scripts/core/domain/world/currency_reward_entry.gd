@@ -6,14 +6,18 @@ extends RefCounted
 enum Kind {
 	EXP = 0,
 	AURUM = 1,
+	MASTERY_EXP = 2,
 }
 
 const EXP_ICON_PATH: String = "res://assets/icons/icon_reward_exp.png"
 const AURUM_ICON_PATH: String = "res://assets/icons/icon_reward_aurum.png"
+const MASTERY_EXP_ICON_PATH: String = "res://assets/icons/icon_skilltree_stat.png"
 const EXP_BORDER_COLOR: Color = Color(0.32, 0.86, 0.56, 0.96)
 const AURUM_BORDER_COLOR: Color = Color(0.95, 0.78, 0.30, 0.96)
+const MASTERY_EXP_BORDER_COLOR: Color = Color(0.58, 0.46, 0.96, 0.96)
 const EXP_BG_COLOR: Color = Color(0.09, 0.19, 0.15, 0.95)
 const AURUM_BG_COLOR: Color = Color(0.20, 0.16, 0.09, 0.95)
+const MASTERY_EXP_BG_COLOR: Color = Color(0.14, 0.11, 0.24, 0.95)
 
 var kind: Kind = Kind.AURUM
 var amount: int = 0
@@ -67,6 +71,19 @@ static func create_aurum(p_amount: int, p_is_first_clear: bool = false) -> Curre
 		AURUM_BG_COLOR,
 		"REWARD_AURUM_NAME",
 		"REWARD_AURUM_DESC",
+		p_is_first_clear
+	)
+
+
+static func create_mastery_exp(p_amount: int, p_is_first_clear: bool = false) -> CurrencyRewardEntry:
+	return CurrencyRewardEntry.new(
+		Kind.MASTERY_EXP,
+		p_amount,
+		_load_texture_safe(MASTERY_EXP_ICON_PATH),
+		MASTERY_EXP_BORDER_COLOR,
+		MASTERY_EXP_BG_COLOR,
+		"REWARD_MASTERY_EXP_NAME",
+		"REWARD_MASTERY_EXP_DESC",
 		p_is_first_clear
 	)
 

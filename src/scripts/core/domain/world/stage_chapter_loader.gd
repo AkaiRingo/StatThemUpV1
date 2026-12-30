@@ -230,6 +230,11 @@ static func _parse_stage_dict(
 	var raw_ws: Variant = stage_dict.get("workstation", {})
 	if raw_ws is Dictionary:
 		stage_cfg["workstation_config"] = raw_ws as Dictionary
+	if stage_dict.has("prestige_reinforcements"):
+		stage_cfg["prestige_reinforcements"] = _parse_string_array(stage_dict["prestige_reinforcements"])
+	var raw_prestige_fc: Variant = stage_dict.get("prestige_first_clear_overrides", {})
+	if raw_prestige_fc is Dictionary:
+		stage_cfg["prestige_first_clear_overrides"] = raw_prestige_fc as Dictionary
 
 	return StageDefinition.new(stage_cfg)
 

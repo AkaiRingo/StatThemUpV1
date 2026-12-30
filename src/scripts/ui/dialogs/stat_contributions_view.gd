@@ -210,6 +210,6 @@ func _resolve_stage_encounter() -> StageEncounter:
 	if prog != null and not prog.selected_map_id.is_empty():
 		var sel_map: MapDefinition = MapDefinition.get_by_id(prog.selected_map_id)
 		if sel_map != null:
-			return sel_map.build_encounter(maxi(1, prog.selected_stage))
+			return sel_map.build_encounter(maxi(1, prog.selected_stage), prog.selected_prestige)
 	var first_map: MapDefinition = MapDefinition.get_first_map()
 	return first_map.build_encounter(1) if first_map != null else null

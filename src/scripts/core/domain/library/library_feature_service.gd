@@ -6,6 +6,7 @@ extends RefCounted
 const FEATURE_RUNES: String = "runes"
 const FEATURE_SKILL_RESET: String = "skill_reset"
 const FEATURE_TREE_RESET: String = "tree_reset"
+const FEATURE_STAGE_PRESTIGE: String = "stage_prestige"
 
 const ERROR_INVALID_INPUT: String = "LibraryFeature.InvalidInput"
 const ERROR_ALREADY_UNLOCKED: String = "LibraryFeature.AlreadyUnlocked"

@@ -381,6 +381,10 @@ func build_summary(scenario_meta: Dictionary = {}) -> Dictionary:
 		"scenario_key": str(scenario_meta.get("scenario_key", "default")),
 		"map_id": str(scenario_meta.get("map_id", "")),
 		"stage_number": int(scenario_meta.get("stage_number", 1)),
+		"prestige_level": int(scenario_meta.get("prestige_level", 0)),
+		"enemy_count": int(scenario_meta.get("enemy_count", 0)),
+		"overflow_enemies": int(scenario_meta.get("overflow_enemies", 0)),
+		"overflow_stat_multiplier": float(scenario_meta.get("overflow_stat_multiplier", 1.0)),
 		"is_boss_stage": bool(scenario_meta.get("is_boss_stage", false)),
 		"runs": _runs,
 		"base_seed": int(scenario_meta.get("base_seed", 0)),
@@ -494,6 +498,10 @@ static func compare_reports(baseline: Dictionary, candidate: Dictionary) -> Dict
 				"scenario_name": str(cand_s.get("scenario_name", key)),
 				"map_id": str(cand_s.get("map_id", "")),
 				"stage_number": int(cand_s.get("stage_number", 1)),
+				"prestige_level": int(cand_s.get("prestige_level", 0)),
+				"enemy_count": int(cand_s.get("enemy_count", 0)),
+				"overflow_enemies": int(cand_s.get("overflow_enemies", 0)),
+				"overflow_stat_multiplier": float(cand_s.get("overflow_stat_multiplier", 1.0)),
 				"win_rate_delta": snappedf(float(cand_s.get("win_rate", 0.0)) - float(base_s.get("win_rate", 0.0)), 0.0001),
 				"timeout_rate_delta": snappedf(float(cand_s.get("timeout_rate", 0.0)) - float(base_s.get("timeout_rate", 0.0)), 0.0001),
 				"median_turns_delta": snappedf(float(cand_turns.get("median", 0.0)) - float(base_turns.get("median", 0.0)), 0.01),
@@ -531,7 +539,12 @@ static func format_report_markdown(report: Dictionary, comparison: Dictionary = 
 		var elapsed: Dictionary = s.get("elapsed_seconds", {}) as Dictionary
 		var res_eff: Dictionary = s.get("resource_efficiency", {}) as Dictionary
 		var sh: Dictionary = s.get("shields", {}) as Dictionary
-		var stage_tag: String = "%s #%d%s" % [str(s.get("map_id", "")), int(s.get("stage_number", 1)), " [BOSS]" if bool(s.get("is_boss_stage", false)) else ""]
+		var p_lvl: int = int(s.get("prestige_level", 0))
+		var ov_cnt: int = int(s.get("overflow_enemies", 0))
+		var ov_mult: float = float(s.get("overflow_stat_multiplier", 1.0))
+		var p_tag: String = ("-P%d" % p_lvl) if p_lvl > 0 else ""
+		var ov_tag: String = (" (ov+%d x%.2f)" % [ov_cnt, ov_mult]) if ov_cnt > 0 else ""
+		var stage_tag: String = "%s #%d%s%s%s" % [str(s.get("map_id", "")), int(s.get("stage_number", 1)), p_tag, ov_tag, " [BOSS]" if bool(s.get("is_boss_stage", false)) else ""]
 		lines.append("| %s | %s | %d | %.1f%% | %.1f%% | %.0f / %.1f / %.1f / %.0f | %.1fs / %.1fs | %.1f%% | %.1f%% |" % [
 			str(s.get("scenario_name", "")),
 			stage_tag,
@@ -553,7 +566,12 @@ static func format_report_markdown(report: Dictionary, comparison: Dictionary = 
 		if not (s_var is Dictionary):
 			continue
 		var s: Dictionary = s_var as Dictionary
-		lines.append("### %s · %s #%d" % [str(s.get("scenario_name", "")), str(s.get("map_id", "")), int(s.get("stage_number", 1))])
+		var p_lvl_h: int = int(s.get("prestige_level", 0))
+		var ov_cnt_h: int = int(s.get("overflow_enemies", 0))
+		var ov_mult_h: float = float(s.get("overflow_stat_multiplier", 1.0))
+		var p_tag_h: String = ("-P%d" % p_lvl_h) if p_lvl_h > 0 else ""
+		var ov_tag_h: String = (" (overflow +%d, x%.2f)" % [ov_cnt_h, ov_mult_h]) if ov_cnt_h > 0 else ""
+		lines.append("### %s · %s #%d%s%s" % [str(s.get("scenario_name", "")), str(s.get("map_id", "")), int(s.get("stage_number", 1)), p_tag_h, ov_tag_h])
 		lines.append("")
 
 		var raw_heroes: Variant = s.get("heroes", [])
@@ -627,10 +645,13 @@ static func format_report_markdown(report: Dictionary, comparison: Dictionary = 
 		lines.append("| :--- | :--- | ---: | ---: | ---: | ---: |")
 		for c_var: Variant in raw_comp as Array:
 			var c: Dictionary = c_var as Dictionary
-			lines.append("| %s | %s #%d | %+.1f%% | %+.1f%% | %+.1f | %+.1fs |" % [
+			var c_p_lvl: int = int(c.get("prestige_level", 0))
+			var c_p_tag: String = ("-P%d" % c_p_lvl) if c_p_lvl > 0 else ""
+			lines.append("| %s | %s #%d%s | %+.1f%% | %+.1f%% | %+.1f | %+.1fs |" % [
 				str(c.get("scenario_name", "")),
 				str(c.get("map_id", "")),
 				int(c.get("stage_number", 1)),
+				c_p_tag,
 				float(c.get("win_rate_delta", 0.0)) * 100.0,
 				float(c.get("timeout_rate_delta", 0.0)) * 100.0,
 				float(c.get("median_turns_delta", 0.0)),

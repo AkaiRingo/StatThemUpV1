@@ -23,6 +23,12 @@ var boss_scale_multiplier: float = StageChapterDefinition.DEFAULT_BOSS_SCALE_MUL
 var map_stage_count: int = 30
 var first_clear_rewards: Dictionary = {}
 var workstation_config: Dictionary = {}
+var prestige_level: int = 0
+var overflow_enemies: int = 0
+var overflow_stat_multiplier: float = 1.0
+var prestige_stat_multiplier: float = 1.0
+var drop_chance_multiplier: float = 1.0
+var prestige_bonus_rolls: int = 0
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -76,6 +82,13 @@ func _init(p_config: Dictionary = {}) -> void:
 	if raw_ws is Dictionary:
 		workstation_config = (raw_ws as Dictionary).duplicate(true)
 
+	prestige_level = maxi(0, int(p_config.get("prestige_level", 0)))
+	overflow_enemies = maxi(0, int(p_config.get("overflow_enemies", 0)))
+	overflow_stat_multiplier = maxf(1.0, float(p_config.get("overflow_stat_multiplier", 1.0)))
+	prestige_stat_multiplier = maxf(0.01, float(p_config.get("prestige_stat_multiplier", 1.0)))
+	drop_chance_multiplier = maxf(1.0, float(p_config.get("drop_chance_multiplier", 1.0)))
+	prestige_bonus_rolls = maxi(0, int(p_config.get("prestige_bonus_rolls", 0)))
+
 
 func is_battle_stage() -> bool:
 	return stage_type == StageDefinition.TYPE_BATTLE
@@ -83,3 +96,7 @@ func is_battle_stage() -> bool:
 
 func is_resource_stage() -> bool:
 	return stage_type == StageDefinition.TYPE_RESOURCE
+
+
+func has_overflow_enemies() -> bool:
+	return overflow_enemies > 0 and overflow_stat_multiplier > 1.0001

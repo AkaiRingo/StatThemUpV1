@@ -16,6 +16,7 @@ const MAX_CAP_HOURS: int = 24
 var is_away: bool = false
 var target_map_id: String = ""
 var target_stage: int = 1
+var target_prestige: int = 0
 var away_since_utc: int = 0
 var accumulated_seconds: int = 0
 var cap_hours: int = DEFAULT_CAP_HOURS
@@ -25,6 +26,7 @@ func _init(p_config: Dictionary = {}) -> void:
 	is_away = bool(p_config.get("is_away", p_config.get("is_active", false)))
 	target_map_id = str(p_config.get("target_map_id", ""))
 	target_stage = maxi(1, int(p_config.get("target_stage", 1)))
+	target_prestige = PrestigeScaling.clamp_prestige(int(p_config.get("target_prestige", 0)))
 	away_since_utc = maxi(0, int(p_config.get("away_since_utc", p_config.get("last_claim_utc", 0))))
 	cap_hours = clampi(int(p_config.get("cap_hours", DEFAULT_CAP_HOURS)), MIN_CAP_HOURS, MAX_CAP_HOURS)
 	var raw_acc: int = int(p_config.get("accumulated_seconds", p_config.get("remainder_seconds", 0)))
@@ -54,7 +56,8 @@ func extend_cap_hours(extra_hours: int) -> void:
 func begin_offline_session(
 	map_id: String,
 	stage_number: int,
-	now_utc: int = -1
+	now_utc: int = -1,
+	prestige_level: int = 0
 ) -> bool:
 	var map_def: MapDefinition = MapDefinition.get_by_id(map_id) if not map_id.is_empty() else null
 	if map_def == null:
@@ -68,6 +71,7 @@ func begin_offline_session(
 	is_away = true
 	target_map_id = map_def.id
 	target_stage = clampi(stage_number, 1, maxi(1, map_def.get_effective_stage_count()))
+	target_prestige = PrestigeScaling.clamp_prestige(prestige_level)
 	away_since_utc = _resolve_now_utc(now_utc)
 	accumulated_seconds = clampi(accumulated_seconds, 0, get_cap_seconds())
 	changed.emit()
@@ -137,6 +141,7 @@ func to_dict() -> Dictionary:
 		"is_away": is_away,
 		"target_map_id": target_map_id,
 		"target_stage": target_stage,
+		"target_prestige": target_prestige,
 		"away_since_utc": away_since_utc,
 		"accumulated_seconds": accumulated_seconds,
 		"cap_hours": cap_hours,

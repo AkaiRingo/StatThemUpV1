@@ -21,6 +21,7 @@ const MAPS_LIST_SEPARATION: float = 14.0
 var _progress: WorldMapProgress = null
 var _registry: ItemRegistry = null
 var _dialogs_override: DialogService = null
+var _account_state_override: AccountState = null
 var _map_buttons: Array[Button] = []
 var _map_button_callbacks: Array[Dictionary] = []
 var _active_stages_view: MapStagesDialogView = null
@@ -71,6 +72,12 @@ func set_dialog_service(service: DialogService) -> void:
 		_active_stages_view.set_dialog_service(service)
 
 
+func set_account_state(account_state: AccountState) -> void:
+	_account_state_override = account_state
+	if _active_stages_view != null and is_instance_valid(_active_stages_view):
+		_active_stages_view.set_account_state(account_state)
+
+
 func get_progress() -> WorldMapProgress:
 	return _progress
 
@@ -96,6 +103,8 @@ func open_map_stages(map_id: String) -> MapStagesDialogView:
 
 	_disconnect_active_stages_view()
 	var stages_view: MapStagesDialogView = MAP_STAGES_DIALOG_SCENE.instantiate() as MapStagesDialogView
+	if _account_state_override != null:
+		stages_view.set_account_state(_account_state_override)
 	stages_view.init(map_id, _progress, _registry, dialogs_svc)
 	stages_view.stage_selected.connect(_on_stages_view_stage_selected)
 	stages_view.go_to_requested.connect(_on_stages_view_go_to_requested)

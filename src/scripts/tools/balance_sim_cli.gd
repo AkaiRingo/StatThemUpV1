@@ -93,6 +93,7 @@ func _build_adhoc_config(args: Dictionary) -> Dictionary:
 		"name": "cli_adhoc",
 		"map_id": str(args.get("map", "map_whispering_woods")),
 		"stages_spec": str(args.get("stages", "1")),
+		"prestige_spec": str(args.get("prestige", "0")),
 		"runs": int(args.get("runs", 30)),
 		"base_seed": int(args.get("seed", 1000)),
 		"team_preset": str(args.get("team", "starter")),
@@ -110,6 +111,8 @@ func _apply_cli_overrides(config: Dictionary, args: Dictionary) -> void:
 		defaults["map_id"] = str(args["map"])
 	if args.has("stages"):
 		defaults["stages_spec"] = str(args["stages"])
+	if args.has("prestige"):
+		defaults["prestige_spec"] = str(args["prestige"])
 	if args.has("team"):
 		defaults["team_preset"] = str(args["team"])
 	if args.has("save-db"):
@@ -127,7 +130,7 @@ func _apply_cli_overrides(config: Dictionary, args: Dictionary) -> void:
 		}
 	config["defaults"] = defaults
 
-	if args.has("runs") or args.has("seed") or args.has("map") or args.has("stages") or args.has("no-timer") or args.has("export-outliers") or args.has("cleared-buff") or args.has("level") or args.has("team") or args.has("save-db"):
+	if args.has("runs") or args.has("seed") or args.has("map") or args.has("stages") or args.has("prestige") or args.has("no-timer") or args.has("export-outliers") or args.has("cleared-buff") or args.has("level") or args.has("team") or args.has("save-db"):
 		var raw_scenarios: Variant = config.get("scenarios", [])
 		if raw_scenarios is Array:
 			for s_var: Variant in raw_scenarios as Array:
@@ -143,6 +146,10 @@ func _apply_cli_overrides(config: Dictionary, args: Dictionary) -> void:
 				if args.has("stages"):
 					s_dict.erase("stages")
 					s_dict["stages_spec"] = str(defaults["stages_spec"])
+				if args.has("prestige"):
+					s_dict.erase("prestiges")
+					s_dict.erase("prestige_level")
+					s_dict["prestige_spec"] = str(defaults["prestige_spec"])
 				if args.has("team"):
 					s_dict["team_preset"] = str(defaults["team_preset"])
 				if args.has("save-db"):
@@ -203,6 +210,7 @@ func _print_usage() -> void:
 	print("  --config=<path>           Load scenario matrix JSON config")
 	print("  --map=<map_id>            Map ID (default: map_whispering_woods)")
 	print("  --stages=<spec>           Stages list/range e.g. '1,5,10' or '1-20:5'")
+	print("  --prestige=<spec>         Prestige list/range e.g. '0,5,10' or '0-10:2'")
 	print("  --runs=<int>              Monte-Carlo runs per scenario/stage (default: 30)")
 	print("  --seed=<int>              Base RNG seed (default: 1000)")
 	print("  --team=<starter|save_db>  Team preset when no custom heroes array is used")

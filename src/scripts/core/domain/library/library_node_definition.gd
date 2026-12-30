@@ -55,6 +55,17 @@ static func _ensure_catalog() -> void:
 			"prerequisite_node_ids": ["lib_unlock_runes"] as Array[String],
 			"aurum_cost": 500,
 		},
+		{
+			"id": "lib_prestige_unlock",
+			"feature_id": "stage_prestige",
+			"name_key": "LIBRARY_NODE_PRESTIGE_NAME",
+			"description_key": "LIBRARY_NODE_PRESTIGE_DESC",
+			"icon_path": "res://assets/icons/icon_status_stage_buff.png",
+			"grid_row": 1,
+			"grid_col": 1,
+			"prerequisite_node_ids": ["lib_unlock_runes"] as Array[String],
+			"aurum_cost": 250,
+		},
 	]
 	for cfg: Dictionary in configs:
 		var node: LibraryNodeDefinition = LibraryNodeDefinition.new()

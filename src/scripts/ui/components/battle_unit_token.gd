@@ -10,6 +10,11 @@ const GROUND_SHADOW_SHADER: Shader = preload("res://assets/shaders/arena_ground_
 const HERO_HP_COLOR: Color = Color(0.11, 0.51, 0.23, 1)
 const ENEMY_HP_COLOR: Color = Color(0.88, 0.24, 0.26, 1)
 const BOSS_HP_COLOR: Color = Color(0.96, 0.42, 0.20, 1)
+const OVERFLOW_HP_COLOR: Color = Color(0.72, 0.34, 0.96, 1.0)
+const OVERFLOW_SCALE_MAG: float = 1.10
+const OVERFLOW_AURA_COLOR: Color = Color(0.78, 0.46, 1.0, 0.82)
+const OVERFLOW_NAME_COLOR: Color = Color(0.96, 0.82, 1.0, 1.0)
+const OVERFLOW_TINT_MIX: Color = Color(0.92, 0.72, 1.0, 1.0)
 const HUD_HEAD_GAP_PX: float = 6.0
 const DEFAULT_CHIBI_TOP_RATIO: float = 0.22
 const ENEMY_HUD_BADGE_HEIGHT: float = 36.0
@@ -76,6 +81,7 @@ var _hp_fill_style: StyleBoxFlat = null
 var _shadow_material: ShaderMaterial = null
 var _cast_ring: Line2D = null
 var _turn_ring: Line2D = null
+var _overflow_ring: Line2D = null
 var _active_turn_highlighted: bool = false
 var _base_hud_y: float = 24.0
 var _hud_vertical_offset: float = 0.0
@@ -156,6 +162,7 @@ func sync_from_unit(immediate: bool = false) -> void:
 
 	_sync_status_vfx_overlays()
 	_update_hud_visibility(true)
+	_update_overflow_ring_visual()
 	_update_turn_ring_visual()
 
 
@@ -670,6 +677,14 @@ func is_active_turn_highlighted() -> bool:
 	return _active_turn_highlighted
 
 
+func is_overflow_highlighted() -> bool:
+	return _unit != null and not _unit.is_hero and _unit.has_overflow_boost()
+
+
+func is_overflow_ring_visible() -> bool:
+	return _overflow_ring != null and is_instance_valid(_overflow_ring) and _overflow_ring.visible
+
+
 func _ready() -> void:
 	_hp_fill_style = StyleBoxFlat.new()
 	_hp_fill_style.set_corner_radius_all(2)
@@ -679,9 +694,12 @@ func _ready() -> void:
 	_shadow_material = ShaderMaterial.new()
 	_shadow_material.shader = GROUND_SHADOW_SHADER
 	_ground_shadow.material = _shadow_material
+	_overflow_ring = _create_overflow_ring()
+	add_child(_overflow_ring)
+	move_child(_overflow_ring, _ground_shadow.get_index() + 1)
 	_turn_ring = _create_turn_ring()
 	add_child(_turn_ring)
-	move_child(_turn_ring, _ground_shadow.get_index() + 1)
+	move_child(_turn_ring, _overflow_ring.get_index() + 1)
 	_cast_ring = _create_cast_ring()
 	add_child(_cast_ring)
 	move_child(_cast_ring, _turn_ring.get_index() + 1)
@@ -697,6 +715,8 @@ func _exit_tree() -> void:
 	_kill_hit_tween()
 	_clear_status_vfx_overlays()
 	_hide_cast_ring()
+	if _overflow_ring != null and is_instance_valid(_overflow_ring):
+		_overflow_ring.visible = false
 	if _turn_ring != null and is_instance_valid(_turn_ring):
 		_turn_ring.visible = false
 	_motion_state = MotionState.NONE
@@ -750,6 +770,37 @@ func _finish_ranged_motion() -> void:
 		if _hit_tween == null or not _hit_tween.is_valid():
 			_character_visuals.modulate = _base_visual_modulate
 		_character_visuals.play_animation(CharacterRigData.AnimState.IDLE, false)
+
+
+func _create_overflow_ring() -> Line2D:
+	var ring: Line2D = Line2D.new()
+	ring.name = "OverflowRing"
+	ring.closed = true
+	ring.width = 3.0
+	ring.joint_mode = Line2D.LINE_JOINT_SHARP
+	ring.antialiased = false
+	ring.visible = false
+	return ring
+
+
+func _update_overflow_ring_visual() -> void:
+	if _overflow_ring == null or not is_instance_valid(_overflow_ring):
+		return
+	var should_show: bool = _unit != null and not _unit.is_hero and _unit.has_overflow_boost() and _unit.is_alive()
+	if not should_show:
+		_overflow_ring.visible = false
+		return
+	var eff_rx: float = 30.0 * _base_shadow_scale.x
+	var eff_ry: float = 10.0 * _base_shadow_scale.y
+	var pts: PackedVector2Array = PackedVector2Array()
+	pts.resize(CAST_RING_SEGMENTS)
+	for i: int in range(CAST_RING_SEGMENTS):
+		var angle: float = (float(i) / float(CAST_RING_SEGMENTS)) * TAU
+		pts[i] = Vector2(cos(angle) * eff_rx, sin(angle) * eff_ry)
+	_overflow_ring.points = pts
+	_overflow_ring.position = _base_shadow_pos + Vector2(40.0, 12.0)
+	_overflow_ring.default_color = OVERFLOW_AURA_COLOR
+	_overflow_ring.visible = true
 
 
 func _create_turn_ring() -> Line2D:
@@ -860,8 +911,15 @@ func _apply_binding() -> void:
 	if not is_node_ready() or _unit == null:
 		return
 
-	_name_label.text = _unit.get_battlefield_label()
-	_name_label.add_theme_color_override(&"font_color", Color(1.0, 0.96, 0.84, 1.0) if _unit.is_boss else Color(0.97, 0.98, 1.0, 1.0))
+	var is_overflow: bool = (not _unit.is_hero and _unit.has_overflow_boost())
+	var base_label: String = _unit.get_battlefield_label()
+	_name_label.text = ("%s+" % base_label) if is_overflow else base_label
+	var name_col: Color = Color(0.97, 0.98, 1.0, 1.0)
+	if _unit.is_boss:
+		name_col = Color(1.0, 0.96, 0.84, 1.0)
+	elif is_overflow:
+		name_col = OVERFLOW_NAME_COLOR
+	_name_label.add_theme_color_override(&"font_color", name_col)
 	var bar_sz: Vector2 = BOSS_BAR_SIZE if _unit.is_boss else HERO_BAR_SIZE
 	_hp_bar.custom_minimum_size = bar_sz
 	_gauge_bar.custom_minimum_size = Vector2(bar_sz.x, ENEMY_GAUGE_HEIGHT)
@@ -871,10 +929,12 @@ func _apply_binding() -> void:
 			_hp_fill_style.bg_color = HERO_HP_COLOR
 		elif _unit.is_boss:
 			_hp_fill_style.bg_color = BOSS_HP_COLOR
+		elif is_overflow:
+			_hp_fill_style.bg_color = OVERFLOW_HP_COLOR
 		else:
 			_hp_fill_style.bg_color = ENEMY_HP_COLOR
 
-	var scale_mag: float = 1.24 if _unit.is_boss else 1.0
+	var scale_mag: float = 1.24 if _unit.is_boss else (OVERFLOW_SCALE_MAG if is_overflow else 1.0)
 	var top_ratio: float = DEFAULT_CHIBI_TOP_RATIO
 	if _unit.enemy_def != null and _unit.enemy_def.sprite_texture != null:
 		top_ratio = _get_sprite_top_ratio(_unit.enemy_def.sprite_texture, 0.06 if _unit.is_boss else DEFAULT_CHIBI_TOP_RATIO)
@@ -901,7 +961,7 @@ func _apply_binding() -> void:
 		var arch_class_id: String = ClassVisualProfile.DEFAULT_CLASS_ID
 		var tint_color: Color = Color.WHITE
 		if _unit.enemy_def != null and _unit.enemy_def.sprite_texture != null:
-			_base_visual_modulate = _unit.enemy_def.visual_tint
+			_base_visual_modulate = _unit.enemy_def.visual_tint.lerp(OVERFLOW_TINT_MIX, 0.22) if is_overflow else _unit.enemy_def.visual_tint
 			_character_visuals.modulate = _base_visual_modulate
 			_character_visuals.init_static_sprite(_unit.enemy_def.sprite_texture)
 		else:
@@ -912,7 +972,7 @@ func _apply_binding() -> void:
 				if not _unit.fallback_archetype_class_id.is_empty():
 					arch_class_id = _unit.fallback_archetype_class_id
 				tint_color = _unit.fallback_visual_tint
-			_base_visual_modulate = tint_color
+			_base_visual_modulate = tint_color.lerp(OVERFLOW_TINT_MIX, 0.22) if is_overflow else tint_color
 			_character_visuals.modulate = _base_visual_modulate
 			if _enemy_proxy_character == null:
 				_enemy_proxy_character = Character.new(
@@ -925,6 +985,7 @@ func _apply_binding() -> void:
 				)
 			_character_visuals.init(_enemy_proxy_character)
 	_update_ground_shadow(Vector2.ZERO, 0.0)
+	_update_overflow_ring_visual()
 	_update_turn_ring_visual()
 	_update_hud_visibility(false)
 

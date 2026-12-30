@@ -345,6 +345,9 @@ func _build_unit_from_snapshot(
 	unit.slot_index = maxi(0, int(snap.get("slot_index", 0)))
 	unit.level = maxi(1, int(snap.get("level", 1)))
 	unit.is_boss = bool(snap.get("is_boss", false))
+	unit.overflow_enemies = maxi(0, int(snap.get("overflow_enemies", 0)))
+	unit.overflow_stat_multiplier = maxf(1.0, float(snap.get("overflow_stat_multiplier", 1.0)))
+	unit.is_overflow_boosted = bool(snap.get("is_overflow_boosted", unit.overflow_enemies > 0 and unit.overflow_stat_multiplier > 1.0001))
 	var raw_pos: Variant = snap.get("formation_pos", [0.5, 0.5])
 	if raw_pos is Array and (raw_pos as Array).size() >= 2:
 		var pos_arr: Array = raw_pos as Array

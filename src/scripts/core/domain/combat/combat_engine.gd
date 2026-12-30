@@ -75,7 +75,11 @@ func setup(
 
 	enemies.clear()
 	if encounter != null:
+		var occupied_enemy_positions: Array[Vector2] = []
 		if not encounter.enemy_spawns.is_empty():
+			for pre_spec: EnemySpawnSpec in encounter.enemy_spawns:
+				if pre_spec != null and pre_spec.has_formation_override:
+					occupied_enemy_positions.append(pre_spec.formation_pos_override)
 			var e_slot: int = 0
 			for spec: EnemySpawnSpec in encounter.enemy_spawns:
 				if spec == null:
@@ -83,7 +87,7 @@ func setup(
 				var resolved_def: EnemyDefinition = spec.resolve_enemy_def()
 				if resolved_def == null:
 					continue
-				enemies.append(CombatUnit.from_enemy(
+				var e_unit: CombatUnit = CombatUnit.from_enemy(
 					resolved_def,
 					encounter.map_tier,
 					encounter.stage_number,
@@ -94,14 +98,21 @@ func setup(
 					encounter.stage_effective_scale,
 					encounter.boss_scale_multiplier,
 					encounter.scale_base,
-					encounter.scale_step
-				))
+					encounter.scale_step,
+					encounter.prestige_stat_multiplier,
+					encounter.overflow_enemies,
+					encounter.overflow_stat_multiplier,
+					occupied_enemy_positions
+				)
+				enemies.append(e_unit)
+				if not spec.has_formation_override:
+					occupied_enemy_positions.append(e_unit.formation_position)
 				e_slot += 1
 		else:
 			for e_idx: int in range(encounter.enemies.size()):
 				var enemy_def: EnemyDefinition = encounter.enemies[e_idx]
 				if enemy_def != null:
-					enemies.append(CombatUnit.from_enemy(
+					var e_unit: CombatUnit = CombatUnit.from_enemy(
 						enemy_def,
 						encounter.map_tier,
 						encounter.stage_number,
@@ -112,8 +123,14 @@ func setup(
 						encounter.stage_effective_scale,
 						encounter.boss_scale_multiplier,
 						encounter.scale_base,
-						encounter.scale_step
-					))
+						encounter.scale_step,
+						encounter.prestige_stat_multiplier,
+						encounter.overflow_enemies,
+						encounter.overflow_stat_multiplier,
+						occupied_enemy_positions
+					)
+					enemies.append(e_unit)
+					occupied_enemy_positions.append(e_unit.formation_position)
 
 	_apply_battle_start_passives()
 	update_auto_reservations()
@@ -425,6 +442,7 @@ func build_result() -> CombatResult:
 		"outcome": outcome,
 		"map_id": encounter.map_id if encounter != null else "",
 		"stage_number": encounter.stage_number if encounter != null else 1,
+		"prestige_level": encounter.prestige_level if encounter != null else 0,
 		"turns_taken": turn_number,
 		"exp_awarded": encounter.exp_reward if outcome == CombatResult.Outcome.VICTORY and encounter != null else 0,
 		"aurum_awarded": encounter.aurum_reward if outcome == CombatResult.Outcome.VICTORY and encounter != null else 0,

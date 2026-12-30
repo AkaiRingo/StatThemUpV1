@@ -6,6 +6,7 @@ extends GutTest
 
 const TEST_DB: String = "user://test_game_config_ap2.db"
 const SANDBOX_SCENE: PackedScene = preload("res://scenes/tests/skill_dummy_sandbox.tscn")
+const BATTLE_STAGE_SCENE: PackedScene = preload("res://scenes/ui/components/battle_stage_view.tscn")
 
 
 func before_each() -> void:
@@ -77,6 +78,8 @@ func test_enemy_and_map_resources_load_with_complete_catalogs() -> void:
 	assert_not_null(game_cfg.map_catalog)
 	assert_not_null(game_cfg.starter_inventory)
 	assert_not_null(game_cfg.starter_team)
+	assert_eq(game_cfg.starter_team.resource_path, "res://data/starter_team_default.tres")
+	assert_eq(game_cfg.starter_team.members.size(), 1)
 	assert_eq(EnemyDefinition.all_definitions().size(), 14)
 	assert_eq(MapDefinition.all_maps().size(), 2)
 	assert_almost_eq(game_cfg.offline_exp_multiplier, 0.25, 0.001)
@@ -218,3 +221,119 @@ func test_debug_overlay_exposes_sandbox_button() -> void:
 	var sandbox_btn: Button = dbg.get_canvas_layer().find_child("SandboxButton", true, false) as Button
 	assert_not_null(sandbox_btn)
 	assert_eq(sandbox_btn.text, "Sandbox")
+
+
+func test_db_reset_reapplies_current_game_configuration_and_resets_battle_stage() -> void:
+	var cfg: GameConfiguration = GameConfiguration.new()
+	cfg.item_catalog = ResourceLoader.load("res://data/item_catalog.tres") as ItemCatalog
+	cfg.enemy_catalog = ResourceLoader.load("res://data/enemy_catalog.tres") as EnemyCatalog
+	cfg.map_catalog = ResourceLoader.load("res://data/map_catalog.tres") as MapCatalog
+	cfg.starter_inventory = ResourceLoader.load("res://data/starter_inventory.tres") as StarterInventoryConfig
+	cfg.starter_team = ResourceLoader.load("res://data/starter_team.tres") as StarterTeamConfig
+
+	var audio_svc: AudioManager = AudioManager.new(2)
+	var haptics_svc: HapticsService = HapticsService.new()
+	var settings_svc: AppSettingsService = AppSettingsService.new(TEST_DB, audio_svc, haptics_svc)
+	var gs: GameStateService = GameStateService.new(
+		settings_svc,
+		null,
+		InventoryRepository.PLAYER_INVENTORY_ID,
+		null,
+		TeamRepository.PLAYER_TEAM_ID,
+		null,
+		WorldAfkRepository.PLAYER_WORLD_ID,
+		WorldAfkRepository.PLAYER_AFK_ID,
+		Callable(),
+		cfg
+	)
+	add_child_autofree(audio_svc)
+	add_child_autofree(haptics_svc)
+	add_child_autofree(settings_svc)
+	add_child_autofree(gs)
+	await get_tree().process_frame
+
+	assert_eq(gs.get_team().members.size(), 10)
+	assert_eq(gs.get_team().active_member_count, 3)
+
+	var acct: AccountState = gs.get_account_state()
+	acct.unlock_library_node("lib_unlock_runes")
+	acct.unlock_library_node("lib_prestige_unlock")
+	var prog: WorldMapProgress = gs.get_world_map_progress()
+	prog.mark_stage_cleared("map_whispering_woods", 5)
+	prog.mark_stage_prestige_cleared("map_whispering_woods", 5, 2)
+	assert_true(prog.select_stage("map_whispering_woods", 5, 2))
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1500.0)
+	host.size = Vector2(1040.0, 1500.0)
+	add_child_autofree(host)
+
+	var battle_stage: BattleStageView = BATTLE_STAGE_SCENE.instantiate() as BattleStageView
+	battle_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(battle_stage)
+	await get_tree().process_frame
+	battle_stage.bind_services(null, gs)
+	battle_stage.load_stage_preview("map_whispering_woods", 5, BattleArenaView.EntryMode.NONE, false, 2)
+	await get_tree().process_frame
+	assert_eq(battle_stage.get_engine().encounter.stage_number, 5)
+	assert_eq(battle_stage.get_current_prestige(), 2)
+	assert_eq(battle_stage.get_hero_tokens().size(), 3)
+
+	# Swap starter_team to solo Mona and reset DB -> must re-apply current config and reset BattleStageView
+	cfg.starter_team = ResourceLoader.load("res://data/starter_team_default.tres") as StarterTeamConfig
+	assert_true(settings_svc.reset_all_settings())
+	await get_tree().process_frame
+
+	assert_eq(gs.get_team().members.size(), 1)
+	assert_eq(gs.get_team().active_member_count, 1)
+	assert_eq(gs.get_team().members[0].character.display_name, "Mona")
+	assert_eq(battle_stage.get_engine().encounter.stage_number, 1)
+	assert_eq(battle_stage.get_current_prestige(), 0)
+	assert_eq(battle_stage.get_hero_tokens().size(), 1)
+
+	# Setting starter_team = null must NOT silently fall back to the 10-hero dev roster
+	cfg.starter_team = null
+	assert_true(settings_svc.reset_all_settings())
+	await get_tree().process_frame
+	assert_eq(gs.get_team().members.size(), 0)
+
+	# Re-seed with starter_team_default.tres and verify persistence on a fresh GameStateService reload
+	cfg.starter_team = ResourceLoader.load("res://data/starter_team_default.tres") as StarterTeamConfig
+	assert_true(settings_svc.reset_all_settings())
+	await get_tree().process_frame
+
+	host.remove_child(battle_stage)
+	battle_stage.queue_free()
+	remove_child(gs)
+	remove_child(settings_svc)
+
+	var audio_b: AudioManager = AudioManager.new(2)
+	var haptics_b: HapticsService = HapticsService.new()
+	var settings_b: AppSettingsService = AppSettingsService.new(TEST_DB, audio_b, haptics_b)
+	var gs_b: GameStateService = GameStateService.new(
+		settings_b,
+		null,
+		InventoryRepository.PLAYER_INVENTORY_ID,
+		null,
+		TeamRepository.PLAYER_TEAM_ID,
+		null,
+		WorldAfkRepository.PLAYER_WORLD_ID,
+		WorldAfkRepository.PLAYER_AFK_ID,
+		Callable(),
+		cfg
+	)
+	add_child_autofree(audio_b)
+	add_child_autofree(haptics_b)
+	add_child_autofree(settings_b)
+	add_child_autofree(gs_b)
+	await get_tree().process_frame
+
+	assert_eq(gs_b.get_team().members.size(), 1)
+	assert_eq(gs_b.get_team().active_member_count, 1)
+	assert_eq(gs_b.get_team().members[0].character.display_name, "Mona")
+
+	var reloaded_default: GameConfiguration = GameConfiguration.reload_default()
+	assert_not_null(reloaded_default)
+	assert_not_null(reloaded_default.starter_team)
+	assert_eq(reloaded_default.starter_team.resource_path, "res://data/starter_team_default.tres")
+	assert_eq(reloaded_default.starter_team.members.size(), 1)

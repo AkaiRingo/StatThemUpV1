@@ -84,6 +84,7 @@ func finalize(result: CombatResult = null) -> CombatReplayRecord:
 	var resolved_elapsed: float = result.elapsed_seconds if result != null else (_engine.elapsed_battle_seconds if _engine != null else 0.0)
 	var map_id: String = str(_setup.get("map_id", ""))
 	var stage_number: int = maxi(1, int(_setup.get("stage_number", 1)))
+	var prestige_level: int = maxi(0, int(_setup.get("prestige_level", 0)))
 	var is_boss_stage: bool = bool(_setup.get("is_boss_stage", false))
 
 	var alive_a: int = 0
@@ -110,7 +111,7 @@ func finalize(result: CombatResult = null) -> CombatReplayRecord:
 	if not map_id.is_empty():
 		var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
 		if map_def != null:
-			side_b_label = "%s %d-%d" % [map_def.id, map_def.tier, stage_number]
+			side_b_label = "%s %s" % [map_def.id, PrestigeScaling.format_stage_code(map_def.tier, stage_number, prestige_level)]
 
 	var events_copy: Array[CombatActionEvent] = []
 	for ev: CombatActionEvent in _events:
@@ -124,6 +125,7 @@ func finalize(result: CombatResult = null) -> CombatReplayRecord:
 		"created_at_utc": int(Time.get_unix_time_from_system()),
 		"map_id": map_id,
 		"stage_number": stage_number,
+		"prestige_level": prestige_level,
 		"is_boss_stage": is_boss_stage,
 		"outcome": resolved_outcome,
 		"timed_out": resolved_timed_out,
@@ -187,6 +189,9 @@ static func _capture_setup(engine: CombatEngine, team_ref: Team) -> Dictionary:
 		"map_id": enc.map_id if enc != null else "",
 		"map_tier": enc.map_tier if enc != null else 1,
 		"stage_number": enc.stage_number if enc != null else 1,
+		"prestige_level": enc.prestige_level if enc != null else 0,
+		"overflow_enemies": enc.overflow_enemies if enc != null else 0,
+		"overflow_stat_multiplier": enc.overflow_stat_multiplier if enc != null else 1.0,
 		"is_boss_stage": enc.is_boss_stage if enc != null else false,
 		"battle_time_limit": engine.battle_time_limit,
 		"cleared_stage_buff_bonus": engine.cleared_stage_buff_bonus,
@@ -223,6 +228,9 @@ static func _snapshot_unit(unit: CombatUnit, side_str: String) -> Dictionary:
 		"display_name": unit.display_name,
 		"level": unit.level,
 		"is_boss": unit.is_boss,
+		"is_overflow_boosted": unit.is_overflow_boosted,
+		"overflow_enemies": unit.overflow_enemies,
+		"overflow_stat_multiplier": unit.overflow_stat_multiplier,
 		"formation_pos": [unit.formation_position.x, unit.formation_position.y],
 		"max_hp": unit.max_hp,
 		"start_hp": unit.current_hp,

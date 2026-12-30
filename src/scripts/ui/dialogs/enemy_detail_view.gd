@@ -26,6 +26,8 @@ const STAT_VALUE_COLOR: Color = Color(0.92, 0.94, 0.98, 1.0)
 @onready var _boss_badge_label: Label = %BossBadgeLabel
 @onready var _target_pref_badge: PanelContainer = %TargetPrefBadge
 @onready var _target_pref_label: Label = %TargetPrefLabel
+@onready var _overflow_badge: PanelContainer = %OverflowBadge
+@onready var _overflow_badge_label: Label = %OverflowBadgeLabel
 @onready var _rewards_label: Label = %RewardsLabel
 @onready var _stats_header_label: Label = %StatsHeaderLabel
 @onready var _stats_grid: GridContainer = %StatsGrid
@@ -40,6 +42,7 @@ const STAT_VALUE_COLOR: Color = Color(0.92, 0.94, 0.98, 1.0)
 var _unit: CombatUnit = null
 var _map_tier: int = 1
 var _stage_number: int = 1
+var _prestige_level: int = 0
 var _proxy_character: Character = null
 var _dialogs_override: DialogService = null
 var _skill_cards: Array[PanelContainer] = []
@@ -53,11 +56,13 @@ func init(
 	unit: CombatUnit,
 	map_tier: int = 1,
 	stage_number: int = 1,
-	dialogs_svc: DialogService = null
+	dialogs_svc: DialogService = null,
+	prestige_level: int = 0
 ) -> void:
 	_unit = unit
 	_map_tier = maxi(1, map_tier)
 	_stage_number = maxi(1, stage_number)
+	_prestige_level = maxi(0, prestige_level)
 	_proxy_character = null
 	if dialogs_svc != null:
 		_dialogs_override = dialogs_svc
@@ -73,7 +78,7 @@ func init_data(data: Variant) -> void:
 		var u_obj: CombatUnit = raw_unit as CombatUnit if raw_unit is CombatUnit else null
 		var raw_dialogs: Variant = dict.get("dialogs", null)
 		var d_obj: DialogService = raw_dialogs as DialogService if raw_dialogs is DialogService else null
-		init(u_obj, int(dict.get("map_tier", 1)), int(dict.get("stage_number", 1)), d_obj)
+		init(u_obj, int(dict.get("map_tier", 1)), int(dict.get("stage_number", 1)), d_obj, int(dict.get("prestige_level", 0)))
 	else:
 		init(null, 1, 1)
 
@@ -135,6 +140,14 @@ func get_target_pref_text() -> String:
 	return _target_pref_label.text if _target_pref_label != null else ""
 
 
+func is_overflow_badge_visible() -> bool:
+	return _overflow_badge != null and _overflow_badge.visible
+
+
+func get_overflow_badge_text() -> String:
+	return _overflow_badge_label.text if _overflow_badge_label != null else ""
+
+
 func refresh() -> void:
 	_apply_data()
 
@@ -176,6 +189,10 @@ func _apply_data() -> void:
 		_boss_badge_label.visible = false
 		_target_pref_label.text = ""
 		_target_pref_badge.visible = false
+		if _overflow_badge != null:
+			_overflow_badge.visible = false
+		if _overflow_badge_label != null:
+			_overflow_badge_label.text = ""
 		_rewards_label.text = ""
 		_rewards_label.visible = false
 		_active_effects_section.visible = false
@@ -187,12 +204,18 @@ func _apply_data() -> void:
 	_enemy_name_label.text = _unit.display_name
 	_boss_badge_label.visible = _unit.is_boss
 
+	var show_overflow: bool = _unit.has_overflow_boost()
+	if _overflow_badge != null and _overflow_badge_label != null:
+		_overflow_badge.visible = show_overflow
+		_overflow_badge_label.text = (tr("ENEMY_OVERFLOW_BADGE_FMT") % [_unit.overflow_enemies, _unit.overflow_stat_multiplier]) if show_overflow else ""
+
 	var edef: EnemyDefinition = _unit.enemy_def
 	if edef != null:
 		_target_pref_label.text = CombatEnums.get_target_preference_name(edef.target_preference)
 		_target_pref_badge.visible = true
-		var exp_val: int = edef.calculate_exp_reward(_map_tier, _stage_number)
-		var aurum_val: int = edef.calculate_aurum_reward(_map_tier, _stage_number)
+		var reward_mult: float = PrestigeScaling.compute_reward_multiplier(_prestige_level)
+		var exp_val: int = edef.calculate_exp_reward(_map_tier, _stage_number, reward_mult)
+		var aurum_val: int = edef.calculate_aurum_reward(_map_tier, _stage_number, reward_mult)
 		_rewards_label.text = tr("ENEMY_INFO_REWARDS_FMT") % [exp_val, aurum_val]
 		_rewards_label.visible = true
 		_enemy_visuals.modulate = edef.visual_tint

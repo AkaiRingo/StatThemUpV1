@@ -468,6 +468,9 @@ func _build_column_data(units: Array[CombatUnit]) -> Dictionary:
 			"percent": 0,
 			"is_alive": unit.is_alive(),
 			"is_boss": unit.is_boss,
+			"is_overflow": unit.has_overflow_boost(),
+			"overflow_enemies": unit.overflow_enemies,
+			"overflow_stat_multiplier": unit.overflow_stat_multiplier,
 			"slot_index": unit.slot_index,
 		})
 
@@ -519,13 +522,22 @@ func _build_row_node(
 	row.custom_minimum_size = Vector2(0, UNIT_ROW_HEIGHT)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+	var is_overflow: bool = (not is_hero_column) and bool(entry.get("is_overflow", false))
 	var row_bg: StyleBoxFlat = StyleBoxFlat.new()
-	row_bg.bg_color = Color(0.11, 0.13, 0.19, 0.92)
-	row_bg.border_width_left = 1
-	row_bg.border_width_top = 1
-	row_bg.border_width_right = 1
-	row_bg.border_width_bottom = 1
-	row_bg.border_color = Color(0.20, 0.24, 0.34, 0.8)
+	if is_overflow:
+		row_bg.bg_color = Color(0.17, 0.10, 0.24, 0.94)
+		row_bg.border_width_left = 3
+		row_bg.border_width_top = 1
+		row_bg.border_width_right = 1
+		row_bg.border_width_bottom = 1
+		row_bg.border_color = Color(0.76, 0.42, 0.98, 0.95)
+	else:
+		row_bg.bg_color = Color(0.11, 0.13, 0.19, 0.92)
+		row_bg.border_width_left = 1
+		row_bg.border_width_top = 1
+		row_bg.border_width_right = 1
+		row_bg.border_width_bottom = 1
+		row_bg.border_color = Color(0.20, 0.24, 0.34, 0.8)
 	row_bg.set_corner_radius_all(4)
 	row.add_theme_stylebox_override("panel", row_bg)
 
@@ -568,6 +580,34 @@ func _build_row_node(
 	name_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 1.0, 1.0) if alive else Color(0.58, 0.62, 0.70, 0.9))
 	name_lbl.text = str(entry["name"])
 	hbox.add_child(name_lbl)
+
+	if is_overflow:
+		var ov_mult: float = float(entry.get("overflow_stat_multiplier", 1.0))
+		var ov_badge: PanelContainer = PanelContainer.new()
+		ov_badge.name = "OverflowBadge"
+		ov_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ov_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ov_sb: StyleBoxFlat = StyleBoxFlat.new()
+		ov_sb.bg_color = Color(0.28, 0.12, 0.40, 0.96)
+		ov_sb.border_width_left = 1
+		ov_sb.border_width_top = 1
+		ov_sb.border_width_right = 1
+		ov_sb.border_width_bottom = 1
+		ov_sb.border_color = Color(0.86, 0.60, 1.0, 0.98)
+		ov_sb.set_corner_radius_all(3)
+		ov_sb.content_margin_left = 4.0
+		ov_sb.content_margin_right = 4.0
+		ov_sb.content_margin_top = 1.0
+		ov_sb.content_margin_bottom = 1.0
+		ov_badge.add_theme_stylebox_override("panel", ov_sb)
+		var ov_lbl: Label = Label.new()
+		ov_lbl.name = "OverflowBadgeLabel"
+		ov_lbl.text = "x%.2f" % ov_mult
+		ov_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ov_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.56, 1.0))
+		ov_lbl.add_theme_font_size_override("font_size", 32)
+		ov_badge.add_child(ov_lbl)
+		hbox.add_child(ov_badge)
 
 	var val: int = int(entry["value"])
 	var pct: int = int(entry["percent"])
@@ -630,6 +670,7 @@ func _build_history_row(meta: Dictionary) -> PanelContainer:
 	var replay_id: String = str(meta.get("replay_id", ""))
 	var map_id: String = str(meta.get("map_id", ""))
 	var stage_num: int = int(meta.get("stage_number", 1))
+	var prestige_lv: int = maxi(0, int(meta.get("prestige_level", 0)))
 	var is_boss: bool = bool(meta.get("is_boss_stage", false))
 	var outcome_val: int = int(meta.get("outcome", int(CombatResult.Outcome.ONGOING)))
 	var timed_out: bool = bool(meta.get("timed_out", false))
@@ -642,7 +683,7 @@ func _build_history_row(meta: Dictionary) -> PanelContainer:
 	if battle_mode == CombatReplayRecord.MODE_PVE_STAGE and not map_id.is_empty():
 		var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
 		if map_def != null:
-			var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), stage_num]
+			var stage_str: String = PrestigeScaling.format_stage_label(map_def.tier, stage_num, prestige_lv)
 			if is_boss:
 				stage_str += " [%s]" % tr("WORLD_MAP_BOSS_BADGE")
 			title_str = "%s · %s" % [map_def.get_localized_name(), stage_str]

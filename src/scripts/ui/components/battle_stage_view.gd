@@ -40,6 +40,8 @@ const TIMER_WARNING_COLOR: Color = Color(0.98, 0.38, 0.36, 1.0)
 @onready var _arena: BattleArenaView = %ArenaPanel as BattleArenaView
 @onready var _retry_button: Button = %RetryButton
 @onready var _prev_stage_button: Button = %PrevStageButton
+@onready var _prestige_down_button: Button = %PrestigeDownButton
+@onready var _prestige_up_button: Button = %PrestigeUpButton
 @onready var _next_stage_button: Button = %NextStageButton
 @onready var _party_bar_slot: MarginContainer = %PartyBarSlot
 @onready var _meter_area: Control = %MeterArea
@@ -59,10 +61,13 @@ var _registry_override: ItemRegistry = null
 var _progress_override: WorldMapProgress = null
 var _afk_override: AfkState = null
 var _app_settings_override: AppSettingsService = null
+var _account_state_override: AccountState = null
+var _bound_account_state: AccountState = null
 var _isolated_without_game_state: bool = false
 
 var _current_map_id: String = "map_whispering_woods"
 var _current_stage: int = 1
+var _current_prestige: int = 0
 var _running: bool = false
 var _speed_index: int = 1
 var _post_action_cooldown: float = 0.0
@@ -86,6 +91,26 @@ func set_app_settings(settings_svc: AppSettingsService) -> void:
 	_app_settings_override = settings_svc
 	if is_node_ready():
 		_apply_persisted_battle_speed()
+
+
+func set_account_state(account_state: AccountState) -> void:
+	_disconnect_account_signals()
+	_account_state_override = account_state
+	_connect_account_signals()
+	if is_node_ready():
+		_sync_stage_action_buttons()
+
+
+func get_current_prestige() -> int:
+	return _current_prestige
+
+
+func get_prestige_down_button() -> Button:
+	return _prestige_down_button
+
+
+func get_prestige_up_button() -> Button:
+	return _prestige_up_button
 
 
 func bind_services(
@@ -132,7 +157,8 @@ func load_stage_preview(
 	map_id: String,
 	stage_number: int,
 	entry_mode: BattleArenaView.EntryMode = BattleArenaView.EntryMode.NONE,
-	use_zap_delay: bool = false
+	use_zap_delay: bool = false,
+	prestige_level: int = 0
 ) -> void:
 	_cancel_silent_loop_restart()
 	_pending_entry_delay = 0.0
@@ -161,13 +187,21 @@ func load_stage_preview(
 	_current_map_id = map_def.id
 	_current_stage = clampi(stage_number, 1, maxi(1, map_def.get_effective_stage_count()))
 	var prog_obj: WorldMapProgress = _resolve_progress()
+	var acct_obj: AccountState = _resolve_account_state()
+	var clamped_p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	if prog_obj != null:
+		var max_p: int = prog_obj.get_max_selectable_prestige(_current_map_id, _current_stage, acct_obj)
+		clamped_p = clampi(clamped_p, 0, max_p)
+	elif acct_obj != null and not LibraryFeatureService.is_feature_unlocked(acct_obj, LibraryFeatureService.FEATURE_STAGE_PRESTIGE):
+		clamped_p = 0
+	_current_prestige = clamped_p
 	if prog_obj != null and prog_obj.is_stage_unlocked(_current_map_id, _current_stage):
-		if prog_obj.selected_map_id != _current_map_id or prog_obj.selected_stage != _current_stage:
-			prog_obj.select_stage(_current_map_id, _current_stage)
-	var encounter: StageEncounter = map_def.build_encounter(_current_stage)
+		if prog_obj.selected_map_id != _current_map_id or prog_obj.selected_stage != _current_stage or prog_obj.selected_prestige != _current_prestige:
+			prog_obj.select_stage(_current_map_id, _current_stage, _current_prestige)
+	var encounter: StageEncounter = map_def.build_encounter(_current_stage, _current_prestige)
 	var team_obj: Team = _resolve_team()
 	var members: Array[Member] = team_obj.active_members if team_obj != null else []
-	var is_cleared: bool = (prog_obj != null and prog_obj.is_stage_cleared(_current_map_id, _current_stage))
+	var is_cleared: bool = (prog_obj != null and prog_obj.is_stage_prestige_cleared(_current_map_id, _current_stage, _current_prestige))
 	var stage_buff: float = GameConfiguration.get_cleared_stage_buff_bonus() if is_cleared else 0.0
 
 	_disconnect_engine_signals()
@@ -192,15 +226,17 @@ func load_stage_preview(
 func start_battle(
 	map_id: String = "",
 	stage_number: int = -1,
-	entry_mode: BattleArenaView.EntryMode = BattleArenaView.EntryMode.NONE
+	entry_mode: BattleArenaView.EntryMode = BattleArenaView.EntryMode.NONE,
+	prestige_level: int = -1
 ) -> void:
 	_cancel_silent_loop_restart()
 	_close_active_outcome_dialog_if_open()
+	var eff_prestige: int = _current_prestige if prestige_level < 0 else prestige_level
 	if not map_id.is_empty():
 		var target_stage: int = stage_number if stage_number > 0 else 1
-		load_stage_preview(map_id, target_stage, entry_mode, false)
+		load_stage_preview(map_id, target_stage, entry_mode, false, eff_prestige)
 	elif _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
-		load_stage_preview(_current_map_id, _current_stage, entry_mode, false)
+		load_stage_preview(_current_map_id, _current_stage, entry_mode, false, eff_prestige)
 	elif _pending_entry_delay > 0.0:
 		_flush_pending_entry_spawn()
 
@@ -289,7 +325,7 @@ func flee_battle() -> void:
 	set_auto_loop(false)
 	_recorder.discard()
 	_last_replay_record = null
-	load_stage_preview(_current_map_id, _current_stage)
+	load_stage_preview(_current_map_id, _current_stage, BattleArenaView.EntryMode.NONE, false, _current_prestige)
 	battle_fled.emit(_current_map_id, _current_stage)
 
 
@@ -336,13 +372,16 @@ func open_current_stage_details() -> MapStagesDialogView:
 	if dialogs_svc == null:
 		return null
 	var detail_view: MapStagesDialogView = MAP_STAGES_DIALOG_SCENE.instantiate() as MapStagesDialogView
+	detail_view.set_account_state(_resolve_account_state())
+	detail_view.set_prestige_editable(true)
 	detail_view.init(
 		_current_map_id,
 		_resolve_progress(),
 		_resolve_registry(),
 		dialogs_svc,
 		_current_stage,
-		true
+		true,
+		_current_prestige
 	)
 	dialogs_svc.open(detail_view, false)
 	return detail_view
@@ -424,6 +463,8 @@ func _ready() -> void:
 	ButtonFeedback.attach(_action_button, "ui_click", HapticsService.Preset.CONFIRM)
 	ButtonFeedback.attach(_retry_button, "ui_click", HapticsService.Preset.CONFIRM)
 	ButtonFeedback.attach(_prev_stage_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_prestige_down_button, "ui_click", HapticsService.Preset.TAP)
+	ButtonFeedback.attach(_prestige_up_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_next_stage_button, "ui_click", HapticsService.Preset.TAP)
 	ButtonFeedback.attach(_stage_detail_button, "ui_click", HapticsService.Preset.TAP)
 
@@ -441,6 +482,10 @@ func _ready() -> void:
 		_retry_button.pressed.connect(_on_retry_button_pressed)
 	if not _prev_stage_button.pressed.is_connected(_on_prev_stage_button_pressed):
 		_prev_stage_button.pressed.connect(_on_prev_stage_button_pressed)
+	if not _prestige_down_button.pressed.is_connected(_on_prestige_down_button_pressed):
+		_prestige_down_button.pressed.connect(_on_prestige_down_button_pressed)
+	if not _prestige_up_button.pressed.is_connected(_on_prestige_up_button_pressed):
+		_prestige_up_button.pressed.connect(_on_prestige_up_button_pressed)
 	if not _next_stage_button.pressed.is_connected(_on_next_stage_button_pressed):
 		_next_stage_button.pressed.connect(_on_next_stage_button_pressed)
 	if not _stage_detail_button.pressed.is_connected(_on_stage_detail_button_pressed):
@@ -457,6 +502,7 @@ func _ready() -> void:
 	if _meter_area != null and not _meter_area.resized.is_connected(_layout_meter_area):
 		_meter_area.resized.connect(_layout_meter_area)
 
+	_connect_account_signals()
 	_apply_persisted_battle_speed()
 	_sync_all_ui(true, true)
 	_refresh_replay_history_ui()
@@ -488,6 +534,10 @@ func _exit_tree() -> void:
 		_retry_button.pressed.disconnect(_on_retry_button_pressed)
 	if _prev_stage_button != null and is_instance_valid(_prev_stage_button) and _prev_stage_button.pressed.is_connected(_on_prev_stage_button_pressed):
 		_prev_stage_button.pressed.disconnect(_on_prev_stage_button_pressed)
+	if _prestige_down_button != null and is_instance_valid(_prestige_down_button) and _prestige_down_button.pressed.is_connected(_on_prestige_down_button_pressed):
+		_prestige_down_button.pressed.disconnect(_on_prestige_down_button_pressed)
+	if _prestige_up_button != null and is_instance_valid(_prestige_up_button) and _prestige_up_button.pressed.is_connected(_on_prestige_up_button_pressed):
+		_prestige_up_button.pressed.disconnect(_on_prestige_up_button_pressed)
 	if _next_stage_button != null and is_instance_valid(_next_stage_button) and _next_stage_button.pressed.is_connected(_on_next_stage_button_pressed):
 		_next_stage_button.pressed.disconnect(_on_next_stage_button_pressed)
 	if _stage_detail_button != null and is_instance_valid(_stage_detail_button) and _stage_detail_button.pressed.is_connected(_on_stage_detail_button_pressed):
@@ -538,7 +588,7 @@ func _process(delta: float) -> void:
 			if _silent_loop_restart_remaining <= 0.0:
 				_cancel_silent_loop_restart()
 				if _auto_loop_enabled and is_inside_tree():
-					start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY)
+					start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY, _current_prestige)
 				return
 
 	var action_completed: bool = _arena.tick(delta, speed_mult) if _arena != null else false
@@ -596,6 +646,8 @@ func _connect_service_signals() -> void:
 			gs.team_loaded.connect(_on_team_reloaded)
 		if not gs.replays_changed.is_connected(_on_replays_changed):
 			gs.replays_changed.connect(_on_replays_changed)
+		if not gs.state_reset.is_connected(_on_game_state_reset):
+			gs.state_reset.connect(_on_game_state_reset)
 	var team_obj: Team = _resolve_team()
 	if team_obj != null:
 		if not team_obj.changed.is_connected(_on_team_changed):
@@ -605,6 +657,7 @@ func _connect_service_signals() -> void:
 	var afk_obj: AfkState = _resolve_afk_state()
 	if afk_obj != null and not afk_obj.changed.is_connected(_update_afk_button_text):
 		afk_obj.changed.connect(_update_afk_button_text)
+	_connect_account_signals()
 
 
 func _disconnect_service_signals() -> void:
@@ -614,6 +667,8 @@ func _disconnect_service_signals() -> void:
 			gs.team_loaded.disconnect(_on_team_reloaded)
 		if gs.replays_changed.is_connected(_on_replays_changed):
 			gs.replays_changed.disconnect(_on_replays_changed)
+		if gs.state_reset.is_connected(_on_game_state_reset):
+			gs.state_reset.disconnect(_on_game_state_reset)
 	var team_obj: Team = _resolve_team()
 	if team_obj != null:
 		if team_obj.changed.is_connected(_on_team_changed):
@@ -623,12 +678,50 @@ func _disconnect_service_signals() -> void:
 	var afk_obj: AfkState = _resolve_afk_state()
 	if afk_obj != null and afk_obj.changed.is_connected(_update_afk_button_text):
 		afk_obj.changed.disconnect(_update_afk_button_text)
+	_disconnect_account_signals()
+
+
+func _connect_account_signals() -> void:
+	var acct: AccountState = _resolve_account_state()
+	if _bound_account_state == acct:
+		return
+	_disconnect_account_signals()
+	_bound_account_state = acct
+	if _bound_account_state != null and not _bound_account_state.library_nodes_changed.is_connected(_on_account_library_nodes_changed):
+		_bound_account_state.library_nodes_changed.connect(_on_account_library_nodes_changed)
+
+
+func _disconnect_account_signals() -> void:
+	if _bound_account_state != null and is_instance_valid(_bound_account_state):
+		if _bound_account_state.library_nodes_changed.is_connected(_on_account_library_nodes_changed):
+			_bound_account_state.library_nodes_changed.disconnect(_on_account_library_nodes_changed)
+	_bound_account_state = null
+
+
+func _on_account_library_nodes_changed() -> void:
+	if is_node_ready():
+		_sync_stage_action_buttons()
 
 
 func _on_team_reloaded(_new_team: Team) -> void:
 	_disconnect_service_signals()
 	_connect_service_signals()
-	load_stage_preview(_current_map_id, _current_stage)
+	load_stage_preview(_current_map_id, _current_stage, BattleArenaView.EntryMode.NONE, false, _current_prestige)
+
+
+func _on_game_state_reset() -> void:
+	_auto_loop_enabled = false
+	_disconnect_service_signals()
+	_connect_service_signals()
+	_apply_persisted_battle_speed()
+	_update_afk_button_text()
+	_refresh_replay_history_ui()
+	var prog_obj: WorldMapProgress = _resolve_progress()
+	var first_map: MapDefinition = MapDefinition.get_first_map()
+	var target_map: String = prog_obj.selected_map_id if (prog_obj != null and not prog_obj.selected_map_id.is_empty()) else (first_map.id if first_map != null else "map_whispering_woods")
+	var target_stage: int = prog_obj.selected_stage if prog_obj != null else 1
+	var target_prestige: int = prog_obj.selected_prestige if (prog_obj != null and _is_prestige_feature_unlocked()) else 0
+	load_stage_preview(target_map, target_stage, BattleArenaView.EntryMode.NONE, false, target_prestige)
 
 
 func _on_replays_changed(battle_mode: String) -> void:
@@ -664,7 +757,7 @@ func _on_replay_history_selected(replay_id: String) -> void:
 
 func _on_team_changed() -> void:
 	if not _running and (_engine == null or _engine.turn_number == 0):
-		load_stage_preview(_current_map_id, _current_stage)
+		load_stage_preview(_current_map_id, _current_stage, BattleArenaView.EntryMode.NONE, false, _current_prestige)
 
 
 func _on_team_buffs_changed() -> void:
@@ -737,7 +830,7 @@ func _on_loop_button_toggled(pressed_val: bool) -> void:
 func _on_outcome_auto_close_completed() -> void:
 	_active_outcome_view = null
 	if _auto_loop_enabled and is_inside_tree():
-		start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY)
+		start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY, _current_prestige)
 
 
 func _on_outcome_stop_loop_requested() -> void:
@@ -751,7 +844,7 @@ func _on_outcome_replay_requested(record: CombatReplayRecord) -> void:
 
 func _on_action_button_pressed() -> void:
 	if _engine == null or _engine.outcome != CombatResult.Outcome.ONGOING:
-		start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY)
+		start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY, _current_prestige)
 	elif _running:
 		pause_battle()
 	else:
@@ -762,7 +855,7 @@ func _on_action_button_pressed() -> void:
 
 
 func _on_retry_button_pressed() -> void:
-	start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY)
+	start_battle(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY, _current_prestige)
 
 
 func _on_prev_stage_button_pressed() -> void:
@@ -771,7 +864,15 @@ func _on_prev_stage_button_pressed() -> void:
 	var prev_loc: Dictionary = _get_previous_stage_location()
 	if prev_loc.is_empty():
 		return
-	load_stage_preview(str(prev_loc["map_id"]), int(prev_loc["stage_number"]), BattleArenaView.EntryMode.BOTH_SIDES, true)
+	var target_map: String = str(prev_loc["map_id"])
+	var target_stage: int = int(prev_loc["stage_number"])
+	var prog_obj: WorldMapProgress = _resolve_progress()
+	var target_p: int = (
+		prog_obj.get_default_prestige_for_stage(target_map, target_stage, _resolve_account_state())
+		if (_is_prestige_feature_unlocked() and prog_obj != null)
+		else 0
+	)
+	load_stage_preview(target_map, target_stage, BattleArenaView.EntryMode.BOTH_SIDES, true, target_p)
 
 
 func _on_next_stage_button_pressed() -> void:
@@ -780,7 +881,37 @@ func _on_next_stage_button_pressed() -> void:
 	var next_loc: Dictionary = _get_next_stage_location()
 	if next_loc.is_empty():
 		return
-	load_stage_preview(str(next_loc["map_id"]), int(next_loc["stage_number"]), BattleArenaView.EntryMode.BOTH_SIDES, true)
+	var target_map: String = str(next_loc["map_id"])
+	var target_stage: int = int(next_loc["stage_number"])
+	var prog_obj: WorldMapProgress = _resolve_progress()
+	var target_p: int = (
+		prog_obj.get_default_prestige_for_stage(target_map, target_stage, _resolve_account_state())
+		if (_is_prestige_feature_unlocked() and prog_obj != null)
+		else 0
+	)
+	load_stage_preview(target_map, target_stage, BattleArenaView.EntryMode.BOTH_SIDES, true, target_p)
+
+
+func _on_prestige_down_button_pressed() -> void:
+	if _is_in_combat() or not _is_prestige_feature_unlocked():
+		return
+	var target_p: int = maxi(0, _current_prestige - 1)
+	if target_p == _current_prestige:
+		return
+	load_stage_preview(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY, false, target_p)
+
+
+func _on_prestige_up_button_pressed() -> void:
+	if _is_in_combat() or not _is_prestige_feature_unlocked():
+		return
+	var prog_obj: WorldMapProgress = _resolve_progress()
+	if prog_obj == null:
+		return
+	var max_p: int = prog_obj.get_max_selectable_prestige(_current_map_id, _current_stage, _resolve_account_state())
+	var target_p: int = mini(max_p, _current_prestige + 1)
+	if target_p == _current_prestige:
+		return
+	load_stage_preview(_current_map_id, _current_stage, BattleArenaView.EntryMode.ENEMIES_ONLY, false, target_p)
 
 
 func _on_stage_detail_button_pressed() -> void:
@@ -809,7 +940,7 @@ func _on_damage_meter_enemy_pressed(unit: CombatUnit) -> void:
 	var map_tier: int = map_def.tier if map_def != null else 1
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_DIALOG_SCENE.instantiate() as EnemyDetailView
 	enemy_view.set_dialog_service(dialogs_svc)
-	enemy_view.init(unit, map_tier, _current_stage)
+	enemy_view.init(unit, map_tier, _current_stage, dialogs_svc, _current_prestige)
 	dialogs_svc.open(enemy_view, false)
 
 
@@ -945,7 +1076,7 @@ func _sync_all_ui(update_labels: bool, immediate_bars: bool = false) -> void:
 		if _arena != null:
 			_arena.sync_backdrop(map_def)
 		if map_def != null:
-			var stage_str: String = tr("WORLD_MAP_STAGE_FMT") % [str(map_def.tier), _current_stage]
+			var stage_str: String = PrestigeScaling.format_stage_label(map_def.tier, _current_stage, _current_prestige)
 			if map_def.is_boss_stage(_current_stage):
 				stage_str += " [%s]" % tr("WORLD_MAP_BOSS_BADGE")
 			_stage_title_label.text = "%s · %s" % [map_def.get_localized_name(), stage_str]
@@ -1139,8 +1270,32 @@ func _sync_stage_action_buttons() -> void:
 		and not is_finished
 		and (_engine.turn_number > 0 or _engine.elapsed_battle_seconds > 0.0)
 	)
-	var in_combat: bool = _running or is_paused_mid_battle
+	var in_combat: bool = _is_in_combat()
 	var can_navigate: bool = not in_combat
+
+	var map_def: MapDefinition = MapDefinition.get_by_id(_current_map_id)
+	var prog_obj: WorldMapProgress = _resolve_progress()
+	var acct_obj: AccountState = _resolve_account_state()
+	var prestige_unlocked: bool = _is_prestige_feature_unlocked()
+	var highest_cleared_p: int = prog_obj.get_highest_cleared_prestige(_current_map_id, _current_stage) if prog_obj != null else -1
+	var show_prestige_nav: bool = (
+		prestige_unlocked
+		and map_def != null
+		and map_def.is_battle_stage(_current_stage)
+		and highest_cleared_p >= 0
+		and can_navigate
+	)
+	var max_sel_p: int = prog_obj.get_max_selectable_prestige(_current_map_id, _current_stage, acct_obj) if (show_prestige_nav and prog_obj != null) else 0
+	if _prestige_down_button != null:
+		_prestige_down_button.visible = show_prestige_nav
+		_prestige_down_button.disabled = (not show_prestige_nav) or (_current_prestige <= 0)
+		_prestige_down_button.text = ""
+		_prestige_down_button.tooltip_text = tr("BATTLE_PRESTIGE_DOWN_SHORT")
+	if _prestige_up_button != null:
+		_prestige_up_button.visible = show_prestige_nav
+		_prestige_up_button.disabled = (not show_prestige_nav) or (_current_prestige >= max_sel_p)
+		_prestige_up_button.text = ""
+		_prestige_up_button.tooltip_text = tr("BATTLE_PRESTIGE_UP_SHORT")
 
 	if _prev_stage_button != null:
 		_prev_stage_button.visible = can_navigate
@@ -1350,6 +1505,29 @@ func _resolve_progress() -> WorldMapProgress:
 		return _progress_override
 	var gs: GameStateService = _resolve_game_state()
 	return gs.get_world_map_progress() if gs != null else null
+
+
+func _is_in_combat() -> bool:
+	var is_finished: bool = (_engine != null and _engine.outcome != CombatResult.Outcome.ONGOING)
+	var is_paused_mid_battle: bool = (
+		_engine != null
+		and not _running
+		and not is_finished
+		and (_engine.turn_number > 0 or _engine.elapsed_battle_seconds > 0.0)
+	)
+	return _running or is_paused_mid_battle
+
+
+func _is_prestige_feature_unlocked() -> bool:
+	var acct: AccountState = _resolve_account_state()
+	return acct != null and LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_STAGE_PRESTIGE)
+
+
+func _resolve_account_state() -> AccountState:
+	if _account_state_override != null:
+		return _account_state_override
+	var gs: GameStateService = _resolve_game_state()
+	return gs.get_account_state() if gs != null else null
 
 
 func _resolve_afk_state() -> AfkState:

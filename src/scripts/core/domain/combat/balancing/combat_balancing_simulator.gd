@@ -115,6 +115,62 @@ static func parse_stages(scenario: Dictionary, map_def: MapDefinition) -> Array[
 	return deduped
 
 
+static func parse_prestiges(scenario: Dictionary) -> Array[int]:
+	var max_p: int = GameConfiguration.get_max_prestige_level()
+	var raw_list: Array[int] = []
+
+	if scenario.has("prestiges") and scenario["prestiges"] is Array:
+		for v: Variant in scenario["prestiges"] as Array:
+			raw_list.append(clampi(int(v), 0, max_p))
+	elif scenario.has("prestige_spec") and not str(scenario["prestige_spec"]).strip_edges().is_empty():
+		var spec_str: String = str(scenario["prestige_spec"]).strip_edges()
+		for part: String in spec_str.split(",", false):
+			var token: String = part.strip_edges()
+			if token.contains("-"):
+				var step_val: int = 1
+				var range_part: String = token
+				if token.contains(":"):
+					var step_split: PackedStringArray = token.split(":", false)
+					range_part = step_split[0].strip_edges()
+					if step_split.size() >= 2:
+						step_val = maxi(1, int(step_split[1].strip_edges()))
+				var bounds: PackedStringArray = range_part.split("-", false)
+				if bounds.size() >= 2:
+					var lo: int = clampi(int(bounds[0].strip_edges()), 0, max_p)
+					var hi: int = clampi(int(bounds[1].strip_edges()), 0, max_p)
+					if lo <= hi:
+						var p_val: int = lo
+						while p_val <= hi:
+							raw_list.append(p_val)
+							p_val += step_val
+			elif token.is_valid_int():
+				raw_list.append(clampi(int(token), 0, max_p))
+	elif scenario.has("prestige_from") or scenario.has("prestige_to"):
+		var lo_p: int = clampi(int(scenario.get("prestige_from", 0)), 0, max_p)
+		var hi_p: int = clampi(int(scenario.get("prestige_to", lo_p)), 0, max_p)
+		var p_step: int = maxi(1, int(scenario.get("prestige_step", 1)))
+		var cur_p: int = lo_p
+		while cur_p <= hi_p:
+			raw_list.append(cur_p)
+			cur_p += p_step
+	elif scenario.has("prestige_level"):
+		raw_list.append(clampi(int(scenario.get("prestige_level", 0)), 0, max_p))
+	elif scenario.has("prestige"):
+		raw_list.append(clampi(int(scenario.get("prestige", 0)), 0, max_p))
+	else:
+		raw_list.append(0)
+
+	var deduped: Array[int] = []
+	var seen: Dictionary = {}
+	for p_item: int in raw_list:
+		if not seen.has(p_item):
+			seen[p_item] = true
+			deduped.append(p_item)
+	if deduped.is_empty():
+		deduped.append(0)
+	return deduped
+
+
 static func build_team_from_spec(scenario: Dictionary, registry: ItemRegistry) -> Team:
 	var resolved_reg: ItemRegistry = registry if registry != null else ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
 	if scenario.has("heroes") and scenario["heroes"] is Array and not (scenario["heroes"] as Array).is_empty():
@@ -216,11 +272,15 @@ static func run_single_battle(
 			replay_rec = recorder.finalize(result)
 		if replay_rec != null:
 			var scen_name: String = str(options.get("scenario_name", "balancing_sim"))
-			replay_rec.side_a_label = scen_name
-			replay_rec.side_b_label = "%s %d-%d (seed %d)" % [
-				encounter.map_id if encounter != null else "",
+			var stage_code: String = PrestigeScaling.format_stage_code(
 				encounter.map_tier if encounter != null else 1,
 				encounter.stage_number if encounter != null else 1,
+				encounter.prestige_level if encounter != null else 0
+			)
+			replay_rec.side_a_label = scen_name
+			replay_rec.side_b_label = "%s %s (seed %d)" % [
+				encounter.map_id if encounter != null else "",
+				stage_code,
 				seed_value,
 			]
 
@@ -238,15 +298,23 @@ static func run_scenario_stage(
 	scenario: Dictionary,
 	map_def: MapDefinition,
 	stage_number: int,
-	registry: ItemRegistry = null
+	registry: ItemRegistry = null,
+	prestige_level: int = -1
 ) -> Dictionary:
 	var resolved_reg: ItemRegistry = registry if registry != null else ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
 	var team: Team = build_team_from_spec(scenario, resolved_reg)
-	var encounter: StageEncounter = map_def.build_encounter(stage_number)
+	var eff_prestige: int = (
+		PrestigeScaling.clamp_prestige(prestige_level)
+		if prestige_level >= 0
+		else PrestigeScaling.clamp_prestige(int(scenario.get("prestige_level", scenario.get("prestige", 0))))
+	)
+	var encounter: StageEncounter = map_def.build_encounter(stage_number, eff_prestige)
 	var runs: int = maxi(1, int(scenario.get("runs", 30)))
 	var base_seed: int = int(scenario.get("base_seed", 1000))
 	var scenario_name: String = str(scenario.get("name", "default"))
 	var scenario_key: String = "%s|%s|%d" % [scenario_name, map_def.id, stage_number]
+	if eff_prestige > 0:
+		scenario_key += "|P%d" % eff_prestige
 
 	var options: Dictionary = {
 		"scenario_name": scenario_name,
@@ -267,6 +335,10 @@ static func run_scenario_stage(
 		"scenario_key": scenario_key,
 		"map_id": map_def.id,
 		"stage_number": stage_number,
+		"prestige_level": eff_prestige,
+		"enemy_count": encounter.enemies.size(),
+		"overflow_enemies": encounter.overflow_enemies,
+		"overflow_stat_multiplier": snappedf(encounter.overflow_stat_multiplier, 0.0001),
 		"is_boss_stage": encounter.is_boss_stage,
 		"base_seed": base_seed,
 	})
@@ -305,7 +377,8 @@ static func run_scenario_stage(
 				if rec == null:
 					continue
 				var safe_name: String = scenario_name.replace(" ", "_").replace("/", "_")
-				var file_name: String = "%s_%s_s%d_%s_seed%d.json" % [safe_name, map_def.id, stage_number, rule_name, cand_seed]
+				var p_suffix: String = ("_p%d" % eff_prestige) if eff_prestige > 0 else ""
+				var file_name: String = "%s_%s_s%d%s_%s_seed%d.json" % [safe_name, map_def.id, stage_number, p_suffix, rule_name, cand_seed]
 				var full_path: String = out_dir.path_join(file_name)
 				if rec.save_to_json_file(full_path, false):
 					exported_list.append({
@@ -343,10 +416,12 @@ static func run_matrix(config: Dictionary, registry: ItemRegistry = null) -> Dic
 			continue
 
 		var stages: Array[int] = parse_stages(merged, map_def)
+		var prestiges: Array[int] = parse_prestiges(merged)
 		for stage_num: int in stages:
 			if not map_def.is_battle_stage(stage_num):
 				continue
-			results.append(run_scenario_stage(merged, map_def, stage_num, resolved_reg))
+			for p_lvl: int in prestiges:
+				results.append(run_scenario_stage(merged, map_def, stage_num, resolved_reg, p_lvl))
 
 	return {
 		"meta": {
