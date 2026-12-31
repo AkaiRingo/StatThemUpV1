@@ -51,6 +51,9 @@ var _build_tween: Tween = null
 var _pending_build_animation: bool = true
 var _refresh_pending: bool = false
 var _unlock_in_progress: bool = false
+var _unlock_fx: TreeUnlockFx = null
+var _pending_unlock_fx: Dictionary = {}
+var _branch_labels_by_id: Dictionary = {}
 
 
 func init(character: Character) -> void:
@@ -61,6 +64,9 @@ func init(character: Character) -> void:
 	_selected_node_id = ""
 	if char_changed:
 		_pending_build_animation = true
+		_pending_unlock_fx.clear()
+		if _unlock_fx != null and is_instance_valid(_unlock_fx):
+			_unlock_fx.clear()
 	_connect_character_signals()
 	if is_node_ready():
 		_refresh_all()
@@ -102,6 +108,12 @@ func get_next_point_label() -> Label:
 
 func get_selected_node_id() -> String:
 	return _selected_node_id
+
+
+func get_unlock_fx() -> TreeUnlockFx:
+	if (_unlock_fx == null or not is_instance_valid(_unlock_fx)) and _tree_canvas != null and is_instance_valid(_tree_canvas):
+		_unlock_fx = TreeUnlockFx.ensure_on_canvas(_tree_canvas)
+	return _unlock_fx
 
 
 func open_node_detail(node_id: String) -> DialogView:
@@ -152,11 +164,14 @@ func open_node_detail(node_id: String) -> DialogView:
 func _ready() -> void:
 	if not _tree_edges_layer.draw.is_connected(_on_edges_draw):
 		_tree_edges_layer.draw.connect(_on_edges_draw)
+	_unlock_fx = TreeUnlockFx.ensure_on_canvas(_tree_canvas)
 	_refresh_all()
 
 
 func _exit_tree() -> void:
 	_kill_build_tween(true)
+	if _unlock_fx != null and is_instance_valid(_unlock_fx):
+		_unlock_fx.clear()
 	_disconnect_character_signals()
 	_clear_dynamic_callbacks()
 	if _tree_edges_layer != null and is_instance_valid(_tree_edges_layer) and _tree_edges_layer.draw.is_connected(_on_edges_draw):
@@ -185,7 +200,12 @@ func _refresh_all() -> void:
 	_tree_edges_layer.queue_redraw()
 	if _pending_build_animation:
 		_pending_build_animation = false
+		_pending_unlock_fx.clear()
 		_play_tree_build_animation()
+	elif not _pending_unlock_fx.is_empty():
+		var fx_payload: Dictionary = _pending_unlock_fx.duplicate(true)
+		_pending_unlock_fx.clear()
+		_play_node_unlock_animation(fx_payload)
 
 
 func _refresh_header() -> void:
@@ -215,10 +235,13 @@ func _refresh_header() -> void:
 
 func _rebuild_tree() -> void:
 	_kill_build_tween(true)
+	if _unlock_fx != null and is_instance_valid(_unlock_fx):
+		_unlock_fx.stop_control_tweens(true)
 	_clear_dynamic_callbacks()
 	_node_buttons.clear()
 	_edge_segments.clear()
 	_spec_banner_controls.clear()
+	_branch_labels_by_id.clear()
 	for child: Node in _nodes_layer.get_children():
 		_nodes_layer.remove_child(child)
 		child.queue_free()
@@ -297,6 +320,7 @@ func _rebuild_tree() -> void:
 		b_lbl.size = Vector2(BRANCH_LABEL_WIDTH, 54.0)
 		_nodes_layer.add_child(b_lbl)
 		_spec_banner_controls.append(b_lbl)
+		_branch_labels_by_id[b_id] = b_lbl
 
 	# Render clickable icon-only node buttons
 	for n: SkillTreeNodeDefinition in _tree.nodes:
@@ -538,11 +562,44 @@ func _on_unlock_node_requested(node_id: String, dialog_holder: Dictionary) -> vo
 			_unlock_in_progress = false
 			return
 
+	var active_prereq_ids: Array[String] = []
+	for prereq_id: String in node.prerequisite_node_ids:
+		if _character.is_skill_node_unlocked(prereq_id):
+			active_prereq_ids.append(prereq_id)
+	var pre_available: Dictionary = {}
+	for candidate: SkillTreeNodeDefinition in _tree.nodes:
+		if candidate == null:
+			continue
+		var cand_state: Dictionary = SkillTreeService.get_node_state(_character, candidate)
+		if int(cand_state["state"]) == SkillTreeService.NodeState.AVAILABLE:
+			pre_available[candidate.id] = true
+	var is_milestone: bool = bool(state_info["is_specialization_entry"])
+	var chosen_branch_id: String = node.exclusive_branch_id if is_milestone else ""
+
 	var res: DomainResult = SkillTreeService.try_unlock_node(_character, node.id)
 	_unlock_in_progress = false
 	if res.is_failure():
 		_show_warning_toast(res.error_message)
 		return
+
+	var newly_available_ids: Array[String] = []
+	for candidate: SkillTreeNodeDefinition in _tree.nodes:
+		if candidate == null or candidate.id == node.id:
+			continue
+		if not candidate.prerequisite_node_ids.has(node.id) or pre_available.has(candidate.id):
+			continue
+		var after_state: Dictionary = SkillTreeService.get_node_state(_character, candidate)
+		if int(after_state["state"]) == SkillTreeService.NodeState.AVAILABLE:
+			newly_available_ids.append(candidate.id)
+
+	_pending_unlock_fx = {
+		"node_id": node.id,
+		"incoming_from_ids": active_prereq_ids,
+		"newly_available_ids": newly_available_ids,
+		"milestone": is_milestone,
+		"branch_id": chosen_branch_id,
+	}
+
 	var toasts_svc: ToastService = _resolve_toasts()
 	if toasts_svc != null:
 		toasts_svc.show_success(tr("TOAST_SKILLTREE_UNLOCKED_FMT") % node.get_localized_title())
@@ -551,6 +608,64 @@ func _on_unlock_node_requested(node_id: String, dialog_holder: Dictionary) -> vo
 	var detail_dlg: DialogView = dialog_holder.get("dialog", null) as DialogView
 	if dialogs_svc != null and detail_dlg != null and is_instance_valid(detail_dlg) and dialogs_svc.get_current_dialog() == detail_dlg:
 		dialogs_svc.close_current()
+
+
+func _play_node_unlock_animation(fx_payload: Dictionary) -> void:
+	if _tree == null:
+		return
+	var node_id: String = str(fx_payload.get("node_id", ""))
+	var node_def: SkillTreeNodeDefinition = _tree.get_node_by_id(node_id)
+	if node_def == null:
+		return
+	_unlock_fx = TreeUnlockFx.ensure_on_canvas(_tree_canvas)
+	if _unlock_fx == null:
+		return
+
+	var unlocked_btn: Button = _node_buttons.get(node_id, null) as Button
+	var node_rect: Rect2 = _compute_node_rect(node_def)
+
+	var incoming_pts: Array[Vector2] = []
+	var raw_incoming: Variant = fx_payload.get("incoming_from_ids", [])
+	if raw_incoming is Array:
+		for raw_pid: Variant in raw_incoming as Array:
+			var p_def: SkillTreeNodeDefinition = _tree.get_node_by_id(str(raw_pid))
+			if p_def != null:
+				incoming_pts.append(_compute_node_rect(p_def).get_center())
+
+	var outgoing_targets: Array[Dictionary] = []
+	var raw_outgoing: Variant = fx_payload.get("newly_available_ids", [])
+	if raw_outgoing is Array:
+		for raw_cid: Variant in raw_outgoing as Array:
+			var cid: String = str(raw_cid)
+			var c_def: SkillTreeNodeDefinition = _tree.get_node_by_id(cid)
+			if c_def == null:
+				continue
+			outgoing_targets.append({
+				"button": _node_buttons.get(cid, null) as Control,
+				"rect": _compute_node_rect(c_def),
+			})
+
+	var is_milestone: bool = bool(fx_payload.get("milestone", false))
+	var highlight_controls: Array[Control] = []
+	if _available_points_label != null and is_instance_valid(_available_points_label):
+		highlight_controls.append(_available_points_label)
+	if is_milestone:
+		if _specialization_label != null and is_instance_valid(_specialization_label):
+			highlight_controls.append(_specialization_label)
+		var branch_id: String = str(fx_payload.get("branch_id", ""))
+		var branch_lbl: Control = _branch_labels_by_id.get(branch_id, null) as Control
+		if branch_lbl != null and is_instance_valid(branch_lbl):
+			highlight_controls.append(branch_lbl)
+
+	_unlock_fx.play_unlock(
+		unlocked_btn,
+		node_rect,
+		incoming_pts,
+		outgoing_targets,
+		is_milestone,
+		TreeUnlockFx.GOLD_PRIMARY,
+		highlight_controls
+	)
 
 
 func _connect_character_signals() -> void:

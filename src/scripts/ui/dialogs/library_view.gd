@@ -45,6 +45,7 @@ const RESEARCH_TICK_INTERVAL_SEC: float = 0.5
 @onready var _research_slots_section: PanelContainer = %ResearchSlotsSection
 @onready var _research_slots_title_label: Label = %ResearchSlotsTitleLabel
 @onready var _research_slots_list: VBoxContainer = %ResearchSlotsList
+@onready var _research_tree_scroll: ScrollContainer = %ResearchTreeScroll
 @onready var _research_tree_canvas: Control = %ResearchTreeCanvas
 @onready var _research_edges_layer: Control = %ResearchEdgesLayer
 @onready var _research_nodes_layer: Control = %ResearchNodesLayer
@@ -85,6 +86,8 @@ var _research_edge_segments: Array[Dictionary] = []
 var _research_build_tween: Tween = null
 var _pending_research_build_anim: bool = true
 var _research_build_anim_scheduled: bool = false
+var _research_unlock_fx: TreeUnlockFx = null
+var _pending_research_unlock_fx: Dictionary = {}
 var _fusion_counts: Dictionary = {}
 var _fusion_card_nodes: Array[PanelContainer] = []
 var _research_slot_cards: Array[PanelContainer] = []
@@ -155,6 +158,10 @@ func select_tab(tab_idx: int) -> void:
 	if not _is_tab_unlocked(target):
 		target = TAB_RESEARCH
 	_active_tab = target
+	if _active_tab != TAB_RESEARCH:
+		_pending_research_unlock_fx.clear()
+		if _research_unlock_fx != null and is_instance_valid(_research_unlock_fx):
+			_research_unlock_fx.clear()
 	if is_node_ready():
 		_sync_tabs()
 		if prev_tab != TAB_RESEARCH and _active_tab == TAB_RESEARCH:
@@ -220,6 +227,12 @@ func get_skill_tree_reset_tab_button() -> Button:
 
 func get_research_node_button(node_id: String) -> Button:
 	return _research_node_buttons.get(node_id, null) as Button
+
+
+func get_research_unlock_fx() -> TreeUnlockFx:
+	if (_research_unlock_fx == null or not is_instance_valid(_research_unlock_fx)) and _research_tree_canvas != null and is_instance_valid(_research_tree_canvas):
+		_research_unlock_fx = TreeUnlockFx.ensure_on_canvas(_research_tree_canvas)
+	return _research_unlock_fx
 
 
 func get_skill_reset_hint_label() -> Label:
@@ -322,12 +335,15 @@ func _ready() -> void:
 	if not _research_edges_layer.draw.is_connected(_on_research_edges_draw):
 		_research_edges_layer.draw.connect(_on_research_edges_draw)
 	_connect_domain_signals()
+	_research_unlock_fx = TreeUnlockFx.ensure_on_canvas(_research_tree_canvas)
 	_refresh_all()
 	_schedule_research_build_anim()
 
 
 func _exit_tree() -> void:
 	_kill_research_build_tween(true)
+	if _research_unlock_fx != null and is_instance_valid(_research_unlock_fx):
+		_research_unlock_fx.clear()
 	_disconnect_domain_signals()
 	_clear_dynamic_callbacks()
 	_disconnect_member_views(_skill_reset_members_container, _on_skill_reset_member_clicked)
@@ -376,6 +392,13 @@ func _refresh_all() -> void:
 	_rebuild_rune_fusion_tab()
 	_rebuild_skill_tree_reset_tab()
 	_sync_tabs()
+	if not _pending_research_unlock_fx.is_empty():
+		var fx_payload: Dictionary = _pending_research_unlock_fx.duplicate(true)
+		_pending_research_unlock_fx.clear()
+		if _active_tab == TAB_RESEARCH:
+			_pending_research_build_anim = false
+			_kill_research_build_tween(true)
+			_play_research_node_unlock_animation(fx_payload)
 
 
 func _refresh_resources() -> void:
@@ -468,6 +491,8 @@ func _process(delta: float) -> void:
 
 func _refresh_research_tab() -> void:
 	_kill_research_build_tween(true)
+	if _research_unlock_fx != null and is_instance_valid(_research_unlock_fx):
+		_research_unlock_fx.stop_control_tweens(true)
 	_clear_research_buttons()
 	_research_edge_segments.clear()
 	_clear_container(_research_nodes_layer)
@@ -876,6 +901,7 @@ func _on_research_node_unlock_requested(node_id: String, dialog_holder: Dictiona
 	var node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
 	if acct == null or node == null:
 		return
+	var snapshot: Dictionary = _capture_research_unlock_snapshot(node)
 	var res: DomainResult = LibraryResearchService.try_start_research(acct, inv, reg, node.id, _now_utc())
 	if res.is_failure():
 		_show_warning_toast(res.error_message)
@@ -883,6 +909,7 @@ func _on_research_node_unlock_requested(node_id: String, dialog_holder: Dictiona
 	var payload: Dictionary = res.value as Dictionary
 	if bool(payload.get("instant", true)):
 		LibraryResearchService.sync_inventory_capacity(inv, acct)
+		_queue_research_unlock_fx(node, snapshot)
 		_show_success_toast(tr("TOAST_LIBRARY_NODE_UNLOCKED_FMT") % node.get_localized_name())
 	else:
 		_show_success_toast(tr("TOAST_LIBRARY_RESEARCH_STARTED_FMT") % node.get_localized_name())
@@ -926,16 +953,157 @@ func _claim_research_slot(slot_index: int, node_id: String) -> bool:
 	var acct: AccountState = _resolve_account_state()
 	if acct == null:
 		return false
+	var node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
+	var snapshot: Dictionary = _capture_research_unlock_snapshot(node)
 	var res: DomainResult = LibraryResearchService.try_claim_research(acct, slot_index, _now_utc())
 	if res.is_failure():
 		_show_warning_toast(res.error_message)
 		return false
-	var node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
 	var label_name: String = node.get_localized_name() if node != null else node_id
 	LibraryResearchService.sync_inventory_capacity(_resolve_inventory(), acct)
+	_queue_research_unlock_fx(node, snapshot)
 	_show_success_toast(tr("TOAST_LIBRARY_RESEARCH_CLAIMED_FMT") % label_name)
 	_schedule_refresh()
 	return true
+
+
+func _capture_research_unlock_snapshot(node: LibraryResearchNodeDefinition) -> Dictionary:
+	var acct: AccountState = _resolve_account_state()
+	var inv: Inventory = _resolve_inventory()
+	var reg: ItemRegistry = _resolve_registry()
+	var now_ts: int = _now_utc()
+
+	var incoming_from_ids: Array[String] = []
+	if node != null:
+		for prereq_id: String in node.prerequisite_node_ids:
+			if LibraryResearchService.is_node_completed(acct, prereq_id):
+				incoming_from_ids.append(prereq_id)
+
+	var pre_available: Dictionary = {}
+	for candidate: LibraryResearchNodeDefinition in LibraryResearchTreeDefinition.all_nodes():
+		var st_info: Dictionary = LibraryResearchService.get_node_status(acct, inv, candidate, now_ts, reg)
+		if int(st_info["state"]) == LibraryResearchService.NodeState.AVAILABLE:
+			pre_available[candidate.id] = true
+
+	var pre_tabs: Dictionary = {
+		TAB_SKILL_RESET: _is_tab_unlocked(TAB_SKILL_RESET),
+		TAB_RUNE_FUSION: _is_tab_unlocked(TAB_RUNE_FUSION),
+		TAB_TREE_RESET: _is_tab_unlocked(TAB_TREE_RESET),
+	}
+	return {
+		"incoming_from_ids": incoming_from_ids,
+		"pre_available": pre_available,
+		"pre_tabs": pre_tabs,
+	}
+
+
+func _queue_research_unlock_fx(node: LibraryResearchNodeDefinition, snapshot: Dictionary) -> void:
+	if node == null:
+		return
+	var acct: AccountState = _resolve_account_state()
+	var inv: Inventory = _resolve_inventory()
+	var reg: ItemRegistry = _resolve_registry()
+	var now_ts: int = _now_utc()
+
+	var pre_available: Dictionary = snapshot.get("pre_available", {}) as Dictionary
+	var newly_available_ids: Array[String] = []
+	for candidate: LibraryResearchNodeDefinition in LibraryResearchTreeDefinition.all_nodes():
+		if candidate.id == node.id:
+			continue
+		if not candidate.prerequisite_node_ids.has(node.id) or pre_available.has(candidate.id):
+			continue
+		var after_info: Dictionary = LibraryResearchService.get_node_status(acct, inv, candidate, now_ts, reg)
+		if int(after_info["state"]) == LibraryResearchService.NodeState.AVAILABLE:
+			newly_available_ids.append(candidate.id)
+
+	var pre_tabs: Dictionary = snapshot.get("pre_tabs", {}) as Dictionary
+	var newly_unlocked_tabs: Array[int] = []
+	for tab_idx: int in [TAB_SKILL_RESET, TAB_RUNE_FUSION, TAB_TREE_RESET]:
+		if not bool(pre_tabs.get(tab_idx, false)) and _is_tab_unlocked(tab_idx):
+			newly_unlocked_tabs.append(tab_idx)
+
+	var is_milestone: bool = (
+		not newly_unlocked_tabs.is_empty()
+		or node.unlock_kind == LibraryResearchNodeDefinition.UnlockKind.FEATURE
+		or node.unlock_kind == LibraryResearchNodeDefinition.UnlockKind.CRAFTING_RECIPE
+	)
+	_pending_research_unlock_fx = {
+		"node_id": node.id,
+		"incoming_from_ids": snapshot.get("incoming_from_ids", [] as Array[String]),
+		"newly_available_ids": newly_available_ids,
+		"newly_unlocked_tabs": newly_unlocked_tabs,
+		"milestone": is_milestone,
+	}
+
+
+func _play_research_node_unlock_animation(fx_payload: Dictionary) -> void:
+	var node_id: String = str(fx_payload.get("node_id", ""))
+	var node_def: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
+	if node_def == null:
+		return
+	_research_unlock_fx = TreeUnlockFx.ensure_on_canvas(_research_tree_canvas)
+	if _research_unlock_fx == null:
+		return
+
+	var unlocked_btn: Button = _research_node_buttons.get(node_id, null) as Button
+	var node_rect: Rect2 = _compute_research_node_rect(node_def)
+
+	if _research_tree_scroll != null and is_instance_valid(_research_tree_scroll):
+		var view_h: float = _research_tree_scroll.size.y
+		if view_h > 0.0:
+			var cur_y: float = float(_research_tree_scroll.scroll_vertical)
+			if node_rect.position.y < cur_y or node_rect.end.y > cur_y + view_h:
+				var max_scroll: float = maxf(0.0, _research_tree_canvas.custom_minimum_size.y - view_h)
+				var target_y: float = clampf(node_rect.get_center().y - view_h * 0.5, 0.0, max_scroll)
+				var scroll_tw: Tween = create_tween()
+				scroll_tw.tween_property(_research_tree_scroll, ^"scroll_vertical", int(round(target_y)), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	var incoming_pts: Array[Vector2] = []
+	var raw_incoming: Variant = fx_payload.get("incoming_from_ids", [])
+	if raw_incoming is Array:
+		for raw_pid: Variant in raw_incoming as Array:
+			var p_def: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(str(raw_pid))
+			if p_def != null:
+				incoming_pts.append(_compute_research_node_rect(p_def).get_center())
+
+	var outgoing_targets: Array[Dictionary] = []
+	var raw_outgoing: Variant = fx_payload.get("newly_available_ids", [])
+	if raw_outgoing is Array:
+		for raw_cid: Variant in raw_outgoing as Array:
+			var cid: String = str(raw_cid)
+			var c_def: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(cid)
+			if c_def == null:
+				continue
+			outgoing_targets.append({
+				"button": _research_node_buttons.get(cid, null) as Control,
+				"rect": _compute_research_node_rect(c_def),
+			})
+
+	var highlight_controls: Array[Control] = []
+	var raw_tabs: Variant = fx_payload.get("newly_unlocked_tabs", [])
+	if raw_tabs is Array:
+		for raw_tab: Variant in raw_tabs as Array:
+			var tab_idx: int = int(raw_tab)
+			var tab_btn: Button = null
+			match tab_idx:
+				TAB_SKILL_RESET:
+					tab_btn = _skill_reset_tab_button
+				TAB_RUNE_FUSION:
+					tab_btn = _rune_fusion_tab_button
+				TAB_TREE_RESET:
+					tab_btn = _skill_tree_reset_tab_button
+			if tab_btn != null and is_instance_valid(tab_btn) and tab_btn.visible:
+				highlight_controls.append(tab_btn)
+
+	_research_unlock_fx.play_unlock(
+		unlocked_btn,
+		node_rect,
+		incoming_pts,
+		outgoing_targets,
+		bool(fx_payload.get("milestone", false)),
+		TreeUnlockFx.GOLD_PRIMARY,
+		highlight_controls
+	)
 
 
 func _confirm_and_cancel_research_slot(slot_index: int, node_id: String) -> bool:
