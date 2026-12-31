@@ -24,7 +24,7 @@ static func save_inventory(db: DatabaseService, inventory: Inventory) -> bool:
 		+ "aurum = excluded.aurum, "
 		+ "updated_at_utc = excluded.updated_at_utc;"
 	)
-	if not db.execute(upsert_inv_sql, [inv_id, inventory.size, aurum, now_utc]):
+	if not db.execute(upsert_inv_sql, [inv_id, inventory.base_size, aurum, now_utc]):
 		db.rollback()
 		return false
 

@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_map_def")
 id = "map_whispering_woods"
+unlock_mode = 0
 name_key = "MAP_WHISPERING_WOODS_NAME"
 description_key = "MAP_WHISPERING_WOODS_DESC"
 stage_chapter_files = Array[String](["res://data/maps/stages/map_whispering_woods/chapter_01_s001_010.json", "res://data/maps/stages/map_whispering_woods/chapter_02_s011_020.json", "res://data/maps/stages/map_whispering_woods/chapter_03_s021_030.json"])

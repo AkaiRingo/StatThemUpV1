@@ -104,7 +104,8 @@ static func preview_rewards(
 	progress: WorldMapProgress = null,
 	now_utc: int = -1,
 	exp_multiplier_override: float = -1.0,
-	extra_buff_bonus: float = 0.0
+	extra_buff_bonus: float = 0.0,
+	account_state: AccountState = null
 ) -> Dictionary:
 	var eff_exp_mult: float = get_effective_offline_exp_multiplier(exp_multiplier_override, extra_buff_bonus)
 	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
@@ -136,7 +137,10 @@ static func preview_rewards(
 	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
 	var eff_prestige: int = PrestigeScaling.clamp_prestige(int(stage_info.get("prestige_level", 0)))
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
-	var enc: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige) if map_def != null else null
+	var exp_bonus_pct: float = LibraryResearchService.get_exp_bonus_pct(account_state)
+	var aurum_bonus_pct: float = LibraryResearchService.get_aurum_bonus_pct(account_state)
+	var drop_chance_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(account_state)
+	var enc: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige, exp_bonus_pct, aurum_bonus_pct, drop_chance_bonus_pct) if map_def != null else null
 	var base_exp_hr: int = enc.exp_reward if enc != null else 0
 	var exp_hr: int = compute_offline_exp_per_victory(base_exp_hr, exp_multiplier_override, extra_buff_bonus)
 	var aurum_hr: int = enc.aurum_reward if enc != null else 0
@@ -214,7 +218,10 @@ static func claim_rewards(
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id)
 	if map_def == null:
 		return AfkClaimResult.new()
-	var encounter: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige)
+	var exp_bonus_pct: float = LibraryResearchService.get_exp_bonus_pct(account_state)
+	var aurum_bonus_pct: float = LibraryResearchService.get_aurum_bonus_pct(account_state)
+	var drop_chance_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(account_state)
+	var encounter: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige, exp_bonus_pct, aurum_bonus_pct, drop_chance_bonus_pct)
 	var total_afk_sec: int = int(pre_info.get("elapsed_seconds", 0))
 	var was_capped: bool = bool(pre_info.get("is_capped", false))
 	var victories: int = afk_state.consume_claimed_victories(resolved_now)
@@ -278,13 +285,24 @@ static func claim_rewards(
 					encounter.map_stage_count,
 					encounter.prestige_level
 				)
+				var mat_chance_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_material_chance_drops(
+					registry,
+					encounter.stage_number,
+					encounter.is_boss_stage,
+					rng,
+					encounter.prestige_level,
+					drop_chance_bonus_pct
+				)
+				for md: ItemQuantityPair in mat_chance_drops:
+					single_drops.append(md)
 			if runes_unlocked:
 				var rune_drops: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
 					registry,
 					encounter.stage_number,
 					encounter.is_boss_stage,
 					rng,
-					encounter.prestige_level
+					encounter.prestige_level,
+					drop_chance_bonus_pct
 				)
 				for rd: ItemQuantityPair in rune_drops:
 					single_drops.append(rd)
@@ -310,7 +328,8 @@ static func claim_rewards(
 				encounter.map_tier,
 				registry,
 				encounter.map_stage_count,
-				encounter.prestige_level
+				encounter.prestige_level,
+				drop_chance_bonus_pct
 			)
 			for dropped_ch: Character in dropped_chars:
 				if dropped_ch == null:
@@ -361,7 +380,8 @@ static func begin_offline_at_current_stage(
 	inventory: Inventory,
 	registry: ItemRegistry,
 	now_utc: int = -1,
-	rng: RandomNumberGenerator = null
+	rng: RandomNumberGenerator = null,
+	account_state: AccountState = null
 ) -> Dictionary:
 	if afk_state == null:
 		return {"ok": false, "auto_claim": null}
@@ -387,7 +407,7 @@ static func begin_offline_at_current_stage(
 			or afk_state.target_prestige != cur_prestige
 		)
 	):
-		auto_claim_res = claim_rewards(afk_state, team, inventory, registry, resolved_now, rng, progress)
+		auto_claim_res = claim_rewards(afk_state, team, inventory, registry, resolved_now, rng, progress, -1.0, 0.0, account_state)
 
 	var ok: bool = afk_state.begin_offline_session(cur_map_id, cur_stage, resolved_now, cur_prestige)
 	return {"ok": ok, "auto_claim": auto_claim_res}

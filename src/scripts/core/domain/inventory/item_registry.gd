@@ -63,7 +63,9 @@ func create_item_from_record(
 		return null
 
 	var resolved_rarity: Rarity = null
-	if def.rarity_profile != null:
+	if def.rarity_profile != null and def.rarity_profile.rarities.size() == 1 and def.rarity_profile.rarities[0] != null:
+		resolved_rarity = def.rarity_profile.rarities[0]
+	elif def.rarity_profile != null:
 		resolved_rarity = def.rarity_profile.get_rarity_by_type(rarity_type)
 	if resolved_rarity == null:
 		resolved_rarity = get_rarity(rarity_type)

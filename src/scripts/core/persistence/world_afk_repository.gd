@@ -18,8 +18,11 @@ static func save_world_progress(
 	var resolved_id: String = world_id if not world_id.is_empty() else PLAYER_WORLD_ID
 	var now_utc: int = int(Time.get_unix_time_from_system())
 	var cleared_json: String = JSON.stringify(progress.cleared_stage_by_map)
-	var has_prestige_cols: bool = db.get_schema_version() >= 19
+	var schema_ver: int = db.get_schema_version()
+	var has_prestige_cols: bool = schema_ver >= 19
+	var has_unlocked_maps_col: bool = schema_ver >= 21
 	var cleared_prestige_json: String = JSON.stringify(progress.cleared_prestige_by_stage)
+	var unlocked_maps_json: String = JSON.stringify(progress.unlocked_map_ids)
 
 	var sql: String = (
 		"INSERT INTO world_map_progress "
@@ -38,7 +41,31 @@ static func save_world_progress(
 		progress.selected_stage,
 		now_utc,
 	]
-	if has_prestige_cols:
+	if has_unlocked_maps_col:
+		sql = (
+			"INSERT INTO world_map_progress "
+			+ "(id, cleared_stages_json, selected_map_id, selected_stage, cleared_prestige_json, selected_prestige, unlocked_maps_json, updated_at_utc) "
+			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+			+ "ON CONFLICT(id) DO UPDATE SET "
+			+ "cleared_stages_json = excluded.cleared_stages_json, "
+			+ "selected_map_id = excluded.selected_map_id, "
+			+ "selected_stage = excluded.selected_stage, "
+			+ "cleared_prestige_json = excluded.cleared_prestige_json, "
+			+ "selected_prestige = excluded.selected_prestige, "
+			+ "unlocked_maps_json = excluded.unlocked_maps_json, "
+			+ "updated_at_utc = excluded.updated_at_utc;"
+		)
+		sql_params = [
+			resolved_id,
+			cleared_json,
+			progress.selected_map_id,
+			progress.selected_stage,
+			cleared_prestige_json,
+			maxi(0, progress.selected_prestige),
+			unlocked_maps_json,
+			now_utc,
+		]
+	elif has_prestige_cols:
 		sql = (
 			"INSERT INTO world_map_progress "
 			+ "(id, cleared_stages_json, selected_map_id, selected_stage, cleared_prestige_json, selected_prestige, updated_at_utc) "
@@ -99,10 +126,13 @@ static func load_world_progress(
 		return null
 
 	var resolved_id: String = world_id if not world_id.is_empty() else PLAYER_WORLD_ID
-	var has_prestige_cols: bool = db.get_schema_version() >= 19
+	var schema_ver: int = db.get_schema_version()
+	var has_prestige_cols: bool = schema_ver >= 19
+	var has_unlocked_maps_col: bool = schema_ver >= 21
 	var select_sql: String = (
 		"SELECT cleared_stages_json, selected_map_id, selected_stage"
 		+ (", cleared_prestige_json, selected_prestige" if has_prestige_cols else "")
+		+ (", unlocked_maps_json" if has_unlocked_maps_col else "")
 		+ " FROM world_map_progress WHERE id = ? LIMIT 1;"
 	)
 	var row: Dictionary = db.fetch_one(select_sql, [resolved_id])
@@ -126,8 +156,16 @@ static func load_world_progress(
 				cleared_prestige_dict = parsed_p as Dictionary
 		sel_prestige = maxi(0, int(row.get("selected_prestige", 0)))
 
+	var unlocked_maps_dict: Dictionary = {}
+	if has_unlocked_maps_col:
+		var raw_unlocked_json: String = str(row.get("unlocked_maps_json", "{}"))
+		if not raw_unlocked_json.is_empty():
+			var parsed_u: Variant = JSON.parse_string(raw_unlocked_json)
+			if parsed_u is Dictionary:
+				unlocked_maps_dict = parsed_u as Dictionary
+
 	var discovered_dict: Dictionary = {}
-	if db.get_schema_version() >= 13:
+	if schema_ver >= 13:
 		var rune_rows: Array[Dictionary] = db.fetch_all(
 			"SELECT rune_definition_id, discovered_at_utc FROM discovered_runes;"
 		)
@@ -142,7 +180,8 @@ static func load_world_progress(
 		maxi(1, int(row.get("selected_stage", 1))),
 		discovered_dict,
 		cleared_prestige_dict,
-		sel_prestige
+		sel_prestige,
+		unlocked_maps_dict
 	)
 
 

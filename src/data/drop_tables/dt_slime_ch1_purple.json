@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "dt_slime_ch1_purple",
+  "entries": [
+    {
+      "item_id": "mat_purple_slime",
+      "weight": 3.5,
+      "min_quantity": 1,
+      "max_quantity": 2,
+      "min_stage": 3,
+      "min_rarity": "common",
+      "max_rarity": "common"
+    }
+  ]
+}

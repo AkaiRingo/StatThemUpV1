@@ -27,6 +27,7 @@ var _dialogs_override: DialogService = null
 var _settings_override: AppSettingsService = null
 var _toasts_override: ToastService = null
 var _team_override: Team = null
+var _progress_override: WorldMapProgress = null
 var _viewed_new_stack_ids: Dictionary = {}
 var _connected_dialogs: DialogService = null
 
@@ -46,6 +47,9 @@ func init_data(data: Variant) -> void:
 		var raw_team: Variant = dict.get("team", null)
 		if raw_team is Team:
 			_team_override = raw_team as Team
+		var raw_progress: Variant = dict.get("progress", null)
+		if raw_progress is WorldMapProgress:
+			_progress_override = raw_progress as WorldMapProgress
 		var raw_inv: Variant = dict.get("inventory", null)
 		if raw_inv is Inventory:
 			init(raw_inv as Inventory)
@@ -62,17 +66,24 @@ func set_team(team: Team) -> void:
 	_team_override = team
 
 
+func set_world_progress(progress: WorldMapProgress) -> void:
+	_progress_override = progress
+
+
 func set_services(
 	dialogs_svc: DialogService,
 	settings_svc: AppSettingsService = null,
 	toasts_svc: ToastService = null,
-	team_svc: Team = null
+	team_svc: Team = null,
+	progress_svc: WorldMapProgress = null
 ) -> void:
 	_dialogs_override = dialogs_svc
 	_settings_override = settings_svc
 	_toasts_override = toasts_svc
 	if team_svc != null:
 		_team_override = team_svc
+	if progress_svc != null:
+		_progress_override = progress_svc
 	if is_node_ready():
 		_connect_dialogs_signal()
 		_apply_data()
@@ -407,16 +418,30 @@ func _on_use_action_pressed(stack: ItemStack) -> void:
 	var con_def: ConsumableDefinition = (stack.item as Consumable).get_consumable_definition()
 	if con_def == null or not con_def.has_effect():
 		return
+	var toasts_svc: ToastService = _get_toasts()
+	var dialogs_svc: DialogService = _get_dialogs()
+	if con_def.is_map_unlock_key():
+		var progress_obj: WorldMapProgress = _get_progress()
+		var key_res: DomainResult = _data.try_use_map_key_consumable(stack, progress_obj)
+		if key_res.is_failure():
+			if toasts_svc != null:
+				toasts_svc.show_warning(key_res.error_message)
+			return
+		if dialogs_svc != null:
+			dialogs_svc.close_current()
+		if toasts_svc != null:
+			var key_payload: Dictionary = key_res.value as Dictionary
+			var map_name: String = str(key_payload.get("map_name", con_def.unlock_map_id))
+			toasts_svc.show_success(tr("TOAST_MAP_UNLOCKED_FMT") % map_name)
+		return
 	var target_team: Team = _get_team()
 	if target_team == null:
 		return
 	var use_res: DomainResult = _data.try_use_consumable(stack, target_team)
-	var toasts_svc: ToastService = _get_toasts()
 	if use_res.is_failure():
 		if toasts_svc != null:
 			toasts_svc.show_warning(use_res.error_message)
 		return
-	var dialogs_svc: DialogService = _get_dialogs()
 	if dialogs_svc != null:
 		dialogs_svc.close_current()
 	if toasts_svc != null:
@@ -740,3 +765,13 @@ func _get_team() -> Team:
 		if gs != null:
 			return gs.get_team()
 	return GameStateService.instance.get_team() if GameStateService.instance != null else null
+
+
+func _get_progress() -> WorldMapProgress:
+	if _progress_override != null:
+		return _progress_override
+	if is_inside_tree():
+		var gs: GameStateService = get_node_or_null("/root/GameState") as GameStateService
+		if gs != null:
+			return gs.get_world_map_progress()
+	return GameStateService.instance.get_world_map_progress() if GameStateService.instance != null else null

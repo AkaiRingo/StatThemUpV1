@@ -198,7 +198,10 @@ func load_stage_preview(
 	if prog_obj != null and prog_obj.is_stage_unlocked(_current_map_id, _current_stage):
 		if prog_obj.selected_map_id != _current_map_id or prog_obj.selected_stage != _current_stage or prog_obj.selected_prestige != _current_prestige:
 			prog_obj.select_stage(_current_map_id, _current_stage, _current_prestige)
-	var encounter: StageEncounter = map_def.build_encounter(_current_stage, _current_prestige)
+	var exp_bonus_pct: float = LibraryResearchService.get_exp_bonus_pct(acct_obj)
+	var aurum_bonus_pct: float = LibraryResearchService.get_aurum_bonus_pct(acct_obj)
+	var drop_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(acct_obj)
+	var encounter: StageEncounter = map_def.build_encounter(_current_stage, _current_prestige, exp_bonus_pct, aurum_bonus_pct, drop_bonus_pct)
 	var team_obj: Team = _resolve_team()
 	var members: Array[Member] = team_obj.active_members if team_obj != null else []
 	var is_cleared: bool = (prog_obj != null and prog_obj.is_stage_prestige_cleared(_current_map_id, _current_stage, _current_prestige))
@@ -792,7 +795,7 @@ func _on_afk_button_pressed() -> void:
 	var prog_obj: WorldMapProgress = _resolve_progress()
 	var gs: GameStateService = _resolve_game_state()
 	var acct_obj: AccountState = gs.get_account_state() if gs != null else null
-	var preview: Dictionary = AfkService.preview_rewards(afk_obj, prog_obj)
+	var preview: Dictionary = AfkService.preview_rewards(afk_obj, prog_obj, -1, -1.0, 0.0, acct_obj)
 	if bool(preview.get("has_cleared_stage", false)) and int(preview.get("victories_ready", 0)) > 0:
 		AfkDialogView.claim_and_open_outcome(
 			afk_obj,
@@ -938,9 +941,11 @@ func _on_damage_meter_enemy_pressed(unit: CombatUnit) -> void:
 		return
 	var map_def: MapDefinition = MapDefinition.get_by_id(_current_map_id)
 	var map_tier: int = map_def.tier if map_def != null else 1
+	var exp_bonus_pct: float = _engine.encounter.exp_bonus_pct if (_engine != null and _engine.encounter != null) else 0.0
+	var aurum_bonus_pct: float = _engine.encounter.aurum_bonus_pct if (_engine != null and _engine.encounter != null) else 0.0
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_DIALOG_SCENE.instantiate() as EnemyDetailView
 	enemy_view.set_dialog_service(dialogs_svc)
-	enemy_view.init(unit, map_tier, _current_stage, dialogs_svc, _current_prestige)
+	enemy_view.init(unit, map_tier, _current_stage, dialogs_svc, _current_prestige, exp_bonus_pct, aurum_bonus_pct)
 	dialogs_svc.open(enemy_view, false)
 
 

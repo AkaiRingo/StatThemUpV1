@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Versioned SQLite schema migrations driven by PRAGMA user_version.
 
-const LATEST_SCHEMA_VERSION: int = 19
+const LATEST_SCHEMA_VERSION: int = 21
 
 
 static func get_default_migrations() -> Dictionary:
@@ -27,6 +27,8 @@ static func get_default_migrations() -> Dictionary:
 		17: _v17_statements(),
 		18: _v18_statements(),
 		19: _v19_statements(),
+		20: _v20_statements(),
+		21: _v21_statements(),
 	}
 
 
@@ -369,4 +371,26 @@ static func _v19_statements() -> Array[String]:
 		"ALTER TABLE world_map_progress ADD COLUMN selected_prestige INTEGER NOT NULL DEFAULT 0;",
 		"ALTER TABLE afk_sessions ADD COLUMN target_prestige INTEGER NOT NULL DEFAULT 0;",
 		"ALTER TABLE combat_replays ADD COLUMN prestige_level INTEGER NOT NULL DEFAULT 0;",
+	]
+
+
+static func _v20_statements() -> Array[String]:
+	# Reserved no-op slot so existing local user_version=20 databases advance cleanly to v21.
+	return []
+
+
+static func _v21_statements() -> Array[String]:
+	return [
+		"""CREATE TABLE IF NOT EXISTS library_completed_research (
+			node_id TEXT PRIMARY KEY,
+			completed_at_utc INTEGER NOT NULL
+		);""",
+		"""CREATE TABLE IF NOT EXISTS library_active_research (
+			slot_index INTEGER PRIMARY KEY,
+			node_id TEXT NOT NULL UNIQUE,
+			started_at_utc INTEGER NOT NULL,
+			duration_seconds INTEGER NOT NULL,
+			paid_costs_json TEXT NOT NULL DEFAULT '{}'
+		);""",
+		"ALTER TABLE world_map_progress ADD COLUMN unlocked_maps_json TEXT NOT NULL DEFAULT '{}';",
 	]

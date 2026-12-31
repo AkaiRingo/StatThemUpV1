@@ -565,3 +565,84 @@ func test_stage_cleared_buff_shows_in_stat_view_and_stat_contributions_view() ->
 	var contrib_s2: StatContributionsView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as StatContributionsView
 	assert_null(contrib_s2.get_node("%Contributions").get_node_or_null("StageBuffContributionRow"))
 	local_dialogs.close_all()
+
+
+func test_map_key_consumable_unlock_blocks_when_open_and_ui_flow() -> void:
+	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
+	var key_def: ConsumableDefinition = reg.get_definition("key_stone_mountains") as ConsumableDefinition
+	assert_not_null(key_def)
+	assert_true(key_def.is_map_unlock_key())
+	assert_true(key_def.has_effect())
+	assert_eq(key_def.unlock_map_id, "map_stone_mountains")
+
+	var key_item: Consumable = reg.create_item_from_record("mk_1", "key_stone_mountains", ItemEnums.RarityType.EPIC, {}) as Consumable
+	var inv: Inventory = Inventory.new(10, Wallet.new(0), [], "inv_map_key")
+	inv.try_add_item(ItemQuantityPair.new(key_item, 2))
+	var key_stack: ItemStack = inv.stacks[0]
+	var prog: WorldMapProgress = WorldMapProgress.new()
+	assert_false(prog.is_map_unlocked("map_stone_mountains"))
+	assert_true(Inventory.is_stack_usable(key_stack))
+
+	# Domain: consuming 1st key unlocks map permanently and decrements stack to 1
+	var res_ok: DomainResult = inv.try_use_map_key_consumable(key_stack, prog)
+	assert_true(res_ok.is_success)
+	assert_true(prog.is_map_unlocked("map_stone_mountains"))
+	assert_eq(key_stack.quantity, 1)
+
+	# Domain: using 2nd key on an already unlocked map fails and preserves key
+	var res_dup: DomainResult = inv.try_use_map_key_consumable(key_stack, prog)
+	assert_true(res_dup.is_failure())
+	assert_eq(res_dup.error_code, Inventory.ERROR_MAP_ALREADY_UNLOCKED)
+	assert_eq(key_stack.quantity, 1)
+
+	# UI flow via InventoryView: unlock works & already-unlocked shows warning toast preserving key
+	var prog_ui: WorldMapProgress = WorldMapProgress.new()
+	var inv_ui: Inventory = Inventory.new(10, Wallet.new(0), [], "inv_map_key_ui")
+	inv_ui.try_add_item(ItemQuantityPair.new(reg.create_item_from_record("mk_2", "key_stone_mountains", ItemEnums.RarityType.EPIC, {}), 2))
+
+	var local_dialogs: DialogService = DialogService.new()
+	var local_toasts: ToastService = ToastService.new()
+	local_toasts.set_animation_duration(0.0)
+	add_child_autofree(local_dialogs)
+	add_child_autofree(local_toasts)
+
+	var inv_scene: PackedScene = preload("res://scenes/ui/dialogs/inventory_view.tscn")
+	var inv_view: InventoryView = inv_scene.instantiate() as InventoryView
+	inv_view.set_services(local_dialogs, null, local_toasts, null, prog_ui)
+	inv_view.init(inv_ui)
+	add_child_autofree(inv_view)
+	await get_tree().process_frame
+
+	var grid: ItemStackGridView = inv_view.get_node("%ItemStackGridView") as ItemStackGridView
+	(grid.get_slots()[0].get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var detail: ItemStackDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
+	assert_not_null(detail)
+	assert_true((detail.get_node("%ConsumableDetails") as Control).visible)
+	assert_false((detail.get_node("%ConsumableStatGroupView") as Control).visible)
+	assert_eq((detail.get_node("%ConsumableEffectSummary") as Label).text, "Unlocks Map: Stone Mountains")
+
+	TranslationServer.set_locale("de")
+	await get_tree().process_frame
+	assert_eq((detail.get_node("%ConsumableEffectSummary") as Label).text, "Schaltet Karte frei: Steingebirge")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+
+	var use_btn: Button = (detail.get_node("%ActionsContainer") as Control).get_child(0) as Button
+	use_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_true(prog_ui.is_map_unlocked("map_stone_mountains"))
+	assert_eq(inv_ui.stacks[0].quantity, 1)
+	assert_true(local_toasts.get_active_message().contains("Stone Mountains"))
+
+	# Try using 2nd key -> warning toast, stack still 1
+	local_toasts.clear()
+	(grid.get_slots()[0].get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().process_frame
+	var detail2: ItemStackDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ItemStackDetailView
+	var use_btn2: Button = (detail2.get_node("%ActionsContainer") as Control).get_child(0) as Button
+	use_btn2.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(inv_ui.stacks[0].quantity, 1)
+	assert_true(local_toasts.get_active_message().contains("already unlocked"))
+	local_dialogs.close_all()

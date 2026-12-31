@@ -13,10 +13,13 @@ const DEFAULTS_KEYS: Array[String] = [
 ]
 const DROP_TABLE_FILE_KEYS: Array[String] = [
 	"schema_version", "id", "base_roll_count", "boss_bonus_rolls",
-	"entries", "character_drops", "rarity_weights_override"
+	"entries", "character_drops", "material_chance_drops", "rarity_weights_override"
 ]
 const EXTRA_DROPS_KEYS: Array[String] = [
-	"base_roll_count", "boss_bonus_rolls", "entries", "rune_drops", "character_drops", "rarity_weights_override"
+	"base_roll_count", "boss_bonus_rolls", "entries", "rune_drops", "character_drops", "material_chance_drops", "rarity_weights_override"
+]
+const MATERIAL_CHANCE_DROP_KEYS: Array[String] = [
+	"item_id", "drop_chance", "min_quantity", "max_quantity", "rarity", "min_stage", "boss_only"
 ]
 const DROP_ENTRY_KEYS: Array[String] = [
 	"item_id", "weight", "min_quantity", "max_quantity", "min_stage", "boss_only", "min_rarity", "max_rarity"
@@ -279,6 +282,54 @@ func test_schema_validator_rejects_typos_gaps_bad_refs_and_invalid_contracts() -
 	assert_true(_has_error_containing(prestige_bad_errs, "prestige_first_clear_overrides"))
 	assert_true(_has_error_containing(prestige_bad_errs, "mastery_exp"))
 	assert_true(_has_error_containing(prestige_bad_errs, "unknown_fc"))
+
+	# material_chance_drops validation: valid passes, invalid item_id / drop_chance / rarity / typo rejected
+	var mcd_ok_dt: Dictionary = {
+		"schema_version": 1,
+		"id": "dt_mcd_ok",
+		"material_chance_drops": [
+			{"item_id": "mat_slime_core", "drop_chance": 0.08, "min_quantity": 1, "max_quantity": 2, "rarity": "rare", "min_stage": 1, "boss_only": false}
+		],
+	}
+	var mcd_ok_errs: Array[String] = _validate_drop_table_file_dict(mcd_ok_dt, "dt_mcd_ok", item_reg, "dt_mcd_ok.json")
+	assert_eq(mcd_ok_errs.size(), 0, "Valid material_chance_drops must pass: " + "\n".join(mcd_ok_errs))
+
+	var mcd_bad_dt: Dictionary = {
+		"schema_version": 1,
+		"id": "dt_mcd_bad",
+		"material_chance_drops": [
+			{"item_id": "unknown_mat", "drop_chance": 0.0, "rarity": "not_a_rarity", "extra_typo": 1},
+			{"item_id": "mat_slime_core", "drop_chance": 1.5, "min_quantity": 3, "max_quantity": 1, "min_stage": 0},
+		],
+	}
+	var mcd_bad_errs: Array[String] = _validate_drop_table_file_dict(mcd_bad_dt, "dt_mcd_bad", item_reg, "dt_mcd_bad.json")
+	assert_true(_has_error_containing(mcd_bad_errs, "unknown_mat"))
+	assert_true(_has_error_containing(mcd_bad_errs, "drop_chance"))
+	assert_true(_has_error_containing(mcd_bad_errs, "not_a_rarity"))
+	assert_true(_has_error_containing(mcd_bad_errs, "extra_typo"))
+	assert_true(_has_error_containing(mcd_bad_errs, "max_quantity"))
+	assert_true(_has_error_containing(mcd_bad_errs, "min_stage"))
+
+	# Slime chapter 1-1..1-10 drop wiring check
+	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
+	var enc_s1: StageEncounter = woods.build_encounter(1)
+	var enc_s3: StageEncounter = woods.build_encounter(3)
+	var enc_s10: StageEncounter = woods.build_encounter(10)
+	assert_eq(enc_s1.drop_table.get_eligible_entries(1, false).size(), 1)
+	assert_eq(enc_s1.drop_table.get_eligible_entries(1, false)[0].item_definition_id, "mat_green_slime")
+	assert_eq(enc_s1.drop_table.get_eligible_material_chance_drops(1, false).size(), 1)
+	assert_eq(enc_s1.drop_table.get_eligible_material_chance_drops(1, false)[0].item_definition_id, "mat_slime_core")
+	var s3_entry_ids: Array[String] = []
+	for e: StageDropEntry in enc_s3.drop_table.get_eligible_entries(3, false):
+		s3_entry_ids.append(e.item_definition_id)
+	assert_true(s3_entry_ids.has("mat_green_slime"))
+	assert_true(s3_entry_ids.has("mat_purple_slime"))
+	var s10_mat_ids: Array[String] = []
+	for me: MaterialChanceDropEntry in enc_s10.drop_table.get_eligible_material_chance_drops(10, true):
+		s10_mat_ids.append(me.item_definition_id)
+	assert_true(s10_mat_ids.has("mat_slime_core"))
+	assert_true(s10_mat_ids.has("mat_slime_king_essence"))
+	assert_eq(enc_s3.drop_table.get_eligible_material_chance_drops(3, false).size(), 1)
 
 
 func test_loader_spawn_overrides_drop_tables_and_graceful_invalid_fallbacks() -> void:
@@ -892,6 +943,43 @@ func _validate_drop_fields(
 					errors.append("%s: invalid min_rarity '%s'" % [cc, str(c["min_rarity"])])
 				if c.has("max_rarity") and not StageChapterLoader.is_valid_rarity_value(c["max_rarity"]):
 					errors.append("%s: invalid max_rarity '%s'" % [cc, str(c["max_rarity"])])
+
+	if dt.has("material_chance_drops"):
+		if not (dt["material_chance_drops"] is Array):
+			errors.append("%s.material_chance_drops: must be an array" % ctx)
+		else:
+			var m_arr: Array = dt["material_chance_drops"] as Array
+			for i: int in range(m_arr.size()):
+				var mc: String = "%s.material_chance_drops[%d]" % [ctx, i]
+				if not (m_arr[i] is Dictionary):
+					errors.append("%s: must be an object" % mc)
+					continue
+				var m: Dictionary = m_arr[i] as Dictionary
+				_check_whitelist(m, MATERIAL_CHANCE_DROP_KEYS, mc, errors)
+				var mid: String = str(m.get("item_id", "")).strip_edges()
+				if item_reg.get_definition(mid) == null:
+					errors.append("%s: unknown item_id '%s'" % [mc, mid])
+				if not m.has("drop_chance"):
+					errors.append("%s: missing drop_chance" % mc)
+				else:
+					var dc: float = float(m["drop_chance"])
+					if dc <= 0.0 or dc > 1.0:
+						errors.append("%s: drop_chance must be > 0.0 and <= 1.0" % mc)
+				if m.has("rarity") and not StageChapterLoader.is_valid_rarity_value(m["rarity"]):
+					errors.append("%s: invalid rarity '%s'" % [mc, str(m["rarity"])])
+				var min_q: int = 1
+				if m.has("min_quantity"):
+					if not StageChapterLoader.is_json_int(m["min_quantity"]) or int(m["min_quantity"]) < 1:
+						errors.append("%s: min_quantity must be integer >= 1" % mc)
+					else:
+						min_q = int(m["min_quantity"])
+				if m.has("max_quantity"):
+					if not StageChapterLoader.is_json_int(m["max_quantity"]) or int(m["max_quantity"]) < min_q:
+						errors.append("%s: max_quantity must be integer >= min_quantity" % mc)
+				if m.has("min_stage") and (not StageChapterLoader.is_json_int(m["min_stage"]) or int(m["min_stage"]) < 1):
+					errors.append("%s: min_stage must be integer >= 1" % mc)
+				if m.has("boss_only") and not (m["boss_only"] is bool):
+					errors.append("%s: boss_only must be boolean" % mc)
 
 
 func _validate_first_clear_rewards(raw_fc: Variant, item_reg: ItemRegistry, ctx: String, errors: Array[String]) -> void:

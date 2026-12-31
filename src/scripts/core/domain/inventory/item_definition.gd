@@ -45,6 +45,12 @@ func is_stackable() -> bool:
 	return max_stack_size > 1
 
 
+func get_fixed_rarity_type() -> int:
+	if rarity_profile != null and rarity_profile.rarities.size() == 1 and rarity_profile.rarities[0] != null:
+		return int(rarity_profile.rarities[0].rarity_type)
+	return -1
+
+
 func get_localized_name() -> String:
 	return str(TranslationServer.translate(display_name)) if not display_name.is_empty() else ""
 

@@ -6,6 +6,7 @@ extends Resource
 @export var entries: Array[StageDropEntry] = []
 @export var character_drops: Array[CharacterDropEntry] = []
 @export var rune_drops: Array[RuneDropEntry] = []
+@export var material_chance_drops: Array[MaterialChanceDropEntry] = []
 @export_range(1, 20, 1) var base_roll_count: int = 2
 @export_range(0, 20, 1) var boss_bonus_rolls: int = 2
 @export var rarity_weights_override: Dictionary = {}
@@ -19,7 +20,8 @@ func _init(
 	p_character_drops: Array[CharacterDropEntry] = [],
 	p_rune_drops: Array[RuneDropEntry] = [],
 	p_rarity_weights_override: Dictionary = {},
-	p_default_map_stage_count: int = 30
+	p_default_map_stage_count: int = 30,
+	p_material_chance_drops: Array[MaterialChanceDropEntry] = []
 ) -> void:
 	if not p_entries.is_empty():
 		entries = p_entries.duplicate()
@@ -27,6 +29,8 @@ func _init(
 		character_drops = p_character_drops.duplicate()
 	if not p_rune_drops.is_empty():
 		rune_drops = p_rune_drops.duplicate()
+	if not p_material_chance_drops.is_empty():
+		material_chance_drops = p_material_chance_drops.duplicate()
 	base_roll_count = maxi(1, p_base_roll_count)
 	boss_bonus_rolls = maxi(0, p_boss_bonus_rolls)
 	if not p_rarity_weights_override.is_empty():
@@ -38,6 +42,7 @@ func duplicate_table() -> StageDropTable:
 	var cloned_entries: Array[StageDropEntry] = entries.duplicate()
 	var cloned_chars: Array[CharacterDropEntry] = character_drops.duplicate()
 	var cloned_runes: Array[RuneDropEntry] = rune_drops.duplicate()
+	var cloned_mat_chances: Array[MaterialChanceDropEntry] = material_chance_drops.duplicate()
 	return StageDropTable.new(
 		cloned_entries,
 		base_roll_count,
@@ -45,7 +50,8 @@ func duplicate_table() -> StageDropTable:
 		cloned_chars,
 		cloned_runes,
 		rarity_weights_override,
-		default_map_stage_count
+		default_map_stage_count,
+		cloned_mat_chances
 	)
 
 
@@ -142,9 +148,16 @@ func get_preview_entries(
 		else:
 			max_q = maxi(min_q, max_q)
 
-		var unlocked_rarities: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, weights)
-		var eff_min_rarity: ItemEnums.RarityType = unlocked_rarities[0]
-		var eff_max_rarity: ItemEnums.RarityType = unlocked_rarities[unlocked_rarities.size() - 1]
+		var fixed_rt: int = def.get_fixed_rarity_type()
+		var eff_min_rarity: ItemEnums.RarityType = entry.min_rarity
+		var eff_max_rarity: ItemEnums.RarityType = entry.max_rarity
+		if fixed_rt > 0:
+			eff_min_rarity = fixed_rt as ItemEnums.RarityType
+			eff_max_rarity = fixed_rt as ItemEnums.RarityType
+		else:
+			var unlocked_rarities: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, weights)
+			eff_min_rarity = unlocked_rarities[0]
+			eff_max_rarity = unlocked_rarities[unlocked_rarities.size() - 1]
 		out.append({
 			"item_definition_id": entry.item_definition_id,
 			"definition": def,
@@ -212,17 +225,22 @@ func get_item_drop_chances(
 			min_q = 1
 			max_q = 1
 
-		var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, rarity_weights)
-		var sum_rw: float = 0.0
-		for rt: ItemEnums.RarityType in unlocked:
-			sum_rw += maxf(0.0, float(rarity_weights.get(rt, 0.0)))
-		if sum_rw <= 0.0:
-			var fallback_rt: ItemEnums.RarityType = unlocked[0]
-			per_roll_by_rarity[fallback_rt] = float(per_roll_by_rarity[fallback_rt]) + entry_prob
+		var fixed_rt: int = def.get_fixed_rarity_type()
+		if fixed_rt > 0:
+			var fixed_enum: ItemEnums.RarityType = fixed_rt as ItemEnums.RarityType
+			per_roll_by_rarity[fixed_enum] = float(per_roll_by_rarity[fixed_enum]) + entry_prob
 		else:
+			var unlocked: Array[ItemEnums.RarityType] = _get_unlocked_rarities_for_entry(entry, rarity_weights)
+			var sum_rw: float = 0.0
 			for rt: ItemEnums.RarityType in unlocked:
-				var r_share: float = maxf(0.0, float(rarity_weights.get(rt, 0.0))) / sum_rw
-				per_roll_by_rarity[rt] = float(per_roll_by_rarity[rt]) + entry_prob * r_share
+				sum_rw += maxf(0.0, float(rarity_weights.get(rt, 0.0)))
+			if sum_rw <= 0.0:
+				var fallback_rt: ItemEnums.RarityType = unlocked[0]
+				per_roll_by_rarity[fallback_rt] = float(per_roll_by_rarity[fallback_rt]) + entry_prob
+			else:
+				for rt: ItemEnums.RarityType in unlocked:
+					var r_share: float = maxf(0.0, float(rarity_weights.get(rt, 0.0))) / sum_rw
+					per_roll_by_rarity[rt] = float(per_roll_by_rarity[rt]) + entry_prob * r_share
 
 	if not matched:
 		return {}
@@ -289,11 +307,13 @@ func get_character_drop_previews(
 	is_boss: bool,
 	map_tier: int = 1,
 	map_stage_count: int = -1,
-	prestige_level: int = 0
+	prestige_level: int = 0,
+	extra_drop_chance_bonus_pct: float = 0.0
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p)
+	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
 	for c_entry: CharacterDropEntry in get_eligible_character_drops(stage_number, is_boss):
 		var eff_chance: float = clampf(c_entry.drop_chance * chance_mult, 0.0, 1.0)
@@ -336,6 +356,7 @@ func get_character_drop_previews(
 			"rarity_chances": rarity_chances,
 			"prestige_level": p,
 			"drop_chance_multiplier": chance_mult,
+			"library_drop_chance_bonus_pct": safe_drop_bonus,
 		})
 	return out
 
@@ -347,7 +368,8 @@ func roll_character_drops(
 	map_tier: int = 1,
 	registry: ItemRegistry = null,
 	map_stage_count: int = -1,
-	prestige_level: int = 0
+	prestige_level: int = 0,
+	extra_drop_chance_bonus_pct: float = 0.0
 ) -> Array[Character]:
 	var out: Array[Character] = []
 	var eligible: Array[CharacterDropEntry] = get_eligible_character_drops(stage_number, is_boss)
@@ -358,7 +380,8 @@ func roll_character_drops(
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p)
+	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
 	for c_entry: CharacterDropEntry in eligible:
 		var eff_chance: float = clampf(c_entry.drop_chance * chance_mult, 0.0, 1.0)
@@ -388,11 +411,13 @@ func get_rune_drop_previews(
 	stage_number: int,
 	is_boss: bool,
 	discovered_rune_ids: Dictionary = {},
-	prestige_level: int = 0
+	prestige_level: int = 0,
+	extra_drop_chance_bonus_pct: float = 0.0
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p)
+	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var weights: Dictionary = GameConfiguration.get_rune_rarity_weights()
 	var total_w: float = 0.0
 	for rt: ItemEnums.RarityType in ItemEnums.all_rarity_types():
@@ -432,6 +457,7 @@ func get_rune_drop_previews(
 			"rarity_chances": rarity_chances,
 			"prestige_level": p,
 			"drop_chance_multiplier": chance_mult,
+			"library_drop_chance_bonus_pct": safe_drop_bonus,
 		})
 	return out
 
@@ -441,7 +467,8 @@ func roll_rune_drops(
 	stage_number: int,
 	is_boss: bool,
 	rng: RandomNumberGenerator = null,
-	prestige_level: int = 0
+	prestige_level: int = 0,
+	extra_drop_chance_bonus_pct: float = 0.0
 ) -> Array[ItemQuantityPair]:
 	var out: Array[ItemQuantityPair] = []
 	var eligible: Array[RuneDropEntry] = get_eligible_rune_drops(stage_number)
@@ -453,7 +480,8 @@ func roll_rune_drops(
 		local_rng.randomize()
 
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p)
+	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var weights: Dictionary = GameConfiguration.get_rune_rarity_weights()
 	for r_entry: RuneDropEntry in eligible:
 		var eff_chance: float = clampf(r_entry.get_effective_drop_chance(is_boss) * chance_mult, 0.0, 1.0)
@@ -485,6 +513,139 @@ func roll_rune_drops(
 			rune_item = RuneItem.new(r_entry.rune_definition, rarity_obj, GameConfig.generate_id())
 		if rune_item != null:
 			out.append(ItemQuantityPair.new(rune_item, 1))
+	return out
+
+
+func get_eligible_material_chance_drops(stage_number: int, is_boss: bool) -> Array[MaterialChanceDropEntry]:
+	var out: Array[MaterialChanceDropEntry] = []
+	for m_entry: MaterialChanceDropEntry in material_chance_drops:
+		if m_entry != null and m_entry.is_eligible(stage_number, is_boss):
+			out.append(m_entry)
+	return out
+
+
+func get_material_chance_drop_previews(
+	registry: ItemRegistry,
+	stage_number: int,
+	is_boss: bool,
+	prestige_level: int = 0,
+	extra_drop_chance_bonus_pct: float = 0.0
+) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
+	for m_entry: MaterialChanceDropEntry in get_eligible_material_chance_drops(stage_number, is_boss):
+		var item_id: String = m_entry.item_definition_id
+		var def: ItemDefinition = m_entry.item_definition
+		if def == null and registry != null:
+			def = registry.get_definition(item_id)
+		if def == null:
+			continue
+		var fixed_rt: int = def.get_fixed_rarity_type()
+		var eff_rarity: ItemEnums.RarityType = (fixed_rt as ItemEnums.RarityType) if fixed_rt > 0 else m_entry.rarity
+		var eff_chance: float = clampf(m_entry.drop_chance * chance_mult, 0.0, 1.0)
+		var min_q: int = 1
+		var max_q: int = 1
+		if def.is_stackable():
+			min_q = clampi(m_entry.min_quantity, 1, def.max_stack_size)
+			max_q = clampi(m_entry.max_quantity, min_q, def.max_stack_size)
+		out.append({
+			"is_material_chance_drop": true,
+			"item_definition_id": item_id,
+			"definition": def,
+			"rarity": eff_rarity,
+			"min_quantity": min_q,
+			"max_quantity": max_q,
+			"overall_chance_pct": eff_chance * 100.0,
+			"roll_count": 1,
+			"boss_only": m_entry.boss_only,
+			"prestige_level": p,
+			"drop_chance_multiplier": chance_mult,
+			"library_drop_chance_bonus_pct": safe_drop_bonus,
+			"rarity_chances": [
+				{
+					"rarity": eff_rarity,
+					"per_roll_pct": eff_chance * 100.0,
+					"stage_chance_pct": eff_chance * 100.0,
+				}
+			],
+		})
+	return out
+
+
+func roll_material_chance_drops(
+	registry: ItemRegistry,
+	stage_number: int,
+	is_boss: bool,
+	rng: RandomNumberGenerator = null,
+	prestige_level: int = 0,
+	extra_drop_chance_bonus_pct: float = 0.0
+) -> Array[ItemQuantityPair]:
+	var out: Array[ItemQuantityPair] = []
+	if registry == null:
+		return out
+	var eligible: Array[MaterialChanceDropEntry] = get_eligible_material_chance_drops(stage_number, is_boss)
+	if eligible.is_empty():
+		return out
+	var local_rng: RandomNumberGenerator = rng
+	if local_rng == null:
+		local_rng = RandomNumberGenerator.new()
+		local_rng.randomize()
+
+	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
+	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
+	var merged_stackables: Dictionary = {}
+
+	for m_entry: MaterialChanceDropEntry in eligible:
+		var eff_chance: float = clampf(m_entry.drop_chance * chance_mult, 0.0, 1.0)
+		if local_rng.randf() >= eff_chance:
+			continue
+		var item_id: String = m_entry.item_definition_id
+		var def: ItemDefinition = registry.get_definition(item_id)
+		if def == null:
+			continue
+		var fixed_rt: int = def.get_fixed_rarity_type()
+		var eff_rarity: ItemEnums.RarityType = (fixed_rt as ItemEnums.RarityType) if fixed_rt > 0 else m_entry.rarity
+		var qty: int = 1
+		if def.is_stackable():
+			var min_q: int = clampi(m_entry.min_quantity, 1, def.max_stack_size)
+			var max_q: int = clampi(m_entry.max_quantity, min_q, def.max_stack_size)
+			qty = local_rng.randi_range(min_q, max_q)
+			var merge_key: String = "%s:%d" % [item_id, int(eff_rarity)]
+			if merged_stackables.has(merge_key):
+				var existing_pair: ItemQuantityPair = merged_stackables[merge_key] as ItemQuantityPair
+				existing_pair.quantity = mini(def.max_stack_size, existing_pair.quantity + qty)
+				continue
+			var stack_item: Item = registry.create_item_from_record(
+				GameConfig.generate_id(),
+				item_id,
+				eff_rarity,
+				{}
+			)
+			if stack_item != null:
+				var pair: ItemQuantityPair = ItemQuantityPair.new(stack_item, qty)
+				merged_stackables[merge_key] = pair
+				out.append(pair)
+		else:
+			var roll_payload: Dictionary = {}
+			if def is EquipmentDefinition:
+				var offsets: Dictionary = StatRollService.roll_equipment_stat_offsets(
+					def as EquipmentDefinition,
+					eff_rarity,
+					local_rng
+				)
+				if not offsets.is_empty():
+					roll_payload["_rolls"] = offsets
+			var single_item: Item = registry.create_item_from_record(
+				GameConfig.generate_id(),
+				item_id,
+				eff_rarity,
+				roll_payload
+			)
+			if single_item != null:
+				out.append(ItemQuantityPair.new(single_item, 1))
 	return out
 
 
@@ -526,7 +687,12 @@ func roll_drops(
 		if def == null:
 			continue
 
-		var rolled_rarity: ItemEnums.RarityType = _pick_rarity_for_entry(chosen_entry, rarity_weights, local_rng)
+		var fixed_rt: int = def.get_fixed_rarity_type()
+		var rolled_rarity: ItemEnums.RarityType = (
+			(fixed_rt as ItemEnums.RarityType)
+			if fixed_rt > 0
+			else _pick_rarity_for_entry(chosen_entry, rarity_weights, local_rng)
+		)
 		var qty_bonus: int = _get_quantity_scale_bonus(def, map_tier, stage_number, is_boss)
 		var qty: int = 1
 		if def.is_stackable():

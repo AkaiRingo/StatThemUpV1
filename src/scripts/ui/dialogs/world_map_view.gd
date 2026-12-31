@@ -261,6 +261,20 @@ func _rebuild_maps_list(all_maps: Array[MapDefinition]) -> void:
 		status_lbl.add_theme_constant_override(&"outline_size", 6)
 		info_row.add_child(status_lbl)
 
+		if not unlocked and map_def.unlock_mode == MapDefinition.UnlockMode.KEY_ITEM and not map_def.unlock_key_item_id.is_empty():
+			var key_def: ItemDefinition = _registry.get_definition(map_def.unlock_key_item_id) if _registry != null else null
+			var key_name: String = key_def.get_localized_name() if key_def != null else map_def.unlock_key_item_id
+			var lock_hint: Label = Label.new()
+			lock_hint.name = "LockHintLabel"
+			lock_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lock_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lock_hint.text = tr("WORLD_MAP_KEY_LOCK_HINT_FMT") % key_name
+			lock_hint.add_theme_font_size_override(&"font_size", 32)
+			lock_hint.add_theme_color_override(&"font_color", Color(0.92, 0.80, 0.56, 0.96))
+			lock_hint.add_theme_color_override(&"font_outline_color", Color(0.05, 0.06, 0.09, 1.0))
+			lock_hint.add_theme_constant_override(&"outline_size", 4)
+			vbox.add_child(lock_hint)
+
 		var cb: Callable = _on_map_button_pressed.bind(map_def.id)
 		ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
 		btn.pressed.connect(cb)

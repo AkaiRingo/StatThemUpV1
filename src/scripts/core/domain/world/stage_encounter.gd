@@ -29,6 +29,11 @@ var overflow_stat_multiplier: float = 1.0
 var prestige_stat_multiplier: float = 1.0
 var drop_chance_multiplier: float = 1.0
 var prestige_bonus_rolls: int = 0
+var exp_bonus_pct: float = 0.0
+var aurum_bonus_pct: float = 0.0
+var drop_chance_bonus_pct: float = 0.0
+var has_exp_reward_override: bool = false
+var has_aurum_reward_override: bool = false
 
 
 func _init(p_config: Dictionary = {}) -> void:
@@ -88,6 +93,11 @@ func _init(p_config: Dictionary = {}) -> void:
 	prestige_stat_multiplier = maxf(0.01, float(p_config.get("prestige_stat_multiplier", 1.0)))
 	drop_chance_multiplier = maxf(1.0, float(p_config.get("drop_chance_multiplier", 1.0)))
 	prestige_bonus_rolls = maxi(0, int(p_config.get("prestige_bonus_rolls", 0)))
+	exp_bonus_pct = maxf(0.0, float(p_config.get("exp_bonus_pct", 0.0)))
+	aurum_bonus_pct = maxf(0.0, float(p_config.get("aurum_bonus_pct", 0.0)))
+	drop_chance_bonus_pct = maxf(0.0, float(p_config.get("drop_chance_bonus_pct", 0.0)))
+	has_exp_reward_override = bool(p_config.get("has_exp_reward_override", false))
+	has_aurum_reward_override = bool(p_config.get("has_aurum_reward_override", false))
 
 
 func is_battle_stage() -> bool:
@@ -100,3 +110,35 @@ func is_resource_stage() -> bool:
 
 func has_overflow_enemies() -> bool:
 	return overflow_enemies > 0 and overflow_stat_multiplier > 1.0001
+
+
+func compute_exp_reward_for_bonus(p_exp_bonus_pct: float) -> int:
+	var safe_bonus: float = maxf(0.0, p_exp_bonus_pct)
+	if is_equal_approx(safe_bonus, exp_bonus_pct):
+		return exp_reward
+	if has_exp_reward_override or enemies.is_empty():
+		var base_val: float = float(exp_reward) / (1.0 + exp_bonus_pct)
+		return maxi(0, int(round(base_val * (1.0 + safe_bonus))))
+	var total_reward_mult: float = PrestigeScaling.compute_total_reward_multiplier(prestige_level, overflow_stat_multiplier)
+	var exp_mult: float = total_reward_mult * (1.0 + safe_bonus)
+	var sum_exp: int = 0
+	for enemy: EnemyDefinition in enemies:
+		if enemy != null:
+			sum_exp += enemy.calculate_exp_reward(map_tier, stage_number, exp_mult)
+	return sum_exp
+
+
+func compute_aurum_reward_for_bonus(p_aurum_bonus_pct: float) -> int:
+	var safe_bonus: float = maxf(0.0, p_aurum_bonus_pct)
+	if is_equal_approx(safe_bonus, aurum_bonus_pct):
+		return aurum_reward
+	if has_aurum_reward_override or enemies.is_empty():
+		var base_val: float = float(aurum_reward) / (1.0 + aurum_bonus_pct)
+		return maxi(0, int(round(base_val * (1.0 + safe_bonus))))
+	var total_reward_mult: float = PrestigeScaling.compute_total_reward_multiplier(prestige_level, overflow_stat_multiplier)
+	var aurum_mult: float = total_reward_mult * (1.0 + safe_bonus)
+	var sum_aurum: int = 0
+	for enemy: EnemyDefinition in enemies:
+		if enemy != null:
+			sum_aurum += enemy.calculate_aurum_reward(map_tier, stage_number, aurum_mult)
+	return sum_aurum

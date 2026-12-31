@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CraftingRecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/crafting/crafting_recipe_definition.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = "recipe_key_stone_mountains"
+required_research_node_id = "lib_recipe_map2_key"
+output_item_id = "key_stone_mountains"
+output_quantity = 1
+output_rarity = 4
+aurum_cost = 500
+ingredient_costs = Array[Dictionary]([{"item_id": "mat_slime_king_essence", "quantity": 1, "rarity": 4}, {"item_id": "mat_slime_core", "quantity": 3, "rarity": 3}, {"item_id": "mat_green_slime", "quantity": 20, "rarity": 1}])
+one_time_if_map_unlocked_id = "map_stone_mountains"

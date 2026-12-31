@@ -6,12 +6,16 @@
 [ext_resource type="Resource" path="res://data/map_catalog.tres" id="4_maps"]
 [ext_resource type="Resource" path="res://data/starter_inventory.tres" id="5_starter_inv"]
 [ext_resource type="Resource" path="res://data/starter_team_default.tres" id="6_starter_team"]
+[ext_resource type="Resource" path="res://data/library_research_tree.tres" id="7_library_tree"]
+[ext_resource type="Resource" path="res://data/crafting_recipe_catalog.tres" id="8_crafting_recipes"]
 
 [resource]
 script = ExtResource("1_game_cfg")
 item_catalog = ExtResource("2_items")
 enemy_catalog = ExtResource("3_enemies")
 map_catalog = ExtResource("4_maps")
+library_research_tree = ExtResource("7_library_tree")
+crafting_recipe_catalog = ExtResource("8_crafting_recipes")
 starter_inventory = ExtResource("5_starter_inv")
 starter_team = ExtResource("6_starter_team")
 default_inventory_size = 48

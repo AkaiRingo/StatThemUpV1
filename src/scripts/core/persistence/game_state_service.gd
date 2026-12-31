@@ -225,7 +225,9 @@ func handle_app_paused(now_utc: int = -1) -> bool:
 		_team,
 		_inventory,
 		_registry,
-		resolved_now
+		resolved_now,
+		null,
+		_account_state
 	)
 	if _dirty and _get_db() != null:
 		save_inventory()
@@ -285,6 +287,7 @@ func load_or_create_inventory() -> Inventory:
 			db.set_value(seeded_key, "1")
 
 	_inventory = loaded
+	_sync_research_derived_state(true)
 	_connect_inventory_signals()
 	_is_loading = false
 	_dirty = false
@@ -446,6 +449,7 @@ func load_or_create_account_state() -> AccountState:
 			AccountStateRepository.save_account_state(db, loaded, _account_id)
 
 	_account_state = loaded
+	_sync_research_derived_state(true)
 	_connect_account_signals()
 	_is_account_loading = false
 	_account_dirty = false
@@ -786,9 +790,20 @@ func _disconnect_account_signals() -> void:
 		_account_state.changed.disconnect(_on_account_state_changed)
 
 
+func _sync_research_derived_state(suppress_inventory_save: bool = false) -> void:
+	if _inventory == null:
+		return
+	var prev_loading: bool = _is_loading
+	if suppress_inventory_save:
+		_is_loading = true
+	LibraryResearchService.sync_inventory_capacity(_inventory, _account_state)
+	_is_loading = prev_loading
+
+
 func _on_account_state_changed() -> void:
 	if _is_account_loading:
 		return
+	_sync_research_derived_state(true)
 	_account_dirty = true
 	if auto_save:
 		save_account_state()

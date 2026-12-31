@@ -322,7 +322,7 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 	assert_not_null(catalog)
 	assert_not_null(starter)
 	assert_eq(catalog.rarities.size(), 6)
-	assert_eq(catalog.definitions.size(), 36)
+	assert_eq(catalog.definitions.size(), 41)
 
 	var registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
 	var legendary: Rarity = registry.get_rarity(ItemEnums.RarityType.LEGENDARY)
@@ -335,6 +335,32 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 	assert_true(registry.has_definition("mat_iron_scrap"))
 	assert_true(registry.has_definition("eq_iron_helm"))
 	assert_true(registry.has_definition("con_cake"))
+
+	var fixed_items: Array[Dictionary] = [
+		{"id": "mat_green_slime", "rarity": ItemEnums.RarityType.COMMON, "icon": "res://assets/icons/icon_green_slime.png", "en": "Green Slime", "de": "Grüner Schleim"},
+		{"id": "mat_purple_slime", "rarity": ItemEnums.RarityType.COMMON, "icon": "res://assets/icons/icon_purple_slime.png", "en": "Purple Slime", "de": "Violetter Schleim"},
+		{"id": "mat_slime_core", "rarity": ItemEnums.RarityType.RARE, "icon": "res://assets/icons/icon_slime_core.png", "en": "Slime Core", "de": "Schleimkern"},
+		{"id": "mat_slime_king_essence", "rarity": ItemEnums.RarityType.EPIC, "icon": "res://assets/icons/icon_slime_king_essence.png", "en": "Slime King Essence", "de": "Essenz des Schleimkönigs"},
+		{"id": "key_stone_mountains", "rarity": ItemEnums.RarityType.EPIC, "icon": "res://assets/icons/icon_key_stone_mountains.png", "en": "Key to Stone Mountains", "de": "Schlüssel zum Steingebirge"},
+	]
+	for fi: Dictionary in fixed_items:
+		var fid: String = str(fi["id"])
+		var fdef: ItemDefinition = registry.get_definition(fid)
+		assert_not_null(fdef, "Missing item definition '%s'" % fid)
+		var expected_rt: ItemEnums.RarityType = int(fi["rarity"]) as ItemEnums.RarityType
+		assert_eq(fdef.get_fixed_rarity_type(), int(expected_rt))
+		var created: Item = registry.create_item_from_record("", fid, ItemEnums.RarityType.MYTHIC, {})
+		assert_not_null(created)
+		assert_eq(created.rarity.rarity_type, expected_rt, "Fixed rarity must override requested rarity for '%s'" % fid)
+		var fthumb: Texture2D = fdef.get_thumbnail()
+		assert_not_null(fthumb)
+		assert_eq(fthumb.resource_path, str(fi["icon"]))
+		assert_eq(fthumb.get_size(), Vector2(24, 24))
+		TranslationServer.set_locale("en")
+		assert_eq(fdef.get_localized_name(), str(fi["en"]))
+		TranslationServer.set_locale("de")
+		assert_eq(fdef.get_localized_name(), str(fi["de"]))
+	TranslationServer.set_locale("en")
 
 	var cake_def: ConsumableDefinition = registry.get_definition("con_cake") as ConsumableDefinition
 	assert_not_null(cake_def)

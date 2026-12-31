@@ -11,7 +11,9 @@
     "base_roll_count": 2,
     "boss_bonus_rolls": 2,
     "drop_table_ids": [
-      "dt_t1_materials",
+      "dt_slime_ch1_common",
+      "dt_slime_ch1_purple",
+      "dt_slime_ch1_core",
       "dt_woods_gear_ch1"
     ]
   },
@@ -25,7 +27,8 @@
         "green_slime"
       ],
       "drop_table_ids": [
-        "dt_t1_materials"
+        "dt_slime_ch1_common",
+        "dt_slime_ch1_core"
       ],
       "first_clear_rewards": {
         "aurum": 25,
@@ -48,7 +51,8 @@
         "green_slime"
       ],
       "drop_table_ids": [
-        "dt_t1_materials"
+        "dt_slime_ch1_common",
+        "dt_slime_ch1_core"
       ],
       "extra_drops": {
         "rune_drops": [
@@ -226,11 +230,24 @@
         }
       ],
       "drop_table_ids": [
-        "dt_t1_materials",
+        "dt_slime_ch1_common",
+        "dt_slime_ch1_purple",
+        "dt_slime_ch1_core_boss",
         "dt_woods_gear_ch1",
         "dt_t1_boss_bonus"
       ],
       "extra_drops": {
+        "material_chance_drops": [
+          {
+            "item_id": "mat_slime_king_essence",
+            "drop_chance": 0.2,
+            "min_quantity": 1,
+            "max_quantity": 1,
+            "rarity": "epic",
+            "min_stage": 10,
+            "boss_only": true
+          }
+        ],
         "character_drops": [
           {
             "class_id": "ranger",

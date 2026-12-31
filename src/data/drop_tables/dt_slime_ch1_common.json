@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "dt_slime_ch1_common",
+  "entries": [
+    {
+      "item_id": "mat_green_slime",
+      "weight": 4.5,
+      "min_quantity": 1,
+      "max_quantity": 2,
+      "min_rarity": "common",
+      "max_rarity": "common"
+    }
+  ]
+}

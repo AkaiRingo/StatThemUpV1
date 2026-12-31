@@ -264,13 +264,13 @@ func test_three_lever_drop_scaling() -> void:
 	assert_almost_eq(float(r10[0]["overall_chance_pct"]), minf(100.0, float(r0[0]["overall_chance_pct"]) * 3.0), 0.05)
 
 	# Lever 2: bonus rolls (+1 per level) + stackable min/max qty bonuses clamped to max_stack_size
-	var mat_p0: Dictionary = enc10_p0.drop_table.get_item_drop_chances(reg, "mat_apple", 1, 10, true, 10, 0)
-	var mat_p10: Dictionary = enc10_p10.drop_table.get_item_drop_chances(reg, "mat_apple", 1, 10, true, 10, 10)
+	var mat_p0: Dictionary = enc10_p0.drop_table.get_item_drop_chances(reg, "mat_green_slime", 1, 10, true, 10, 0)
+	var mat_p10: Dictionary = enc10_p10.drop_table.get_item_drop_chances(reg, "mat_green_slime", 1, 10, true, 10, 10)
 	assert_eq(int(mat_p10["roll_count"]), int(mat_p0["roll_count"]) + 10)
 	assert_gt(int(mat_p10["max_quantity"]), int(mat_p0["max_quantity"]))
 	assert_gte(int(mat_p10["min_quantity"]), int(mat_p0["min_quantity"]))
-	var apple_def: ItemDefinition = reg.get_definition("mat_apple")
-	assert_lte(int(mat_p10["max_quantity"]), apple_def.max_stack_size)
+	var slime_def: ItemDefinition = reg.get_definition("mat_green_slime")
+	assert_lte(int(mat_p10["max_quantity"]), slime_def.max_stack_size)
 
 	# Lever 3: rarity progress shift & earlier tier unlocks at P6/P8
 	var w_p0: Dictionary = dt.get_rarity_weights_for_stage(1, 1, false, 10, {}, 0)
@@ -281,7 +281,7 @@ func test_three_lever_drop_scaling() -> void:
 
 
 func test_library_gate_sequential_unlock_exact_buff_and_milestone_first_clears() -> void:
-	var node_def: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id("lib_prestige_unlock")
+	var node_def: LibraryResearchNodeDefinition = LibraryNodeDefinition.get_by_id("lib_prestige_unlock")
 	assert_not_null(node_def)
 	assert_eq(node_def.feature_id, LibraryFeatureService.FEATURE_STAGE_PRESTIGE)
 
@@ -442,7 +442,7 @@ func test_ui_prestige_gates_steppers_and_three_layer_overflow_highlighting() -> 
 	assert_eq(ui_enemy_aurum_sum, ui_enc_6_p10.aurum_reward)
 
 	# DropChancesDialogView shows prestige bonus label
-	var mat_info: Dictionary = stages_view.get_current_encounter().drop_table.get_item_drop_chances(reg, "mat_apple", 1, 6, false, 10, 10)
+	var mat_info: Dictionary = stages_view.get_current_encounter().drop_table.get_item_drop_chances(reg, "mat_green_slime", 1, 6, false, 10, 10)
 	var dc_view: DropChancesDialogView = DROP_CHANCES_SCENE.instantiate() as DropChancesDialogView
 	dc_view.init(mat_info, "Stage 1-6-10")
 	host.add_child(dc_view)

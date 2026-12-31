@@ -675,3 +675,45 @@ CHARACTER_COMPARE_BASE_TOGGLE_HINT,"Compare at Lv. 1 without gear, skills, or bu
 CHARACTER_COMPARE_LEVEL_BASE_FMT,Lv. %d -> Base Lv. 1,Lv. %d -> Basis Lv. 1
 CHARACTER_COMPARE_LEVEL_BASE_ONE,Base Lv. 1,Basis Lv. 1
 CHARACTER_COMPARE_EMPTY_PICKER,No other heroes available.,Keine weiteren Helden verfügbar.
+LIBRARY_NODE_MAP2_KEY_NAME,Stone Mountains Key Recipe,Rezept: Schlüssel zum Steingebirge
+LIBRARY_NODE_MAP2_KEY_DESC,"Unlocks the crafting recipe for the Key to Stone Mountains at the Smith.","Schaltet das Schmiede-Rezept für den Schlüssel zum Steingebirge frei."
+LIBRARY_NODE_EXP_NAME,"Wisdom I","Weisheit I"
+LIBRARY_NODE_EXP_DESC,"Permanently increases hero EXP from battles and AFK by +5%.","Erhöht dauerhaft Helden-EXP aus Kämpfen und AFK um +5 %."
+LIBRARY_NODE_AURUM_NAME,"Plunder I","Beute I"
+LIBRARY_NODE_AURUM_DESC,"Permanently increases Aurum from battles and AFK by +5%.","Erhöht dauerhaft Aurum aus Kämpfen und AFK um +5 %."
+LIBRARY_NODE_INV_SLOTS_NAME,"Expanded Satchel I","Erweiterter Rucksack I"
+LIBRARY_NODE_INV_SLOTS_DESC,"Permanently increases inventory capacity by +4 slots.","Erhöht die Inventarkapazität dauerhaft um +4 Plätze."
+LIBRARY_NODE_DROP_CHANCE_NAME,"Fortune Finder I","Glücksjäger I"
+LIBRARY_NODE_DROP_CHANCE_DESC,"Permanently increases drop chance from battles and AFK by +10%.","Erhöht dauerhaft die Drop-Chance aus Kämpfen und AFK um +10 %."
+WORLD_MAP_DROP_LIBRARY_CHANCE_FMT,"Library Bonus: +%d%% drop chance","Bibliothek-Bonus: +%d %% Drop-Chance"
+LIBRARY_RESEARCH_SLOTS_FMT,"Active Research (%d/%d)","Aktive Forschung (%d/%d)"
+LIBRARY_RESEARCH_SLOTS_IDLE,"No active research.","Keine laufende Forschung."
+LIBRARY_RESEARCH_START_BTN,Start Research,Forschung starten
+LIBRARY_RESEARCH_CLAIM_BTN,Claim,Abschließen
+LIBRARY_RESEARCH_CANCEL_BTN,Cancel,Abbrechen
+LIBRARY_RESEARCH_IN_PROGRESS_TAG,In Progress,In Forschung
+LIBRARY_RESEARCH_READY_TAG,Ready to Claim,Fertig zum Einsammeln
+LIBRARY_RESEARCH_DURATION_FMT,"Duration: %s","Dauer: %s"
+LIBRARY_RESEARCH_REMAINING_FMT,"Remaining: %s","Verbleibend: %s"
+LIBRARY_RESEARCH_MATERIALS_HEADER,Required Materials,Benötigte Materialien
+LIBRARY_RESEARCH_NO_SLOT_HINT,"All research slots are occupied.","Alle Forschungs-Slots sind belegt."
+LIBRARY_RESEARCH_MISSING_MATS_HINT,"Not enough materials.","Nicht genug Materialien."
+LIBRARY_RESEARCH_CANCEL_CONFIRM_TITLE,Cancel Research?,Forschung abbrechen?
+LIBRARY_RESEARCH_CANCEL_CONFIRM_BODY_FMT,"Cancel %s? You will receive %d%% of paid Aurum (%s) and materials back.","%s abbrechen? Du erhältst %d %% des bezahlten Aurums (%s) und der Materialien zurück."
+LIBRARY_RESEARCH_CANCEL_INV_FULL,"Not enough inventory space for refunded materials.","Nicht genug Inventarplatz für die erstatteten Materialien."
+TOAST_LIBRARY_RESEARCH_STARTED_FMT,"Started researching %s!","Forschung gestartet: %s!"
+TOAST_LIBRARY_RESEARCH_CLAIMED_FMT,"Completed %s!","Forschung abgeschlossen: %s!"
+TOAST_LIBRARY_RESEARCH_CANCELLED_FMT,"Cancelled %s (refunded %d%%).","%s abgebrochen (%d %% erstattet)."
+SMITH_CRAFTING_HINT,"Craft keys and special items.","Stelle Schlüssel und besondere Gegenstände her."
+SMITH_EMPTY_RECIPES,"No recipes available yet.","Noch keine Rezepte verfügbar."
+SMITH_CRAFT_BTN,Craft,Herstellen
+SMITH_LOCKED_RECIPE_FMT,"Research ""%s"" in the Library first.","Zuerst „%s“ in der Bibliothek erforschen."
+SMITH_INGREDIENTS_HEADER,Ingredients,Zutaten
+SMITH_ALREADY_OWNED_HINT,"You already own this key.","Du besitzt diesen Schlüssel bereits."
+SMITH_MAP_ALREADY_UNLOCKED_HINT,"Map is already unlocked.","Diese Karte ist bereits freigeschaltet."
+SMITH_INVENTORY_FULL_HINT,"Inventory is full.","Inventar ist voll."
+TOAST_SMITH_CRAFTED_FMT,"Crafted %dx %s!","%dx %s hergestellt!"
+ITEM_CONSUMABLE_UNLOCK_MAP_FMT,"Unlocks Map: %s","Schaltet Karte frei: %s"
+TOAST_MAP_UNLOCKED_FMT,"Unlocked %s!","%s freigeschaltet!"
+TOAST_MAP_ALREADY_UNLOCKED_FMT,"%s is already unlocked.","%s ist bereits freigeschaltet."
+WORLD_MAP_KEY_LOCK_HINT_FMT,"Requires %s (Research in Library & craft at Smith)","Benötigt %s (In Bibliothek erforschen & beim Schmied herstellen)"

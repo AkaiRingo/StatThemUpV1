@@ -11,6 +11,7 @@ enum TargetScope {
 @export var target_scope: TargetScope = TargetScope.TEAM
 @export var stat_bonuses: Dictionary[StatEnums.Type, int] = {}
 @export_range(0, 9999, 1) var duration_turns: int = 0
+@export var unlock_map_id: String = ""
 
 
 func _init(
@@ -24,7 +25,8 @@ func _init(
 	p_rarity_profile: RarityProfile = null,
 	p_stat_bonuses: Dictionary = {},
 	p_duration_turns: int = 0,
-	p_target_scope: TargetScope = TargetScope.TEAM
+	p_target_scope: TargetScope = TargetScope.TEAM,
+	p_unlock_map_id: String = ""
 ) -> void:
 	super(
 		p_id,
@@ -45,10 +47,15 @@ func _init(
 			stat_bonuses[stat_type] = val
 	duration_turns = maxi(0, p_duration_turns)
 	target_scope = p_target_scope
+	unlock_map_id = p_unlock_map_id.strip_edges()
+
+
+func is_map_unlock_key() -> bool:
+	return not unlock_map_id.strip_edges().is_empty()
 
 
 func has_effect() -> bool:
-	return duration_turns > 0 and not stat_bonuses.is_empty()
+	return is_map_unlock_key() or (duration_turns > 0 and not stat_bonuses.is_empty())
 
 
 func get_buff_stat_group() -> StatGroup:

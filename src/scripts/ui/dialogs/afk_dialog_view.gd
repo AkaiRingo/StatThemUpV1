@@ -68,7 +68,8 @@ func init_data(data: Variant) -> void:
 			d.get("team", null) as Team,
 			d.get("inventory", null) as Inventory,
 			d.get("registry", null) as ItemRegistry,
-			d.get("dialogs", null) as DialogService
+			d.get("dialogs", null) as DialogService,
+			d.get("account_state", null) as AccountState
 		)
 	else:
 		init()
@@ -95,7 +96,7 @@ func refresh() -> void:
 		return
 
 	_cap_badge_label.text = tr("AFK_CAP_FMT") % _afk_state.cap_hours
-	var preview: Dictionary = AfkService.preview_rewards(_afk_state, _progress, _clock_override_utc)
+	var preview: Dictionary = AfkService.preview_rewards(_afk_state, _progress, _clock_override_utc, -1.0, 0.0, _account_state_override)
 	var has_cleared_stage: bool = bool(preview.get("has_cleared_stage", false))
 	if not has_cleared_stage:
 		_target_stage_label.text = tr("AFK_LOCKED_STAGE_LABEL")
@@ -178,6 +179,8 @@ func _connect_domain_signals() -> void:
 		_afk_state.changed.connect(_on_state_changed)
 	if _progress != null and not _progress.changed.is_connected(_on_state_changed):
 		_progress.changed.connect(_on_state_changed)
+	if _account_state_override != null and not _account_state_override.library_nodes_changed.is_connected(_on_state_changed):
+		_account_state_override.library_nodes_changed.connect(_on_state_changed)
 
 
 func _disconnect_domain_signals() -> void:
@@ -185,6 +188,8 @@ func _disconnect_domain_signals() -> void:
 		_afk_state.changed.disconnect(_on_state_changed)
 	if _progress != null and _progress.changed.is_connected(_on_state_changed):
 		_progress.changed.disconnect(_on_state_changed)
+	if _account_state_override != null and is_instance_valid(_account_state_override) and _account_state_override.library_nodes_changed.is_connected(_on_state_changed):
+		_account_state_override.library_nodes_changed.disconnect(_on_state_changed)
 
 
 func _on_state_changed() -> void:
@@ -244,7 +249,7 @@ static func claim_and_open_outcome(
 ) -> AfkClaimResult:
 	if afk_state == null:
 		return null
-	var preview: Dictionary = AfkService.preview_rewards(afk_state, progress, clock_override_utc)
+	var preview: Dictionary = AfkService.preview_rewards(afk_state, progress, clock_override_utc, -1.0, 0.0, account_state)
 	if not bool(preview.get("has_cleared_stage", false)) or int(preview.get("victories_ready", 0)) <= 0:
 		return null
 

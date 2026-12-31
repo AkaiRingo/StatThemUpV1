@@ -6,9 +6,17 @@ extends Resource
 const DEFAULT_CATALOG_PATH: String = "res://data/map_catalog.tres"
 const DEFAULT_UNLOCK_NEXT_MAP_STAGE: int = 50
 
+enum UnlockMode {
+	FREE = 0,
+	STAGE_CLEAR = 1,
+	KEY_ITEM = 2,
+}
+
 @export var id: String = ""
 @export_range(0, 999, 1) var order_index: int = 0
 @export_range(1, 99, 1) var tier: int = 1
+@export var unlock_mode: UnlockMode = UnlockMode.FREE
+@export var unlock_key_item_id: String = ""
 @export_range(0, 999, 1) var unlock_next_map_stage: int = DEFAULT_UNLOCK_NEXT_MAP_STAGE
 @export var name_key: String = ""
 @export var description_key: String = ""
@@ -48,6 +56,11 @@ func _init(p_config: Dictionary = {}) -> void:
 	id = str(p_config.get("id", ""))
 	order_index = maxi(0, int(p_config.get("order_index", 0)))
 	tier = maxi(1, int(p_config.get("tier", 1)))
+	if p_config.has("unlock_mode"):
+		unlock_mode = int(p_config["unlock_mode"]) as UnlockMode
+	else:
+		unlock_mode = UnlockMode.STAGE_CLEAR if order_index > 0 else UnlockMode.FREE
+	unlock_key_item_id = str(p_config.get("unlock_key_item_id", "")).strip_edges()
 	unlock_next_map_stage = maxi(0, int(p_config.get("unlock_next_map_stage", DEFAULT_UNLOCK_NEXT_MAP_STAGE)))
 	name_key = str(p_config.get("name_key", ""))
 	description_key = str(p_config.get("description_key", ""))
@@ -206,7 +219,13 @@ func get_recommended_level(stage_number: int, prestige_level: int = 0) -> int:
 	return PrestigeScaling.compute_recommended_level(base_rec, prestige_level)
 
 
-func build_encounter(stage_number: int, prestige_level: int = 0) -> StageEncounter:
+func build_encounter(
+	stage_number: int,
+	prestige_level: int = 0,
+	exp_bonus_pct: float = 0.0,
+	aurum_bonus_pct: float = 0.0,
+	drop_chance_bonus_pct: float = 0.0
+) -> StageEncounter:
 	var total_stages: int = get_effective_stage_count()
 	var clamped: int = clampi(stage_number, 1, maxi(1, total_stages))
 	var chapter: StageChapterDefinition = get_chapter_for_stage(clamped)
@@ -248,7 +267,8 @@ func build_encounter(stage_number: int, prestige_level: int = 0) -> StageEncount
 	var overflow_enemies: int = 0
 	var overflow_stat_mult: float = 1.0
 	var prestige_stat_mult: float = 1.0
-	var drop_chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(eff_prestige)
+	var safe_drop_bonus: float = maxf(0.0, drop_chance_bonus_pct)
+	var drop_chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(eff_prestige) * (1.0 + safe_drop_bonus)
 	var bonus_rolls: int = PrestigeScaling.compute_bonus_rolls(eff_prestige)
 	var first_clear: Dictionary = stage_def.first_clear_rewards if stage_def != null else {}
 	var workstation_cfg: Dictionary = stage_def.workstation_config if stage_def != null else {}
@@ -289,20 +309,32 @@ func build_encounter(stage_number: int, prestige_level: int = 0) -> StageEncount
 			eff_drop_table
 		)
 
+	var safe_exp_bonus: float = maxf(0.0, exp_bonus_pct)
+	var safe_aurum_bonus: float = maxf(0.0, aurum_bonus_pct)
 	var total_reward_mult: float = PrestigeScaling.compute_total_reward_multiplier(eff_prestige, overflow_stat_mult)
+	var exp_reward_mult: float = total_reward_mult * (1.0 + safe_exp_bonus)
+	var aurum_reward_mult: float = total_reward_mult * (1.0 + safe_aurum_bonus)
+	var has_exp_override: bool = (stage_def != null and stage_def.exp_reward_override >= 0)
+	var has_aurum_override: bool = (stage_def != null and stage_def.aurum_reward_override >= 0)
 	var total_exp: int = 0
-	if stage_def != null and stage_def.exp_reward_override >= 0:
-		total_exp = PrestigeScaling.scale_reward_amount(stage_def.exp_reward_override, eff_prestige, overflow_stat_mult)
+	if has_exp_override:
+		total_exp = LibraryResearchService.apply_reward_bonus(
+			PrestigeScaling.scale_reward_amount(stage_def.exp_reward_override, eff_prestige, overflow_stat_mult),
+			safe_exp_bonus
+		)
 	else:
 		for enemy: EnemyDefinition in resolved_enemies:
-			total_exp += enemy.calculate_exp_reward(tier, clamped, total_reward_mult)
+			total_exp += enemy.calculate_exp_reward(tier, clamped, exp_reward_mult)
 
 	var total_aurum: int = 0
-	if stage_def != null and stage_def.aurum_reward_override >= 0:
-		total_aurum = PrestigeScaling.scale_reward_amount(stage_def.aurum_reward_override, eff_prestige, overflow_stat_mult)
+	if has_aurum_override:
+		total_aurum = LibraryResearchService.apply_reward_bonus(
+			PrestigeScaling.scale_reward_amount(stage_def.aurum_reward_override, eff_prestige, overflow_stat_mult),
+			safe_aurum_bonus
+		)
 	else:
 		for enemy: EnemyDefinition in resolved_enemies:
-			total_aurum += enemy.calculate_aurum_reward(tier, clamped, total_reward_mult)
+			total_aurum += enemy.calculate_aurum_reward(tier, clamped, aurum_reward_mult)
 
 	return StageEncounter.new({
 		"map_id": id,
@@ -331,6 +363,11 @@ func build_encounter(stage_number: int, prestige_level: int = 0) -> StageEncount
 		"prestige_stat_multiplier": prestige_stat_mult,
 		"drop_chance_multiplier": drop_chance_mult,
 		"prestige_bonus_rolls": bonus_rolls,
+		"exp_bonus_pct": safe_exp_bonus,
+		"aurum_bonus_pct": safe_aurum_bonus,
+		"drop_chance_bonus_pct": safe_drop_bonus,
+		"has_exp_reward_override": has_exp_override,
+		"has_aurum_reward_override": has_aurum_override,
 	})
 
 

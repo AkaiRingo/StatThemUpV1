@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CraftingRecipeCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/crafting/crafting_recipe_catalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://scripts/core/domain/crafting/crafting_recipe_definition.gd" id="2_recipe"]
+[ext_resource type="Resource" path="res://data/recipes/recipe_key_stone_mountains.tres" id="3_key_recipe"]
+
+[resource]
+script = ExtResource("1_cat")
+recipes = Array[ExtResource("2_recipe")]([ExtResource("3_key_recipe")])

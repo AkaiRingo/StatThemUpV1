@@ -232,10 +232,46 @@ func test_world_map_progress_unlocks_and_serialization() -> void:
 	assert_true(progress.is_stage_unlocked("map_whispering_woods", 2))
 	assert_true(progress.select_stage("map_whispering_woods", 2))
 
-	# Clearing all 30 stages of chapter 1 unlocks chapter 2 stage 1
+	# Clearing all 30 stages of chapter 1 does NOT unlock KEY_ITEM map_stone_mountains
 	progress.mark_stage_cleared("map_whispering_woods", 30)
+	assert_false(progress.is_map_unlocked("map_stone_mountains"))
+	assert_false(progress.is_stage_unlocked("map_stone_mountains", 1))
+
+	# Explicit key unlock unlocks map_stone_mountains permanently
+	assert_true(progress.unlock_map("map_stone_mountains", 1700000123))
+	assert_false(progress.unlock_map("map_stone_mountains", 1700000999))
 	assert_true(progress.is_map_unlocked("map_stone_mountains"))
 	assert_true(progress.is_stage_unlocked("map_stone_mountains", 1))
+
+	# STAGE_CLEAR compatibility mode still works for maps configured with UnlockMode.STAGE_CLEAR
+	var sc_chapter: StageChapterDefinition = StageChapterLoader.parse_chapter_dict({
+		"schema_version": 1,
+		"map_id": "test_sc_map1",
+		"chapter_id": "sc1_ch01",
+		"chapter_index": 1,
+		"stages": [{"stage": 1, "type": "battle", "enemies": ["green_slime"]}],
+	}, "sc1.json")
+	var sc_chapter2: StageChapterDefinition = StageChapterLoader.parse_chapter_dict({
+		"schema_version": 1,
+		"map_id": "test_sc_map2",
+		"chapter_id": "sc2_ch01",
+		"chapter_index": 1,
+		"stages": [{"stage": 1, "type": "battle", "enemies": ["green_slime"]}],
+	}, "sc2.json")
+	var orig_cfg: GameConfiguration = GameConfiguration.get_active()
+	var sc_cfg: GameConfiguration = orig_cfg.duplicate(false) as GameConfiguration
+	var sc_cat: MapCatalog = MapCatalog.new()
+	sc_cat.maps = [
+		MapDefinition.new({"id": "test_sc_map1", "order_index": 0, "tier": 1, "unlock_mode": MapDefinition.UnlockMode.FREE, "unlock_next_map_stage": 1, "chapters": [sc_chapter]}),
+		MapDefinition.new({"id": "test_sc_map2", "order_index": 1, "tier": 2, "unlock_mode": MapDefinition.UnlockMode.STAGE_CLEAR, "chapters": [sc_chapter2]}),
+	]
+	sc_cfg.map_catalog = sc_cat
+	GameConfiguration.set_active(sc_cfg)
+	var sc_prog: WorldMapProgress = WorldMapProgress.new({}, "test_sc_map1", 1)
+	assert_false(sc_prog.is_map_unlocked("test_sc_map2"))
+	sc_prog.mark_stage_cleared("test_sc_map1", 1)
+	assert_true(sc_prog.is_map_unlocked("test_sc_map2"))
+	GameConfiguration.reset_active()
 
 	var snapshot: Dictionary = progress.to_dict()
 	var restored: WorldMapProgress = WorldMapProgress.from_dict(snapshot)
@@ -243,6 +279,19 @@ func test_world_map_progress_unlocks_and_serialization() -> void:
 	assert_true(restored.is_map_unlocked("map_stone_mountains"))
 	assert_eq(restored.selected_map_id, "map_whispering_woods")
 	assert_eq(restored.selected_stage, 2)
+
+	# SQLite v20 persistence roundtrip for unlocked_maps_json
+	var wm_db_path: String = "user://test_world_map_v20.db"
+	DatabaseService.remove_database_files(wm_db_path)
+	var wm_db: DatabaseService = DatabaseService.new(wm_db_path)
+	assert_true(wm_db.open(DatabaseMigrations.LATEST_SCHEMA_VERSION))
+	assert_true(WorldAfkRepository.save_world_progress(wm_db, progress, WorldAfkRepository.PLAYER_WORLD_ID))
+	var loaded_prog: WorldMapProgress = WorldAfkRepository.load_world_progress(wm_db, WorldAfkRepository.PLAYER_WORLD_ID)
+	assert_not_null(loaded_prog)
+	assert_true(loaded_prog.is_map_unlocked("map_stone_mountains"))
+	assert_eq(int(loaded_prog.unlocked_map_ids["map_stone_mountains"]), 1700000123)
+	wm_db.close()
+	DatabaseService.remove_database_files(wm_db_path)
 
 
 func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
@@ -296,7 +345,12 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 		assert_eq(bg_rect.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
 		assert_eq(bg_rect.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 		var found_labels: Array[Node] = map_btn.find_children("*", "Label", true, false)
-		assert_eq(found_labels.size(), 2, "Map card should only show name and progress labels.")
+		var is_key_locked: bool = (not map_def.id.is_empty() and map_btn.disabled and map_def.unlock_mode == MapDefinition.UnlockMode.KEY_ITEM)
+		assert_eq(found_labels.size(), 3 if is_key_locked else 2, "Map card label count mismatch.")
+		if is_key_locked:
+			var lock_hint_lbl: Label = map_btn.find_child("LockHintLabel", true, false) as Label
+			assert_not_null(lock_hint_lbl)
+			assert_true(lock_hint_lbl.text.contains("Key to Stone Mountains"))
 		var name_lbl: Label = map_btn.find_child("MapNameLabel", true, false) as Label
 		var progress_lbl: Label = map_btn.find_child("ProgressLabel", true, false) as Label
 		assert_not_null(name_lbl)
@@ -379,6 +433,9 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_eq(drop_slots.size(), 3)
 	assert_not_null(drop_slots[0].get_neutral_definition())
 	assert_null(drop_slots[0].get_data())
+	var mat_chance_slots: Array[SlotButtonView] = stages_view.get_material_chance_drop_slots()
+	assert_eq(mat_chance_slots.size(), 2, "Stage 1-10 must expose Slime Core & Slime King Essence material chance drops.")
+	assert_not_null(mat_chance_slots[0].get_neutral_definition())
 
 	var stages_dialog: DialogView = local_dialogs.get_current_dialog()
 	currency_slots[0].pressed.emit()
@@ -412,6 +469,17 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_eq(local_dialogs.get_stack_count(), 2)
 	assert_eq(local_dialogs.get_current_dialog(), stages_dialog)
 	assert_true(stages_dialog.visible)
+
+	# Tapping material_chance_drop slot opens DropChancesDialogView with fixed rarity row
+	mat_chance_slots[1].pressed.emit()
+	await get_tree().process_frame
+	assert_eq(local_dialogs.get_stack_count(), 3)
+	var mc_chances_view: DropChancesDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as DropChancesDialogView
+	assert_not_null(mc_chances_view)
+	assert_eq(mc_chances_view.get_rarity_row_count(), 1)
+	assert_true((mc_chances_view.get_node("%OverallChanceLabel") as Label).text.contains("20.0%"))
+	local_dialogs.close_current()
+	await get_tree().process_frame
 
 	# 4. Localization EN/DE check on Go to button & Drops label
 	var prev_locale: String = TranslationServer.get_locale()

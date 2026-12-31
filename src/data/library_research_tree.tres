@@ -1,0 +1,164 @@
+[gd_resource type="Resource" script_class="LibraryResearchTreeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/library/library_research_tree_definition.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/core/domain/library/library_research_node_definition.gd" id="2_node"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_rune_might.png" id="3_rune_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_skill_arcane_bolt.png" id="4_skill_reset_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_status_stage_buff.png" id="5_prestige_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_skill_iron_bastion.png" id="6_tree_reset_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_key_stone_mountains.png" id="7_key_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_reward_aurum.png" id="8_aurum_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_nav_inventory.png" id="9_inv_slots_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_reward_exp.png" id="10_exp_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_category_material.png" id="11_drop_chance_icon"]
+
+[sub_resource type="Resource" id="Resource_runes"]
+script = ExtResource("2_node")
+id = "lib_unlock_runes"
+name_key = "LIBRARY_NODE_RUNES_NAME"
+description_key = "LIBRARY_NODE_RUNES_DESC"
+icon = ExtResource("3_rune_icon")
+prerequisite_node_ids = Array[String]([])
+grid_row = 0
+grid_col = 1
+duration_seconds = 0
+aurum_cost = 100
+material_costs = Array[Dictionary]([])
+unlock_kind = 0
+unlock_target_id = "runes"
+
+[sub_resource type="Resource" id="Resource_skill_reset"]
+script = ExtResource("2_node")
+id = "lib_unlock_skill_reset"
+name_key = "LIBRARY_NODE_SKILL_RESET_NAME"
+description_key = "LIBRARY_NODE_SKILL_RESET_DESC"
+icon = ExtResource("4_skill_reset_icon")
+prerequisite_node_ids = Array[String](["lib_unlock_runes"])
+grid_row = 1
+grid_col = 0
+duration_seconds = 0
+aurum_cost = 250
+material_costs = Array[Dictionary]([])
+unlock_kind = 0
+unlock_target_id = "skill_reset"
+
+[sub_resource type="Resource" id="Resource_prestige"]
+script = ExtResource("2_node")
+id = "lib_prestige_unlock"
+name_key = "LIBRARY_NODE_PRESTIGE_NAME"
+description_key = "LIBRARY_NODE_PRESTIGE_DESC"
+icon = ExtResource("5_prestige_icon")
+prerequisite_node_ids = Array[String](["lib_unlock_runes"])
+grid_row = 1
+grid_col = 1
+duration_seconds = 600
+aurum_cost = 250
+material_costs = Array[Dictionary]([{"item_id": "mat_green_slime", "quantity": 10, "rarity": 1}, {"item_id": "mat_slime_core", "quantity": 2, "rarity": 3}])
+unlock_kind = 0
+unlock_target_id = "stage_prestige"
+
+[sub_resource type="Resource" id="Resource_tree_reset"]
+script = ExtResource("2_node")
+id = "lib_unlock_tree_reset"
+name_key = "LIBRARY_NODE_TREE_RESET_NAME"
+description_key = "LIBRARY_NODE_TREE_RESET_DESC"
+icon = ExtResource("6_tree_reset_icon")
+prerequisite_node_ids = Array[String](["lib_unlock_runes"])
+grid_row = 1
+grid_col = 2
+duration_seconds = 0
+aurum_cost = 500
+material_costs = Array[Dictionary]([])
+unlock_kind = 0
+unlock_target_id = "tree_reset"
+
+[sub_resource type="Resource" id="Resource_map2_key"]
+script = ExtResource("2_node")
+id = "lib_recipe_map2_key"
+name_key = "LIBRARY_NODE_MAP2_KEY_NAME"
+description_key = "LIBRARY_NODE_MAP2_KEY_DESC"
+icon = ExtResource("7_key_icon")
+prerequisite_node_ids = Array[String](["lib_prestige_unlock"])
+grid_row = 2
+grid_col = 1
+duration_seconds = 3600
+aurum_cost = 1000
+material_costs = Array[Dictionary]([{"item_id": "mat_slime_king_essence", "quantity": 1, "rarity": 4}, {"item_id": "mat_slime_core", "quantity": 5, "rarity": 3}, {"item_id": "mat_green_slime", "quantity": 25, "rarity": 1}])
+unlock_kind = 1
+unlock_target_id = "recipe_key_stone_mountains"
+
+[sub_resource type="Resource" id="Resource_bonus_exp"]
+script = ExtResource("2_node")
+id = "lib_bonus_exp"
+name_key = "LIBRARY_NODE_EXP_NAME"
+description_key = "LIBRARY_NODE_EXP_DESC"
+icon = ExtResource("10_exp_icon")
+prerequisite_node_ids = Array[String](["lib_prestige_unlock"])
+grid_row = 2
+grid_col = 0
+duration_seconds = 600
+aurum_cost = 250
+material_costs = Array[Dictionary]([{"item_id": "mat_green_slime", "quantity": 8, "rarity": 1}, {"item_id": "mat_purple_slime", "quantity": 4, "rarity": 1}])
+unlock_kind = 2
+unlock_target_id = "bonus_exp_1"
+bonus_effects = {
+"exp_bonus_pct": 0.05
+}
+
+[sub_resource type="Resource" id="Resource_bonus_aurum"]
+script = ExtResource("2_node")
+id = "lib_bonus_aurum"
+name_key = "LIBRARY_NODE_AURUM_NAME"
+description_key = "LIBRARY_NODE_AURUM_DESC"
+icon = ExtResource("8_aurum_icon")
+prerequisite_node_ids = Array[String](["lib_bonus_exp"])
+grid_row = 3
+grid_col = 0
+duration_seconds = 600
+aurum_cost = 250
+material_costs = Array[Dictionary]([{"item_id": "mat_green_slime", "quantity": 8, "rarity": 1}, {"item_id": "mat_purple_slime", "quantity": 4, "rarity": 1}])
+unlock_kind = 2
+unlock_target_id = "bonus_aurum_1"
+bonus_effects = {
+"aurum_bonus_pct": 0.05
+}
+
+[sub_resource type="Resource" id="Resource_bonus_inventory_slots"]
+script = ExtResource("2_node")
+id = "lib_bonus_inventory_slots"
+name_key = "LIBRARY_NODE_INV_SLOTS_NAME"
+description_key = "LIBRARY_NODE_INV_SLOTS_DESC"
+icon = ExtResource("9_inv_slots_icon")
+prerequisite_node_ids = Array[String](["lib_prestige_unlock"])
+grid_row = 2
+grid_col = 2
+duration_seconds = 900
+aurum_cost = 350
+material_costs = Array[Dictionary]([{"item_id": "mat_green_slime", "quantity": 15, "rarity": 1}, {"item_id": "mat_purple_slime", "quantity": 4, "rarity": 1}, {"item_id": "mat_slime_core", "quantity": 1, "rarity": 3}])
+unlock_kind = 2
+unlock_target_id = "bonus_inventory_slots_1"
+bonus_effects = {
+"inventory_slots": 4
+}
+
+[sub_resource type="Resource" id="Resource_bonus_drop_chance"]
+script = ExtResource("2_node")
+id = "lib_bonus_drop_chance"
+name_key = "LIBRARY_NODE_DROP_CHANCE_NAME"
+description_key = "LIBRARY_NODE_DROP_CHANCE_DESC"
+icon = ExtResource("11_drop_chance_icon")
+prerequisite_node_ids = Array[String](["lib_bonus_inventory_slots"])
+grid_row = 3
+grid_col = 2
+duration_seconds = 1200
+aurum_cost = 400
+material_costs = Array[Dictionary]([{"item_id": "mat_green_slime", "quantity": 10, "rarity": 1}, {"item_id": "mat_purple_slime", "quantity": 6, "rarity": 1}, {"item_id": "mat_slime_core", "quantity": 2, "rarity": 3}])
+unlock_kind = 2
+unlock_target_id = "bonus_drop_chance_1"
+bonus_effects = {
+"drop_chance_bonus_pct": 0.1
+}
+
+[resource]
+script = ExtResource("1_tree")
+nodes = Array[ExtResource("2_node")]([SubResource("Resource_runes"), SubResource("Resource_skill_reset"), SubResource("Resource_prestige"), SubResource("Resource_tree_reset"), SubResource("Resource_bonus_exp"), SubResource("Resource_map2_key"), SubResource("Resource_bonus_inventory_slots"), SubResource("Resource_bonus_aurum"), SubResource("Resource_bonus_drop_chance")])

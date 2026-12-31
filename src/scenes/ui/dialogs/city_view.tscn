@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/dialogs/city_view.gd" id="1_city_view"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_hint_exclamation.png" id="2_hint_icon"]
 
 [node name="CityView" type="PanelContainer"]
 anchors_preset = 15
@@ -53,3 +54,21 @@ custom_minimum_size = Vector2(120, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "MENU_LIBRARY"
+
+[node name="LibraryBadgeIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/CityButtons/LibraryButton"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -38.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = 38.0
+grow_horizontal = 0
+mouse_filter = 2
+texture = ExtResource("2_hint_icon")
+expand_mode = 1
+stretch_mode = 5

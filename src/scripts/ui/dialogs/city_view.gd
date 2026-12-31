@@ -1,7 +1,8 @@
 class_name CityView
 extends PanelContainer
 
-## City dialog view presenting a 4-column feature grid (Tavern, Smith, Library).
+## City dialog view presenting a 4-column feature grid (Tavern, Smith, Library)
+## with Library research ready-to-claim badge support.
 
 signal tavern_requested()
 signal smith_requested()
@@ -18,10 +19,15 @@ const DEFAULT_LIBRARY_SCENE: PackedScene = preload("res://scenes/ui/dialogs/libr
 @onready var _tavern_button: Button = %TavernButton
 @onready var _smith_button: Button = %SmithButton
 @onready var _library_button: Button = %LibraryButton
+@onready var _library_badge_icon: TextureRect = %LibraryBadgeIcon
 @onready var _city_buttons: Control = %CityButtons
 
 var _dialogs_override: DialogService = null
 var _game_state_override: GameStateService = null
+var _account_state_override: AccountState = null
+var _connected_account_state: AccountState = null
+var _clock_provider: Callable = Callable()
+var _badge_tick_accum: float = 0.0
 var _intro_tween: Tween = null
 
 
@@ -31,6 +37,26 @@ func set_dialog_service(service: DialogService) -> void:
 
 func set_game_state(service: GameStateService) -> void:
 	_game_state_override = service
+	_connect_account_signals()
+	if is_node_ready():
+		_refresh_library_badge()
+
+
+func set_account_state(account_state: AccountState) -> void:
+	_account_state_override = account_state
+	_connect_account_signals()
+	if is_node_ready():
+		_refresh_library_badge()
+
+
+func set_clock_provider(provider: Callable) -> void:
+	_clock_provider = provider
+	if is_node_ready():
+		_refresh_library_badge()
+
+
+func is_library_badge_visible() -> bool:
+	return _library_badge_icon != null and _library_badge_icon.visible
 
 
 func open_tavern() -> DialogView:
@@ -40,7 +66,23 @@ func open_tavern() -> DialogView:
 
 func open_smith() -> DialogView:
 	smith_requested.emit()
-	return _open_subdialog(smith_dialog_scene)
+	var dlg: DialogView = _open_subdialog(smith_dialog_scene)
+	if dlg != null and dlg.get_content_container().get_child_count() > 0:
+		var smith_view: SmithView = dlg.get_content_container().get_child(0) as SmithView
+		if smith_view != null:
+			var gs: GameStateService = _game_state_override if _game_state_override != null else GameStateService.instance
+			if gs != null:
+				smith_view.set_services(
+					_get_dialogs(),
+					gs.get_inventory(),
+					gs.get_account_state(),
+					gs.get_registry(),
+					gs.get_world_map_progress(),
+					null
+				)
+			elif _dialogs_override != null:
+				smith_view.set_dialog_service(_dialogs_override)
+	return dlg
 
 
 func open_library() -> DialogView:
@@ -62,6 +104,8 @@ func open_library() -> DialogView:
 				)
 			elif _dialogs_override != null:
 				lib_view.set_dialog_service(_dialogs_override)
+			if _clock_provider.is_valid():
+				lib_view.set_clock_provider(_clock_provider)
 	return dlg
 
 
@@ -72,10 +116,24 @@ func _ready() -> void:
 		ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
 		if not btn.pressed.is_connected(handler):
 			btn.pressed.connect(handler)
+	_connect_account_signals()
+	_refresh_library_badge()
 	_play_intro_animations()
 
 
+func _process(delta: float) -> void:
+	var acct: AccountState = _resolve_account_state()
+	if acct == null or acct.research_state == null or acct.research_state.get_active_slot_count() <= 0:
+		return
+	_badge_tick_accum += delta
+	if _badge_tick_accum < 0.5:
+		return
+	_badge_tick_accum = 0.0
+	_refresh_library_badge()
+
+
 func _exit_tree() -> void:
+	_disconnect_account_signals()
 	if _intro_tween != null and _intro_tween.is_valid():
 		_intro_tween.kill()
 	_intro_tween = null
@@ -84,6 +142,46 @@ func _exit_tree() -> void:
 		var handler: Callable = entry["handler"] as Callable
 		if btn != null and is_instance_valid(btn) and btn.pressed.is_connected(handler):
 			btn.pressed.disconnect(handler)
+
+
+func _connect_account_signals() -> void:
+	var target_acct: AccountState = _resolve_account_state()
+	if target_acct == _connected_account_state:
+		return
+	_disconnect_account_signals()
+	if target_acct != null and is_instance_valid(target_acct):
+		_connected_account_state = target_acct
+		if not _connected_account_state.changed.is_connected(_refresh_library_badge):
+			_connected_account_state.changed.connect(_refresh_library_badge)
+
+
+func _disconnect_account_signals() -> void:
+	if _connected_account_state != null and is_instance_valid(_connected_account_state):
+		if _connected_account_state.changed.is_connected(_refresh_library_badge):
+			_connected_account_state.changed.disconnect(_refresh_library_badge)
+	_connected_account_state = null
+
+
+func _refresh_library_badge() -> void:
+	if _library_badge_icon == null or not is_instance_valid(_library_badge_icon):
+		return
+	var acct: AccountState = _resolve_account_state()
+	_library_badge_icon.visible = (acct != null and LibraryResearchService.has_ready_to_claim(acct, _now_utc()))
+
+
+func _resolve_account_state() -> AccountState:
+	if _account_state_override != null:
+		return _account_state_override
+	var gs: GameStateService = _game_state_override if _game_state_override != null else GameStateService.instance
+	if gs != null and is_instance_valid(gs):
+		return gs.get_account_state()
+	return null
+
+
+func _now_utc() -> int:
+	if _clock_provider.is_valid():
+		return int(_clock_provider.call())
+	return int(Time.get_unix_time_from_system())
 
 
 func _play_intro_animations() -> void:

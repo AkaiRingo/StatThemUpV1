@@ -2,7 +2,7 @@ class_name AccountState
 extends RefCounted
 
 ## Account-wide progression state storing the global Mastery Essence pool (mastery_exp_pool)
-## and unlocked Library feature node IDs.
+## and Library research state (completed nodes & active timed slots).
 
 signal changed()
 signal mastery_exp_changed(delta: int)
@@ -13,21 +13,29 @@ const ERROR_INSUFFICIENT_MASTERY_EXP: String = "AccountState.InsufficientMastery
 
 var id: String = "player_account"
 var mastery_exp_pool: int = 0
-var _unlocked_library_node_ids: Array[String] = []
+var research_state: LibraryResearchState = null
 
 
 func _init(
 	p_mastery_exp_pool: int = 0,
 	p_id: String = "player_account",
-	p_unlocked_library_nodes: Array[String] = []
+	p_unlocked_library_nodes: Array[String] = [],
+	p_research_state: LibraryResearchState = null
 ) -> void:
 	id = p_id if not p_id.is_empty() else "player_account"
 	mastery_exp_pool = maxi(0, p_mastery_exp_pool)
-	_unlocked_library_node_ids.clear()
+	research_state = p_research_state if p_research_state != null else LibraryResearchState.new()
 	for nid: String in p_unlocked_library_nodes:
 		var clean: String = nid.strip_edges()
-		if not clean.is_empty() and not _unlocked_library_node_ids.has(clean):
-			_unlocked_library_node_ids.append(clean)
+		if not clean.is_empty() and not research_state.completed_node_ids.has(clean):
+			research_state.completed_node_ids[clean] = 0
+	if not research_state.changed.is_connected(_on_research_state_changed):
+		research_state.changed.connect(_on_research_state_changed)
+
+
+func _on_research_state_changed() -> void:
+	library_nodes_changed.emit()
+	changed.emit()
 
 
 func add_mastery_exp(amount: int) -> DomainResult:
@@ -55,29 +63,29 @@ func format_mastery_exp() -> String:
 
 
 func get_unlocked_library_node_ids() -> Array[String]:
-	return _unlocked_library_node_ids.duplicate()
+	if research_state == null:
+		return []
+	return research_state.get_completed_node_ids()
 
 
 func is_library_node_unlocked(node_id: String) -> bool:
-	return _unlocked_library_node_ids.has(node_id.strip_edges())
+	return research_state != null and research_state.is_node_completed(node_id)
 
 
 func unlock_library_node(node_id: String) -> bool:
-	var clean: String = node_id.strip_edges()
-	if clean.is_empty() or _unlocked_library_node_ids.has(clean):
+	if research_state == null:
 		return false
-	_unlocked_library_node_ids.append(clean)
-	library_nodes_changed.emit()
-	changed.emit()
-	return true
+	return research_state.mark_node_completed(node_id)
 
 
 func unlock_all_library_nodes() -> void:
+	if research_state == null:
+		return
 	var did_change: bool = false
-	for node: LibraryNodeDefinition in LibraryNodeDefinition.all_nodes():
-		if node != null and not _unlocked_library_node_ids.has(node.id):
-			_unlocked_library_node_ids.append(node.id)
+	var now_ts: int = int(Time.get_unix_time_from_system())
+	for node: LibraryResearchNodeDefinition in LibraryResearchTreeDefinition.all_nodes():
+		if node != null and not research_state.completed_node_ids.has(node.id):
+			research_state.completed_node_ids[node.id] = now_ts
 			did_change = true
 	if did_change:
-		library_nodes_changed.emit()
-		changed.emit()
+		research_state.changed.emit()

@@ -179,3 +179,13 @@ ITEM_RUNE_VAMPIRE_NAME,Vampire Rune,Vampir-Rune
 ITEM_RUNE_VAMPIRE_DESC,"Heals the caster for a percentage of damage dealt by the skill.","Heilt den Wirker um einen Anteil des verursachten Schadens."
 ITEM_RUNE_CHAIN_NAME,Chain Rune,Übersprung-Rune
 ITEM_RUNE_CHAIN_DESC,"Single-target damage skills also strike 1 random additional enemy.","Einzelziel-Schadensskills treffen 1 zufälligen weiteren Gegner."
+ITEM_MAT_GREEN_SLIME_NAME,Green Slime,Grüner Schleim
+ITEM_MAT_GREEN_SLIME_DESC,"Sticky residue gathered from green slimes in the Whispering Woods.","Klebrige Rückstände grüner Schleime aus dem Flüsterwald."
+ITEM_MAT_PURPLE_SLIME_NAME,Purple Slime,Violetter Schleim
+ITEM_MAT_PURPLE_SLIME_DESC,"Dense violet gel harvested from purple slimes.","Dichtes violettes Gel violetter Schleime."
+ITEM_MAT_SLIME_CORE_NAME,Slime Core,Schleimkern
+ITEM_MAT_SLIME_CORE_DESC,"A crystalline core pulsing inside rare slimes. Used in Library research and crafting.","Ein kristalliner Kern aus seltenen Schleimen. Genutzt für Forschung und Schmiede."
+ITEM_MAT_SLIME_KING_ESSENCE_NAME,Slime King Essence,Essenz des Schleimkönigs
+ITEM_MAT_SLIME_KING_ESSENCE_DESC,"Royal essence dropped exclusively by the Slime King on Stage 1-10.","Königliche Essenz, die exklusiv vom Schleimkönig auf Abschnitt 1-10 fällt."
+ITEM_KEY_STONE_MOUNTAINS_NAME,Key to Stone Mountains,Schlüssel zum Steingebirge
+ITEM_KEY_STONE_MOUNTAINS_DESC,"Use from the inventory to permanently unlock the Stone Mountains map.","Aus dem Inventar benutzen, um die Karte Steingebirge dauerhaft freizuschalten."

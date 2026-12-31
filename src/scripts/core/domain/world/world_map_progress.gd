@@ -7,6 +7,7 @@ signal changed()
 
 var cleared_stage_by_map: Dictionary = {}
 var cleared_prestige_by_stage: Dictionary = {}
+var unlocked_map_ids: Dictionary = {}
 var selected_map_id: String = ""
 var selected_stage: int = 1
 var selected_prestige: int = 0
@@ -19,7 +20,8 @@ func _init(
 	p_selected_stage: int = 1,
 	p_discovered_runes: Dictionary = {},
 	p_cleared_prestige: Dictionary = {},
-	p_selected_prestige: int = 0
+	p_selected_prestige: int = 0,
+	p_unlocked_maps: Dictionary = {}
 ) -> void:
 	for k: Variant in p_cleared.keys():
 		cleared_stage_by_map[str(k)] = maxi(0, int(p_cleared[k]))
@@ -33,6 +35,10 @@ func _init(
 		var rid: String = str(raw_rune_id).strip_edges()
 		if not rid.is_empty():
 			discovered_rune_ids[rid] = maxi(0, int(p_discovered_runes[raw_rune_id]))
+	for raw_map_id: Variant in p_unlocked_maps.keys():
+		var mid: String = str(raw_map_id).strip_edges()
+		if not mid.is_empty():
+			unlocked_map_ids[mid] = maxi(0, int(p_unlocked_maps[raw_map_id]))
 	var first_map: MapDefinition = MapDefinition.get_first_map()
 	var default_id: String = first_map.id if first_map != null else ""
 	if not p_selected_map_id.is_empty() and MapDefinition.get_by_id(p_selected_map_id) != null and is_map_unlocked(p_selected_map_id):
@@ -70,12 +76,28 @@ func get_highest_cleared_prestige(map_id: String, stage_number: int) -> int:
 	return -1
 
 
+func unlock_map(map_id: String, unlocked_at_utc: int = -1) -> bool:
+	var clean_id: String = map_id.strip_edges()
+	if clean_id.is_empty() or MapDefinition.get_by_id(clean_id) == null:
+		return false
+	if unlocked_map_ids.has(clean_id):
+		return false
+	var ts: int = unlocked_at_utc if unlocked_at_utc >= 0 else int(Time.get_unix_time_from_system())
+	unlocked_map_ids[clean_id] = maxi(0, ts)
+	changed.emit()
+	return true
+
+
 func is_map_unlocked(map_id: String) -> bool:
 	var map_def: MapDefinition = MapDefinition.get_by_id(map_id)
 	if map_def == null:
 		return false
-	if map_def.order_index <= 0:
+	if map_def.unlock_mode == MapDefinition.UnlockMode.FREE:
 		return true
+	if unlocked_map_ids.has(map_def.id):
+		return true
+	if map_def.unlock_mode == MapDefinition.UnlockMode.KEY_ITEM:
+		return false
 	var maps: Array[MapDefinition] = MapDefinition.all_maps()
 	var prev_idx: int = map_def.order_index - 1
 	if prev_idx < 0 or prev_idx >= maps.size():
@@ -254,6 +276,7 @@ func to_dict() -> Dictionary:
 	return {
 		"cleared_stage_by_map": cleared_stage_by_map.duplicate(),
 		"cleared_prestige_by_stage": cleared_prestige_by_stage.duplicate(),
+		"unlocked_map_ids": unlocked_map_ids.duplicate(),
 		"selected_map_id": selected_map_id,
 		"selected_stage": selected_stage,
 		"selected_prestige": selected_prestige,
@@ -266,9 +289,11 @@ static func from_dict(data: Dictionary) -> WorldMapProgress:
 	var cleared_dict: Dictionary = raw_cleared as Dictionary if raw_cleared is Dictionary else {}
 	var raw_cleared_p: Variant = data.get("cleared_prestige_by_stage", {})
 	var cleared_p_dict: Dictionary = raw_cleared_p as Dictionary if raw_cleared_p is Dictionary else {}
+	var raw_unlocked_maps: Variant = data.get("unlocked_map_ids", {})
+	var unlocked_maps_dict: Dictionary = raw_unlocked_maps as Dictionary if raw_unlocked_maps is Dictionary else {}
 	var sel_map: String = str(data.get("selected_map_id", ""))
 	var sel_stage: int = maxi(1, int(data.get("selected_stage", 1)))
 	var sel_prestige: int = maxi(0, int(data.get("selected_prestige", 0)))
 	var raw_discovered: Variant = data.get("discovered_rune_ids", {})
 	var discovered_dict: Dictionary = raw_discovered as Dictionary if raw_discovered is Dictionary else {}
-	return WorldMapProgress.new(cleared_dict, sel_map, sel_stage, discovered_dict, cleared_p_dict, sel_prestige)
+	return WorldMapProgress.new(cleared_dict, sel_map, sel_stage, discovered_dict, cleared_p_dict, sel_prestige, unlocked_maps_dict)

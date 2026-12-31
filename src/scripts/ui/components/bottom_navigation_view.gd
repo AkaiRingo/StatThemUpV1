@@ -45,6 +45,11 @@ var _connected_inventory: Inventory = null
 var _connected_game_state: GameStateService = null
 var _connected_team: Team = null
 var _connected_game_state_for_team: GameStateService = null
+var _account_state_override: AccountState = null
+var _connected_account_state: AccountState = null
+var _connected_game_state_for_account: GameStateService = null
+var _clock_provider: Callable = Callable()
+var _city_badge_tick_accum: float = 0.0
 
 
 func set_dialog_service(service: DialogService) -> void:
@@ -69,6 +74,23 @@ func set_game_state(service: GameStateService) -> void:
 	if is_node_ready():
 		_bind_inventory_badge_sources()
 		_bind_team_badge_sources()
+		_bind_city_badge_sources()
+
+
+func set_account_state(account_state: AccountState) -> void:
+	_account_state_override = account_state
+	if is_node_ready():
+		_bind_city_badge_sources()
+
+
+func set_clock_provider(provider: Callable) -> void:
+	_clock_provider = provider
+	if is_node_ready():
+		_refresh_city_badge()
+
+
+func get_city_button() -> BottomNavButton:
+	return _city_button
 
 
 func get_team_button() -> BottomNavButton:
@@ -115,6 +137,8 @@ func open_inventory(inventory: Inventory = null) -> DialogView:
 		if inv_view != null:
 			if target_team != null:
 				inv_view.set_team(target_team)
+			if game_state != null and game_state.get_world_map_progress() != null:
+				inv_view.set_world_progress(game_state.get_world_map_progress())
 			if _dialogs_override != null:
 				inv_view.set_dialog_service(_dialogs_override)
 	return dialog
@@ -165,11 +189,24 @@ func _ready() -> void:
 			btn.pressed.connect(handler)
 	_bind_inventory_badge_sources()
 	_bind_team_badge_sources()
+	_bind_city_badge_sources()
+
+
+func _process(delta: float) -> void:
+	var acct: AccountState = _resolve_account_state()
+	if acct == null or acct.research_state == null or acct.research_state.get_active_slot_count() <= 0:
+		return
+	_city_badge_tick_accum += delta
+	if _city_badge_tick_accum < 0.5:
+		return
+	_city_badge_tick_accum = 0.0
+	_refresh_city_badge()
 
 
 func _exit_tree() -> void:
 	_disconnect_inventory_badge_sources()
 	_disconnect_team_badge_sources()
+	_disconnect_city_badge_sources()
 	_disconnect_active_map_view()
 	for entry: Dictionary in _get_button_bindings():
 		var btn: BaseButton = entry["button"] as BaseButton
@@ -411,3 +448,57 @@ func _on_world_map_stage_go_to_requested(map_id: String, stage_number: int) -> v
 	if dialogs_svc != null:
 		dialogs_svc.close_all()
 	stage_go_to_requested.emit(map_id, stage_number)
+
+
+func _bind_city_badge_sources() -> void:
+	_disconnect_city_badge_sources()
+	if _account_state_override == null:
+		var gs: GameStateService = _get_game_state()
+		if gs != null and is_instance_valid(gs):
+			_connected_game_state_for_account = gs
+			if not _connected_game_state_for_account.account_state_loaded.is_connected(_on_game_state_account_loaded):
+				_connected_game_state_for_account.account_state_loaded.connect(_on_game_state_account_loaded)
+	var target_acct: AccountState = _resolve_account_state()
+	if target_acct != null and is_instance_valid(target_acct):
+		_connected_account_state = target_acct
+		if not _connected_account_state.changed.is_connected(_refresh_city_badge):
+			_connected_account_state.changed.connect(_refresh_city_badge)
+	_refresh_city_badge()
+
+
+func _disconnect_city_badge_sources() -> void:
+	if _connected_account_state != null and is_instance_valid(_connected_account_state):
+		if _connected_account_state.changed.is_connected(_refresh_city_badge):
+			_connected_account_state.changed.disconnect(_refresh_city_badge)
+	_connected_account_state = null
+	if _connected_game_state_for_account != null and is_instance_valid(_connected_game_state_for_account):
+		if _connected_game_state_for_account.account_state_loaded.is_connected(_on_game_state_account_loaded):
+			_connected_game_state_for_account.account_state_loaded.disconnect(_on_game_state_account_loaded)
+	_connected_game_state_for_account = null
+
+
+func _on_game_state_account_loaded(_acct: AccountState) -> void:
+	_bind_city_badge_sources()
+
+
+func _refresh_city_badge() -> void:
+	if _city_button == null or not is_instance_valid(_city_button):
+		return
+	var acct: AccountState = _resolve_account_state()
+	var ready_count: int = LibraryResearchService.get_ready_to_claim_count(acct, _now_utc()) if acct != null else 0
+	_city_button.set_badge_count(ready_count)
+
+
+func _resolve_account_state() -> AccountState:
+	if _account_state_override != null:
+		return _account_state_override
+	var gs: GameStateService = _get_game_state()
+	if gs != null and is_instance_valid(gs):
+		return gs.get_account_state()
+	return null
+
+
+func _now_utc() -> int:
+	if _clock_provider.is_valid():
+		return int(_clock_provider.call())
+	return int(Time.get_unix_time_from_system())

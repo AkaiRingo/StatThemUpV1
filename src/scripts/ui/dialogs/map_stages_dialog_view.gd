@@ -58,6 +58,7 @@ var _enemy_visuals: Array[CharacterVisuals] = []
 var _enemy_button_callbacks: Array[Dictionary] = []
 var _drop_slots: Array[SlotButtonView] = []
 var _currency_drop_slots: Array[SlotButtonView] = []
+var _material_chance_drop_slots: Array[SlotButtonView] = []
 var _character_drop_slots: Array[SlotButtonView] = []
 var _rune_drop_slots: Array[SlotButtonView] = []
 var _drop_slot_callbacks: Array[Dictionary] = []
@@ -212,6 +213,10 @@ func get_drop_slots() -> Array[SlotButtonView]:
 
 func get_currency_drop_slots() -> Array[SlotButtonView]:
 	return _currency_drop_slots.duplicate()
+
+
+func get_material_chance_drop_slots() -> Array[SlotButtonView]:
+	return _material_chance_drop_slots.duplicate()
 
 
 func get_character_drop_slots() -> Array[SlotButtonView]:
@@ -388,7 +393,15 @@ func _update_prestige_stepper(map_def: MapDefinition, prestige_unlocked: bool, a
 
 
 func _rebuild_stage_details(map_def: MapDefinition) -> void:
-	_current_encounter = map_def.build_encounter(_selected_stage, _selected_prestige)
+	var reward_acct: AccountState = _resolve_account_state()
+	var drop_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(reward_acct)
+	_current_encounter = map_def.build_encounter(
+		_selected_stage,
+		_selected_prestige,
+		LibraryResearchService.get_exp_bonus_pct(reward_acct),
+		LibraryResearchService.get_aurum_bonus_pct(reward_acct),
+		drop_bonus_pct
+	)
 	_enemies_header_label.text = tr("WORLD_MAP_ENEMIES")
 	_drops_header_label.text = tr("WORLD_MAP_DROPS")
 	_go_to_button.text = tr("WORLD_MAP_GO_TO")
@@ -445,12 +458,32 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_drops_row.add_child(slot)
 			_drop_slots.append(slot)
 			_drop_slot_callbacks.append({"slot": slot, "callback": cb})
+		var mat_chance_drops: Array[Dictionary] = _current_encounter.drop_table.get_material_chance_drop_previews(
+			_registry,
+			_current_encounter.stage_number,
+			_current_encounter.is_boss_stage,
+			_selected_prestige,
+			_current_encounter.drop_chance_bonus_pct
+		)
+		for mat_info: Dictionary in mat_chance_drops:
+			var m_def: ItemDefinition = mat_info.get("definition", null) as ItemDefinition
+			if m_def == null:
+				continue
+			var m_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+			m_slot.custom_minimum_size = STAGE_DETAIL_SLOT_SIZE
+			m_slot.init_neutral_definition(m_def)
+			var m_cb: Callable = _on_drop_slot_pressed.bind(mat_info)
+			m_slot.pressed.connect(m_cb)
+			_drops_row.add_child(m_slot)
+			_material_chance_drop_slots.append(m_slot)
+			_drop_slot_callbacks.append({"slot": m_slot, "callback": m_cb})
 		var char_drops: Array[Dictionary] = _current_encounter.drop_table.get_character_drop_previews(
 			_current_encounter.stage_number,
 			_current_encounter.is_boss_stage,
 			_current_encounter.map_tier,
 			_current_encounter.map_stage_count,
-			_selected_prestige
+			_selected_prestige,
+			_current_encounter.drop_chance_bonus_pct
 		)
 		for char_info: Dictionary in char_drops:
 			var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -470,7 +503,8 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 				_current_encounter.stage_number,
 				_current_encounter.is_boss_stage,
 				discovered_map,
-				_selected_prestige
+				_selected_prestige,
+				_current_encounter.drop_chance_bonus_pct
 			)
 			for rune_info: Dictionary in rune_drops:
 				var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -647,9 +681,11 @@ func _on_enemy_card_pressed(enemy: EnemyDefinition, slot_index: int) -> void:
 		overflow_enemies,
 		overflow_stat_mult
 	)
+	var exp_bonus_pct: float = _current_encounter.exp_bonus_pct if _current_encounter != null else 0.0
+	var aurum_bonus_pct: float = _current_encounter.aurum_bonus_pct if _current_encounter != null else 0.0
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_SCENE.instantiate() as EnemyDetailView
 	enemy_view.set_dialog_service(dialogs_svc)
-	enemy_view.init(preview_unit, map_tier, stage_num, dialogs_svc, _selected_prestige)
+	enemy_view.init(preview_unit, map_tier, stage_num, dialogs_svc, _selected_prestige, exp_bonus_pct, aurum_bonus_pct)
 	dialogs_svc.open(enemy_view, false)
 
 
@@ -1038,6 +1074,7 @@ func _clear_drop_slots() -> void:
 	_drop_slot_callbacks.clear()
 	_drop_slots.clear()
 	_currency_drop_slots.clear()
+	_material_chance_drop_slots.clear()
 	_character_drop_slots.clear()
 	_rune_drop_slots.clear()
 	if _drops_row != null:

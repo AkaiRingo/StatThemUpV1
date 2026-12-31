@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ConsumableDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/consumable_definition.gd" id="1_con_def"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_key_stone_mountains.png" id="2_icon"]
+[ext_resource type="Resource" path="res://data/rarities/epic_only_profile.tres" id="3_profile"]
+
+[resource]
+script = ExtResource("1_con_def")
+unlock_map_id = "map_stone_mountains"
+id = "key_stone_mountains"
+display_name = "ITEM_KEY_STONE_MOUNTAINS_NAME"
+description = "ITEM_KEY_STONE_MOUNTAINS_DESC"
+max_stack_size = 99
+category = 0
+sell_price_raw = 0
+buy_price_raw = 0
+thumbnail = ExtResource("2_icon")
+rarity_profile = ExtResource("3_profile")

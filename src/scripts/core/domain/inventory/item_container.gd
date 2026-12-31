@@ -12,7 +12,13 @@ const ERROR_INSUFFICIENT_QUANTITY: String = "ItemContainer.InsufficientQuantity"
 const ERROR_INVALID_QUANTITY: String = "ItemContainer.InvalidQuantity"
 
 var id: String = ""
-var size: int = GameConfig.INVENTORY_DEFAULT_SIZE
+var base_size: int = GameConfig.INVENTORY_DEFAULT_SIZE
+var bonus_size: int = 0
+var size: int:
+	get:
+		return maxi(0, base_size + bonus_size)
+	set(value):
+		base_size = maxi(0, value - bonus_size)
 var stacks: Array[ItemStack] = []
 
 
@@ -22,8 +28,18 @@ func _init(
 	p_id: String = ""
 ) -> void:
 	id = p_id if not p_id.is_empty() else GameConfig.generate_id()
-	size = maxi(0, p_size)
+	base_size = maxi(0, p_size)
+	bonus_size = 0
 	stacks = p_stacks.duplicate()
+
+
+func set_bonus_size(p_bonus: int) -> bool:
+	var clamped: int = maxi(0, p_bonus)
+	if clamped == bonus_size:
+		return false
+	bonus_size = clamped
+	changed.emit()
+	return true
 
 
 func try_add_item(pair: ItemQuantityPair, mark_new: bool = false) -> DomainResult:
@@ -94,7 +110,8 @@ func simple_space_check(needed_space: int = 1) -> DomainResult:
 
 func try_replace_items(
 	remove_pairs: Array[ItemQuantityPair],
-	add_pairs: Array[ItemQuantityPair]
+	add_pairs: Array[ItemQuantityPair],
+	mark_new: bool = false
 ) -> DomainResult:
 	for pair: ItemQuantityPair in remove_pairs:
 		if pair == null or pair.item == null or pair.quantity <= 0:
@@ -110,11 +127,13 @@ func try_replace_items(
 	for pair: ItemQuantityPair in remove_pairs:
 		_internal_remove_item(pair)
 	for pair: ItemQuantityPair in add_pairs:
-		_internal_add_item(pair)
+		_internal_add_item(pair, mark_new)
 
 	changed.emit()
 	if not add_pairs.is_empty():
 		item_added.emit()
+		if mark_new:
+			unseen_changed.emit()
 	return DomainResult.ok(true)
 
 

@@ -9,6 +9,8 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export var item_catalog: ItemCatalog = null
 @export var enemy_catalog: EnemyCatalog = null
 @export var map_catalog: MapCatalog = null
+@export var library_research_tree: LibraryResearchTreeDefinition = null
+@export var crafting_recipe_catalog: CraftingRecipeCatalog = null
 
 @export_group("Starter Save")
 @export var starter_inventory: StarterInventoryConfig = null
@@ -46,6 +48,8 @@ const DEFAULT_CONFIG_PATH: String = "res://data/game_configuration.tres"
 @export_range(0.0, 100.0, 0.1) var rune_rarity_weight_mythic: float = 0.3
 
 @export_group("Library & Mastery")
+@export_range(1, 10, 1) var library_base_research_slots: int = 1
+@export_range(0.0, 1.0, 0.05) var library_research_cancel_refund_ratio: float = 0.80
 @export_range(0.0, 1.0, 0.05) var skill_reset_refund_ratio: float = 0.80
 @export_range(0.0, 10.0, 0.05) var skill_reset_aurum_per_exp: float = 0.25
 @export_range(0, 100000, 10) var skill_reset_min_aurum_cost: int = 50
@@ -144,6 +148,8 @@ static func set_active(config: GameConfiguration) -> void:
 		EnemyDefinition.clear_catalog_cache()
 		MapDefinition.clear_catalog_cache()
 		SkillTreeDefinition.clear_catalog_cache()
+		LibraryResearchTreeDefinition.clear_catalog_cache()
+		CraftingService.clear_catalog_cache()
 
 
 static func get_default_inventory_size() -> int:
@@ -262,6 +268,16 @@ static func get_rune_rarity_weights() -> Dictionary:
 		ItemEnums.RarityType.LEGENDARY: maxf(0.0, cfg.rune_rarity_weight_legendary),
 		ItemEnums.RarityType.MYTHIC: maxf(0.0, cfg.rune_rarity_weight_mythic),
 	}
+
+
+static func get_library_base_research_slots() -> int:
+	var cfg: GameConfiguration = get_active()
+	return maxi(1, cfg.library_base_research_slots if cfg != null else 1)
+
+
+static func get_library_research_cancel_refund_ratio() -> float:
+	var cfg: GameConfiguration = get_active()
+	return clampf(cfg.library_research_cancel_refund_ratio if cfg != null else 0.80, 0.0, 1.0)
 
 
 static func get_skill_reset_refund_ratio() -> float:
@@ -432,6 +448,8 @@ static func reset_active() -> void:
 	EnemyDefinition.clear_catalog_cache()
 	MapDefinition.clear_catalog_cache()
 	SkillTreeDefinition.clear_catalog_cache()
+	LibraryResearchTreeDefinition.clear_catalog_cache()
+	CraftingService.clear_catalog_cache()
 
 
 func apply_catalogs() -> void:
@@ -439,3 +457,7 @@ func apply_catalogs() -> void:
 		EnemyDefinition.set_catalog(enemy_catalog.enemies)
 	if map_catalog != null:
 		MapDefinition.set_catalog(map_catalog.maps)
+	if library_research_tree != null:
+		LibraryResearchTreeDefinition.set_catalog(library_research_tree.nodes)
+	if crafting_recipe_catalog != null:
+		CraftingService.set_catalog(crafting_recipe_catalog.recipes)

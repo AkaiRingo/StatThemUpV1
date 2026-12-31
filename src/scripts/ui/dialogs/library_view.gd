@@ -24,11 +24,13 @@ const RESEARCH_TOP_PAD: float = 24.0
 const RESEARCH_ROW_STEP: float = 172.0
 const RESEARCH_COL_CENTERS: Array[float] = [200.0, 460.0, 720.0]
 
+const HINT_EXCLAMATION_TEX: Texture2D = preload("res://assets/icons/icon_hint_exclamation.png")
 const RESEARCH_ANIM_ROW_DELAY: float = 0.08
 const RESEARCH_ANIM_COL_STAGGER: float = 0.03
 const RESEARCH_ANIM_FADE_DUR: float = 0.18
 const RESEARCH_ANIM_SCALE_DUR: float = 0.24
 const RESEARCH_ANIM_EDGE_DUR: float = 0.14
+const RESEARCH_TICK_INTERVAL_SEC: float = 0.5
 
 @onready var _mastery_pool_label: Label = %MasteryPoolLabel
 @onready var _aurum_label: Label = %AurumLabel
@@ -39,6 +41,9 @@ const RESEARCH_ANIM_EDGE_DUR: float = 0.14
 @onready var _skill_tree_reset_tab_button: Button = %SkillTreeResetTabButton
 @onready var _research_tab: VBoxContainer = %ResearchTab
 @onready var _research_hint_label: Label = %ResearchHintLabel
+@onready var _research_slots_section: PanelContainer = %ResearchSlotsSection
+@onready var _research_slots_title_label: Label = %ResearchSlotsTitleLabel
+@onready var _research_slots_list: VBoxContainer = %ResearchSlotsList
 @onready var _research_tree_canvas: Control = %ResearchTreeCanvas
 @onready var _research_edges_layer: Control = %ResearchEdgesLayer
 @onready var _research_nodes_layer: Control = %ResearchNodesLayer
@@ -81,8 +86,26 @@ var _pending_research_build_anim: bool = true
 var _research_build_anim_scheduled: bool = false
 var _fusion_counts: Dictionary = {}
 var _fusion_card_nodes: Array[PanelContainer] = []
+var _research_slot_cards: Array[PanelContainer] = []
+var _research_slot_widgets: Array[Dictionary] = []
+var _research_tick_accum: float = 0.0
+var _clock_provider: Callable = Callable()
 var _button_callbacks: Array[Dictionary] = []
 var _refresh_pending: bool = false
+
+
+func set_clock_provider(provider: Callable) -> void:
+	_clock_provider = provider
+	if is_node_ready():
+		_refresh_research_slots()
+
+
+func get_research_slot_cards() -> Array[PanelContainer]:
+	return _research_slot_cards.duplicate()
+
+
+func get_research_slots_title_label() -> Label:
+	return _research_slots_title_label
 
 
 func set_dialog_service(service: DialogService) -> void:
@@ -147,7 +170,7 @@ func select_research_node(node_id: String) -> void:
 
 
 func open_research_node_detail(node_id: String) -> DialogView:
-	var node: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id(node_id)
+	var node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
 	if node == null:
 		return null
 	var dialogs_svc: DialogService = _resolve_dialogs()
@@ -155,11 +178,14 @@ func open_research_node_detail(node_id: String) -> DialogView:
 		return null
 	var acct: AccountState = _resolve_account_state()
 	var inv: Inventory = _resolve_inventory()
-	var st_info: Dictionary = LibraryFeatureService.get_node_state(acct, inv, node)
+	var reg: ItemRegistry = _resolve_registry()
+	var st_info: Dictionary = LibraryResearchService.get_node_status(acct, inv, node, _now_utc(), reg)
 	var detail_view: LibraryNodeDetailDialogView = LIBRARY_NODE_DETAIL_SCENE.instantiate() as LibraryNodeDetailDialogView
 	detail_view.init(node, st_info)
 	var dialog_holder: Dictionary = {"dialog": null}
 	detail_view.unlock_requested.connect(_on_research_node_unlock_requested.bind(dialog_holder))
+	detail_view.claim_requested.connect(_on_research_node_claim_requested.bind(dialog_holder))
+	detail_view.cancel_requested.connect(_on_research_node_cancel_requested.bind(dialog_holder))
 	_selected_research_node_id = node.id
 	_update_research_selection_borders()
 	var dlg: DialogView = dialogs_svc.open(detail_view, false, _on_research_detail_closed.bind(node.id))
@@ -406,20 +432,50 @@ func _sync_tabs() -> void:
 	_skill_tree_reset_tab_button.theme_type_variation = &"AccentButton" if on_tree_reset else &""
 
 
+func _process(delta: float) -> void:
+	if _research_slot_widgets.is_empty() or _active_tab != TAB_RESEARCH or not visible:
+		return
+	_research_tick_accum += delta
+	if _research_tick_accum < RESEARCH_TICK_INTERVAL_SEC:
+		return
+	_research_tick_accum = 0.0
+	var now_ts: int = _now_utc()
+	var any_flipped_ready: bool = false
+	for widget: Dictionary in _research_slot_widgets:
+		var was_ready: bool = bool(widget.get("was_ready", false))
+		var entry: Dictionary = widget.get("entry", {}) as Dictionary
+		var rem: int = LibraryResearchService.get_remaining_seconds(entry, now_ts)
+		var is_ready: bool = (rem <= 0)
+		if not was_ready and is_ready:
+			any_flipped_ready = true
+			continue
+		var prog_bar: ProgressBar = widget.get("progress_bar", null) as ProgressBar
+		if prog_bar != null and is_instance_valid(prog_bar):
+			prog_bar.value = LibraryResearchService.get_progress_ratio(entry, now_ts) * 100.0
+		var time_lbl: Label = widget.get("time_label", null) as Label
+		if time_lbl != null and is_instance_valid(time_lbl):
+			time_lbl.text = tr("LIBRARY_RESEARCH_READY_TAG") if is_ready else LibraryResearchNodeDefinition.format_duration(rem)
+	if any_flipped_ready:
+		_refresh_all()
+
+
 func _refresh_research_tab() -> void:
 	_kill_research_build_tween(true)
 	_clear_research_buttons()
 	_research_edge_segments.clear()
 	_clear_container(_research_nodes_layer)
+	_refresh_research_slots()
 
 	var acct: AccountState = _resolve_account_state()
 	var inv: Inventory = _resolve_inventory()
-	var nodes: Array[LibraryNodeDefinition] = LibraryNodeDefinition.all_nodes()
+	var reg: ItemRegistry = _resolve_registry()
+	var now_ts: int = _now_utc()
+	var nodes: Array[LibraryResearchNodeDefinition] = LibraryResearchTreeDefinition.all_nodes()
 	if nodes.is_empty():
 		return
 
 	var max_row: int = 0
-	for n: LibraryNodeDefinition in nodes:
+	for n: LibraryResearchNodeDefinition in nodes:
 		if n.grid_row > max_row:
 			max_row = n.grid_row
 	var canvas_h: float = RESEARCH_TOP_PAD + float(max_row) * RESEARCH_ROW_STEP + RESEARCH_NODE_SIZE + 32.0
@@ -428,13 +484,13 @@ func _refresh_research_tab() -> void:
 	var centers: Dictionary = {}
 	var rows_by_id: Dictionary = {}
 	var states: Dictionary = {}
-	for n: LibraryNodeDefinition in nodes:
+	for n: LibraryResearchNodeDefinition in nodes:
 		var rect: Rect2 = _compute_research_node_rect(n)
 		centers[n.id] = rect.get_center()
 		rows_by_id[n.id] = n.grid_row
-		states[n.id] = LibraryFeatureService.get_node_state(acct, inv, n)
+		states[n.id] = LibraryResearchService.get_node_status(acct, inv, n, now_ts, reg)
 
-	for n: LibraryNodeDefinition in nodes:
+	for n: LibraryResearchNodeDefinition in nodes:
 		var tgt_center: Vector2 = centers[n.id] as Vector2
 		var st_info: Dictionary = states[n.id] as Dictionary
 		var n_state: int = int(st_info["state"])
@@ -443,9 +499,13 @@ func _refresh_research_tab() -> void:
 				continue
 			var src_center: Vector2 = centers[prereq_id] as Vector2
 			var edge_col: Color = Color(0.32, 0.36, 0.46, 0.72)
-			if n_state == LibraryFeatureService.NodeState.UNLOCKED:
+			if n_state == LibraryResearchService.NodeState.COMPLETED:
 				edge_col = Color(0.95, 0.78, 0.30, 0.95)
-			elif n_state == LibraryFeatureService.NodeState.AVAILABLE:
+			elif n_state == LibraryResearchService.NodeState.READY_TO_CLAIM:
+				edge_col = Color(0.42, 0.96, 0.56, 0.96)
+			elif n_state == LibraryResearchService.NodeState.IN_PROGRESS:
+				edge_col = Color(0.98, 0.72, 0.28, 0.94)
+			elif n_state == LibraryResearchService.NodeState.AVAILABLE:
 				edge_col = Color(0.42, 0.84, 1.0, 0.92)
 			_research_edge_segments.append({
 				"from": src_center,
@@ -456,7 +516,7 @@ func _refresh_research_tab() -> void:
 				"tgt_row": n.grid_row,
 			})
 
-	for n: LibraryNodeDefinition in nodes:
+	for n: LibraryResearchNodeDefinition in nodes:
 		var rect: Rect2 = _compute_research_node_rect(n)
 		var st_info: Dictionary = states[n.id] as Dictionary
 		var n_state: int = int(st_info["state"])
@@ -467,16 +527,145 @@ func _refresh_research_tab() -> void:
 	_research_edges_layer.queue_redraw()
 
 
+func _refresh_research_slots() -> void:
+	_clear_container(_research_slots_list)
+	_research_slot_cards.clear()
+	_research_slot_widgets.clear()
+	if _research_slots_section == null:
+		return
+
+	var acct: AccountState = _resolve_account_state()
+	var st: LibraryResearchState = acct.research_state if acct != null else null
+	var active_indices: Array[int] = st.get_active_slot_indices() if st != null else []
+	var max_slots: int = LibraryResearchService.get_max_concurrent_slots(acct)
+	_research_slots_title_label.text = tr("LIBRARY_RESEARCH_SLOTS_FMT") % [active_indices.size(), max_slots]
+
+	if active_indices.is_empty():
+		var idle_lbl: Label = Label.new()
+		idle_lbl.name = "IdleSlotsLabel"
+		idle_lbl.text = tr("LIBRARY_RESEARCH_SLOTS_IDLE")
+		idle_lbl.add_theme_color_override(&"font_color", Color(0.68, 0.72, 0.80, 1.0))
+		_research_slots_list.add_child(idle_lbl)
+		return
+
+	var now_ts: int = _now_utc()
+	for slot_idx: int in active_indices:
+		var entry: Dictionary = st.get_active_slot(slot_idx)
+		var node_id: String = str(entry.get("node_id", ""))
+		var node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
+		var remaining: int = LibraryResearchService.get_remaining_seconds(entry, now_ts)
+		var is_ready: bool = (remaining <= 0)
+		var ratio: float = LibraryResearchService.get_progress_ratio(entry, now_ts)
+
+		var card: PanelContainer = PanelContainer.new()
+		card.name = "ResearchSlotCard_%d" % slot_idx
+		var card_style: StyleBoxFlat = StyleBoxFlat.new()
+		card_style.bg_color = Color(0.11, 0.22, 0.16, 0.96) if is_ready else Color(0.14, 0.16, 0.22, 0.96)
+		card_style.border_color = Color(0.42, 0.96, 0.56, 0.95) if is_ready else Color(0.96, 0.74, 0.30, 0.92)
+		card_style.set_border_width_all(2)
+		card_style.set_corner_radius_all(8)
+		card.add_theme_stylebox_override(&"panel", card_style)
+
+		var margin: MarginContainer = MarginContainer.new()
+		margin.add_theme_constant_override(&"margin_left", 10)
+		margin.add_theme_constant_override(&"margin_top", 8)
+		margin.add_theme_constant_override(&"margin_right", 10)
+		margin.add_theme_constant_override(&"margin_bottom", 8)
+		card.add_child(margin)
+
+		var hbox: HBoxContainer = HBoxContainer.new()
+		hbox.add_theme_constant_override(&"separation", 10)
+		margin.add_child(hbox)
+
+		var icon_rect: TextureRect = TextureRect.new()
+		icon_rect.texture = node.get_icon_texture() if node != null else null
+		icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon_rect.custom_minimum_size = Vector2(48.0, 48.0)
+		icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hbox.add_child(icon_rect)
+
+		var mid_vbox: VBoxContainer = VBoxContainer.new()
+		mid_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mid_vbox.add_theme_constant_override(&"separation", 4)
+		hbox.add_child(mid_vbox)
+
+		var top_line: HBoxContainer = HBoxContainer.new()
+		mid_vbox.add_child(top_line)
+
+		var name_lbl: Label = Label.new()
+		name_lbl.name = "SlotNodeNameLabel"
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_lbl.text = node.get_localized_name() if node != null else node_id
+		top_line.add_child(name_lbl)
+
+		var time_lbl: Label = Label.new()
+		time_lbl.name = "SlotTimeLabel"
+		time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		time_lbl.text = tr("LIBRARY_RESEARCH_READY_TAG") if is_ready else LibraryResearchNodeDefinition.format_duration(remaining)
+		time_lbl.add_theme_color_override(
+			&"font_color",
+			Color(0.42, 0.96, 0.56, 1.0) if is_ready else Color(0.98, 0.84, 0.38, 1.0)
+		)
+		top_line.add_child(time_lbl)
+
+		var bar: ProgressBar = ProgressBar.new()
+		bar.name = "SlotProgressBar"
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0.0, 12.0)
+		bar.max_value = 100.0
+		bar.value = ratio * 100.0
+		mid_vbox.add_child(bar)
+
+		var action_btn: Button = Button.new()
+		action_btn.name = "ClaimButton" if is_ready else "CancelButton"
+		action_btn.focus_mode = Control.FOCUS_NONE
+		action_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if is_ready:
+			action_btn.text = tr("LIBRARY_RESEARCH_CLAIM_BTN")
+			action_btn.theme_type_variation = &"AccentButton"
+			var claim_cb: Callable = _on_slot_claim_pressed.bind(slot_idx, node_id)
+			ButtonFeedback.attach(action_btn, "ui_click", HapticsService.Preset.CONFIRM)
+			action_btn.pressed.connect(claim_cb)
+			_button_callbacks.append({"button": action_btn, "callback": claim_cb})
+		else:
+			action_btn.text = tr("LIBRARY_RESEARCH_CANCEL_BTN")
+			var cancel_cb: Callable = _on_slot_cancel_pressed.bind(slot_idx, node_id)
+			ButtonFeedback.attach(action_btn, "ui_click", HapticsService.Preset.TAP)
+			action_btn.pressed.connect(cancel_cb)
+			_button_callbacks.append({"button": action_btn, "callback": cancel_cb})
+		hbox.add_child(action_btn)
+
+		_research_slots_list.add_child(card)
+		_research_slot_cards.append(card)
+		_research_slot_widgets.append({
+			"slot_index": slot_idx,
+			"entry": entry,
+			"was_ready": is_ready,
+			"progress_bar": bar,
+			"time_label": time_lbl,
+		})
+
+
 func _make_research_node_style(n_state: int, is_selected: bool) -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.set_corner_radius_all(10)
-	var border_w: int = 5 if is_selected else (4 if (n_state == LibraryFeatureService.NodeState.UNLOCKED or n_state == LibraryFeatureService.NodeState.AVAILABLE) else 3)
+	var border_w: int = 5 if is_selected else (4 if n_state != LibraryResearchService.NodeState.LOCKED else 3)
 	style.set_border_width_all(border_w)
 	match n_state:
-		LibraryFeatureService.NodeState.UNLOCKED:
+		LibraryResearchService.NodeState.COMPLETED:
 			style.bg_color = Color(0.22, 0.19, 0.10, 0.98)
 			style.border_color = Color(1.0, 0.92, 0.56, 1.0) if is_selected else Color(0.92, 0.74, 0.28, 0.95)
-		LibraryFeatureService.NodeState.AVAILABLE:
+		LibraryResearchService.NodeState.READY_TO_CLAIM:
+			style.bg_color = Color(0.10, 0.24, 0.15, 0.98)
+			style.border_color = Color(0.76, 1.0, 0.82, 1.0) if is_selected else Color(0.40, 0.96, 0.56, 0.98)
+		LibraryResearchService.NodeState.IN_PROGRESS:
+			style.bg_color = Color(0.24, 0.18, 0.10, 0.98)
+			style.border_color = Color(1.0, 0.88, 0.52, 1.0) if is_selected else Color(0.96, 0.70, 0.24, 0.98)
+		LibraryResearchService.NodeState.AVAILABLE:
 			style.bg_color = Color(0.10, 0.20, 0.28, 0.98)
 			style.border_color = Color(0.84, 0.98, 1.0, 1.0) if is_selected else Color(0.38, 0.82, 0.98, 0.98)
 		_:
@@ -490,7 +679,7 @@ func _update_research_selection_borders() -> void:
 		var btn: Button = _research_node_buttons[nid] as Button
 		if btn == null or not is_instance_valid(btn):
 			continue
-		var n_state: int = int(btn.get_meta("node_state", LibraryFeatureService.NodeState.LOCKED))
+		var n_state: int = int(btn.get_meta("node_state", LibraryResearchService.NodeState.LOCKED))
 		var style: StyleBoxFlat = _make_research_node_style(n_state, str(nid) == _selected_research_node_id)
 		btn.add_theme_stylebox_override(&"normal", style)
 		btn.add_theme_stylebox_override(&"hover", style)
@@ -499,7 +688,7 @@ func _update_research_selection_borders() -> void:
 
 
 func _build_research_node_button(
-	node: LibraryNodeDefinition,
+	node: LibraryResearchNodeDefinition,
 	n_state: int,
 	rect: Rect2
 ) -> Button:
@@ -532,9 +721,21 @@ func _build_research_node_button(
 	icon_rect.position = Vector2(icon_offset, icon_offset)
 	icon_rect.size = Vector2(RESEARCH_NODE_ICON_SIZE, RESEARCH_NODE_ICON_SIZE)
 	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if n_state == LibraryFeatureService.NodeState.LOCKED:
+	if n_state == LibraryResearchService.NodeState.LOCKED:
 		icon_rect.modulate = Color(0.58, 0.60, 0.68, 0.82)
 	btn.add_child(icon_rect)
+
+	if n_state == LibraryResearchService.NodeState.READY_TO_CLAIM:
+		var badge: TextureRect = TextureRect.new()
+		badge.name = "ReadyBadgeIcon"
+		badge.texture = HINT_EXCLAMATION_TEX
+		badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge.position = Vector2(RESEARCH_NODE_SIZE - 34.0, -6.0)
+		badge.size = Vector2(38.0, 38.0)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(badge)
 
 	ButtonFeedback.attach(btn, "ui_click", HapticsService.Preset.TAP)
 	var cb: Callable = _on_research_node_pressed.bind(node.id)
@@ -543,7 +744,7 @@ func _build_research_node_button(
 	return btn
 
 
-func _compute_research_node_rect(node: LibraryNodeDefinition) -> Rect2:
+func _compute_research_node_rect(node: LibraryResearchNodeDefinition) -> Rect2:
 	var col_idx: int = clampi(node.grid_col, 0, RESEARCH_COL_CENTERS.size() - 1)
 	var x: float = RESEARCH_COL_CENTERS[col_idx] - RESEARCH_NODE_SIZE * 0.5
 	var y: float = RESEARCH_TOP_PAD + float(node.grid_row) * RESEARCH_ROW_STEP
@@ -664,20 +865,112 @@ func _on_research_detail_closed(node_id: String) -> void:
 func _on_research_node_unlock_requested(node_id: String, dialog_holder: Dictionary) -> void:
 	var acct: AccountState = _resolve_account_state()
 	var inv: Inventory = _resolve_inventory()
-	var node: LibraryNodeDefinition = LibraryNodeDefinition.get_by_id(node_id)
+	var reg: ItemRegistry = _resolve_registry()
+	var node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
 	if acct == null or node == null:
 		return
-	var res: DomainResult = LibraryFeatureService.try_unlock_node(acct, inv, node.id)
+	var res: DomainResult = LibraryResearchService.try_start_research(acct, inv, reg, node.id, _now_utc())
 	if res.is_failure():
 		_show_warning_toast(res.error_message)
 		return
-	_show_success_toast(tr("TOAST_LIBRARY_NODE_UNLOCKED_FMT") % node.get_localized_name())
-	_refresh_all()
+	var payload: Dictionary = res.value as Dictionary
+	if bool(payload.get("instant", true)):
+		LibraryResearchService.sync_inventory_capacity(inv, acct)
+		_show_success_toast(tr("TOAST_LIBRARY_NODE_UNLOCKED_FMT") % node.get_localized_name())
+	else:
+		_show_success_toast(tr("TOAST_LIBRARY_RESEARCH_STARTED_FMT") % node.get_localized_name())
+	_schedule_refresh()
 
 	var dialogs_svc: DialogService = _resolve_dialogs()
 	var detail_dlg: DialogView = dialog_holder.get("dialog", null) as DialogView
 	if dialogs_svc != null and detail_dlg != null and is_instance_valid(detail_dlg) and dialogs_svc.get_current_dialog() == detail_dlg:
 		dialogs_svc.close_current()
+
+
+func _on_research_node_claim_requested(node_id: String, slot_index: int, dialog_holder: Dictionary) -> void:
+	var ok: bool = _claim_research_slot(slot_index, node_id)
+	if not ok:
+		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	var detail_dlg: DialogView = dialog_holder.get("dialog", null) as DialogView
+	if dialogs_svc != null and detail_dlg != null and is_instance_valid(detail_dlg) and dialogs_svc.get_current_dialog() == detail_dlg:
+		dialogs_svc.close_current()
+
+
+func _on_research_node_cancel_requested(node_id: String, slot_index: int, dialog_holder: Dictionary) -> void:
+	var ok: bool = await _confirm_and_cancel_research_slot(slot_index, node_id)
+	if not ok or not is_instance_valid(self):
+		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	var detail_dlg: DialogView = dialog_holder.get("dialog", null) as DialogView
+	if dialogs_svc != null and detail_dlg != null and is_instance_valid(detail_dlg) and dialogs_svc.get_current_dialog() == detail_dlg:
+		dialogs_svc.close_current()
+
+
+func _on_slot_claim_pressed(slot_index: int, node_id: String) -> void:
+	_claim_research_slot(slot_index, node_id)
+
+
+func _on_slot_cancel_pressed(slot_index: int, node_id: String) -> void:
+	_confirm_and_cancel_research_slot(slot_index, node_id)
+
+
+func _claim_research_slot(slot_index: int, node_id: String) -> bool:
+	var acct: AccountState = _resolve_account_state()
+	if acct == null:
+		return false
+	var res: DomainResult = LibraryResearchService.try_claim_research(acct, slot_index, _now_utc())
+	if res.is_failure():
+		_show_warning_toast(res.error_message)
+		return false
+	var node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
+	var label_name: String = node.get_localized_name() if node != null else node_id
+	LibraryResearchService.sync_inventory_capacity(_resolve_inventory(), acct)
+	_show_success_toast(tr("TOAST_LIBRARY_RESEARCH_CLAIMED_FMT") % label_name)
+	_schedule_refresh()
+	return true
+
+
+func _confirm_and_cancel_research_slot(slot_index: int, node_id: String) -> bool:
+	var acct: AccountState = _resolve_account_state()
+	var inv: Inventory = _resolve_inventory()
+	var reg: ItemRegistry = _resolve_registry()
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if acct == null or dialogs_svc == null:
+		return false
+	var node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id(node_id)
+	var label_name: String = node.get_localized_name() if node != null else node_id
+	var refund_preview: Dictionary = LibraryResearchService.preview_cancel_refund(acct, slot_index, inv, reg)
+	if not bool(refund_preview.get("valid", false)):
+		return false
+	var pct: int = int(round(float(refund_preview.get("ratio", 0.0)) * 100.0))
+	var aurum_refund: int = int(refund_preview.get("aurum_refund", 0))
+	var body_text: String = tr("LIBRARY_RESEARCH_CANCEL_CONFIRM_BODY_FMT") % [
+		label_name,
+		pct,
+		GameConfig.format_number(aurum_refund),
+	]
+	var accepted: bool = await dialogs_svc.confirm(
+		tr("LIBRARY_RESEARCH_CANCEL_CONFIRM_TITLE"),
+		body_text,
+		tr("LIBRARY_RESEARCH_CANCEL_BTN"),
+		tr("BTN_BACK")
+	)
+	if not accepted or not is_instance_valid(self):
+		return false
+	var cancel_res: DomainResult = LibraryResearchService.try_cancel_research(acct, inv, reg, slot_index)
+	if cancel_res.is_failure():
+		_show_warning_toast(cancel_res.error_message)
+		return false
+	_show_success_toast(tr("TOAST_LIBRARY_RESEARCH_CANCELLED_FMT") % [label_name, pct])
+	_schedule_refresh()
+	return true
+
+
+func _now_utc() -> int:
+	if _clock_provider.is_valid():
+		return int(_clock_provider.call())
+	return int(Time.get_unix_time_from_system())
 
 
 func _rebuild_skill_reset_tab() -> void:

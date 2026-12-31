@@ -7,6 +7,7 @@ const ERROR_BUY_INVALID_QUANTITY: String = "Inventory.InvalidQuantity"
 const ERROR_NOT_SCRAPPABLE: String = "Inventory.NotScrappable"
 const ERROR_NOT_USABLE: String = "Inventory.NotUsable"
 const ERROR_INVALID_TARGET: String = "Inventory.InvalidTarget"
+const ERROR_MAP_ALREADY_UNLOCKED: String = "Inventory.MapAlreadyUnlocked"
 
 var wallet: Wallet = null
 
@@ -101,15 +102,51 @@ static func is_stack_usable(stack: ItemStack) -> bool:
 	return (stack.item as Consumable).has_effect()
 
 
-func try_use_consumable(stack: ItemStack, target_team: Team) -> DomainResult:
+func try_use_map_key_consumable(stack: ItemStack, progress: WorldMapProgress) -> DomainResult:
 	if not is_stack_usable(stack):
 		return DomainResult.fail(ERROR_NOT_USABLE, "Selected item cannot be used.")
+	var con_def: ConsumableDefinition = (stack.item as Consumable).get_consumable_definition()
+	if con_def == null or not con_def.is_map_unlock_key():
+		return DomainResult.fail(ERROR_NOT_USABLE, "Selected item cannot be used.")
+	if progress == null:
+		return DomainResult.fail(ERROR_INVALID_TARGET, "World map progress must not be null.")
+	var target_map_id: String = con_def.unlock_map_id.strip_edges()
+	var target_map: MapDefinition = MapDefinition.get_by_id(target_map_id)
+	if target_map == null:
+		return DomainResult.fail(ERROR_INVALID_TARGET, "Unknown target map.")
+	if progress.is_map_unlocked(target_map_id):
+		return DomainResult.fail(
+			ERROR_MAP_ALREADY_UNLOCKED,
+			str(TranslationServer.translate("TOAST_MAP_ALREADY_UNLOCKED_FMT")) % target_map.get_localized_name()
+		)
+	var pair: ItemQuantityPair = ItemQuantityPair.new(stack.item, 1)
+	if not has_sufficient_quantity(pair):
+		return DomainResult.fail(ERROR_INSUFFICIENT_QUANTITY, "Not enough items available.")
+	var remove_res: DomainResult = try_remove_item(pair)
+	if remove_res.is_failure():
+		return remove_res
+	progress.unlock_map(target_map_id)
+	return DomainResult.ok({
+		"map_id": target_map_id,
+		"map_name": target_map.get_localized_name(),
+	})
+
+
+func try_use_consumable(
+	stack: ItemStack,
+	target_team: Team,
+	progress: WorldMapProgress = null
+) -> DomainResult:
+	if not is_stack_usable(stack):
+		return DomainResult.fail(ERROR_NOT_USABLE, "Selected item cannot be used.")
+	var con_def: ConsumableDefinition = (stack.item as Consumable).get_consumable_definition()
+	if con_def != null and con_def.is_map_unlock_key():
+		return try_use_map_key_consumable(stack, progress)
 	if target_team == null:
 		return DomainResult.fail(ERROR_INVALID_TARGET, "Target team must not be null.")
 	var pair: ItemQuantityPair = ItemQuantityPair.new(stack.item, 1)
 	if not has_sufficient_quantity(pair):
 		return DomainResult.fail(ERROR_INSUFFICIENT_QUANTITY, "Not enough items available.")
-	var con_def: ConsumableDefinition = (stack.item as Consumable).get_consumable_definition()
 	var buff: TeamBuff = TeamBuff.from_consumable(con_def)
 	if buff == null:
 		return DomainResult.fail(ERROR_NOT_USABLE, "Selected item cannot be used.")

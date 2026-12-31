@@ -39,6 +39,11 @@ static func settle_victory(
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
 
+	var exp_bonus_pct: float = LibraryResearchService.get_exp_bonus_pct(account_state) if account_state != null else encounter.exp_bonus_pct
+	var aurum_bonus_pct: float = LibraryResearchService.get_aurum_bonus_pct(account_state) if account_state != null else encounter.aurum_bonus_pct
+	var awarded_exp: int = encounter.compute_exp_reward_for_bonus(exp_bonus_pct)
+	var awarded_aurum: int = encounter.compute_aurum_reward_for_bonus(aurum_bonus_pct)
+
 	var skill_exp_gains: Dictionary = {}
 	if team != null:
 		for member: Member in team.active_members:
@@ -46,8 +51,8 @@ static func settle_victory(
 				continue
 			var ch: Character = member.character
 			var char_level_before: int = ch.progression.level if ch.progression != null else 1
-			if ch.progression != null and encounter.exp_reward > 0:
-				ch.progression.add_experience(encounter.exp_reward)
+			if ch.progression != null and awarded_exp > 0:
+				ch.progression.add_experience(awarded_exp)
 			var skill_exp: int = SkillProgression.compute_victory_skill_exp(char_level_before, encounter.recommended_level)
 			var deltas: Array[Dictionary] = ch.add_experience_to_equipped_skills(skill_exp)
 			skill_exp_gains[ch.id] = {
@@ -56,8 +61,8 @@ static func settle_victory(
 				"skills": deltas,
 			}
 
-	if inventory != null and inventory.wallet != null and encounter.aurum_reward > 0:
-		inventory.wallet.try_add_aurum(encounter.aurum_reward)
+	if inventory != null and inventory.wallet != null and awarded_aurum > 0:
+		inventory.wallet.try_add_aurum(awarded_aurum)
 
 	var rolled_pairs: Array[ItemQuantityPair] = []
 	var granted_stacks: Array[ItemStack] = []
@@ -66,6 +71,7 @@ static func settle_victory(
 	var overflow_count: int = 0
 
 	var runes_unlocked: bool = (account_state == null or LibraryFeatureService.is_feature_unlocked(account_state, LibraryFeatureService.FEATURE_RUNES))
+	var drop_chance_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(account_state) if account_state != null else encounter.drop_chance_bonus_pct
 	if encounter.drop_table != null:
 		if registry != null:
 			rolled_pairs = encounter.drop_table.roll_drops(
@@ -77,13 +83,24 @@ static func settle_victory(
 				encounter.map_stage_count,
 				encounter.prestige_level
 			)
+			var mat_chance_pairs: Array[ItemQuantityPair] = encounter.drop_table.roll_material_chance_drops(
+				registry,
+				encounter.stage_number,
+				encounter.is_boss_stage,
+				local_rng,
+				encounter.prestige_level,
+				drop_chance_bonus_pct
+			)
+			for mp: ItemQuantityPair in mat_chance_pairs:
+				rolled_pairs.append(mp)
 		if runes_unlocked:
 			var rune_pairs: Array[ItemQuantityPair] = encounter.drop_table.roll_rune_drops(
 				registry,
 				encounter.stage_number,
 				encounter.is_boss_stage,
 				local_rng,
-				encounter.prestige_level
+				encounter.prestige_level,
+				drop_chance_bonus_pct
 			)
 			for rp: ItemQuantityPair in rune_pairs:
 				rolled_pairs.append(rp)
@@ -108,7 +125,8 @@ static func settle_victory(
 			encounter.map_tier,
 			registry,
 			encounter.map_stage_count,
-			encounter.prestige_level
+			encounter.prestige_level,
+			drop_chance_bonus_pct
 		)
 		for dropped_ch: Character in dropped_chars:
 			if dropped_ch == null:
@@ -263,8 +281,8 @@ static func settle_victory(
 		"stage_number": encounter.stage_number,
 		"prestige_level": encounter.prestige_level,
 		"turns_taken": turns_taken,
-		"exp_awarded": encounter.exp_reward,
-		"aurum_awarded": encounter.aurum_reward + first_clear_aurum,
+		"exp_awarded": awarded_exp,
+		"aurum_awarded": awarded_aurum + first_clear_aurum,
 		"dropped_pairs": rolled_pairs,
 		"granted_stacks": granted_stacks,
 		"recruited_characters": recruited_chars,

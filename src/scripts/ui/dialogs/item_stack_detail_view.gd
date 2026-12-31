@@ -85,7 +85,11 @@ func _refresh_localized_texts() -> void:
 	_rarity.text = item_obj.rarity.get_display_name() if item_obj.rarity != null else ""
 	if item_obj is Consumable:
 		var con_def: ConsumableDefinition = (item_obj as Consumable).get_consumable_definition()
-		if con_def != null and con_def.has_effect():
+		if con_def != null and con_def.is_map_unlock_key():
+			var target_map: MapDefinition = MapDefinition.get_by_id(con_def.unlock_map_id)
+			var map_name: String = target_map.get_localized_name() if target_map != null else con_def.unlock_map_id
+			_consumable_effect_summary.text = tr("ITEM_CONSUMABLE_UNLOCK_MAP_FMT") % map_name
+		elif con_def != null and con_def.has_effect():
 			_consumable_effect_summary.text = (
 				tr("ITEM_CONSUMABLE_TEAM_TURN")
 				if con_def.duration_turns == 1
@@ -142,8 +146,12 @@ func _apply_data() -> void:
 		_stat_group_view.init((item_obj as Equipment).get_total_stats(), true, false, compare_stats)
 	elif item_obj is Consumable:
 		var con_def: ConsumableDefinition = (item_obj as Consumable).get_consumable_definition()
-		if con_def != null and con_def.has_effect():
+		if con_def != null and con_def.is_map_unlock_key():
 			_consumable_details.visible = true
+			_consumable_stat_group_view.visible = false
+		elif con_def != null and con_def.has_effect():
+			_consumable_details.visible = true
+			_consumable_stat_group_view.visible = true
 			_consumable_stat_group_view.set_dialog_service(_dialogs_override)
 			_consumable_stat_group_view.init(con_def.get_buff_stat_group(), true, false, null)
 	elif item_obj is RuneItem:

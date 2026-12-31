@@ -81,10 +81,11 @@ static func parse_table_payload(data: Dictionary, fallback_id: String = "") -> S
 	var _unused_id: String = str(data.get("id", fallback_id)).strip_edges()
 	var entries: Array[StageDropEntry] = parse_drop_entries(data.get("entries", []))
 	var char_drops: Array[CharacterDropEntry] = parse_character_drops(data.get("character_drops", []))
+	var mat_chance_drops: Array[MaterialChanceDropEntry] = parse_material_chance_drops(data.get("material_chance_drops", []))
 	var base_rolls: int = maxi(1, int(data.get("base_roll_count", DEFAULT_BASE_ROLL_COUNT)))
 	var boss_bonus_rolls: int = maxi(0, int(data.get("boss_bonus_rolls", DEFAULT_BOSS_BONUS_ROLLS)))
 	var weights_override: Dictionary = StageChapterLoader.parse_rarity_weights_dict(data.get("rarity_weights_override", {}))
-	return StageDropTable.new(entries, base_rolls, boss_bonus_rolls, char_drops, [], weights_override)
+	return StageDropTable.new(entries, base_rolls, boss_bonus_rolls, char_drops, [], weights_override, 30, mat_chance_drops)
 
 
 static func compose_drop_table(
@@ -97,6 +98,7 @@ static func compose_drop_table(
 	var entries: Array[StageDropEntry] = []
 	var rune_drops: Array[RuneDropEntry] = []
 	var char_drops: Array[CharacterDropEntry] = []
+	var mat_chance_drops: Array[MaterialChanceDropEntry] = []
 
 	var has_table_base_rolls: bool = false
 	var table_base_rolls: int = DEFAULT_BASE_ROLL_COUNT
@@ -115,6 +117,8 @@ static func compose_drop_table(
 			entries.append(e_entry)
 		for c_entry: CharacterDropEntry in parse_character_drops(payload.get("character_drops", [])):
 			char_drops.append(c_entry)
+		for m_entry: MaterialChanceDropEntry in parse_material_chance_drops(payload.get("material_chance_drops", [])):
+			mat_chance_drops.append(m_entry)
 		if payload.has("base_roll_count"):
 			var t_base: int = maxi(1, int(payload["base_roll_count"]))
 			table_base_rolls = maxi(table_base_rolls, t_base) if has_table_base_rolls else t_base
@@ -137,6 +141,8 @@ static func compose_drop_table(
 			rune_drops.append(r_entry)
 		for c_entry: CharacterDropEntry in parse_character_drops(ch_extra.get("character_drops", [])):
 			char_drops.append(c_entry)
+		for m_entry: MaterialChanceDropEntry in parse_material_chance_drops(ch_extra.get("material_chance_drops", [])):
+			mat_chance_drops.append(m_entry)
 
 	if not stage_extra_drops.is_empty():
 		for e_entry: StageDropEntry in parse_drop_entries(stage_extra_drops.get("entries", [])):
@@ -145,6 +151,8 @@ static func compose_drop_table(
 			rune_drops.append(r_entry)
 		for c_entry: CharacterDropEntry in parse_character_drops(stage_extra_drops.get("character_drops", [])):
 			char_drops.append(c_entry)
+		for m_entry: MaterialChanceDropEntry in parse_material_chance_drops(stage_extra_drops.get("material_chance_drops", [])):
+			mat_chance_drops.append(m_entry)
 
 	# Priority: stage_extra_drops > chapter_defaults.extra_drops > chapter_defaults > drop_tables > fallback
 	var base_rolls: int = table_base_rolls if has_table_base_rolls else DEFAULT_BASE_ROLL_COUNT
@@ -177,7 +185,7 @@ static func compose_drop_table(
 		if not st_ex_weights.is_empty():
 			weights_override = st_ex_weights
 
-	return StageDropTable.new(entries, base_rolls, boss_bonus_rolls, char_drops, rune_drops, weights_override)
+	return StageDropTable.new(entries, base_rolls, boss_bonus_rolls, char_drops, rune_drops, weights_override, 30, mat_chance_drops)
 
 
 static func parse_drop_entries(raw_entries: Variant) -> Array[StageDropEntry]:
@@ -253,4 +261,33 @@ static func parse_character_drops(raw_chars: Variant) -> Array[CharacterDropEntr
 		if d.has("name_pool"):
 			entry_cfg["name_pool"] = d["name_pool"]
 		out.append(CharacterDropEntry.new(entry_cfg))
+	return out
+
+
+static func parse_material_chance_drops(raw_list: Variant) -> Array[MaterialChanceDropEntry]:
+	var out: Array[MaterialChanceDropEntry] = []
+	if not (raw_list is Array):
+		return out
+	for raw_item: Variant in raw_list as Array:
+		if not (raw_item is Dictionary):
+			continue
+		var d: Dictionary = raw_item as Dictionary
+		var item_id: String = str(d.get("item_id", d.get("item_definition_id", ""))).strip_edges()
+		if item_id.is_empty():
+			continue
+		var min_q: int = maxi(1, int(d.get("min_quantity", 1)))
+		var max_q: int = maxi(min_q, int(d.get("max_quantity", min_q)))
+		var rarity_val: ItemEnums.RarityType = StageChapterLoader.parse_rarity_type(
+			d.get("rarity", ItemEnums.RarityType.COMMON),
+			ItemEnums.RarityType.COMMON
+		)
+		out.append(MaterialChanceDropEntry.new({
+			"item_definition_id": item_id,
+			"drop_chance": float(d.get("drop_chance", 0.10)),
+			"min_quantity": min_q,
+			"max_quantity": max_q,
+			"rarity": rarity_val,
+			"min_stage": int(d.get("min_stage", 1)),
+			"boss_only": bool(d.get("boss_only", false)),
+		}))
 	return out

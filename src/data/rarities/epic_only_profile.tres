@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RarityProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/core/domain/inventory/rarity.gd" id="2_rarity"]
+[ext_resource type="Resource" path="res://data/rarities/epic.tres" id="3_epic"]
+
+[resource]
+script = ExtResource("1_profile")
+rarities = Array[ExtResource("2_rarity")]([ExtResource("3_epic")])
