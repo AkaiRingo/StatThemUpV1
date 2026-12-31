@@ -392,8 +392,9 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	assert_eq(detail_view.get_passive_slot_buttons().size(), 3)
 
 	# 2. SkillTreeDialogView: icon-only nodes + keep-parent detail dialogs + specialization confirm/cancel
+	var tree_acct: AccountState = AccountState.new(0, "ui_m4_tree_acct")
 	var tree_view: SkillTreeDialogView = SKILL_TREE_SCENE.instantiate() as SkillTreeDialogView
-	tree_view.set_services(local_dialogs, local_toasts)
+	tree_view.set_services(local_dialogs, local_toasts, null, reg, tree_acct)
 	tree_view.init(mage)
 	var tree_dialog: DialogView = local_dialogs.open(tree_view, false)
 	await get_tree().process_frame
@@ -442,6 +443,9 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	assert_not_null(unlocked_active_detail)
 	assert_true(unlocked_active_detail.get_skill_level_label().visible)
 	assert_true((unlocked_active_detail.get_node("%SkillProgressSection") as Control).visible)
+	assert_false((unlocked_active_detail.get_node("%RuneSlotsSection") as Control).visible)
+	tree_acct.unlock_library_node("lib_unlock_runes")
+	await get_tree().process_frame
 	assert_true((unlocked_active_detail.get_node("%RuneSlotsSection") as Control).visible)
 	assert_true(unlocked_active_detail.get_skill_tree_unlock_button().disabled)
 	local_dialogs.close_current()

@@ -81,8 +81,11 @@ func test_game_configuration_and_prestige_scaling_formulas() -> void:
 		prev_mult = cur_mult
 		assert_eq(PrestigeScaling.compute_bonus_rolls(p), p)
 		assert_almost_eq(PrestigeScaling.compute_reward_multiplier(p), 1.0 + float(p) * 0.35, 0.0001)
+		assert_almost_eq(PrestigeScaling.compute_total_reward_multiplier(p, 1.5), PrestigeScaling.compute_reward_multiplier(p) * 1.5, 0.0001)
 		assert_almost_eq(PrestigeScaling.compute_drop_chance_multiplier(p), 1.0 + float(p) * 0.20, 0.0001)
 		assert_almost_eq(PrestigeScaling.compute_rarity_progress_shift(p), float(p) * 0.06, 0.0001)
+
+	assert_eq(PrestigeScaling.scale_reward_amount(100, 2, 1.5), int(round(100.0 * 1.70 * 1.5)))
 
 	assert_eq(PrestigeScaling.clamp_prestige(-3), 0)
 	assert_eq(PrestigeScaling.clamp_prestige(99), 10)
@@ -127,12 +130,42 @@ func test_wave_reinforcements_overflow_boss_non_duplication_and_6_slot_spacing()
 		else:
 			assert_almost_eq(enc_1.overflow_stat_multiplier, pow(1.0 + float(expected_ov) / 6.0, 0.70), 0.001)
 
+	# Stage 1-14 P2: 3 base + 2 reinforcements = 5 enemies (0 overflow); rewards equal exact per-enemy sum
+	var enc_14_p2: StageEncounter = map_def.build_encounter(14, 2)
+	assert_eq(enc_14_p2.enemies.size(), 5)
+	assert_eq(enc_14_p2.overflow_enemies, 0)
+	var exp_14_sum: int = 0
+	var aurum_14_sum: int = 0
+	var mult_14_p2: float = PrestigeScaling.compute_total_reward_multiplier(2, enc_14_p2.overflow_stat_multiplier)
+	for e_def_14: EnemyDefinition in enc_14_p2.enemies:
+		exp_14_sum += e_def_14.calculate_exp_reward(1, 14, mult_14_p2)
+		aurum_14_sum += e_def_14.calculate_aurum_reward(1, 14, mult_14_p2)
+	assert_eq(enc_14_p2.exp_reward, 457)
+	assert_eq(enc_14_p2.aurum_reward, 213)
+	assert_eq(enc_14_p2.exp_reward, exp_14_sum)
+	assert_eq(enc_14_p2.aurum_reward, aurum_14_sum)
+
 	# Stage 1-6 P10: base 4 -> capped at 6 enemies, overflow = 8, mult = (1 + 8/6)^0.70 ≈ 1.8091
 	var enc_6_p10: StageEncounter = map_def.build_encounter(6, 10)
 	assert_eq(enc_6_p10.enemies.size(), 6)
 	assert_eq(enc_6_p10.overflow_enemies, 8)
 	assert_true(enc_6_p10.has_overflow_enemies())
 	assert_almost_eq(enc_6_p10.overflow_stat_multiplier, pow(1.0 + 8.0 / 6.0, 0.70), 0.001)
+	var mult_6_p10_total: float = PrestigeScaling.compute_total_reward_multiplier(10, enc_6_p10.overflow_stat_multiplier)
+	var mult_6_p10_base: float = PrestigeScaling.compute_reward_multiplier(10)
+	var exp_6_sum: int = 0
+	var aurum_6_sum: int = 0
+	var exp_6_no_ov: int = 0
+	var aurum_6_no_ov: int = 0
+	for e_def_6: EnemyDefinition in enc_6_p10.enemies:
+		exp_6_sum += e_def_6.calculate_exp_reward(1, 6, mult_6_p10_total)
+		aurum_6_sum += e_def_6.calculate_aurum_reward(1, 6, mult_6_p10_total)
+		exp_6_no_ov += e_def_6.calculate_exp_reward(1, 6, mult_6_p10_base)
+		aurum_6_no_ov += e_def_6.calculate_aurum_reward(1, 6, mult_6_p10_base)
+	assert_eq(enc_6_p10.exp_reward, exp_6_sum)
+	assert_eq(enc_6_p10.aurum_reward, aurum_6_sum)
+	assert_gt(enc_6_p10.exp_reward, exp_6_no_ov)
+	assert_gt(enc_6_p10.aurum_reward, aurum_6_no_ov)
 
 	# Boss non-duplication on Stage 1-10 P10
 	var enc_10_p10: StageEncounter = map_def.build_encounter(10, 10)
@@ -179,6 +212,12 @@ func test_wave_reinforcements_overflow_boss_non_duplication_and_6_slot_spacing()
 	assert_eq(solo_p3.overflow_enemies, 3)
 	assert_true(solo_p3.has_overflow_enemies())
 	assert_almost_eq(solo_p3.overflow_stat_multiplier, pow(4.0, 0.70), 0.001)
+	var solo_total_mult: float = PrestigeScaling.compute_total_reward_multiplier(3, solo_p3.overflow_stat_multiplier)
+	var solo_base_mult: float = PrestigeScaling.compute_reward_multiplier(3)
+	assert_eq(solo_p3.exp_reward, solo_p3.enemies[0].calculate_exp_reward(1, 1, solo_total_mult))
+	assert_eq(solo_p3.aurum_reward, solo_p3.enemies[0].calculate_aurum_reward(1, 1, solo_total_mult))
+	assert_gt(solo_p3.exp_reward, solo_p3.enemies[0].calculate_exp_reward(1, 1, solo_base_mult))
+	assert_gt(solo_p3.aurum_reward, solo_p3.enemies[0].calculate_aurum_reward(1, 1, solo_base_mult))
 
 	# Custom prestige_reinforcements & prestige_first_clear_overrides
 	var custom_s2_p2: StageEncounter = custom_map.build_encounter(2, 2)
@@ -375,19 +414,32 @@ func test_ui_prestige_gates_steppers_and_three_layer_overflow_highlighting() -> 
 	assert_not_null(card_style)
 	assert_gt(card_style.border_color.b, card_style.border_color.g)
 
-	# Layer 1b: EnemyDetailView displays overflow badge when opened for P10 overflow enemy
-	stages_view.get_enemy_buttons()[0].pressed.emit()
-	await get_tree().process_frame
-	var enemy_dlg: EnemyDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as EnemyDetailView
-	assert_not_null(enemy_dlg)
-	assert_true(enemy_dlg.is_overflow_badge_visible())
-	assert_true(enemy_dlg.get_overflow_badge_text().contains("+8"))
-	TranslationServer.set_locale("de")
-	await get_tree().process_frame
-	assert_true(enemy_dlg.get_overflow_badge_text().contains("Overflow +8"))
-	TranslationServer.set_locale("en")
-	local_dialogs.close_all()
-	await get_tree().process_frame
+	# Layer 1b: EnemyDetailView displays overflow badge & overflow-boosted rewards matching StageEncounter sum
+	var ui_enc_6_p10: StageEncounter = stages_view.get_current_encounter()
+	var ui_total_mult: float = PrestigeScaling.compute_total_reward_multiplier(10, ui_enc_6_p10.overflow_stat_multiplier)
+	var ui_enemy_exp_sum: int = 0
+	var ui_enemy_aurum_sum: int = 0
+	for e_idx: int in range(ui_enc_6_p10.enemies.size()):
+		stages_view.get_enemy_buttons()[e_idx].pressed.emit()
+		await get_tree().process_frame
+		var enemy_dlg: EnemyDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as EnemyDetailView
+		assert_not_null(enemy_dlg)
+		var expected_e_exp: int = ui_enc_6_p10.enemies[e_idx].calculate_exp_reward(1, 6, ui_total_mult)
+		var expected_e_aurum: int = ui_enc_6_p10.enemies[e_idx].calculate_aurum_reward(1, 6, ui_total_mult)
+		assert_eq(enemy_dlg.get_rewards_text(), tr("ENEMY_INFO_REWARDS_FMT") % [expected_e_exp, expected_e_aurum])
+		ui_enemy_exp_sum += expected_e_exp
+		ui_enemy_aurum_sum += expected_e_aurum
+		if e_idx == 0:
+			assert_true(enemy_dlg.is_overflow_badge_visible())
+			assert_true(enemy_dlg.get_overflow_badge_text().contains("+8"))
+			TranslationServer.set_locale("de")
+			await get_tree().process_frame
+			assert_true(enemy_dlg.get_overflow_badge_text().contains("Overflow +8"))
+			TranslationServer.set_locale("en")
+		local_dialogs.close_all()
+		await get_tree().process_frame
+	assert_eq(ui_enemy_exp_sum, ui_enc_6_p10.exp_reward)
+	assert_eq(ui_enemy_aurum_sum, ui_enc_6_p10.aurum_reward)
 
 	# DropChancesDialogView shows prestige bonus label
 	var mat_info: Dictionary = stages_view.get_current_encounter().drop_table.get_item_drop_chances(reg, "mat_apple", 1, 6, false, 10, 10)

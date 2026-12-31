@@ -492,14 +492,26 @@ func test_ui_inventory_rune_filter_skill_socketing_map_discovery_and_outcome() -
 	# 2. SkillDetailView socketing/unsocketing UI updates slots & live text
 	var mage: Character = Character.new("ui_m2_mage", "Aria", 0, "", 0, "mage", null, null, {}, [], {}, null, {"mage_fireball": 600}) # Lv 2 -> slot 0 unlocked
 	var fb: SkillDefinition = SkillDefinition.get_by_id("mage_fireball")
-	var unlocked_acct: AccountState = AccountState.new(0, "ui_m2_acct")
-	unlocked_acct.unlock_all_library_nodes()
+	var gate_skill_acct: AccountState = AccountState.new(0, "ui_m2_acct")
 	var sk_view: SkillDetailView = SKILL_DETAIL_SCENE.instantiate() as SkillDetailView
-	sk_view.set_services(local_dialogs, inv, local_toasts, reg, unlocked_acct)
+	sk_view.set_services(local_dialogs, inv, local_toasts, reg, gate_skill_acct)
 	sk_view.init(fb, mage)
 	host.add_child(sk_view)
 	await get_tree().process_frame
 
+	assert_true((sk_view.get_node("%SkillProgressSection") as Control).visible)
+	assert_false((sk_view.get_node("%RuneSlotsSection") as Control).visible)
+	assert_true(sk_view.get_rune_slot_button(0).disabled)
+	assert_true(sk_view.get_rune_slot_button(1).disabled)
+	assert_true(sk_view.get_rune_slot_button(2).disabled)
+	await sk_view.tap_rune_slot(0)
+	assert_eq(local_dialogs.get_stack_count(), 0)
+
+	gate_skill_acct.unlock_library_node("lib_unlock_runes")
+	await get_tree().process_frame
+
+	assert_true((sk_view.get_node("%RuneSlotsSection") as Control).visible)
+	assert_true((sk_view.get_node("%RuneSlotsHeaderLabel") as Label).text.contains("Rune Slots (1/3)"))
 	assert_false(sk_view.get_rune_slot_button(0).disabled)
 	assert_true(sk_view.get_rune_slot_button(1).disabled)
 	sk_view.get_rune_slot_button(0).pressed.emit()

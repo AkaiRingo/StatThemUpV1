@@ -150,10 +150,14 @@ static func compute_reward_multiplier(prestige_level: int) -> float:
 	return 1.0 + float(p) * GameConfiguration.get_prestige_reward_mult_per_level()
 
 
-static func scale_reward_amount(base_amount: int, prestige_level: int) -> int:
+static func compute_total_reward_multiplier(prestige_level: int, overflow_stat_mult: float = 1.0) -> float:
+	return compute_reward_multiplier(prestige_level) * maxf(1.0, overflow_stat_mult)
+
+
+static func scale_reward_amount(base_amount: int, prestige_level: int, overflow_stat_mult: float = 1.0) -> int:
 	if base_amount <= 0:
 		return 0
-	var mult: float = compute_reward_multiplier(prestige_level)
+	var mult: float = compute_total_reward_multiplier(prestige_level, overflow_stat_mult)
 	return maxi(1, int(round(float(base_amount) * mult)))
 
 

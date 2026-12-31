@@ -354,8 +354,8 @@ func _apply_skill_progress_ui() -> void:
 	_skill_level_label.visible = show_progress
 	_skill_progress_separator.visible = show_progress
 	_skill_progress_section.visible = show_progress
-	_rune_slots_section.visible = show_progress
 	if not show_progress:
+		_rune_slots_section.visible = false
 		_skill_level_label.text = ""
 		return
 
@@ -404,11 +404,16 @@ func _apply_skill_progress_ui() -> void:
 	if can_invest:
 		_invest_mastery_button.text = tr("SKILL_INVEST_ESSENCE_BTN_FMT") % acct.format_mastery_exp()
 
-	var runes_feature_unlocked: bool = (acct == null or LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES))
-	if runes_feature_unlocked:
-		_rune_slots_header_label.text = tr("SKILL_RUNE_SLOTS_HEADER_FMT") % [unlocked_slots, SkillProgression.MAX_RUNE_SLOTS]
-	else:
-		_rune_slots_header_label.text = tr("SKILL_RUNES_LOCKED_IN_LIBRARY")
+	var runes_feature_unlocked: bool = LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES)
+	_rune_slots_section.visible = runes_feature_unlocked
+	if not runes_feature_unlocked:
+		for i: int in range(_rune_slot_nodes.size()):
+			var locked_btn: Button = get_rune_slot_button(i)
+			if locked_btn != null:
+				locked_btn.disabled = true
+		return
+
+	_rune_slots_header_label.text = tr("SKILL_RUNE_SLOTS_HEADER_FMT") % [unlocked_slots, SkillProgression.MAX_RUNE_SLOTS]
 	var empty_pad_style: StyleBoxEmpty = StyleBoxEmpty.new()
 	var icon_pad_style: StyleBoxEmpty = StyleBoxEmpty.new()
 	icon_pad_style.content_margin_left = 44.0
@@ -457,7 +462,7 @@ func _apply_skill_progress_ui() -> void:
 					if r_def != null
 					else r_def_id
 				)
-		elif unlocked and runes_feature_unlocked:
+		elif unlocked:
 			slot_style.bg_color = Color(0.11, 0.16, 0.24, 0.96)
 			slot_style.border_color = Color(0.46, 0.78, 0.98, 0.90)
 			if slot_icon != null:
@@ -470,19 +475,6 @@ func _apply_skill_progress_ui() -> void:
 			if slot_btn != null:
 				slot_btn.disabled = false
 				slot_btn.tooltip_text = tr("SKILL_SELECT_RUNE_TITLE")
-		elif unlocked:
-			slot_style.bg_color = Color(0.09, 0.10, 0.14, 0.85)
-			slot_style.border_color = Color(0.28, 0.30, 0.38, 0.75)
-			if slot_icon != null:
-				slot_icon.texture = null
-				slot_icon.visible = false
-			if slot_lbl != null:
-				slot_lbl.text = tr("LIBRARY_NODE_LOCKED_TAG")
-				slot_lbl.add_theme_color_override(&"font_color", Color(0.58, 0.62, 0.72, 1.0))
-				slot_lbl.add_theme_stylebox_override(&"normal", empty_pad_style)
-			if slot_btn != null:
-				slot_btn.disabled = true
-				slot_btn.tooltip_text = tr("SKILL_RUNES_LOCKED_IN_LIBRARY")
 		else:
 			slot_style.bg_color = Color(0.09, 0.10, 0.14, 0.85)
 			slot_style.border_color = Color(0.28, 0.30, 0.38, 0.75)
@@ -588,7 +580,7 @@ func _on_rune_slot_pressed(slot_index: int) -> void:
 	var existing: Dictionary = _owner_character.get_socketed_rune(_skill.id, slot_index)
 	if existing.is_empty():
 		var acct: AccountState = _resolve_account_state()
-		if acct != null and not LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES):
+		if not LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES):
 			_show_warning_toast(tr("SKILL_RUNES_LOCKED_IN_LIBRARY"))
 			return
 		await _select_and_socket_rune(slot_index)

@@ -47,7 +47,7 @@ var actual_enemy_count: int = base_count + actual_extra
 - **Stat-Boost für die verbleibenden Gegner (`overflow_stat_mult`):**
   $$\text{overflow\_stat\_mult} = \left(1 + \frac{\text{overflow\_enemies}}{\text{actual\_enemy\_count}}\right)^{\alpha} \quad (\text{Start-Tuning } \alpha = 0{,}70,\text{ konfigurierbar in } GameConfiguration)$$
   - Beispiel `1-6` (`base_count = 4`, Limit `6`, `P25`: `extra_requested = 5`): `actual_extra = 2`, `actual_enemy_count = 6`, `overflow_enemies = 3` → `overflow_stat_mult ≈ (1 + 3/6)^0.70 ≈ 1.33×` oben auf die reguläre Prestige-Stat-Skalierung.
-- **Fairer Reward- & Pet-Drop-Ausgleich:** `overflow_enemies` fließt außerdem proportional als Bonus-Chance/Extra-Roll in die Pet-Drops (`docs/specs/pets.md`) ein, sodass 4-Gegner-Stages am Cap beim Farmen nicht schlechter abschneiden als 1-Gegner-Stages.
+- **Fairer Reward- & Pet-Drop-Ausgleich:** `overflow_stat_mult` skaliert neben den Gegner-Stats auch EXP und Aurum der Gegner über `PrestigeScaling.compute_total_reward_multiplier(P, overflow_stat_mult)` (sodass Stage-Details und Enemy-Details exakt übereinstimmen). Zudem fließt `overflow_enemies` proportional als Bonus-Chance/Extra-Roll in die Pet-Drops (`docs/specs/pets.md`) ein, sodass 4-Gegner-Stages am Cap beim Farmen nicht schlechter abschneiden als 1-Gegner-Stages.
 
 ### 2.3 Auswahlregel bei mehreren Gegnertypen
 
@@ -107,9 +107,10 @@ Da reguläre Drops in `StageDropTable` (`src/scripts/core/domain/world/stage_dro
 
 ### 3.4 EXP & Aurum
 
-- Basis-Stage-Belohnung (`exp_reward` / `aurum_reward` der `Prestige-0`-Encounter-Welle) wird mit einem dedizierten Multiplikator skaliert:
-  $$\text{reward\_mult}(P) = 1{,}0 + P \cdot 0{,}10$$
-- Keine unkontrollierte Doppel-Inflation durch Zusatzgegner — die angezeigten Kacheln in `MapStagesDialogView` (`docs/specs/exp-and-aurum-loot-icons.md`) zeigen direkt die exakt skalierten Summen.
+- EXP und Aurum werden über **alle Gegner der aufgelösten Prestige-Welle** (inkl. Prestige-Verstärkungen) aufsummiert und pro Gegner mit dem kombinierten Multiplikator aus Prestige und Overflow skaliert:
+  $$\text{total\_reward\_mult}(P, \text{overflow\_stat\_mult}) = (1{,}0 + P \cdot \text{prestige\_reward\_mult\_per\_level}) \cdot \text{overflow\_stat\_mult}$$
+- Dadurch entspricht die Stage-Belohnung in `MapStagesDialogView` (`docs/specs/exp-and-aurum-loot-icons.md`), `CombatRewardService` und `AfkService` ohne Rundungsabweichung exakt der Summe aller Einzelbelohnungen im `EnemyDetailView`.
+- Optionale Stage-Overrides (`exp_reward` / `aurum_reward`) werden direkt mit `PrestigeScaling.scale_reward_amount(override, P, overflow_stat_mult)` skaliert.
 
 ---
 

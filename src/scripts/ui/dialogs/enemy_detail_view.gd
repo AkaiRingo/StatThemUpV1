@@ -148,6 +148,10 @@ func get_overflow_badge_text() -> String:
 	return _overflow_badge_label.text if _overflow_badge_label != null else ""
 
 
+func get_rewards_text() -> String:
+	return _rewards_label.text if _rewards_label != null else ""
+
+
 func refresh() -> void:
 	_apply_data()
 
@@ -213,7 +217,8 @@ func _apply_data() -> void:
 	if edef != null:
 		_target_pref_label.text = CombatEnums.get_target_preference_name(edef.target_preference)
 		_target_pref_badge.visible = true
-		var reward_mult: float = PrestigeScaling.compute_reward_multiplier(_prestige_level)
+		var overflow_mult: float = _unit.overflow_stat_multiplier if show_overflow else 1.0
+		var reward_mult: float = PrestigeScaling.compute_total_reward_multiplier(_prestige_level, overflow_mult)
 		var exp_val: int = edef.calculate_exp_reward(_map_tier, _stage_number, reward_mult)
 		var aurum_val: int = edef.calculate_aurum_reward(_map_tier, _stage_number, reward_mult)
 		_rewards_label.text = tr("ENEMY_INFO_REWARDS_FMT") % [exp_val, aurum_val]

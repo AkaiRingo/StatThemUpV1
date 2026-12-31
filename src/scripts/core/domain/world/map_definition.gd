@@ -234,22 +234,12 @@ func build_encounter(stage_number: int, prestige_level: int = 0) -> StageEncount
 			resolved_enemies.append(enemy_def)
 			resolved_spawns.append(spec.with_resolved_enemy_def(enemy_def))
 
-	var base_exp: int = 0
 	var base_aurum: int = 0
-	if stage_def != null and stage_def.exp_reward_override >= 0:
-		base_exp = stage_def.exp_reward_override
-	else:
-		for enemy: EnemyDefinition in resolved_enemies:
-			base_exp += enemy.calculate_exp_reward(tier, clamped)
-
 	if stage_def != null and stage_def.aurum_reward_override >= 0:
 		base_aurum = stage_def.aurum_reward_override
 	else:
 		for enemy: EnemyDefinition in resolved_enemies:
 			base_aurum += enemy.calculate_aurum_reward(tier, clamped)
-
-	var total_exp: int = PrestigeScaling.scale_reward_amount(base_exp, eff_prestige)
-	var total_aurum: int = PrestigeScaling.scale_reward_amount(base_aurum, eff_prestige)
 
 	var eff_drop_table: StageDropTable = get_effective_drop_table(clamped)
 	if eff_drop_table != null and total_stages > 0:
@@ -298,6 +288,21 @@ func build_encounter(stage_number: int, prestige_level: int = 0) -> StageEncount
 			base_aurum,
 			eff_drop_table
 		)
+
+	var total_reward_mult: float = PrestigeScaling.compute_total_reward_multiplier(eff_prestige, overflow_stat_mult)
+	var total_exp: int = 0
+	if stage_def != null and stage_def.exp_reward_override >= 0:
+		total_exp = PrestigeScaling.scale_reward_amount(stage_def.exp_reward_override, eff_prestige, overflow_stat_mult)
+	else:
+		for enemy: EnemyDefinition in resolved_enemies:
+			total_exp += enemy.calculate_exp_reward(tier, clamped, total_reward_mult)
+
+	var total_aurum: int = 0
+	if stage_def != null and stage_def.aurum_reward_override >= 0:
+		total_aurum = PrestigeScaling.scale_reward_amount(stage_def.aurum_reward_override, eff_prestige, overflow_stat_mult)
+	else:
+		for enemy: EnemyDefinition in resolved_enemies:
+			total_aurum += enemy.calculate_aurum_reward(tier, clamped, total_reward_mult)
 
 	return StageEncounter.new({
 		"map_id": id,
