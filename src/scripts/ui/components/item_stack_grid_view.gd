@@ -17,6 +17,7 @@ var _characters: Array[Character] = []
 var _currency_rewards: Array[CurrencyRewardEntry] = []
 var _slot_count: int = 0
 var _slot_alignment: FlowContainer.AlignmentMode = FlowContainer.ALIGNMENT_BEGIN
+var _slot_size: Vector2 = Vector2.ZERO
 var _slots: Array[SlotButtonView] = []
 var _slot_callbacks: Array[Dictionary] = []
 var _selection_mode: bool = false
@@ -55,6 +56,18 @@ func set_slot_alignment(alignment: FlowContainer.AlignmentMode) -> void:
 	_slot_alignment = alignment
 	if is_node_ready() and _slot_container != null:
 		_slot_container.alignment = _slot_alignment
+
+
+func set_slot_size(slot_size: Vector2) -> void:
+	_slot_size = slot_size
+	if is_node_ready():
+		for slot: SlotButtonView in _slots:
+			if slot != null and is_instance_valid(slot):
+				_apply_slot_size(slot)
+
+
+func get_slot_size() -> Vector2:
+	return _slot_size
 
 
 func get_slots() -> Array[SlotButtonView]:
@@ -193,6 +206,7 @@ func _apply_data() -> void:
 	var count: int = total_entries if _slot_count <= 0 else _slot_count
 	for i: int in range(count):
 		var slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
+		_apply_slot_size(slot)
 		_slot_container.add_child(slot)
 		_slots.append(slot)
 		var cb: Callable = _on_slot_pressed.bind(slot)
@@ -212,6 +226,16 @@ func _apply_data() -> void:
 			is_stack_selected(slot_data),
 			is_stack_eligible(slot_data)
 		)
+
+
+func _apply_slot_size(slot: SlotButtonView) -> void:
+	if _slot_size.x <= 0.0 or _slot_size.y <= 0.0:
+		return
+	slot.custom_minimum_size = _slot_size
+	if _slot_size.x <= 124.0:
+		var qty_label: Label = slot.get_node_or_null("%QuantityLabel") as Label
+		if qty_label != null:
+			qty_label.add_theme_font_size_override(&"font_size", 40)
 
 
 func _clear_slots() -> void:

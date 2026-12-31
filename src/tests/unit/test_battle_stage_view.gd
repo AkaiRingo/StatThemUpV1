@@ -1494,6 +1494,12 @@ func test_arena_formation_mapping_walkable_ground_fixed_boss_bar_and_6_hero_outc
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
+	var loot_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_gt(loot_slots.size(), 0)
+	for slot_btn: SlotButtonView in loot_slots:
+		assert_eq(slot_btn.size, BattleOutcomeDialogView.LOOT_SLOT_SIZE)
+		assert_eq(slot_btn.size, BattleOutcomeDialogView.HERO_PORTRAIT_CLIP_SIZE)
+
 	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
 	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
 	TranslationServer.set_locale("en")
@@ -3018,6 +3024,85 @@ func test_battle_speed_persists_across_stage_view_instances() -> void:
 	assert_eq((stage_b.get_node("%SpeedButton") as Button).text, "x2")
 
 	DatabaseService.remove_database_files(speed_db)
+
+
+func test_battle_outcome_hero_rows_render_rarity_sigil_backdrop_within_bounds() -> void:
+	var rarity_types: Array[ItemEnums.RarityType] = ItemEnums.all_rarity_types()
+	assert_eq(rarity_types.size(), 6)
+	var participants: Array[Dictionary] = []
+	for i: int in range(rarity_types.size()):
+		var r_type: ItemEnums.RarityType = rarity_types[i]
+		var ch: Character = Character.new("sigil_bo_%d" % i, "Hero%d" % i, ExpTable.get_xp_for_level(10) + 120, "", 0, "knight", null, null, {}, [], {}, Rarity.get_default(r_type))
+		participants.append({
+			"character": ch,
+			"exp_gained": 120,
+			"exp_before": ExpTable.get_xp_for_level(10),
+			"level_before": 10,
+			"level_after": 10,
+			"skill_exp_gained": 25,
+			"skill_deltas": [],
+		})
+	var victory_res: CombatResult = CombatResult.new({
+		"outcome": CombatResult.Outcome.VICTORY,
+		"map_id": "map_whispering_woods",
+		"stage_number": 5,
+		"exp_awarded": 120,
+		"aurum_awarded": 100,
+		"granted_stacks": [],
+	})
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1050.0, 1550.0)
+	host.size = Vector2(1050.0, 1550.0)
+	add_child_autofree(host)
+	var outcome_view: BattleOutcomeDialogView = preload("res://scenes/ui/dialogs/battle_outcome_dialog_view.tscn").instantiate() as BattleOutcomeDialogView
+	host.add_child(outcome_view)
+	outcome_view.init(victory_res, participants)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var rows: Array[PanelContainer] = outcome_view.get_hero_rows()
+	assert_eq(rows.size(), 6)
+	var seen_mats: Array[Material] = []
+	for i: int in range(rows.size()):
+		var r_type: ItemEnums.RarityType = rarity_types[i]
+		var expected_pal: MemberCardPalette = MemberCardPalette.for_rarity_type(r_type, true)
+		var portrait_clip: PanelContainer = rows[i].find_child("HeroPortraitClip", true, false) as PanelContainer
+		assert_not_null(portrait_clip)
+		assert_eq(portrait_clip.size, BattleOutcomeDialogView.HERO_PORTRAIT_CLIP_SIZE)
+		assert_true(portrait_clip.clip_contents)
+		assert_eq(portrait_clip.clip_children, CanvasItem.CLIP_CHILDREN_AND_DRAW)
+		var style: StyleBoxFlat = portrait_clip.get_theme_stylebox(&"panel") as StyleBoxFlat
+		assert_not_null(style)
+		assert_eq(style.border_color, RarityColorMapper.map_type(r_type, 1.0))
+		assert_eq(style.bg_color.a, 1.0)
+		assert_eq(style.content_margin_left, float(BattleOutcomeDialogView.HERO_PORTRAIT_BORDER_WIDTH))
+
+		var backdrop: ColorRect = portrait_clip.get_node_or_null("MagicCircleBackdrop") as ColorRect
+		var visuals_layer: Control = portrait_clip.get_node_or_null("HeroVisualsLayer") as Control
+		assert_not_null(backdrop)
+		assert_not_null(visuals_layer)
+		assert_lt(backdrop.get_index(), visuals_layer.get_index())
+		assert_eq(backdrop.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+		var mat: ShaderMaterial = backdrop.material as ShaderMaterial
+		assert_not_null(mat)
+		assert_not_null(mat.shader)
+		assert_eq(mat.shader.resource_path, "res://assets/shaders/member_card_backdrop.gdshader")
+		assert_false(seen_mats.has(mat))
+		seen_mats.append(mat)
+		assert_almost_eq(float(mat.get_shader_parameter(&"sigil_intensity")), 1.0, 0.001)
+		assert_almost_eq(float(mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+		assert_eq(int(mat.get_shader_parameter(&"sigil_points")), expected_pal.sigil_points)
+		assert_eq(mat.get_shader_parameter(&"sigil_color") as Color, expected_pal.sigil_color)
+
+	var loot_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_gt(loot_slots.size(), 0)
+	for slot_btn: SlotButtonView in loot_slots:
+		assert_eq(slot_btn.size, BattleOutcomeDialogView.LOOT_SLOT_SIZE)
+		assert_eq(slot_btn.size, BattleOutcomeDialogView.HERO_PORTRAIT_CLIP_SIZE)
+
+	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
+	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
 
 
 

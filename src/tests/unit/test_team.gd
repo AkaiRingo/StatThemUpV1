@@ -738,8 +738,8 @@ func test_member_view_displays_opaque_class_crest_behind_character_visuals() -> 
 		assert_true(crest.visible)
 		assert_eq(crest.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
 		assert_eq(crest.mouse_filter, Control.MOUSE_FILTER_IGNORE)
-		assert_eq(crest.custom_minimum_size, Vector2(48.0, 48.0))
-		assert_eq(crest.size, Vector2(48.0, 48.0))
+		assert_eq(crest.custom_minimum_size, Vector2(56.0, 56.0))
+		assert_eq(crest.size, Vector2(56.0, 56.0))
 		assert_eq(crest.size_flags_horizontal, Control.SIZE_SHRINK_BEGIN)
 		assert_eq(crest.size_flags_vertical, Control.SIZE_SHRINK_BEGIN)
 		assert_not_null(crest.texture)
@@ -1041,4 +1041,214 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 	host.remove_child(team_view)
 	assert_false(inv.changed.is_connected(Callable(mv_both, "_on_inventory_changed")))
 	assert_false(c_both.changed.is_connected(Callable(mv_both, "_on_character_changed")))
+	team_view.queue_free()
+
+
+func test_member_view_reference_card_frame_plaques_magic_circle_and_no_stars() -> void:
+	# All 6 rarities produce distinct frame, plaque, and sigil colors.
+	var rarity_types: Array[ItemEnums.RarityType] = ItemEnums.all_rarity_types()
+	assert_eq(rarity_types.size(), 6)
+	var expected_sigil_points: Dictionary = {
+		ItemEnums.RarityType.COMMON: 0,
+		ItemEnums.RarityType.UNCOMMON: 2,
+		ItemEnums.RarityType.RARE: 3,
+		ItemEnums.RarityType.EPIC: 4,
+		ItemEnums.RarityType.LEGENDARY: 5,
+		ItemEnums.RarityType.MYTHIC: 8,
+	}
+	var seen_frames: Dictionary = {}
+	var seen_plaques: Dictionary = {}
+	var seen_sigils: Dictionary = {}
+	for r_type: ItemEnums.RarityType in rarity_types:
+		var pal_active: MemberCardPalette = MemberCardPalette.for_rarity_type(r_type, true)
+		var pal_inactive: MemberCardPalette = MemberCardPalette.for_rarity_type(r_type, false)
+		assert_false(seen_frames.has(pal_active.frame_mid), "Duplicate frame_mid for rarity %d" % int(r_type))
+		assert_false(seen_plaques.has(pal_active.plaque_bg), "Duplicate plaque_bg for rarity %d" % int(r_type))
+		assert_false(seen_sigils.has(pal_active.sigil_color), "Duplicate sigil_color for rarity %d" % int(r_type))
+		seen_frames[pal_active.frame_mid] = true
+		seen_plaques[pal_active.plaque_bg] = true
+		seen_sigils[pal_active.sigil_color] = true
+		assert_eq(pal_active.sigil_intensity, 1.0)
+		assert_eq(pal_inactive.sigil_intensity, 0.0)
+		assert_eq(pal_active.sigil_points, int(expected_sigil_points[r_type]))
+		assert_eq(pal_inactive.sigil_points, int(expected_sigil_points[r_type]))
+		assert_ne(pal_active.frame_mid, pal_inactive.frame_mid)
+
+	var host: Control = Control.new()
+	host.custom_minimum_size = Vector2(1040.0, 1720.0)
+	host.size = Vector2(1040.0, 1720.0)
+	add_child_autofree(host)
+
+	var c_myth: Character = Character.new("ref_kristina", "Kristina", ExpTable.get_xp_for_level(15), "", 0, "cleric", null, null, {}, [], {}, Rarity.get_default(ItemEnums.RarityType.MYTHIC))
+	var c_leg: Character = Character.new("ref_mona", "Mona", ExpTable.get_xp_for_level(16), "", 0, "knight", null, null, {}, [], {}, Rarity.get_default(ItemEnums.RarityType.LEGENDARY))
+	var c_unc: Character = Character.new("ref_bram", "Bram", ExpTable.get_xp_for_level(8), "", 0, "ranger", null, null, {}, [], {}, Rarity.get_default(ItemEnums.RarityType.UNCOMMON))
+	var c_com: Character = Character.new("ref_anna", "Anna", ExpTable.get_xp_for_level(9), "", 0, "mage", null, null, {}, [], {}, Rarity.get_default(ItemEnums.RarityType.COMMON))
+
+	var team: Team = Team.new([
+		Member.new(c_myth, true, 0),
+		Member.new(c_leg, true, 1),
+		Member.new(c_unc, false, -1),
+		Member.new(c_com, false, -1),
+	], "ref_card_team")
+
+	var team_view: TeamView = TEAM_VIEW_SCENE.instantiate() as TeamView
+	team_view.init(team)
+	host.add_child(team_view)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var views: Array[MemberView] = team_view.get_member_views()
+	assert_eq(views.size(), 4)
+	var seen_materials: Array[Material] = []
+	for mv: MemberView in views:
+		assert_almost_eq(mv.size.y, 276.0, 0.5)
+		var card_frame: MemberCardFrame = mv.get_card_frame()
+		var inner_trim: MemberCardFrame = mv.get_inner_trim()
+		var backdrop: ColorRect = mv.get_magic_circle_backdrop()
+		var level_plaque: MemberCardPlaque = mv.get_level_plaque()
+		var name_plaque: MemberCardPlaque = mv.get_name_plaque()
+		var char_visuals: CharacterVisuals = mv.get_node("%CharacterVisuals") as CharacterVisuals
+		assert_not_null(card_frame)
+		assert_not_null(inner_trim)
+		assert_not_null(backdrop)
+		assert_not_null(level_plaque)
+		assert_not_null(name_plaque)
+		assert_eq(card_frame.draw_layer, MemberCardFrame.DrawLayer.OUTER_FRAME)
+		assert_eq(inner_trim.draw_layer, MemberCardFrame.DrawLayer.INNER_TRIM)
+		assert_eq(level_plaque.plaque_style, MemberCardPlaque.PlaqueStyle.LEVEL_BADGE)
+		assert_eq(name_plaque.plaque_style, MemberCardPlaque.PlaqueStyle.NAME_BANNER)
+		assert_eq(card_frame.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+		assert_eq(inner_trim.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+		assert_eq(backdrop.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+		assert_eq(level_plaque.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+		assert_eq(name_plaque.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+		var mat: ShaderMaterial = backdrop.material as ShaderMaterial
+		assert_not_null(mat)
+		assert_not_null(mat.shader)
+		assert_eq(mat.shader.resource_path, "res://assets/shaders/member_card_backdrop.gdshader")
+		assert_false(seen_materials.has(mat), "Each MemberView must own a unique ShaderMaterial instance.")
+		seen_materials.append(mat)
+		var card_sz_param: Vector2 = mat.get_shader_parameter(&"card_size") as Vector2
+		assert_almost_eq(card_sz_param.x, backdrop.size.x, 1.0)
+		assert_almost_eq(card_sz_param.y, backdrop.size.y, 1.0)
+
+		var pal: MemberCardPalette = mv.get_card_palette()
+		var expected_intensity: float = 1.0 if mv.is_active else 0.0
+		assert_almost_eq(float(mat.get_shader_parameter(&"sigil_intensity")), expected_intensity, 0.001)
+		assert_eq(int(mat.get_shader_parameter(&"sigil_points")), pal.sigil_points)
+		assert_eq((mv.get_node("%LevelPrefix") as Label).text, "TEAM_LEVEL_PREFIX")
+		assert_eq((mv.get_node("%Level") as Label).text, str(mv.get_member().character.progression.level))
+		assert_eq((mv.get_node("%Name") as Label).text, mv.display_name.to_upper())
+		assert_eq((mv.get_node("%Name") as Label).get_theme_color(&"font_color"), pal.plaque_text)
+		assert_lt(level_plaque.global_position.y, char_visuals.global_position.y + char_visuals.size.y * 0.25)
+		assert_gt(name_plaque.global_position.y, char_visuals.global_position.y + char_visuals.size.y * 0.7)
+
+		# Verify no star nodes exist anywhere in the MemberView subtree.
+		var stack: Array[Node] = [mv]
+		while not stack.is_empty():
+			var node: Node = stack.pop_back() as Node
+			assert_false(node.name.to_lower().contains("star"), "MemberView must not contain star node: %s" % node.name)
+			for child: Node in node.get_children():
+				stack.append(child)
+
+	# Toggling active state live-updates sigil intensity and frame palette.
+	var bram_mv: MemberView = views[2]
+	assert_eq(bram_mv.display_name, "Bram")
+	assert_false(bram_mv.is_active)
+	var bram_mat: ShaderMaterial = bram_mv.get_magic_circle_backdrop().material as ShaderMaterial
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 0.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+	var old_frame: Color = bram_mv.get_card_palette().frame_mid
+	assert_true(team.toggle_member(bram_mv.get_member()).was_activated)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 1.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+	assert_ne(bram_mv.get_card_palette().frame_mid, old_frame)
+
+	# play_wobble fades and scales in the background sigil from SIGIL_WOBBLE_START_SCALE to 1.0.
+	bram_mv.play_wobble()
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 0.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), MemberView.SIGIL_WOBBLE_START_SCALE, 0.001)
+	await get_tree().create_timer(MemberView.SIGIL_WOBBLE_FADE_DURATION + 0.08).timeout
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 1.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+
+	# Deactivating mid-wobble cancels the sigil tween and keeps intensity at 0.0.
+	bram_mv.play_wobble()
+	assert_true(team.toggle_member(bram_mv.get_member()).was_deactivated)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 0.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+	await get_tree().create_timer(0.06).timeout
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 0.0, 0.001)
+
+	# Deactivating via TeamView Setup click triggers play_sigil_fade_out() (1.0 -> 0.0, scale 1.0 -> 0.85 -> snap 1.0).
+	var toggle_btn: Button = team_view.get_node("%ToggleStateButton") as Button
+	toggle_btn.pressed.emit()
+	assert_eq(team_view.get_state(), TeamView.State.SETUP)
+	(bram_mv.get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_true(bram_mv.is_active)
+	await get_tree().create_timer(MemberView.SIGIL_WOBBLE_FADE_DURATION + 0.08).timeout
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 1.0, 0.001)
+
+	(bram_mv.get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_false(bram_mv.is_active)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 1.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+	await get_tree().create_timer(MemberView.SIGIL_FADEOUT_DURATION * 0.45).timeout
+	var mid_intensity: float = float(bram_mat.get_shader_parameter(&"sigil_intensity"))
+	var mid_scale: float = float(bram_mat.get_shader_parameter(&"sigil_scale"))
+	assert_lt(mid_intensity, 1.0)
+	assert_gt(mid_intensity, 0.0)
+	assert_lt(mid_scale, 1.0)
+	assert_gt(mid_scale, MemberView.SIGIL_FADEOUT_END_SCALE)
+	await get_tree().create_timer(MemberView.SIGIL_FADEOUT_DURATION + 0.08).timeout
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 0.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+
+	# Re-activating mid-fadeout cancels fade-out cleanly and plays fade-in to 1.0.
+	(bram_mv.get_node("%TextureButton") as TextureButton).pressed.emit()
+	await get_tree().create_timer(MemberView.SIGIL_WOBBLE_FADE_DURATION + 0.08).timeout
+	(bram_mv.get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_false(bram_mv.is_active)
+	await get_tree().create_timer(0.04).timeout
+	(bram_mv.get_node("%TextureButton") as TextureButton).pressed.emit()
+	assert_true(bram_mv.is_active)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 0.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), MemberView.SIGIL_WOBBLE_START_SCALE, 0.001)
+	await get_tree().create_timer(MemberView.SIGIL_WOBBLE_FADE_DURATION + 0.08).timeout
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_intensity")), 1.0, 0.001)
+	assert_almost_eq(float(bram_mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+
+	# CharacterPickerDialogView & LibraryView reuse the upgraded MemberView cleanly.
+	var picker_scene: PackedScene = preload("res://scenes/ui/dialogs/character_picker_dialog_view.tscn")
+	var picker: CharacterPickerDialogView = picker_scene.instantiate() as CharacterPickerDialogView
+	picker.init(c_myth, team)
+	host.add_child(picker)
+	await get_tree().process_frame
+	var picker_mvs: Array[MemberView] = picker.get_roster_list_view().get_member_views()
+	assert_eq(picker_mvs.size(), 3)
+	assert_not_null(picker_mvs[0].get_card_frame())
+	assert_not_null(picker_mvs[0].get_name_plaque())
+	host.remove_child(picker)
+	picker.queue_free()
+
+	var lib_scene: PackedScene = preload("res://scenes/ui/dialogs/library_view.tscn")
+	var lib_view: LibraryView = lib_scene.instantiate() as LibraryView
+	c_myth.add_skill_experience("cleric_holy_mend", 100)
+	var acct: AccountState = AccountState.new(0, "ref_card_acct")
+	acct.unlock_library_node("lib_skill_reset")
+	acct.unlock_library_node("lib_tree_reset")
+	lib_view.set_services(null, team, null, acct)
+	host.add_child(lib_view)
+	await get_tree().process_frame
+	lib_view.get_skill_reset_tab_button().pressed.emit()
+	await get_tree().process_frame
+	var lib_skill_mvs: Array[MemberView] = lib_view.get_skill_reset_member_views()
+	assert_eq(lib_skill_mvs.size(), 1)
+	assert_not_null(lib_skill_mvs[0].get_card_frame())
+	assert_not_null(lib_skill_mvs[0].get_magic_circle_backdrop().material as ShaderMaterial)
+	host.remove_child(lib_view)
+	lib_view.queue_free()
+
+	host.remove_child(team_view)
 	team_view.queue_free()

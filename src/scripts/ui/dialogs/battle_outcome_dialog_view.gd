@@ -10,11 +10,16 @@ signal replay_requested(record: CombatReplayRecord)
 
 const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
 const EXP_PROGRESS_SCENE: PackedScene = preload("res://scenes/ui/components/exp_progress_view.tscn")
+const BACKDROP_SHADER: Shader = preload("res://assets/shaders/member_card_backdrop.gdshader")
 
 const DEFAULT_AUTO_LOOP_DELAY_SEC: float = 5.0
-const HERO_PORTRAIT_CLIP_SIZE: Vector2 = Vector2(104.0, 96.0)
-const HERO_VISUALS_SIZE: Vector2 = Vector2(112.0, 112.0)
-const HERO_VISUALS_OFFSET: Vector2 = Vector2(-7.0, -8.0)
+const HERO_PORTRAIT_CLIP_SIZE: Vector2 = Vector2(116.0, 116.0)
+const LOOT_SLOT_SIZE: Vector2 = HERO_PORTRAIT_CLIP_SIZE
+const LOOT_SLOTS_PER_ROW: int = 6
+const HERO_PORTRAIT_BORDER_WIDTH: int = 3
+const HERO_PORTRAIT_CORNER_RADIUS: int = 6
+const HERO_VISUALS_SIZE: Vector2 = Vector2(116.0, 116.0)
+const HERO_VISUALS_OFFSET: Vector2 = Vector2(0.0, 0.0)
 const VICTORY_TITLE_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
 const DEFEAT_TITLE_COLOR: Color = Color(0.95, 0.38, 0.38, 1.0)
 const DETAILS_NORMAL_COLOR: Color = Color(0.92, 0.95, 1.0, 1.0)
@@ -357,8 +362,9 @@ func _apply_loot_stacks(
 		return
 	_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
 	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
-	var row_count: int = clampi(int(ceili(float(total_count) / 5.0)), 1, 3)
-	var grid_height: float = float(row_count) * 148.0 + float(maxi(0, row_count - 1)) * 14.0 + 8.0
+	_outcome_loot_grid.set_slot_size(LOOT_SLOT_SIZE)
+	var row_count: int = clampi(int(ceili(float(total_count) / float(LOOT_SLOTS_PER_ROW))), 1, 3)
+	var grid_height: float = float(row_count) * LOOT_SLOT_SIZE.y + float(maxi(0, row_count - 1)) * 14.0 + 8.0
 	_outcome_loot_grid.set_grid_min_height(grid_height)
 	_outcome_loot_grid.init(
 		stacks,
@@ -408,6 +414,12 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	var row_panel: PanelContainer = PanelContainer.new()
 	row_panel.theme_type_variation = &"InsetPanel"
 	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var inset_sb: StyleBox = get_theme_stylebox(&"panel", &"InsetPanel")
+	if inset_sb != null:
+		var row_sb: StyleBox = inset_sb.duplicate()
+		row_sb.content_margin_top = 8.0
+		row_sb.content_margin_bottom = 8.0
+		row_panel.add_theme_stylebox_override(&"panel", row_sb)
 
 	var margin: MarginContainer = MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 4)
@@ -420,27 +432,73 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	hbox.add_theme_constant_override("separation", 12)
 	margin.add_child(hbox)
 
-	var portrait_clip: Control = Control.new()
+	var rarity_obj: Rarity = ch.rarity if ch != null else null
+	var palette: MemberCardPalette = MemberCardPalette.for_rarity(rarity_obj, true)
+	var border_f: float = float(HERO_PORTRAIT_BORDER_WIDTH)
+
+	var portrait_clip: PanelContainer = PanelContainer.new()
 	portrait_clip.name = "HeroPortraitClip"
 	portrait_clip.clip_contents = true
+	portrait_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	portrait_clip.custom_minimum_size = HERO_PORTRAIT_CLIP_SIZE
 	portrait_clip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var portrait_style: StyleBoxFlat = RarityColorMapper.create_panel_style(rarity_obj, HERO_PORTRAIT_BORDER_WIDTH, HERO_PORTRAIT_CORNER_RADIUS)
+	portrait_style.bg_color = palette.bg_edge
+	portrait_style.content_margin_left = border_f
+	portrait_style.content_margin_top = border_f
+	portrait_style.content_margin_right = border_f
+	portrait_style.content_margin_bottom = border_f
+	portrait_clip.add_theme_stylebox_override(&"panel", portrait_style)
 	hbox.add_child(portrait_clip)
 
+	var backdrop: ColorRect = ColorRect.new()
+	backdrop.name = "MagicCircleBackdrop"
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var backdrop_mat: ShaderMaterial = ShaderMaterial.new()
+	backdrop_mat.shader = BACKDROP_SHADER
+	backdrop_mat.set_shader_parameter(&"bg_edge_color", palette.bg_edge)
+	backdrop_mat.set_shader_parameter(&"bg_center_color", palette.bg_center)
+	backdrop_mat.set_shader_parameter(&"sigil_color", palette.sigil_color)
+	backdrop_mat.set_shader_parameter(&"sigil_core_color", palette.sigil_core)
+	backdrop_mat.set_shader_parameter(&"glow_color", palette.glow_color)
+	backdrop_mat.set_shader_parameter(&"sigil_intensity", palette.sigil_intensity)
+	backdrop_mat.set_shader_parameter(&"sigil_scale", 1.0)
+	backdrop_mat.set_shader_parameter(&"sigil_points", palette.sigil_points)
+	backdrop_mat.set_shader_parameter(&"pixel_snap", 1.0)
+	backdrop_mat.set_shader_parameter(
+		&"card_size",
+		Vector2(HERO_PORTRAIT_CLIP_SIZE.x - border_f * 2.0, HERO_PORTRAIT_CLIP_SIZE.y - border_f * 2.0)
+	)
+	backdrop.material = backdrop_mat
+	backdrop.resized.connect(
+		func() -> void:
+			if is_instance_valid(backdrop) and backdrop_mat != null:
+				var sz: Vector2 = backdrop.size
+				if sz.x > 1.0 and sz.y > 1.0:
+					backdrop_mat.set_shader_parameter(&"card_size", sz)
+	)
+	portrait_clip.add_child(backdrop)
+
+	var visuals_layer: Control = Control.new()
+	visuals_layer.name = "HeroVisualsLayer"
+	visuals_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait_clip.add_child(visuals_layer)
+
+	var vis_offset: Vector2 = HERO_VISUALS_OFFSET - Vector2(border_f, border_f)
 	var visuals: CharacterVisuals = CHARACTER_VISUALS_SCENE.instantiate() as CharacterVisuals
 	visuals.name = "HeroVisuals"
 	visuals.anchor_left = 0.0
 	visuals.anchor_top = 0.0
 	visuals.anchor_right = 0.0
 	visuals.anchor_bottom = 0.0
-	visuals.offset_left = HERO_VISUALS_OFFSET.x
-	visuals.offset_top = HERO_VISUALS_OFFSET.y
-	visuals.offset_right = HERO_VISUALS_OFFSET.x + HERO_VISUALS_SIZE.x
-	visuals.offset_bottom = HERO_VISUALS_OFFSET.y + HERO_VISUALS_SIZE.y
+	visuals.offset_left = vis_offset.x
+	visuals.offset_top = vis_offset.y
+	visuals.offset_right = vis_offset.x + HERO_VISUALS_SIZE.x
+	visuals.offset_bottom = vis_offset.y + HERO_VISUALS_SIZE.y
 	visuals.custom_minimum_size = HERO_VISUALS_SIZE
 	visuals.auto_play = false
-	portrait_clip.add_child(visuals)
+	visuals_layer.add_child(visuals)
 	visuals.init(ch)
 	visuals.set_animation_frame(0)
 

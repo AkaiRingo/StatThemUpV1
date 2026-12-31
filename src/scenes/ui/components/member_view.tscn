@@ -3,26 +3,21 @@
 [ext_resource type="Script" path="res://scripts/ui/components/member_view.gd" id="1_member_view"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
 [ext_resource type="Texture2D" path="res://assets/icons/icon_hint_exclamation.png" id="3_hint_icon"]
+[ext_resource type="Script" path="res://scripts/ui/components/member_card_frame.gd" id="4_card_frame"]
+[ext_resource type="Script" path="res://scripts/ui/components/member_card_plaque.gd" id="5_card_plaque"]
+[ext_resource type="Shader" path="res://assets/shaders/member_card_backdrop.gdshader" id="6_backdrop_shader"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_member_root"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-bg_color = Color(0.15, 0.16, 0.23, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.275, 0.306, 0.412, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_left = 6
-corner_radius_bottom_right = 6
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_card_panel"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
-bg_color = Color(0.11, 0.12, 0.17, 1)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_chamber"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
-bg_color = Color(0.12, 0.13, 0.19, 1)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_plaque"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_backdrop"]
+resource_local_to_scene = true
+shader = ExtResource("6_backdrop_shader")
 
 [node name="MemberView" type="PanelContainer"]
 custom_minimum_size = Vector2(180, 276)
@@ -38,68 +33,58 @@ script = ExtResource("1_member_view")
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 1
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_card_panel")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CardPanel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="LevelBar" type="PanelContainer" parent="CardPanel/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
-
-[node name="HBoxContainer" type="HBoxContainer" parent="CardPanel/VBoxContainer/LevelBar"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="LevelPrefix" type="Label" parent="CardPanel/VBoxContainer/LevelBar/HBoxContainer"]
+[node name="CardFrame" type="Control" parent="CardPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.78, 0.82, 0.9, 1)
-theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
-theme_override_constants/outline_size = 4
-text = "TEAM_LEVEL_PREFIX"
-vertical_alignment = 1
+script = ExtResource("4_card_frame")
+draw_layer = 0
 
-[node name="Level" type="Label" parent="CardPanel/VBoxContainer/LevelBar/HBoxContainer"]
-unique_name_in_owner = true
+[node name="ChamberMargin" type="MarginContainer" parent="CardPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.78, 0.82, 0.9, 1)
-theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
-theme_override_constants/outline_size = 4
-text = "1"
-vertical_alignment = 1
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
-[node name="CharacterContainer" type="PanelContainer" parent="CardPanel/VBoxContainer"]
+[node name="CharacterContainer" type="PanelContainer" parent="CardPanel/ChamberMargin"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 176)
+custom_minimum_size = Vector2(0, 240)
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_chamber")
 
-[node name="ClassCrestMargin" type="MarginContainer" parent="CardPanel/VBoxContainer/CharacterContainer"]
+[node name="MagicCircleBackdrop" type="ColorRect" parent="CardPanel/ChamberMargin/CharacterContainer"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_backdrop")
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
+
+[node name="InnerTrim" type="Control" parent="CardPanel/ChamberMargin/CharacterContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_card_frame")
+draw_layer = 1
+
+[node name="ClassCrestMargin" type="MarginContainer" parent="CardPanel/ChamberMargin/CharacterContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 0
 theme_override_constants/margin_bottom = 0
 
-[node name="ClassCrestIcon" type="TextureRect" parent="CardPanel/VBoxContainer/CharacterContainer/ClassCrestMargin"]
+[node name="ClassCrestIcon" type="TextureRect" parent="CardPanel/ChamberMargin/CharacterContainer/ClassCrestMargin"]
 unique_name_in_owner = true
 visible = false
 texture_filter = 1
-custom_minimum_size = Vector2(48, 48)
+custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
@@ -107,28 +92,28 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MarginContainer" type="MarginContainer" parent="CardPanel/VBoxContainer/CharacterContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="CardPanel/ChamberMargin/CharacterContainer"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 0
-theme_override_constants/margin_right = 0
-theme_override_constants/margin_bottom = 0
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 36
 
-[node name="CharacterVisuals" parent="CardPanel/VBoxContainer/CharacterContainer/MarginContainer" instance=ExtResource("2_char_visuals")]
+[node name="CharacterVisuals" parent="CardPanel/ChamberMargin/CharacterContainer/MarginContainer" instance=ExtResource("2_char_visuals")]
 unique_name_in_owner = true
 layout_mode = 2
 auto_play = false
 
-[node name="HintIconMargin" type="MarginContainer" parent="CardPanel/VBoxContainer/CharacterContainer"]
+[node name="HintIconMargin" type="MarginContainer" parent="CardPanel/ChamberMargin/CharacterContainer"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 0
 
-[node name="HintIcon" type="TextureRect" parent="CardPanel/VBoxContainer/CharacterContainer/HintIconMargin"]
+[node name="HintIcon" type="TextureRect" parent="CardPanel/ChamberMargin/CharacterContainer/HintIconMargin"]
 unique_name_in_owner = true
 visible = false
 texture_filter = 1
@@ -141,29 +126,97 @@ texture = ExtResource("3_hint_icon")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameBar" type="PanelContainer" parent="CardPanel/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+[node name="PlaquesOverlay" type="Control" parent="CardPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
 
-[node name="MarginContainer" type="MarginContainer" parent="CardPanel/VBoxContainer/NameBar"]
+[node name="TopPlaqueRow" type="HBoxContainer" parent="CardPanel/PlaquesOverlay"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 2.0
+offset_bottom = 36.0
+grow_horizontal = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="LevelBar" type="PanelContainer" parent="CardPanel/PlaquesOverlay/TopPlaqueRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 34)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_plaque")
+script = ExtResource("5_card_plaque")
+plaque_style = 0
+
+[node name="LevelMargin" type="MarginContainer" parent="CardPanel/PlaquesOverlay/TopPlaqueRow/LevelBar"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 2
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 3
 
-[node name="Name" type="Label" parent="CardPanel/VBoxContainer/NameBar/MarginContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="CardPanel/PlaquesOverlay/TopPlaqueRow/LevelBar/LevelMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="LevelPrefix" type="Label" parent="CardPanel/PlaquesOverlay/TopPlaqueRow/LevelBar/LevelMargin/HBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95, 0.94, 0.97, 1)
-theme_override_colors/font_outline_color = Color(0.07, 0.065, 0.1, 1)
-theme_override_constants/outline_size = 4
-text = "Hero"
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 38
+text = "TEAM_LEVEL_PREFIX"
+vertical_alignment = 1
+
+[node name="Level" type="Label" parent="CardPanel/PlaquesOverlay/TopPlaqueRow/LevelBar/LevelMargin/HBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 38
+text = "1"
+vertical_alignment = 1
+
+[node name="NameBar" type="PanelContainer" parent="CardPanel/PlaquesOverlay"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -50.0
+offset_right = -8.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_plaque")
+script = ExtResource("5_card_plaque")
+plaque_style = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="CardPanel/PlaquesOverlay/NameBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 4
+
+[node name="Name" type="Label" parent="CardPanel/PlaquesOverlay/NameBar/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 38
+text = "HERO"
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true

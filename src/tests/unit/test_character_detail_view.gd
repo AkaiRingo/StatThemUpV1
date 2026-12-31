@@ -1543,3 +1543,57 @@ func test_character_detail_empty_equipment_slot_hints_and_live_updates() -> void
 	detail.get_parent().remove_child(detail)
 	assert_false(inv.changed.is_connected(Callable(detail, "_on_inventory_changed")))
 	detail.queue_free()
+
+
+func test_character_detail_view_renders_rarity_sigil_backdrop_behind_visuals() -> void:
+	var detail: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	var detail_b: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
+	add_child_autofree(detail)
+	add_child_autofree(detail_b)
+	await get_tree().process_frame
+
+	var preview: PanelContainer = detail.get_node("%CharacterPreview") as PanelContainer
+	var backdrop: ColorRect = detail.get_magic_circle_backdrop()
+	var preview_center: Control = preview.get_node("PreviewCenter") as Control
+	assert_not_null(backdrop)
+	assert_eq(backdrop, detail.get_node("%MagicCircleBackdrop") as ColorRect)
+	assert_eq(backdrop.get_parent(), preview)
+	assert_lt(backdrop.get_index(), preview_center.get_index(), "MagicCircleBackdrop must render behind PreviewCenter.")
+	assert_eq(backdrop.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+	var mat: ShaderMaterial = backdrop.material as ShaderMaterial
+	var mat_b: ShaderMaterial = detail_b.get_magic_circle_backdrop().material as ShaderMaterial
+	assert_not_null(mat)
+	assert_not_null(mat.shader)
+	assert_eq(mat.shader.resource_path, "res://assets/shaders/member_card_backdrop.gdshader")
+	assert_ne(mat, mat_b, "Each CharacterDetailView must own a unique ShaderMaterial.")
+
+	var card_sz_param: Vector2 = mat.get_shader_parameter(&"card_size") as Vector2
+	assert_almost_eq(card_sz_param.x, backdrop.size.x, 1.0)
+	assert_almost_eq(card_sz_param.y, backdrop.size.y, 1.0)
+
+	for r_type: ItemEnums.RarityType in ItemEnums.all_rarity_types():
+		var hero: Character = Character.new("sigil_d_%d" % int(r_type), "Hero", 100, "", 0, "mage", null, null, {}, [], {}, Rarity.get_default(r_type))
+		detail.init(hero)
+		var expected_pal: MemberCardPalette = MemberCardPalette.for_rarity_type(r_type, true)
+		assert_eq(detail.get_preview_palette().rarity_type, r_type)
+		assert_almost_eq(float(mat.get_shader_parameter(&"sigil_intensity")), 1.0, 0.001)
+		assert_almost_eq(float(mat.get_shader_parameter(&"sigil_scale")), 1.0, 0.001)
+		assert_eq(int(mat.get_shader_parameter(&"sigil_points")), expected_pal.sigil_points)
+		assert_eq(mat.get_shader_parameter(&"sigil_color") as Color, expected_pal.sigil_color)
+		assert_eq(mat.get_shader_parameter(&"bg_edge_color") as Color, expected_pal.bg_edge)
+
+		var preview_style: StyleBoxFlat = preview.get_theme_stylebox(&"panel") as StyleBoxFlat
+		assert_not_null(preview_style)
+		assert_eq(preview_style.border_color, RarityColorMapper.map_type(r_type, 1.0))
+		assert_eq(preview_style.bg_color.a, 1.0)
+		assert_eq(preview_style.content_margin_left, 4.0)
+
+	# init(null) hides the sigil cleanly.
+	detail.init(null)
+	assert_almost_eq(float(mat.get_shader_parameter(&"sigil_intensity")), 0.0, 0.001)
+
+	# Removing from tree disconnects resized cleanly.
+	detail.get_parent().remove_child(detail)
+	assert_false(backdrop.resized.is_connected(Callable(detail, "_on_preview_backdrop_resized")))
+	detail.queue_free()

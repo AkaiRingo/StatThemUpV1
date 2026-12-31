@@ -12,8 +12,10 @@ const SKILL_TREE_SCENE: PackedScene = preload("res://scenes/ui/dialogs/skill_tre
 const ABILITY_PICKER_SCENE: PackedScene = preload("res://scenes/ui/dialogs/ability_picker_dialog_view.tscn")
 const PASSIVE_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/passive_detail_dialog_view.tscn")
 const CHARACTER_PICKER_SCENE: PackedScene = preload("res://scenes/ui/dialogs/character_picker_dialog_view.tscn")
+const BACKDROP_SHADER: Shader = preload("res://assets/shaders/member_card_backdrop.gdshader")
 
 @onready var _character_preview: PanelContainer = %CharacterPreview
+@onready var _magic_circle_backdrop: ColorRect = %MagicCircleBackdrop
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
 @onready var _rarity_label: Label = %RarityLabel
 @onready var _name_label: Label = %NameLabel
@@ -44,6 +46,8 @@ var _skill_slot_callbacks: Array[Callable] = []
 var _skill_move_left_callbacks: Array[Callable] = []
 var _skill_move_right_callbacks: Array[Callable] = []
 var _passive_slot_callbacks: Array[Callable] = []
+var _backdrop_material: ShaderMaterial = null
+var _preview_palette: MemberCardPalette = MemberCardPalette.for_rarity_type(ItemEnums.RarityType.COMMON, true)
 
 
 func init(character: Character) -> void:
@@ -117,6 +121,14 @@ func get_equipment_container() -> EquipmentGroupView:
 
 func get_job_crest_icon() -> TextureRect:
 	return _job_crest_icon
+
+
+func get_magic_circle_backdrop() -> ColorRect:
+	return _magic_circle_backdrop
+
+
+func get_preview_palette() -> MemberCardPalette:
+	return _preview_palette
 
 
 func get_skill_tree_button() -> Button:
@@ -193,6 +205,13 @@ func get_simple_stats() -> Array[Stat]:
 
 
 func _ready() -> void:
+	_backdrop_material = ShaderMaterial.new()
+	_backdrop_material.shader = BACKDROP_SHADER
+	_magic_circle_backdrop.material = _backdrop_material
+	if not _magic_circle_backdrop.resized.is_connected(_on_preview_backdrop_resized):
+		_magic_circle_backdrop.resized.connect(_on_preview_backdrop_resized)
+	_sync_preview_backdrop_size()
+
 	ButtonFeedback.attach(_compare_button, "ui_click", HapticsService.Preset.TAP)
 	if not _compare_button.pressed.is_connected(_on_compare_button_pressed):
 		_compare_button.pressed.connect(_on_compare_button_pressed)
@@ -242,6 +261,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_disconnect_character_signals()
 	_disconnect_inventory_signal()
+	if _magic_circle_backdrop != null and is_instance_valid(_magic_circle_backdrop) and _magic_circle_backdrop.resized.is_connected(_on_preview_backdrop_resized):
+		_magic_circle_backdrop.resized.disconnect(_on_preview_backdrop_resized)
 	if _compare_button != null and is_instance_valid(_compare_button) and _compare_button.pressed.is_connected(_on_compare_button_pressed):
 		_compare_button.pressed.disconnect(_on_compare_button_pressed)
 	if _all_stats_button != null and is_instance_valid(_all_stats_button) and _all_stats_button.pressed.is_connected(_on_all_stats_button_pressed):
@@ -291,6 +312,7 @@ func _apply_data() -> void:
 	if _character == null:
 		_rarity_label.text = ""
 		_rarity_label.visible = false
+		_apply_preview_backdrop(null, false)
 		_name_label.text = tr("CHARACTER_DETAIL_TITLE")
 		_job_crest_icon.texture = null
 		_job_crest_icon.visible = false
@@ -309,7 +331,7 @@ func _apply_data() -> void:
 	_rarity_label.visible = true
 	_rarity_label.text = _character.rarity.get_display_name() if _character.rarity != null else ""
 	_rarity_label.add_theme_color_override(&"font_color", RarityColorMapper.map(_character.rarity))
-	_character_preview.add_theme_stylebox_override(&"panel", RarityColorMapper.create_panel_style(_character.rarity))
+	_apply_preview_backdrop(_character.rarity, true)
 	_name_label.text = _character.display_name if not _character.display_name.is_empty() else tr("CHARACTER_DETAIL_TITLE")
 	_job_crest_icon.texture = _character.job.get_crest_icon_texture() if _character.job != null else null
 	_job_crest_icon.visible = (_job_crest_icon.texture != null)
@@ -841,6 +863,42 @@ func _resolve_team() -> Team:
 	if gs == null:
 		gs = GameStateService.instance
 	return gs.get_team() if gs != null else null
+
+
+func _apply_preview_backdrop(rarity: Rarity, show_sigil: bool) -> void:
+	var palette: MemberCardPalette = MemberCardPalette.for_rarity(rarity, show_sigil)
+	_preview_palette = palette
+	if _character_preview != null:
+		var preview_style: StyleBoxFlat = RarityColorMapper.create_panel_style(rarity)
+		preview_style.bg_color = palette.bg_edge
+		preview_style.content_margin_left = 4.0
+		preview_style.content_margin_top = 4.0
+		preview_style.content_margin_right = 4.0
+		preview_style.content_margin_bottom = 4.0
+		_character_preview.add_theme_stylebox_override(&"panel", preview_style)
+	if _backdrop_material != null:
+		_backdrop_material.set_shader_parameter(&"bg_edge_color", palette.bg_edge)
+		_backdrop_material.set_shader_parameter(&"bg_center_color", palette.bg_center)
+		_backdrop_material.set_shader_parameter(&"sigil_color", palette.sigil_color)
+		_backdrop_material.set_shader_parameter(&"sigil_core_color", palette.sigil_core)
+		_backdrop_material.set_shader_parameter(&"glow_color", palette.glow_color)
+		_backdrop_material.set_shader_parameter(&"sigil_intensity", palette.sigil_intensity)
+		_backdrop_material.set_shader_parameter(&"sigil_scale", 1.0)
+		_backdrop_material.set_shader_parameter(&"sigil_points", palette.sigil_points)
+		_sync_preview_backdrop_size()
+
+
+func _sync_preview_backdrop_size() -> void:
+	if _backdrop_material == null or _magic_circle_backdrop == null:
+		return
+	var sz: Vector2 = _magic_circle_backdrop.size
+	if sz.x <= 1.0 or sz.y <= 1.0:
+		sz = Vector2(maxf(1.0, _character_preview.custom_minimum_size.x - 8.0), maxf(1.0, _character_preview.custom_minimum_size.y - 8.0))
+	_backdrop_material.set_shader_parameter(&"card_size", sz)
+
+
+func _on_preview_backdrop_resized() -> void:
+	_sync_preview_backdrop_size()
 
 
 func _get_toasts() -> ToastService:

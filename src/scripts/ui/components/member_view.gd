@@ -1,33 +1,32 @@
 class_name MemberView
 extends PanelContainer
 
-## Hero card displayed inside TeamView showing level, pixel portrait, name, and active squad state.
+## Hero card displayed inside TeamView and other hero grids showing an ornate rarity-themed
+## metallic frame, glowing magic circle backdrop, pixel portrait, class crest, level plaque,
+## uppercase name ribbon, and active squad state.
 
 signal clicked(member_view: MemberView, member: Member)
 
-const ACTIVE_BG_COLOR: Color = Color(0.24, 0.20, 0.29, 1.0)
-const ACTIVE_BORDER_COLOR: Color = Color(0.949, 0.788, 0.298, 1.0)
-const ACTIVE_PORTRAIT_COLOR: Color = Color(0.32, 0.25, 0.20, 1.0)
-const ACTIVE_BAR_COLOR: Color = Color(0.14, 0.12, 0.19, 1.0)
-const ACTIVE_LEVEL_COLOR: Color = Color(0.98, 0.84, 0.38, 1.0)
+const BACKDROP_SHADER: Shader = preload("res://assets/shaders/member_card_backdrop.gdshader")
 const ACTIVE_CREST_MODULATE: Color = Color(1.0, 1.0, 1.0, 1.0)
-
-const INACTIVE_BG_COLOR: Color = Color(0.15, 0.16, 0.23, 1.0)
-const INACTIVE_BORDER_COLOR: Color = Color(0.275, 0.306, 0.412, 1.0)
-const INACTIVE_PORTRAIT_COLOR: Color = Color(0.12, 0.13, 0.19, 1.0)
-const INACTIVE_BAR_COLOR: Color = Color(0.11, 0.12, 0.17, 1.0)
-const INACTIVE_LEVEL_COLOR: Color = Color(0.78, 0.82, 0.90, 1.0)
 const INACTIVE_CREST_MODULATE: Color = Color(0.75, 0.78, 0.85, 1.0)
+const SIGIL_WOBBLE_START_SCALE: float = 0.85
+const SIGIL_WOBBLE_FADE_DURATION: float = 0.22
+const SIGIL_FADEOUT_END_SCALE: float = 0.85
+const SIGIL_FADEOUT_DURATION: float = 0.18
 
 @onready var _card_panel: PanelContainer = %CardPanel
-@onready var _level_bar: PanelContainer = %LevelBar
+@onready var _card_frame: MemberCardFrame = %CardFrame
+@onready var _inner_trim: MemberCardFrame = %InnerTrim
+@onready var _magic_circle_backdrop: ColorRect = %MagicCircleBackdrop
+@onready var _level_bar: MemberCardPlaque = %LevelBar
 @onready var _level_prefix_label: Label = %LevelPrefix
 @onready var _level_label: Label = %Level
 @onready var _character_container: PanelContainer = %CharacterContainer
 @onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
 @onready var _hint_icon: TextureRect = %HintIcon
-@onready var _name_bar: PanelContainer = %NameBar
+@onready var _name_bar: MemberCardPlaque = %NameBar
 @onready var _name_label: Label = %Name
 @onready var _texture_button: TextureButton = %TextureButton
 
@@ -38,7 +37,10 @@ var _has_stat_points_hint: bool = false
 var _has_skill_points_hint: bool = false
 var _equippable_empty_slot_count: int = 0
 var _wobble_tween: Tween = null
+var _sigil_tween: Tween = null
 var _hints_enabled: bool = true
+var _card_palette: MemberCardPalette = MemberCardPalette.for_rarity_type(ItemEnums.RarityType.COMMON, true)
+var _backdrop_material: ShaderMaterial = null
 
 var is_active: bool:
 	get:
@@ -74,6 +76,30 @@ func get_member() -> Member:
 
 func get_class_crest_icon() -> TextureRect:
 	return _class_crest_icon
+
+
+func get_card_palette() -> MemberCardPalette:
+	return _card_palette
+
+
+func get_card_frame() -> MemberCardFrame:
+	return _card_frame
+
+
+func get_inner_trim() -> MemberCardFrame:
+	return _inner_trim
+
+
+func get_level_plaque() -> MemberCardPlaque:
+	return _level_bar
+
+
+func get_name_plaque() -> MemberCardPlaque:
+	return _name_bar
+
+
+func get_magic_circle_backdrop() -> ColorRect:
+	return _magic_circle_backdrop
 
 
 func set_inventory(inventory: Inventory) -> void:
@@ -145,8 +171,47 @@ func play_wobble() -> void:
 				_card_panel.rotation_degrees = 0.0
 	).play()
 
+	if _backdrop_material != null and _card_palette != null and _card_palette.sigil_intensity > 0.001:
+		var target_intensity: float = _card_palette.sigil_intensity
+		_kill_sigil_tween()
+		_set_sigil_intensity(0.0)
+		_set_sigil_scale(SIGIL_WOBBLE_START_SCALE)
+		_sigil_tween = create_tween().set_parallel(true)
+		_sigil_tween.tween_method(_set_sigil_intensity, 0.0, target_intensity, SIGIL_WOBBLE_FADE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_sigil_tween.tween_method(_set_sigil_scale, SIGIL_WOBBLE_START_SCALE, 1.0, SIGIL_WOBBLE_FADE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func play_sigil_fade_out() -> void:
+	if not is_node_ready() or _backdrop_material == null:
+		return
+	_kill_sigil_tween()
+	var rarity_obj: Rarity = _data.character.rarity if (_data != null and _data.character != null) else null
+	var active_pal: MemberCardPalette = MemberCardPalette.for_rarity(rarity_obj, true)
+	_backdrop_material.set_shader_parameter(&"sigil_color", active_pal.sigil_color)
+	_backdrop_material.set_shader_parameter(&"sigil_core_color", active_pal.sigil_core)
+	_backdrop_material.set_shader_parameter(&"glow_color", active_pal.glow_color)
+	_backdrop_material.set_shader_parameter(&"sigil_points", active_pal.sigil_points)
+	_set_sigil_intensity(1.0)
+	_set_sigil_scale(1.0)
+	_sigil_tween = create_tween().set_parallel(true)
+	_sigil_tween.tween_method(_set_sigil_intensity, 1.0, 0.0, SIGIL_FADEOUT_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_sigil_tween.tween_method(_set_sigil_scale, 1.0, SIGIL_FADEOUT_END_SCALE, SIGIL_FADEOUT_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_sigil_tween.finished.connect(
+		func() -> void:
+			if is_instance_valid(self):
+				_set_sigil_intensity(0.0)
+				_set_sigil_scale(1.0)
+	)
+
 
 func _ready() -> void:
+	_backdrop_material = ShaderMaterial.new()
+	_backdrop_material.shader = BACKDROP_SHADER
+	_magic_circle_backdrop.material = _backdrop_material
+	if not _magic_circle_backdrop.resized.is_connected(_on_backdrop_resized):
+		_magic_circle_backdrop.resized.connect(_on_backdrop_resized)
+	_sync_backdrop_card_size()
+
 	ButtonFeedback.attach(_texture_button, "ui_click", HapticsService.Preset.TAP)
 	if not _texture_button.pressed.is_connected(_on_pressed):
 		_texture_button.pressed.connect(_on_pressed)
@@ -158,6 +223,9 @@ func _exit_tree() -> void:
 	if _wobble_tween != null and _wobble_tween.is_valid():
 		_wobble_tween.kill()
 	_wobble_tween = null
+	_kill_sigil_tween()
+	if _magic_circle_backdrop != null and is_instance_valid(_magic_circle_backdrop) and _magic_circle_backdrop.resized.is_connected(_on_backdrop_resized):
+		_magic_circle_backdrop.resized.disconnect(_on_backdrop_resized)
 	if _texture_button != null and is_instance_valid(_texture_button) and _texture_button.pressed.is_connected(_on_pressed):
 		_texture_button.pressed.disconnect(_on_pressed)
 	_disconnect_member_signals()
@@ -170,11 +238,12 @@ func _apply_data() -> void:
 	if _data == null or _data.character == null:
 		_class_crest_icon.texture = null
 		_class_crest_icon.visible = false
+		_apply_palette(MemberCardPalette.for_rarity(null, false))
 		_update_hint_badges()
 		return
 	var character: Character = _data.character
 	_update_level_text()
-	_name_label.text = character.display_name
+	_name_label.text = character.display_name.to_upper()
 	var crest_tex: Texture2D = _resolve_crest_texture(character)
 	_class_crest_icon.texture = crest_tex
 	_class_crest_icon.visible = (crest_tex != null)
@@ -207,43 +276,74 @@ func _apply_active_state_visuals() -> void:
 	if _data == null:
 		return
 	var active: bool = _data.is_active
-
-	var card_style: StyleBoxFlat = StyleBoxFlat.new()
-	card_style.bg_color = ACTIVE_BG_COLOR if active else INACTIVE_BG_COLOR
-	card_style.border_color = ACTIVE_BORDER_COLOR if active else INACTIVE_BORDER_COLOR
-	card_style.border_width_left = 4
-	card_style.border_width_top = 4
-	card_style.border_width_right = 4
-	card_style.border_width_bottom = 4
-	card_style.corner_radius_top_left = 6
-	card_style.corner_radius_top_right = 6
-	card_style.corner_radius_bottom_left = 6
-	card_style.corner_radius_bottom_right = 6
-	_card_panel.add_theme_stylebox_override(&"panel", card_style)
-
 	var rarity_obj: Rarity = _data.character.rarity if _data.character != null else null
-	var rarity_color: Color = RarityColorMapper.map(rarity_obj, 1.0 if active else 0.78)
-	var base_portrait_color: Color = ACTIVE_PORTRAIT_COLOR if active else INACTIVE_PORTRAIT_COLOR
-	var portrait_style: StyleBoxFlat = StyleBoxFlat.new()
-	portrait_style.bg_color = base_portrait_color.lerp(RarityColorMapper.map(rarity_obj, 1.0), 0.20 if active else 0.12)
-	portrait_style.border_color = rarity_color
-	portrait_style.border_width_left = 3
-	portrait_style.border_width_top = 3
-	portrait_style.border_width_right = 3
-	portrait_style.border_width_bottom = 3
-	_character_container.add_theme_stylebox_override(&"panel", portrait_style)
-
-	var bar_style: StyleBoxFlat = StyleBoxFlat.new()
-	bar_style.bg_color = ACTIVE_BAR_COLOR if active else INACTIVE_BAR_COLOR
-	_level_bar.add_theme_stylebox_override(&"panel", bar_style)
-	_name_bar.add_theme_stylebox_override(&"panel", bar_style)
-
-	var lvl_color: Color = ACTIVE_LEVEL_COLOR if active else INACTIVE_LEVEL_COLOR
-	_level_prefix_label.add_theme_color_override(&"font_color", lvl_color)
-	_level_label.add_theme_color_override(&"font_color", lvl_color)
-	_name_label.add_theme_color_override(&"font_color", RarityColorMapper.map(rarity_obj, 1.0 if active else 0.85))
-	_character_visuals.modulate = Color.WHITE if active else Color(0.75, 0.78, 0.85, 0.85)
+	var palette: MemberCardPalette = MemberCardPalette.for_rarity(rarity_obj, active)
+	_apply_palette(palette)
+	_character_visuals.modulate = Color.WHITE if active else Color(0.78, 0.81, 0.88, 0.90)
 	_class_crest_icon.modulate = ACTIVE_CREST_MODULATE if active else INACTIVE_CREST_MODULATE
+
+
+func _apply_palette(palette: MemberCardPalette) -> void:
+	_card_palette = palette
+	if _card_frame != null:
+		_card_frame.set_palette(palette)
+	if _inner_trim != null:
+		_inner_trim.set_palette(palette)
+	if _level_bar != null:
+		_level_bar.set_palette(palette)
+	if _name_bar != null:
+		_name_bar.set_palette(palette)
+
+	if _backdrop_material != null:
+		_kill_sigil_tween()
+		_backdrop_material.set_shader_parameter(&"bg_edge_color", palette.bg_edge)
+		_backdrop_material.set_shader_parameter(&"bg_center_color", palette.bg_center)
+		_backdrop_material.set_shader_parameter(&"sigil_color", palette.sigil_color)
+		_backdrop_material.set_shader_parameter(&"sigil_core_color", palette.sigil_core)
+		_backdrop_material.set_shader_parameter(&"glow_color", palette.glow_color)
+		_backdrop_material.set_shader_parameter(&"sigil_intensity", palette.sigil_intensity)
+		_backdrop_material.set_shader_parameter(&"sigil_scale", 1.0)
+		_backdrop_material.set_shader_parameter(&"sigil_points", palette.sigil_points)
+		_sync_backdrop_card_size()
+
+	_apply_plaque_label_style(_level_prefix_label, palette)
+	_apply_plaque_label_style(_level_label, palette)
+	_apply_plaque_label_style(_name_label, palette)
+
+
+func _apply_plaque_label_style(label: Label, palette: MemberCardPalette) -> void:
+	if label == null:
+		return
+	label.add_theme_color_override(&"font_color", palette.plaque_text)
+	label.add_theme_color_override(&"font_shadow_color", palette.plaque_text_shadow)
+	label.add_theme_constant_override(&"shadow_offset_x", 0)
+	label.add_theme_constant_override(&"shadow_offset_y", 1)
+	label.add_theme_constant_override(&"outline_size", 0)
+
+
+func _kill_sigil_tween() -> void:
+	if _sigil_tween != null and _sigil_tween.is_valid():
+		_sigil_tween.kill()
+	_sigil_tween = null
+
+
+func _set_sigil_intensity(value: float) -> void:
+	if _backdrop_material != null:
+		_backdrop_material.set_shader_parameter(&"sigil_intensity", value)
+
+
+func _set_sigil_scale(value: float) -> void:
+	if _backdrop_material != null:
+		_backdrop_material.set_shader_parameter(&"sigil_scale", value)
+
+
+func _sync_backdrop_card_size() -> void:
+	if _backdrop_material == null or _magic_circle_backdrop == null:
+		return
+	var sz: Vector2 = _magic_circle_backdrop.size
+	if sz.x <= 1.0 or sz.y <= 1.0:
+		sz = Vector2(maxf(1.0, size.x - 24.0), maxf(1.0, size.y - 24.0))
+	_backdrop_material.set_shader_parameter(&"card_size", sz)
 
 
 func _update_hint_badges() -> void:
@@ -344,6 +444,10 @@ func _on_pressed() -> void:
 	clicked.emit(self, _data)
 
 
+func _on_backdrop_resized() -> void:
+	_sync_backdrop_card_size()
+
+
 func _on_active_state_changed(_active_state: bool) -> void:
 	_apply_active_state_visuals()
 
@@ -358,6 +462,10 @@ func _on_stat_points_changed() -> void:
 
 
 func _on_character_changed() -> void:
+	if _data != null and _data.character != null and is_node_ready():
+		_name_label.text = _data.character.display_name.to_upper()
+		_update_level_text()
+		_apply_active_state_visuals()
 	_update_hint_badges()
 
 

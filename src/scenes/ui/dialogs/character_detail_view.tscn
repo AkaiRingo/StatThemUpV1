@@ -8,6 +8,11 @@
 [ext_resource type="Script" path="res://scripts/ui/components/equipment_group_view.gd" id="6_equip_group"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui_arrow_left.png" id="7_arrow_left"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui_arrow_right.png" id="8_arrow_right"]
+[ext_resource type="Shader" path="res://assets/shaders/member_card_backdrop.gdshader" id="9_backdrop_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_preview_backdrop"]
+resource_local_to_scene = true
+shader = ExtResource("9_backdrop_shader")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_points_badge"]
 content_margin_left = 8.0
@@ -83,8 +88,15 @@ theme_override_constants/separation = 20
 unique_name_in_owner = true
 custom_minimum_size = Vector2(204, 204)
 clip_contents = true
+clip_children = 2
 layout_mode = 2
 theme_type_variation = &"InsetPanel"
+
+[node name="MagicCircleBackdrop" type="ColorRect" parent="MarginContainer/VBoxContainer/TopHeaderRow/CharacterPreview"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_preview_backdrop")
+layout_mode = 2
+mouse_filter = 2
 
 [node name="PreviewCenter" type="CenterContainer" parent="MarginContainer/VBoxContainer/TopHeaderRow/CharacterPreview"]
 layout_mode = 2

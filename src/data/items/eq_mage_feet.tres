@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="ArmorDefinition" format=3]
+[gd_resource type="Resource" script_class="ArmorDefinition" format=3 uid="uid://cnm5f83nngp16"]
 
 [ext_resource type="Script" uid="uid://dd0pnw0m1d4t4" path="res://scripts/core/domain/inventory/armor_definition.gd" id="1_armor_def"]
-[ext_resource type="Texture2D" path="res://assets/icons/icon_mage_feet.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://bi4x5yqh5c7pi" path="res://assets/icons/icon_mage_feet.png" id="2_icon"]
 [ext_resource type="Resource" uid="uid://bxjdwt1e5qbjn" path="res://data/rarities/all_rarities_profile.tres" id="3_profile"]
 [ext_resource type="Script" uid="uid://c4sbcwjl6ubjo" path="res://scripts/core/domain/inventory/scrap_profile.gd" id="4_scrap_profile"]
 [ext_resource type="Script" uid="uid://bwfs7nysbulk8" path="res://scripts/core/domain/inventory/scrap_yield_entry.gd" id="5_scrap_entry"]
 [ext_resource type="Resource" uid="uid://bq3axrcdl4f2p" path="res://data/items/mat_iron_scrap.tres" id="6_iron_scrap"]
 [ext_resource type="Script" uid="uid://3xilcncvkxy8" path="res://scripts/core/domain/inventory/equipment_visual.gd" id="7_eq_visual"]
-[ext_resource type="Texture2D" path="res://assets/sprites/equipment/chibi/mage_feet.png" id="8_overlay"]
+[ext_resource type="Texture2D" uid="uid://xlhr07cj7ar1" path="res://assets/sprites/equipment/chibi/mage_feet.png" id="8_overlay"]
 
 [sub_resource type="Resource" id="Resource_scrap_iron"]
 script = ExtResource("5_scrap_entry")

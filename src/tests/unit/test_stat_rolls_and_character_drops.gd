@@ -576,9 +576,23 @@ func test_character_rarity_ui_visuals_localization_and_team_sorting() -> void:
 	assert_eq(m_views[0].display_name, "Beta") # Active Mythic
 	assert_eq(m_views[1].display_name, "Alpha") # Active Rare
 	assert_eq(m_views[2].display_name, "Zeta") # Inactive Epic
-	var myth_portrait_style: StyleBoxFlat = (m_views[0].get_node("%CharacterContainer") as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_eq(myth_portrait_style.border_color, RarityColorMapper.map(myth_ch.rarity, 1.0))
-	assert_eq((m_views[0].get_node("%Name") as Label).get_theme_color(&"font_color"), RarityColorMapper.map(myth_ch.rarity, 1.0))
+	var myth_palette: MemberCardPalette = m_views[0].get_card_palette()
+	var rare_palette: MemberCardPalette = m_views[1].get_card_palette()
+	var epic_palette: MemberCardPalette = m_views[2].get_card_palette()
+	assert_eq(m_views[0].get_card_frame().get_palette(), myth_palette)
+	assert_eq(m_views[0].get_inner_trim().get_palette(), myth_palette)
+	assert_eq(m_views[0].get_level_plaque().get_palette(), myth_palette)
+	assert_eq(m_views[0].get_name_plaque().get_palette(), myth_palette)
+	assert_eq(myth_palette.rarity_type, ItemEnums.RarityType.MYTHIC)
+	assert_eq(rare_palette.rarity_type, ItemEnums.RarityType.RARE)
+	assert_eq(epic_palette.rarity_type, ItemEnums.RarityType.EPIC)
+	assert_ne(myth_palette.frame_mid, rare_palette.frame_mid)
+	assert_ne(rare_palette.frame_mid, epic_palette.frame_mid)
+	assert_ne(myth_palette.plaque_bg, epic_palette.plaque_bg)
+	assert_eq((m_views[0].get_node("%Name") as Label).text, "BETA")
+	assert_eq((m_views[0].get_node("%Name") as Label).get_theme_color(&"font_color"), myth_palette.plaque_text)
+	assert_eq((m_views[0].get_node("%Name") as Label).get_theme_constant(&"outline_size"), 0)
+	assert_eq(myth_palette.rarity_accent, RarityColorMapper.map(myth_ch.rarity, 1.0))
 
 	# 5. PartyUnitCard styles PortraitBg border with character rarity color
 	var card: PartyUnitCard = PARTY_CARD_SCENE.instantiate() as PartyUnitCard

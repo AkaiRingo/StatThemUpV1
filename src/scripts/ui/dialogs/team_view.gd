@@ -203,6 +203,8 @@ func _on_member_clicked(member_view: MemberView, member: Member) -> void:
 	var result: MemberToggleResult = _toggle_member_in_formation(member)
 	if result.was_activated and member_view != null:
 		member_view.play_wobble()
+	elif result.was_deactivated and member_view != null:
+		member_view.play_sigil_fade_out()
 
 
 func _on_formation_member_moved(member: Member, new_position: Vector2) -> void:
