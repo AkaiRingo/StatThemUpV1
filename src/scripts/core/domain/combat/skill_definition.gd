@@ -556,6 +556,36 @@ static func _ensure_catalog() -> void:
 				SkillEffectData.apply_status("slow", 2, 0.75),
 			],
 		},
+		{
+			"id": "enemy_feral_bite",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_FERAL_BITE_NAME",
+			"description_key": "SKILL_ENEMY_FERAL_BITE_DESC",
+			"icon_path": "res://assets/icons/icon_skill_valiant_cleave.png",
+			"mana_cost": 18,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.SINGLE_ENEMY,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.PHYSICAL, StatEnums.Type.P_DAMAGE, 1.30, 0, 15),
+				SkillEffectData.apply_status("def_down", 2, 0.70),
+			],
+		},
+		{
+			"id": "enemy_alpha_howl",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_ALPHA_HOWL_NAME",
+			"description_key": "SKILL_ENEMY_ALPHA_HOWL_DESC",
+			"icon_path": "res://assets/icons/icon_skill_wind_stride.png",
+			"mana_cost": 30,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.ALL_ALLIES,
+			"effects": [
+				SkillEffectData.apply_status("atk_up", 2, 1.0),
+				SkillEffectData.apply_status("haste", 2, 1.0),
+			],
+		},
 	]
 
 	for e_cfg: Dictionary in enemy_configs:

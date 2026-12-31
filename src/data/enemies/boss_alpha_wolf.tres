@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/enemy_alpha_wolf.png" id="2_sprite"]
+
+[resource]
+script = ExtResource("1_enemy_def")
+id = "boss_alpha_wolf"
+name_key = "ENEMY_BOSS_ALPHA_WOLF_NAME"
+archetype_class_id = "knight"
+visual_tint = Color(1, 1, 1, 1)
+sprite_texture = ExtResource("2_sprite")
+is_boss = true
+target_preference = 3
+formation_role = "front"
+base_stats = Dictionary[int, int]({
+0: 275,
+1: 120,
+4: 26,
+6: 14,
+10: 11,
+11: 9,
+15: 16,
+16: 12,
+17: 11,
+20: 10
+})
+skill_ids = Array[String](["enemy_alpha_howl", "enemy_feral_bite"])
+base_exp_reward = 105
+base_aurum_reward = 65

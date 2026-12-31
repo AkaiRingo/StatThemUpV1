@@ -22,7 +22,7 @@ enum DeliveryMode {
 const MAX_STATUS_OVERLAYS_PER_UNIT: int = 3
 const PROJECTILE_PACE_SCALE: float = 0.90
 const ABILITY_PACE_SCALE: float = 0.90
-const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker"]
+const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker", "wolf", "boss_alpha_wolf"]
 const POISON_SPITTER_ENEMY_IDS: Array[String] = ["purple_slime"]
 const IMPACT_CENTER_VFX_NAMES: Array[String] = [
 	"spark_burst",
@@ -414,6 +414,29 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_poison_splash",
 		"impact_scale": 2.2,
 		"impact_speed_scale": 1.0,
+	},
+	"enemy_feral_bite": {
+		"delivery": DeliveryMode.MELEE_LEAP,
+		"cast_accent_color": Color(0.95, 0.36, 0.30, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.25,
+		"cast_vfx": "vfx_melee_slash",
+		"cast_scale": 2.35,
+		"cast_speed_scale": 1.1,
+		"cast_tint": Color(0.95, 0.38, 0.32, 1.0),
+		"impact_vfx": "vfx_impact_hit",
+		"impact_scale": 2.3,
+		"impact_tint": Color(1.0, 0.48, 0.38, 1.0),
+	},
+	"enemy_alpha_howl": {
+		"delivery": DeliveryMode.TARGET_VFX,
+		"cast_accent_color": Color(1.0, 0.72, 0.34, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.45,
+		"impact_vfx": "vfx_wind_stride",
+		"impact_scale": 2.5,
+		"impact_tint": Color(1.0, 0.74, 0.36, 1.0),
+		"impact_additive": false,
 	},
 }
 

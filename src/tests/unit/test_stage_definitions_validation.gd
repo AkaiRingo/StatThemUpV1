@@ -331,6 +331,23 @@ func test_schema_validator_rejects_typos_gaps_bad_refs_and_invalid_contracts() -
 	assert_true(s10_mat_ids.has("mat_slime_king_essence"))
 	assert_eq(enc_s3.drop_table.get_eligible_material_chance_drops(3, false).size(), 1)
 
+	# Wolf chapter 1-11..1-20 drop wiring check
+	var enc_s11: StageEncounter = woods.build_encounter(11)
+	var enc_s20: StageEncounter = woods.build_encounter(20)
+	var s11_entry_ids: Array[String] = []
+	for e: StageDropEntry in enc_s11.drop_table.get_eligible_entries(11, false):
+		s11_entry_ids.append(e.item_definition_id)
+	assert_true(s11_entry_ids.has("mat_wolf_pelt"))
+	var s11_mat_ids: Array[String] = []
+	for me: MaterialChanceDropEntry in enc_s11.drop_table.get_eligible_material_chance_drops(11, false):
+		s11_mat_ids.append(me.item_definition_id)
+	assert_true(s11_mat_ids.has("mat_wolf_fang"))
+	var s20_mat_ids: Array[String] = []
+	for me: MaterialChanceDropEntry in enc_s20.drop_table.get_eligible_material_chance_drops(20, true):
+		s20_mat_ids.append(me.item_definition_id)
+	assert_true(s20_mat_ids.has("mat_wolf_fang"))
+	assert_true(s20_mat_ids.has("mat_alpha_wolf_claw"))
+
 
 func test_loader_spawn_overrides_drop_tables_and_graceful_invalid_fallbacks() -> void:
 	# Missing chapter path & missing drop table ID return gracefully

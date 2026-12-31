@@ -872,23 +872,27 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 	var c_none: Character = Character.new("h_none", "Bram", 0, "", 0, "knight")
 	c_none.equipment_group.swap_or_add_equipment(helm_equipped)
 	c_none.equipment_group.swap_or_add_equipment(chest_equipped)
-	# c_stat: inactive, 2 stat points, HEAD + CHEST occupied -> stat "+2" only
+	# c_stat: active, 2 stat points, HEAD + CHEST occupied -> stat "+2" only
 	var c_stat: Character = Character.new("h_stat", "Cora", 0, "", 2, "ranger")
 	c_stat.equipment_group.swap_or_add_equipment(Armor.new(helm_def, common, null, "h_helm_eq2"))
 	c_stat.equipment_group.swap_or_add_equipment(Armor.new(chest_def, common, null, "h_chest_eq2"))
-	# c_equip: inactive, 0 stat points, all slots empty -> equip "2" only
+	# c_equip: active, 0 stat points, all slots empty -> equip "2" only
 	var c_equip: Character = Character.new("h_equip", "Dusk", 0, "", 0, "cleric")
-	# c_skill: inactive, Lv. 3 (1 unspent skill point), 0 stat points, HEAD + CHEST occupied -> skill point hint only
+	# c_skill: active, Lv. 3 (1 unspent skill point), 0 stat points, HEAD + CHEST occupied -> skill point hint only
 	var c_skill: Character = Character.new("h_skill", "Eira", ExpTable.get_xp_for_level(3), "", 0, "mage")
 	c_skill.equipment_group.swap_or_add_equipment(Armor.new(helm_def, common, null, "h_helm_eq3"))
 	c_skill.equipment_group.swap_or_add_equipment(Armor.new(chest_def, common, null, "h_chest_eq3"))
+	# c_inactive: inactive, unspent stat & skill points, all slots empty -> hints hidden while benched
+	var c_inactive: Character = Character.new("h_inactive", "Faye", ExpTable.get_xp_for_level(3), "", 2, "knight")
+	var inactive_member: Member = Member.new(c_inactive, false, -1)
 
 	var team: Team = Team.new([
 		Member.new(c_both, true, 0),
 		Member.new(c_none, true, 1),
-		Member.new(c_stat, false, -1),
-		Member.new(c_equip, false, -1),
-		Member.new(c_skill, false, -1),
+		Member.new(c_stat, true, 2),
+		Member.new(c_equip, true, 3),
+		Member.new(c_skill, true, 4),
+		inactive_member,
 	], "hint_team")
 
 	var local_dialogs: DialogService = DialogService.new()
@@ -915,6 +919,15 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 	var mv_stat: MemberView = by_id["h_stat"] as MemberView
 	var mv_equip: MemberView = by_id["h_equip"] as MemberView
 	var mv_skill: MemberView = by_id["h_skill"] as MemberView
+	var mv_inactive: MemberView = by_id["h_inactive"] as MemberView
+
+	assert_false(mv_inactive.is_active)
+	assert_false(mv_inactive.has_stat_points_hint())
+	assert_false(mv_inactive.has_skill_points_hint())
+	assert_false(mv_inactive.has_equipment_hint())
+	assert_false(mv_inactive.has_any_hint())
+	assert_false(mv_inactive.get_hint_icon().visible)
+	assert_eq(mv_inactive.get_equippable_empty_slot_count(), 0)
 
 	assert_true(mv_both.has_stat_points_hint())
 	assert_true(mv_both.has_equipment_hint())
@@ -1004,6 +1017,21 @@ func test_member_view_and_team_view_stat_and_empty_equipment_slot_hints() -> voi
 	assert_true(mv_both.get_hint_icon().visible)
 	assert_eq(mv_both.get_equippable_empty_slot_count(), 1)
 	assert_eq(mv_equip.get_equippable_empty_slot_count(), 2)
+
+	# Live reactivity: activating benched hero reveals hints, deactivating hides them again
+	assert_gte(team.try_activate_member(inactive_member), 0)
+	await get_tree().process_frame
+	assert_true(mv_inactive.is_active)
+	assert_true(mv_inactive.has_stat_points_hint())
+	assert_true(mv_inactive.has_skill_points_hint())
+	assert_true(mv_inactive.has_equipment_hint())
+	assert_true(mv_inactive.has_any_hint())
+	assert_true(mv_inactive.get_hint_icon().visible)
+	assert_true(team.deactivate_member(inactive_member))
+	await get_tree().process_frame
+	assert_false(mv_inactive.is_active)
+	assert_false(mv_inactive.has_any_hint())
+	assert_false(mv_inactive.get_hint_icon().visible)
 
 	# Clicking hero in TeamView passes TeamView's inventory into CharacterDetailView
 	(mv_equip.get_node("%TextureButton") as TextureButton).pressed.emit()

@@ -354,7 +354,9 @@ func test_city_view_layout_localization_and_dialog_buttons() -> void:
 func test_team_button_notification_badge_tracks_actionable_members() -> void:
 	var nav: BottomNavigationView = BOTTOM_NAV_SCENE.instantiate() as BottomNavigationView
 	var hero: Character = Character.new("bn_hero", "Mona", 0, "", 0, "knight")
-	var test_team: Team = Team.new([Member.new(hero, true, 0)], "bn_team")
+	var benched: Character = Character.new("bn_benched", "Taro", ExpTable.get_xp_for_level(3), "", 2, "ranger")
+	var benched_member: Member = Member.new(benched, false, -1)
+	var test_team: Team = Team.new([Member.new(hero, true, 0), benched_member], "bn_team")
 	var empty_inv: Inventory = Inventory.new(20, Wallet.new(0))
 	nav.set_team(test_team)
 	nav.set_inventory(empty_inv)
@@ -366,7 +368,7 @@ func test_team_button_notification_badge_tracks_actionable_members() -> void:
 	assert_false(team_btn.is_badge_visible())
 	assert_eq(team_btn.get_badge_count(), 0)
 
-	# Stat points available -> badge shows "!"
+	# Stat points available on active hero -> badge shows "!" (count 1, inactive benched ignored)
 	hero.progression.add_experience(100)
 	var gained_pts: int = hero.progression.available_stat_points
 	assert_gt(gained_pts, 0)
@@ -374,12 +376,24 @@ func test_team_button_notification_badge_tracks_actionable_members() -> void:
 	assert_true(team_btn.is_badge_visible())
 	assert_eq(team_btn.get_badge_count(), 1)
 
-	# Spend stat points -> badge hides
+	# Spend stat points -> badge hides (inactive benched still ignored)
 	assert_true(hero.spend_stat_point(StatEnums.Type.STRENGTH, gained_pts))
 	await get_tree().process_frame
 	assert_false(team_btn.is_badge_visible())
+	assert_eq(team_btn.get_badge_count(), 0)
 
-	# Equippable item added for an empty slot -> badge shows "!"
+	# Activating benched hero counts it immediately; deactivating hides the badge again
+	assert_gte(test_team.try_activate_member(benched_member), 0)
+	await get_tree().process_frame
+	assert_true(team_btn.is_badge_visible())
+	assert_eq(team_btn.get_badge_count(), 1)
+
+	assert_true(test_team.deactivate_member(benched_member))
+	await get_tree().process_frame
+	assert_false(team_btn.is_badge_visible())
+	assert_eq(team_btn.get_badge_count(), 0)
+
+	# Equippable item added for an empty slot -> badge shows "!" with count 1 (only active hero counted)
 	var catalog: ItemCatalog = ItemRegistry.load_default_catalog()
 	var reg: ItemRegistry = ItemRegistry.from_catalog(catalog)
 	var helm_def: ArmorDefinition = reg.get_definition("eq_iron_helm") as ArmorDefinition
@@ -387,9 +401,73 @@ func test_team_button_notification_badge_tracks_actionable_members() -> void:
 	assert_true(empty_inv.try_add_item(ItemQuantityPair.new(Armor.new(helm_def, rare), 1)).is_success)
 	await get_tree().process_frame
 	assert_true(team_btn.is_badge_visible())
+	assert_eq(team_btn.get_badge_count(), 1)
 
 	# Cleanup disconnects signals cleanly
 	nav.get_parent().remove_child(nav)
 	assert_false(test_team.changed.is_connected(Callable(nav, "_refresh_team_badge")))
 	assert_false(empty_inv.changed.is_connected(Callable(nav, "_refresh_inventory_badge")))
 	nav.queue_free()
+
+
+func test_building_dialogs_display_interior_header_banners() -> void:
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+
+	var nav: BottomNavigationView = BOTTOM_NAV_SCENE.instantiate() as BottomNavigationView
+	nav.set_dialog_service(local_dialogs)
+	add_child_autofree(nav)
+
+	(nav.get_node("%CityButton") as BaseButton).pressed.emit()
+	var city_view: CityView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as CityView
+	assert_not_null(city_view)
+
+	var checks: Array[Dictionary] = [
+		{
+			"node": "%TavernButton",
+			"bg_path": "res://assets/backgrounds/bg_tavern.png",
+			"title_key": "MENU_TAVERN",
+		},
+		{
+			"node": "%SmithButton",
+			"bg_path": "res://assets/backgrounds/bg_smith.png",
+			"title_key": "MENU_SMITH",
+		},
+		{
+			"node": "%LibraryButton",
+			"bg_path": "res://assets/backgrounds/bg_library.png",
+			"title_key": "MENU_LIBRARY",
+		},
+	]
+
+	for check: Dictionary in checks:
+		var btn: Button = city_view.get_node(str(check["node"])) as Button
+		btn.pressed.emit()
+		await get_tree().process_frame
+		var top_dlg: DialogView = local_dialogs.get_current_dialog()
+		assert_not_null(top_dlg)
+		var sub_content: Control = top_dlg.get_content_container().get_child(0) as Control
+		assert_not_null(sub_content)
+
+		var header_banner: Control = sub_content.get_node("%HeaderBanner") as Control
+		assert_not_null(header_banner)
+		assert_true(header_banner.visible)
+		assert_gte(header_banner.size.y, 240.0)
+
+		var banner_tex: TextureRect = sub_content.get_node("%BannerTexture") as TextureRect
+		assert_not_null(banner_tex)
+		assert_true(banner_tex.visible)
+		assert_not_null(banner_tex.texture)
+		assert_eq(banner_tex.texture.resource_path, str(check["bg_path"]))
+		assert_eq(banner_tex.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+		assert_eq(banner_tex.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+
+		var title_lbl: Label = sub_content.get_node("%TitleLabel") as Label
+		assert_not_null(title_lbl)
+		assert_eq(title_lbl.text, str(check["title_key"]))
+		assert_true(header_banner.is_ancestor_of(title_lbl))
+
+		local_dialogs.close_current()
+		await get_tree().process_frame
+
+	local_dialogs.close_all()

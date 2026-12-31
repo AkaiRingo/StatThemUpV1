@@ -322,7 +322,7 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 	assert_not_null(catalog)
 	assert_not_null(starter)
 	assert_eq(catalog.rarities.size(), 6)
-	assert_eq(catalog.definitions.size(), 41)
+	assert_eq(catalog.definitions.size(), 44)
 
 	var registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
 	var legendary: Rarity = registry.get_rarity(ItemEnums.RarityType.LEGENDARY)
@@ -342,6 +342,9 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 		{"id": "mat_slime_core", "rarity": ItemEnums.RarityType.RARE, "icon": "res://assets/icons/icon_slime_core.png", "en": "Slime Core", "de": "Schleimkern"},
 		{"id": "mat_slime_king_essence", "rarity": ItemEnums.RarityType.EPIC, "icon": "res://assets/icons/icon_slime_king_essence.png", "en": "Slime King Essence", "de": "Essenz des Schleimkönigs"},
 		{"id": "key_stone_mountains", "rarity": ItemEnums.RarityType.EPIC, "icon": "res://assets/icons/icon_key_stone_mountains.png", "en": "Key to Stone Mountains", "de": "Schlüssel zum Steingebirge"},
+		{"id": "mat_wolf_pelt", "rarity": ItemEnums.RarityType.COMMON, "icon": "res://assets/icons/icon_wolf_pelt.png", "en": "Wolf Pelt", "de": "Wolfsfell"},
+		{"id": "mat_wolf_fang", "rarity": ItemEnums.RarityType.RARE, "icon": "res://assets/icons/icon_wolf_fang.png", "en": "Sharp Wolf Fang", "de": "Scharfer Wolfszahn"},
+		{"id": "mat_alpha_wolf_claw", "rarity": ItemEnums.RarityType.EPIC, "icon": "res://assets/icons/icon_alpha_wolf_claw.png", "en": "Alpha Wolf Claw", "de": "Klaue des Alphawolfs"},
 	]
 	for fi: Dictionary in fixed_items:
 		var fid: String = str(fi["id"])

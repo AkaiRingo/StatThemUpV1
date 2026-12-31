@@ -132,6 +132,10 @@ SKILL_ENEMY_CATACLYSM_NAME,Boss Cataclysm,Kataklysmus
 SKILL_ENEMY_CATACLYSM_DESC,"Deals {val_0} to all enemies, inflicts {status:burn} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Verursacht {val_0} an allen Gegnern, bewirkt {status:burn} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
 SKILL_ENEMY_SLIME_SLAM_NAME,Slime Quake,Schleimbeben
 SKILL_ENEMY_SLIME_SLAM_DESC,"Slams into all enemies for {val_0}, inflicts {status:poison} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Schmettert auf alle Gegner für {val_0}, bewirkt {status:poison} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
+SKILL_ENEMY_FERAL_BITE_NAME,Feral Bite,Wilder Biss
+SKILL_ENEMY_FERAL_BITE_DESC,"Deals {val_0}. {chance_1} chance to inflict {status:def_down} ({dur_1}).","Verursacht {val_0}. {chance_1} Chance auf {status:def_down} ({dur_1})."
+SKILL_ENEMY_ALPHA_HOWL_NAME,Alpha Howl,Alpha-Geheul
+SKILL_ENEMY_ALPHA_HOWL_DESC,"Rallies the pack, granting all allies {status:atk_up} ({dur_0}) and {status:haste} ({dur_1}).","Stachelt das Rudel an und gewährt allen Verbündeten {status:atk_up} ({dur_0}) und {status:haste} ({dur_1})."
 STATUS_TAUNT_NAME,Taunt,Spott
 STATUS_TAUNT_DESC,"Forces single-target enemies to attack this unit. +15% Phys. & Magic Defense.","Zwingt Einzelziel-Gegner, diese Einheit anzugreifen. +15% Phys. & Mag. Abwehr."
 STATUS_DEF_UP_NAME,Defense Up,Abwehr +
@@ -182,6 +186,8 @@ ENEMY_BOSS_OBSIDIAN_TYRANT_NAME,Obsidian Tyrant,Obsidian-Tyrann
 ENEMY_GREEN_SLIME_NAME,Green Slime,Grüner Schleim
 ENEMY_PURPLE_SLIME_NAME,Toxic Slime,Giftschleim
 ENEMY_BOSS_SLIME_KING_NAME,Slime King,Schleimkönig
+ENEMY_WOLF_NAME,Woodland Wolf,Waldwolf
+ENEMY_BOSS_ALPHA_WOLF_NAME,Alpha Wolf,Alphawolf
 MAP_WHISPERING_WOODS_NAME,Whispering Woods,Flüsterwald
 MAP_WHISPERING_WOODS_DESC,"Sun-dappled forest trails overrun by raiders and briar beasts.","Sonnige Waldpfade voller Plünderer und Dornenbestien."
 MAP_STONE_MOUNTAINS_NAME,Stone Mountains,Steingebirge

@@ -189,3 +189,9 @@ ITEM_MAT_SLIME_KING_ESSENCE_NAME,Slime King Essence,Essenz des Schleimkönigs
 ITEM_MAT_SLIME_KING_ESSENCE_DESC,"Royal essence dropped exclusively by the Slime King on Stage 1-10.","Königliche Essenz, die exklusiv vom Schleimkönig auf Abschnitt 1-10 fällt."
 ITEM_KEY_STONE_MOUNTAINS_NAME,Key to Stone Mountains,Schlüssel zum Steingebirge
 ITEM_KEY_STONE_MOUNTAINS_DESC,"Use from the inventory to permanently unlock the Stone Mountains map.","Aus dem Inventar benutzen, um die Karte Steingebirge dauerhaft freizuschalten."
+ITEM_MAT_WOLF_PELT_NAME,Wolf Pelt,Wolfsfell
+ITEM_MAT_WOLF_PELT_DESC,"Thick dark fur stripped from woodland wolves in the Whispering Woods.","Dichtes dunkles Fell von Waldwölfen aus dem Flüsterwald."
+ITEM_MAT_WOLF_FANG_NAME,Sharp Wolf Fang,Scharfer Wolfszahn
+ITEM_MAT_WOLF_FANG_DESC,"A razor-sharp fang taken from fierce forest wolves. Used in Library research and crafting.","Ein rasiermesserscharfer Reißzahn wilder Waldwölfe. Genutzt für Forschung und Schmiede."
+ITEM_MAT_ALPHA_WOLF_CLAW_NAME,Alpha Wolf Claw,Klaue des Alphawolfs
+ITEM_MAT_ALPHA_WOLF_CLAW_DESC,"A fearsome silver-edged claw dropped exclusively by the Alpha Wolf on Stage 1-20.","Eine furchterregende silberne Klaue, die exklusiv vom Alphawolf auf Abschnitt 1-20 fällt."

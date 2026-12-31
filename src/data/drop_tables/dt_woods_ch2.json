@@ -2,8 +2,8 @@
   "schema_version": 1,
   "id": "dt_woods_ch2",
   "entries": [
-    { "item_id": "mat_iron_scrap", "weight": 4.2, "min_quantity": 1, "max_quantity": 3, "min_rarity": "common", "max_rarity": "rare" },
-    { "item_id": "mat_apple", "weight": 2.4, "min_quantity": 1, "max_quantity": 2, "min_rarity": "common", "max_rarity": "uncommon" },
-    { "item_id": "eq_iron_helm", "weight": 1.8, "min_quantity": 1, "max_quantity": 1, "min_rarity": "common", "max_rarity": "epic" }
+    { "item_id": "eq_iron_helm", "weight": 1.2, "min_quantity": 1, "max_quantity": 1, "min_rarity": "common", "max_rarity": "epic" },
+    { "item_id": "eq_ranger_helm", "weight": 1.0, "min_quantity": 1, "max_quantity": 1, "min_rarity": "common", "max_rarity": "epic" },
+    { "item_id": "eq_ranger_chest", "weight": 0.9, "min_quantity": 1, "max_quantity": 1, "min_rarity": "common", "max_rarity": "epic" }
   ]
 }

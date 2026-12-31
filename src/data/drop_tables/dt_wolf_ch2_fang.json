@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "dt_wolf_ch2_fang",
+  "material_chance_drops": [
+    {
+      "item_id": "mat_wolf_fang",
+      "drop_chance": 0.1,
+      "min_quantity": 1,
+      "max_quantity": 1,
+      "rarity": "rare",
+      "min_stage": 11,
+      "boss_only": false
+    }
+  ]
+}

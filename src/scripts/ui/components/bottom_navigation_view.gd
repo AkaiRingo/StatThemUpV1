@@ -424,7 +424,7 @@ func _count_actionable_team_members(team: Team, inv: Inventory) -> int:
 		return 0
 	var count: int = 0
 	for member: Member in team.members:
-		if member == null or member.character == null:
+		if member == null or not member.is_active or member.character == null:
 			continue
 		var ch: Character = member.character
 		var has_stat_pts: bool = (ch.progression != null and ch.progression.available_stat_points > 0)

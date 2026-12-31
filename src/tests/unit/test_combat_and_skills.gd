@@ -7,7 +7,7 @@ const STATUS_DETAIL_SCENE: PackedScene = preload("res://scenes/ui/dialogs/status
 
 func test_all_4_classes_have_3_active_skills_with_icons_and_localization() -> void:
 	assert_eq(SkillDefinition.all_hero_skills().size(), 24)
-	assert_eq(SkillDefinition.all_enemy_skills().size(), 5)
+	assert_eq(SkillDefinition.all_enemy_skills().size(), 7)
 
 	var prev_locale: String = TranslationServer.get_locale()
 	for cid: String in ClassVisualProfile.KNOWN_CLASSES:
@@ -215,7 +215,7 @@ func test_all_12_status_effects_localization_icons_and_instance_lifecycle() -> v
 
 func test_enemy_definitions_target_preferences_and_monotonic_scaling() -> void:
 	var all_enemies: Array[EnemyDefinition] = EnemyDefinition.all_definitions()
-	assert_eq(all_enemies.size(), 14)
+	assert_eq(all_enemies.size(), 16)
 
 	var prefs_covered: Dictionary = {}
 	var boss_count: int = 0
@@ -231,7 +231,7 @@ func test_enemy_definitions_target_preferences_and_monotonic_scaling() -> void:
 		assert_ne(enemy.get_localized_name(), enemy.name_key)
 		TranslationServer.set_locale(prev_locale)
 
-	assert_eq(boss_count, 4)
+	assert_eq(boss_count, 5)
 	assert_eq(prefs_covered.size(), 6, "Catalog should cover all 6 TargetPreference modes.")
 
 	var raider: EnemyDefinition = EnemyDefinition.get_by_id("goblin_raider")

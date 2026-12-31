@@ -11,6 +11,8 @@
     "base_roll_count": 2,
     "boss_bonus_rolls": 2,
     "drop_table_ids": [
+      "dt_wolf_ch2_common",
+      "dt_wolf_ch2_fang",
       "dt_woods_ch2"
     ]
   },
@@ -18,34 +20,43 @@
     {
       "stage": 11,
       "type": "battle",
+      "scale_multiplier": 0.95,
       "enemies": [
-        "forest_archer",
-        "goblin_raider",
-        "swamp_shaman"
+        "wolf",
+        "wolf"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 30,
+        "items": [
+          {
+            "item_id": "mat_wolf_pelt",
+            "quantity": 2,
+            "rarity": "common"
+          }
+        ]
       }
     },
     {
       "stage": 12,
       "type": "battle",
+      "scale_multiplier": 0.92,
       "enemies": [
-        "forest_archer",
-        "goblin_raider",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "wolf"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 30
       }
     },
     {
       "stage": 13,
       "type": "battle",
+      "scale_multiplier": 0.96,
       "enemies": [
-        "forest_archer",
-        "goblin_raider",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "wolf"
       ],
       "extra_drops": {
         "rune_drops": [
@@ -56,67 +67,84 @@
         ]
       },
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 30
       }
     },
     {
       "stage": 14,
       "type": "battle",
       "enemies": [
-        "swamp_shaman",
-        "goblin_raider",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "wolf"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 30,
+        "items": [
+          {
+            "item_id": "eq_ranger_helm",
+            "quantity": 1,
+            "rarity": "uncommon"
+          }
+        ]
       }
     },
     {
       "stage": 15,
       "type": "battle",
+      "scale_multiplier": 0.95,
       "enemies": [
-        "forest_archer",
-        "swamp_shaman",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "wolf",
+        "wolf"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 35
       }
     },
     {
       "stage": 16,
       "type": "battle",
+      "scale_multiplier": 0.98,
       "enemies": [
-        "forest_archer",
-        "goblin_raider",
-        "swamp_shaman",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "wolf",
+        "wolf"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 35
       }
     },
     {
       "stage": 17,
       "type": "battle",
       "enemies": [
-        "swamp_shaman",
-        "goblin_raider",
-        "swamp_shaman",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "wolf",
+        "wolf"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 35,
+        "items": [
+          {
+            "item_id": "mat_wolf_fang",
+            "quantity": 1,
+            "rarity": "rare"
+          }
+        ]
       }
     },
     {
       "stage": 18,
       "type": "battle",
       "enemies": [
-        "forest_archer",
-        "swamp_shaman",
-        "swamp_shaman",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "wolf",
+        "wolf"
       ],
       "extra_drops": {
         "rune_drops": [
@@ -127,20 +155,22 @@
         ]
       },
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 35
       }
     },
     {
       "stage": 19,
       "type": "battle",
+      "scale_multiplier": 0.94,
       "enemies": [
-        "forest_archer",
-        "goblin_raider",
-        "swamp_shaman",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "wolf",
+        "wolf",
+        "wolf"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 40
       }
     },
     {
@@ -148,15 +178,41 @@
       "type": "battle",
       "is_boss": true,
       "enemies": [
-        "boss_briar_warlord",
-        "forest_archer",
-        "goblin_raider"
+        {
+          "id": "boss_alpha_wolf",
+          "scale_mult": 1.0,
+          "formation_pos": [
+            0.9,
+            0.5
+          ]
+        },
+        {
+          "id": "wolf",
+          "scale_mult": 0.9
+        },
+        {
+          "id": "wolf",
+          "scale_mult": 0.9
+        }
       ],
       "drop_table_ids": [
+        "dt_wolf_ch2_common",
+        "dt_wolf_ch2_fang_boss",
         "dt_woods_ch2",
         "dt_t1_boss_bonus"
       ],
       "extra_drops": {
+        "material_chance_drops": [
+          {
+            "item_id": "mat_alpha_wolf_claw",
+            "drop_chance": 0.2,
+            "min_quantity": 1,
+            "max_quantity": 1,
+            "rarity": "epic",
+            "min_stage": 20,
+            "boss_only": true
+          }
+        ],
         "character_drops": [
           {
             "class_id": "cleric",
@@ -165,7 +221,14 @@
         ]
       },
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 50,
+        "items": [
+          {
+            "item_id": "eq_ranger_chest",
+            "quantity": 1,
+            "rarity": "rare"
+          }
+        ]
       }
     }
   ]

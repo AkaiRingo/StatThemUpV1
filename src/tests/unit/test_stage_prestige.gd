@@ -140,8 +140,8 @@ func test_wave_reinforcements_overflow_boss_non_duplication_and_6_slot_spacing()
 	for e_def_14: EnemyDefinition in enc_14_p2.enemies:
 		exp_14_sum += e_def_14.calculate_exp_reward(1, 14, mult_14_p2)
 		aurum_14_sum += e_def_14.calculate_aurum_reward(1, 14, mult_14_p2)
-	assert_eq(enc_14_p2.exp_reward, 457)
-	assert_eq(enc_14_p2.aurum_reward, 213)
+	assert_eq(enc_14_p2.exp_reward, 470)
+	assert_eq(enc_14_p2.aurum_reward, 225)
 	assert_eq(enc_14_p2.exp_reward, exp_14_sum)
 	assert_eq(enc_14_p2.aurum_reward, aurum_14_sum)
 

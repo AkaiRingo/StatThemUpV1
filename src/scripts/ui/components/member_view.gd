@@ -356,7 +356,7 @@ func _update_hint_badges() -> void:
 		if _hint_icon != null:
 			_hint_icon.visible = false
 		return
-	if _data == null or _data.character == null:
+	if _data == null or _data.character == null or not _data.is_active:
 		_has_stat_points_hint = false
 		_has_skill_points_hint = false
 		_equippable_empty_slot_count = 0
@@ -450,6 +450,7 @@ func _on_backdrop_resized() -> void:
 
 func _on_active_state_changed(_active_state: bool) -> void:
 	_apply_active_state_visuals()
+	_update_hint_badges()
 
 
 func _on_level_up() -> void:
