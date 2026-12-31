@@ -107,7 +107,9 @@ static func preview_rewards(
 	extra_buff_bonus: float = 0.0,
 	account_state: AccountState = null
 ) -> Dictionary:
-	var eff_exp_mult: float = get_effective_offline_exp_multiplier(exp_multiplier_override, extra_buff_bonus)
+	var mods: GlobalModifiers = GlobalModifierResolver.resolve(account_state)
+	var eff_extra_buff: float = extra_buff_bonus + mods.offline_exp_bonus_pct
+	var eff_exp_mult: float = get_effective_offline_exp_multiplier(exp_multiplier_override, eff_extra_buff)
 	var stage_info: Dictionary = resolve_effective_stage(afk_state, progress)
 	var has_cleared_stage: bool = not stage_info.is_empty()
 	if not has_cleared_stage:
@@ -137,12 +139,9 @@ static func preview_rewards(
 	var eff_stage: int = maxi(1, int(stage_info.get("stage_number", 1)))
 	var eff_prestige: int = PrestigeScaling.clamp_prestige(int(stage_info.get("prestige_level", 0)))
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id) if not eff_map_id.is_empty() else null
-	var exp_bonus_pct: float = LibraryResearchService.get_exp_bonus_pct(account_state)
-	var aurum_bonus_pct: float = LibraryResearchService.get_aurum_bonus_pct(account_state)
-	var drop_chance_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(account_state)
-	var enc: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige, exp_bonus_pct, aurum_bonus_pct, drop_chance_bonus_pct) if map_def != null else null
+	var enc: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige, mods) if map_def != null else null
 	var base_exp_hr: int = enc.exp_reward if enc != null else 0
-	var exp_hr: int = compute_offline_exp_per_victory(base_exp_hr, exp_multiplier_override, extra_buff_bonus)
+	var exp_hr: int = compute_offline_exp_per_victory(base_exp_hr, exp_multiplier_override, eff_extra_buff)
 	var aurum_hr: int = enc.aurum_reward if enc != null else 0
 
 	if afk_state == null:
@@ -218,10 +217,9 @@ static func claim_rewards(
 	var map_def: MapDefinition = MapDefinition.get_by_id(eff_map_id)
 	if map_def == null:
 		return AfkClaimResult.new()
-	var exp_bonus_pct: float = LibraryResearchService.get_exp_bonus_pct(account_state)
-	var aurum_bonus_pct: float = LibraryResearchService.get_aurum_bonus_pct(account_state)
-	var drop_chance_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(account_state)
-	var encounter: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige, exp_bonus_pct, aurum_bonus_pct, drop_chance_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifierResolver.resolve(account_state)
+	var eff_extra_buff: float = extra_buff_bonus + mods.offline_exp_bonus_pct
+	var encounter: StageEncounter = map_def.build_encounter(eff_stage, eff_prestige, mods)
 	var total_afk_sec: int = int(pre_info.get("elapsed_seconds", 0))
 	var was_capped: bool = bool(pre_info.get("is_capped", false))
 	var victories: int = afk_state.consume_claimed_victories(resolved_now)
@@ -236,7 +234,7 @@ static func claim_rewards(
 	var exp_per_victory: int = compute_offline_exp_per_victory(
 		encounter.exp_reward,
 		exp_multiplier_override,
-		extra_buff_bonus
+		eff_extra_buff
 	)
 	var total_exp: int = victories * exp_per_victory
 	var total_aurum: int = victories * encounter.aurum_reward
@@ -254,7 +252,7 @@ static func claim_rewards(
 				char_level_before,
 				encounter.recommended_level,
 				exp_multiplier_override,
-				extra_buff_bonus
+				eff_extra_buff
 			)
 			var total_skill_exp: int = victories * per_vic_skill_exp
 			var deltas: Array[Dictionary] = ch.add_experience_to_equipped_skills(total_skill_exp)
@@ -291,7 +289,7 @@ static func claim_rewards(
 					encounter.is_boss_stage,
 					rng,
 					encounter.prestige_level,
-					drop_chance_bonus_pct
+					mods
 				)
 				for md: ItemQuantityPair in mat_chance_drops:
 					single_drops.append(md)
@@ -302,7 +300,7 @@ static func claim_rewards(
 					encounter.is_boss_stage,
 					rng,
 					encounter.prestige_level,
-					drop_chance_bonus_pct
+					mods
 				)
 				for rd: ItemQuantityPair in rune_drops:
 					single_drops.append(rd)
@@ -329,7 +327,7 @@ static func claim_rewards(
 				registry,
 				encounter.map_stage_count,
 				encounter.prestige_level,
-				drop_chance_bonus_pct
+				mods
 			)
 			for dropped_ch: Character in dropped_chars:
 				if dropped_ch == null:

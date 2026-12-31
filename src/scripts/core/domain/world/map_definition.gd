@@ -222,10 +222,9 @@ func get_recommended_level(stage_number: int, prestige_level: int = 0) -> int:
 func build_encounter(
 	stage_number: int,
 	prestige_level: int = 0,
-	exp_bonus_pct: float = 0.0,
-	aurum_bonus_pct: float = 0.0,
-	drop_chance_bonus_pct: float = 0.0
+	modifiers: GlobalModifiers = null
 ) -> StageEncounter:
+	var mods: GlobalModifiers = GlobalModifiers.safe(modifiers)
 	var total_stages: int = get_effective_stage_count()
 	var clamped: int = clampi(stage_number, 1, maxi(1, total_stages))
 	var chapter: StageChapterDefinition = get_chapter_for_stage(clamped)
@@ -267,7 +266,7 @@ func build_encounter(
 	var overflow_enemies: int = 0
 	var overflow_stat_mult: float = 1.0
 	var prestige_stat_mult: float = 1.0
-	var safe_drop_bonus: float = maxf(0.0, drop_chance_bonus_pct)
+	var safe_drop_bonus: float = maxf(0.0, mods.drop_chance_bonus_pct)
 	var drop_chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(eff_prestige) * (1.0 + safe_drop_bonus)
 	var bonus_rolls: int = PrestigeScaling.compute_bonus_rolls(eff_prestige)
 	var first_clear: Dictionary = stage_def.first_clear_rewards if stage_def != null else {}
@@ -309,8 +308,8 @@ func build_encounter(
 			eff_drop_table
 		)
 
-	var safe_exp_bonus: float = maxf(0.0, exp_bonus_pct)
-	var safe_aurum_bonus: float = maxf(0.0, aurum_bonus_pct)
+	var safe_exp_bonus: float = maxf(0.0, mods.exp_bonus_pct)
+	var safe_aurum_bonus: float = maxf(0.0, mods.aurum_bonus_pct)
 	var total_reward_mult: float = PrestigeScaling.compute_total_reward_multiplier(eff_prestige, overflow_stat_mult)
 	var exp_reward_mult: float = total_reward_mult * (1.0 + safe_exp_bonus)
 	var aurum_reward_mult: float = total_reward_mult * (1.0 + safe_aurum_bonus)
@@ -363,9 +362,7 @@ func build_encounter(
 		"prestige_stat_multiplier": prestige_stat_mult,
 		"drop_chance_multiplier": drop_chance_mult,
 		"prestige_bonus_rolls": bonus_rolls,
-		"exp_bonus_pct": safe_exp_bonus,
-		"aurum_bonus_pct": safe_aurum_bonus,
-		"drop_chance_bonus_pct": safe_drop_bonus,
+		"modifiers": mods,
 		"has_exp_reward_override": has_exp_override,
 		"has_aurum_reward_override": has_aurum_override,
 	})

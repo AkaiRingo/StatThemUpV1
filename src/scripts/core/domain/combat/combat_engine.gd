@@ -38,14 +38,18 @@ func setup(
 	p_rng: RandomNumberGenerator = null,
 	p_cleared_stage_buff_bonus: float = 0.0,
 	p_battle_time_limit: float = -1.0,
-	p_team: Team = null
+	p_team: Team = null,
+	p_modifiers: GlobalModifiers = null
 ) -> void:
 	encounter = p_encounter
 	_team = p_team
 	_pending_passive_events.clear()
 	turn_number = 0
 	outcome = CombatResult.Outcome.ONGOING
-	cleared_stage_buff_bonus = maxf(0.0, p_cleared_stage_buff_bonus)
+	var resolved_stage_buff: float = maxf(0.0, p_cleared_stage_buff_bonus)
+	if resolved_stage_buff <= 0.0 and p_modifiers != null:
+		resolved_stage_buff = maxf(0.0, p_modifiers.active_stage_buff_pct)
+	cleared_stage_buff_bonus = resolved_stage_buff
 	battle_time_limit = p_battle_time_limit if p_battle_time_limit > 0.0 else GameConfiguration.get_battle_timer_seconds()
 	elapsed_battle_seconds = 0.0
 	timed_out = false
@@ -62,6 +66,8 @@ func setup(
 			continue
 		var h_unit: CombatUnit = CombatUnit.from_member(m, h_idx)
 		h_unit.team = _team
+		if p_modifiers != null and p_modifiers.has_any_hero_stat_modifiers():
+			h_unit.apply_global_stat_modifiers(p_modifiers)
 		h_unit.cleared_stage_buff_bonus = cleared_stage_buff_bonus
 		if cleared_stage_buff_bonus > 0.0:
 			var stage_buff_def: StatusEffectDefinition = StatusEffectDefinition.get_by_id("stage_buff")

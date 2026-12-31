@@ -308,11 +308,12 @@ func get_character_drop_previews(
 	map_tier: int = 1,
 	map_stage_count: int = -1,
 	prestige_level: int = 0,
-	extra_drop_chance_bonus_pct: float = 0.0
+	modifiers: GlobalModifiers = null
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifiers.safe(modifiers)
+	var safe_drop_bonus: float = maxf(0.0, mods.drop_chance_bonus_pct)
 	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
 	for c_entry: CharacterDropEntry in get_eligible_character_drops(stage_number, is_boss):
@@ -369,7 +370,7 @@ func roll_character_drops(
 	registry: ItemRegistry = null,
 	map_stage_count: int = -1,
 	prestige_level: int = 0,
-	extra_drop_chance_bonus_pct: float = 0.0
+	modifiers: GlobalModifiers = null
 ) -> Array[Character]:
 	var out: Array[Character] = []
 	var eligible: Array[CharacterDropEntry] = get_eligible_character_drops(stage_number, is_boss)
@@ -380,7 +381,8 @@ func roll_character_drops(
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifiers.safe(modifiers)
+	var safe_drop_bonus: float = maxf(0.0, mods.drop_chance_bonus_pct)
 	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var rarity_weights: Dictionary = get_rarity_weights_for_stage(map_tier, stage_number, is_boss, map_stage_count, {}, p)
 	for c_entry: CharacterDropEntry in eligible:
@@ -412,11 +414,12 @@ func get_rune_drop_previews(
 	is_boss: bool,
 	discovered_rune_ids: Dictionary = {},
 	prestige_level: int = 0,
-	extra_drop_chance_bonus_pct: float = 0.0
+	modifiers: GlobalModifiers = null
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifiers.safe(modifiers)
+	var safe_drop_bonus: float = maxf(0.0, mods.drop_chance_bonus_pct)
 	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var weights: Dictionary = GameConfiguration.get_rune_rarity_weights()
 	var total_w: float = 0.0
@@ -468,7 +471,7 @@ func roll_rune_drops(
 	is_boss: bool,
 	rng: RandomNumberGenerator = null,
 	prestige_level: int = 0,
-	extra_drop_chance_bonus_pct: float = 0.0
+	modifiers: GlobalModifiers = null
 ) -> Array[ItemQuantityPair]:
 	var out: Array[ItemQuantityPair] = []
 	var eligible: Array[RuneDropEntry] = get_eligible_rune_drops(stage_number)
@@ -480,7 +483,8 @@ func roll_rune_drops(
 		local_rng.randomize()
 
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifiers.safe(modifiers)
+	var safe_drop_bonus: float = maxf(0.0, mods.drop_chance_bonus_pct)
 	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var weights: Dictionary = GameConfiguration.get_rune_rarity_weights()
 	for r_entry: RuneDropEntry in eligible:
@@ -529,11 +533,12 @@ func get_material_chance_drop_previews(
 	stage_number: int,
 	is_boss: bool,
 	prestige_level: int = 0,
-	extra_drop_chance_bonus_pct: float = 0.0
+	modifiers: GlobalModifiers = null
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifiers.safe(modifiers)
+	var safe_drop_bonus: float = maxf(0.0, mods.drop_chance_bonus_pct)
 	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	for m_entry: MaterialChanceDropEntry in get_eligible_material_chance_drops(stage_number, is_boss):
 		var item_id: String = m_entry.item_definition_id
@@ -580,7 +585,7 @@ func roll_material_chance_drops(
 	is_boss: bool,
 	rng: RandomNumberGenerator = null,
 	prestige_level: int = 0,
-	extra_drop_chance_bonus_pct: float = 0.0
+	modifiers: GlobalModifiers = null
 ) -> Array[ItemQuantityPair]:
 	var out: Array[ItemQuantityPair] = []
 	if registry == null:
@@ -594,7 +599,8 @@ func roll_material_chance_drops(
 		local_rng.randomize()
 
 	var p: int = PrestigeScaling.clamp_prestige(prestige_level)
-	var safe_drop_bonus: float = maxf(0.0, extra_drop_chance_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifiers.safe(modifiers)
+	var safe_drop_bonus: float = maxf(0.0, mods.drop_chance_bonus_pct)
 	var chance_mult: float = PrestigeScaling.compute_drop_chance_multiplier(p) * (1.0 + safe_drop_bonus)
 	var merged_stackables: Dictionary = {}
 

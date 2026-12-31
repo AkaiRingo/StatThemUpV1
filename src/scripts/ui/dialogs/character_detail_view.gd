@@ -36,6 +36,7 @@ var _equipment_controller: CharacterEquipmentController = CharacterEquipmentCont
 var _dialogs_override: DialogService = null
 var _toasts_override: ToastService = null
 var _world_progress_override: WorldMapProgress = null
+var _account_state_override: AccountState = null
 var _team_override: Team = null
 var _compare_enabled: bool = true
 var _connected_inventory: Inventory = null
@@ -75,6 +76,12 @@ func set_world_progress(progress: WorldMapProgress) -> void:
 	_world_progress_override = progress
 	if is_node_ready() and _simple_stat_container != null:
 		_simple_stat_container.set_world_progress(progress)
+
+
+func set_account_state(account_state: AccountState) -> void:
+	_account_state_override = account_state
+	if is_node_ready() and _simple_stat_container != null:
+		_simple_stat_container.set_account_state(account_state)
 
 
 func set_team(team: Team) -> void:
@@ -312,6 +319,7 @@ func _apply_data() -> void:
 	_simple_stat_container.set_dialog_service(_dialogs_override)
 	_simple_stat_container.set_owner_character(_character)
 	_simple_stat_container.set_world_progress(_world_progress_override)
+	_simple_stat_container.set_account_state(_account_state_override)
 	_simple_stat_container.init(get_simple_stats())
 	_connect_inventory_signal()
 	_equipment_container.init(_character.equipment_group)
@@ -481,7 +489,7 @@ func _on_compare_button_pressed() -> void:
 	if dialogs_svc == null:
 		return
 	var picker: CharacterPickerDialogView = CHARACTER_PICKER_SCENE.instantiate() as CharacterPickerDialogView
-	picker.set_services(dialogs_svc, _world_progress_override)
+	picker.set_services(dialogs_svc, _world_progress_override, _account_state_override)
 	picker.init(_character, team_ref)
 	dialogs_svc.open(picker, true)
 
@@ -493,6 +501,7 @@ func _on_all_stats_button_pressed() -> void:
 	var content: AllStatsView = ALL_STATS_SCENE.instantiate() as AllStatsView
 	content.set_dialog_service(dialogs_svc)
 	content.set_world_progress(_world_progress_override)
+	content.set_account_state(_account_state_override)
 	content.init(_character)
 	dialogs_svc.open(content, true)
 

@@ -198,19 +198,15 @@ func load_stage_preview(
 	if prog_obj != null and prog_obj.is_stage_unlocked(_current_map_id, _current_stage):
 		if prog_obj.selected_map_id != _current_map_id or prog_obj.selected_stage != _current_stage or prog_obj.selected_prestige != _current_prestige:
 			prog_obj.select_stage(_current_map_id, _current_stage, _current_prestige)
-	var exp_bonus_pct: float = LibraryResearchService.get_exp_bonus_pct(acct_obj)
-	var aurum_bonus_pct: float = LibraryResearchService.get_aurum_bonus_pct(acct_obj)
-	var drop_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(acct_obj)
-	var encounter: StageEncounter = map_def.build_encounter(_current_stage, _current_prestige, exp_bonus_pct, aurum_bonus_pct, drop_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifierResolver.resolve_for_stage(acct_obj, prog_obj, _current_map_id, _current_stage, _current_prestige)
+	var encounter: StageEncounter = map_def.build_encounter(_current_stage, _current_prestige, mods)
 	var team_obj: Team = _resolve_team()
 	var members: Array[Member] = team_obj.active_members if team_obj != null else []
-	var is_cleared: bool = (prog_obj != null and prog_obj.is_stage_prestige_cleared(_current_map_id, _current_stage, _current_prestige))
-	var stage_buff: float = GameConfiguration.get_cleared_stage_buff_bonus() if is_cleared else 0.0
 
 	_disconnect_engine_signals()
 	_engine = CombatEngine.new()
 	_engine.auto_battle = true
-	_engine.setup(members, encounter, null, stage_buff, GameConfiguration.get_battle_timer_seconds(), team_obj)
+	_engine.setup(members, encounter, null, mods.active_stage_buff_pct, GameConfiguration.get_battle_timer_seconds(), team_obj, mods)
 	if _is_replay_recording_enabled():
 		_recorder.attach(_engine, CombatReplayRecord.MODE_PVE_STAGE, team_obj)
 	_connect_engine_signals()
@@ -941,11 +937,10 @@ func _on_damage_meter_enemy_pressed(unit: CombatUnit) -> void:
 		return
 	var map_def: MapDefinition = MapDefinition.get_by_id(_current_map_id)
 	var map_tier: int = map_def.tier if map_def != null else 1
-	var exp_bonus_pct: float = _engine.encounter.exp_bonus_pct if (_engine != null and _engine.encounter != null) else 0.0
-	var aurum_bonus_pct: float = _engine.encounter.aurum_bonus_pct if (_engine != null and _engine.encounter != null) else 0.0
+	var mods: GlobalModifiers = _engine.encounter.modifiers if (_engine != null and _engine.encounter != null) else null
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_DIALOG_SCENE.instantiate() as EnemyDetailView
 	enemy_view.set_dialog_service(dialogs_svc)
-	enemy_view.init(unit, map_tier, _current_stage, dialogs_svc, _current_prestige, exp_bonus_pct, aurum_bonus_pct)
+	enemy_view.init(unit, map_tier, _current_stage, dialogs_svc, _current_prestige, mods)
 	dialogs_svc.open(enemy_view, false)
 
 

@@ -51,6 +51,8 @@ var damage_done: int = 0
 var healing_done: int = 0
 var damage_taken: int = 0
 var cleared_stage_buff_bonus: float = 0.0
+var global_stat_flat: Dictionary = {}
+var global_stat_pct: Dictionary = {}
 var ability_breakdown: Dictionary = {}
 
 
@@ -238,11 +240,29 @@ func get_hp_ratio() -> float:
 	return clampf(float(current_hp) / float(max_hp), 0.0, 1.0)
 
 
+func apply_global_stat_modifiers(mods: GlobalModifiers) -> void:
+	global_stat_flat.clear()
+	global_stat_pct.clear()
+	if mods == null:
+		return
+	global_stat_flat = mods.hero_stat_flat.duplicate()
+	global_stat_pct = mods.hero_stat_pct.duplicate()
+	sync_vitals_from_stats(true)
+
+
+func _compute_base_plus_global_vital(stat_type: StatEnums.Type, fallback: int) -> int:
+	var stat_obj: Stat = base_stats.get_by_type(stat_type) if base_stats != null else null
+	var base_val: int = stat_obj.get_value() if stat_obj != null else fallback
+	var pct_delta: float = float(global_stat_pct.get(stat_type, 0.0))
+	var flat_delta: int = int(global_stat_flat.get(stat_type, 0))
+	if is_zero_approx(pct_delta) and flat_delta == 0:
+		return maxi(1, base_val)
+	return maxi(1, int(round(float(base_val) * (1.0 + pct_delta))) + flat_delta)
+
+
 func sync_vitals_from_stats(reset_to_initial: bool = false) -> void:
-	var hp_stat: Stat = base_stats.get_by_type(StatEnums.Type.MAX_HEALTH) if base_stats != null else null
-	var mana_stat: Stat = base_stats.get_by_type(StatEnums.Type.MAX_MANA) if base_stats != null else null
-	var new_max_hp: int = maxi(1, hp_stat.get_value() if hp_stat != null else max_hp)
-	var new_max_mana: int = maxi(1, mana_stat.get_value() if mana_stat != null else max_mana)
+	var new_max_hp: int = _compute_base_plus_global_vital(StatEnums.Type.MAX_HEALTH, max_hp)
+	var new_max_mana: int = _compute_base_plus_global_vital(StatEnums.Type.MAX_MANA, max_mana)
 	if reset_to_initial:
 		max_hp = new_max_hp
 		current_hp = max_hp
@@ -263,8 +283,8 @@ func sync_vitals_from_stats(reset_to_initial: bool = false) -> void:
 func get_effective_stat(stat_type: StatEnums.Type) -> int:
 	var base_stat: Stat = base_stats.get_by_type(stat_type) if base_stats != null else null
 	var base_val: int = base_stat.get_value() if base_stat != null else 0
-	var pct_delta: float = 0.0
-	var flat_delta: int = 0
+	var pct_delta: float = float(global_stat_pct.get(stat_type, 0.0))
+	var flat_delta: int = int(global_stat_flat.get(stat_type, 0))
 	for inst: StatusEffectInstance in status_effects:
 		if inst != null and not inst.is_expired():
 			pct_delta += inst.get_effective_stat_percent_delta(stat_type)

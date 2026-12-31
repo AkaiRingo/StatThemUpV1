@@ -43,8 +43,7 @@ var _unit: CombatUnit = null
 var _map_tier: int = 1
 var _stage_number: int = 1
 var _prestige_level: int = 0
-var _exp_bonus_pct: float = 0.0
-var _aurum_bonus_pct: float = 0.0
+var _modifiers: GlobalModifiers = GlobalModifiers.new()
 var _proxy_character: Character = null
 var _dialogs_override: DialogService = null
 var _skill_cards: Array[PanelContainer] = []
@@ -60,15 +59,13 @@ func init(
 	stage_number: int = 1,
 	dialogs_svc: DialogService = null,
 	prestige_level: int = 0,
-	exp_bonus_pct: float = 0.0,
-	aurum_bonus_pct: float = 0.0
+	modifiers: GlobalModifiers = null
 ) -> void:
 	_unit = unit
 	_map_tier = maxi(1, map_tier)
 	_stage_number = maxi(1, stage_number)
 	_prestige_level = maxi(0, prestige_level)
-	_exp_bonus_pct = maxf(0.0, exp_bonus_pct)
-	_aurum_bonus_pct = maxf(0.0, aurum_bonus_pct)
+	_modifiers = GlobalModifiers.safe(modifiers).duplicate_mods()
 	_proxy_character = null
 	if dialogs_svc != null:
 		_dialogs_override = dialogs_svc
@@ -84,14 +81,21 @@ func init_data(data: Variant) -> void:
 		var u_obj: CombatUnit = raw_unit as CombatUnit if raw_unit is CombatUnit else null
 		var raw_dialogs: Variant = dict.get("dialogs", null)
 		var d_obj: DialogService = raw_dialogs as DialogService if raw_dialogs is DialogService else null
+		var raw_mods: Variant = dict.get("modifiers", null)
+		var mods_obj: GlobalModifiers = null
+		if raw_mods is GlobalModifiers:
+			mods_obj = raw_mods as GlobalModifiers
+		else:
+			mods_obj = GlobalModifiers.new()
+			mods_obj.exp_bonus_pct = maxf(0.0, float(dict.get("exp_bonus_pct", 0.0)))
+			mods_obj.aurum_bonus_pct = maxf(0.0, float(dict.get("aurum_bonus_pct", 0.0)))
 		init(
 			u_obj,
 			int(dict.get("map_tier", 1)),
 			int(dict.get("stage_number", 1)),
 			d_obj,
 			int(dict.get("prestige_level", 0)),
-			float(dict.get("exp_bonus_pct", 0.0)),
-			float(dict.get("aurum_bonus_pct", 0.0))
+			mods_obj
 		)
 	else:
 		init(null, 1, 1)
@@ -233,8 +237,8 @@ func _apply_data() -> void:
 		_target_pref_badge.visible = true
 		var overflow_mult: float = _unit.overflow_stat_multiplier if show_overflow else 1.0
 		var reward_mult: float = PrestigeScaling.compute_total_reward_multiplier(_prestige_level, overflow_mult)
-		var exp_val: int = edef.calculate_exp_reward(_map_tier, _stage_number, reward_mult * (1.0 + _exp_bonus_pct))
-		var aurum_val: int = edef.calculate_aurum_reward(_map_tier, _stage_number, reward_mult * (1.0 + _aurum_bonus_pct))
+		var exp_val: int = edef.calculate_exp_reward(_map_tier, _stage_number, reward_mult * _modifiers.get_exp_multiplier())
+		var aurum_val: int = edef.calculate_aurum_reward(_map_tier, _stage_number, reward_mult * _modifiers.get_aurum_multiplier())
 		_rewards_label.text = tr("ENEMY_INFO_REWARDS_FMT") % [exp_val, aurum_val]
 		_rewards_label.visible = true
 		_enemy_visuals.modulate = edef.visual_tint

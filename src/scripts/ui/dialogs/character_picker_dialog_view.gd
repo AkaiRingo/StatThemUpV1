@@ -16,6 +16,7 @@ var _team: Team = null
 var _selected_class_filter: String = JobDefinition.FILTER_ALL
 var _dialogs_override: DialogService = null
 var _world_progress_override: WorldMapProgress = null
+var _account_state_override: AccountState = null
 
 
 func init(source_character: Character, team: Team = null) -> void:
@@ -36,10 +37,12 @@ func init_data(data: Variant) -> void:
 
 func set_services(
 	dialogs_svc: DialogService = null,
-	world_progress: WorldMapProgress = null
+	world_progress: WorldMapProgress = null,
+	account_state: AccountState = null
 ) -> void:
 	_dialogs_override = dialogs_svc
 	_world_progress_override = world_progress
+	_account_state_override = account_state
 
 
 func get_roster_list_view() -> CharacterRosterListView:
@@ -117,7 +120,7 @@ func _on_member_clicked(_member_view: MemberView, member: Member) -> void:
 	if dialogs_svc == null or _source_character == null:
 		return
 	var compare_view: CharacterCompareView = CHARACTER_COMPARE_SCENE.instantiate() as CharacterCompareView
-	compare_view.set_services(dialogs_svc, _world_progress_override)
+	compare_view.set_services(dialogs_svc, _world_progress_override, _account_state_override)
 	compare_view.init(_source_character, target_char)
 	# Keep picker on the stack beneath compare so Back returns to the picker.
 	dialogs_svc.open(compare_view, true)

@@ -23,17 +23,21 @@ var _include_stage_buff: bool = true
 var _role_tag_key: String = ""
 var _dialogs_override: DialogService = null
 var _world_progress_override: WorldMapProgress = null
+var _account_state_override: AccountState = null
 
 
 func set_services(
 	dialogs_svc: DialogService = null,
-	world_progress: WorldMapProgress = null
+	world_progress: WorldMapProgress = null,
+	account_state: AccountState = null
 ) -> void:
 	_dialogs_override = dialogs_svc
 	_world_progress_override = world_progress
+	_account_state_override = account_state
 	if is_node_ready() and _simple_stat_container != null:
 		_simple_stat_container.set_dialog_service(_dialogs_override)
 		_simple_stat_container.set_world_progress(_world_progress_override)
+		_simple_stat_container.set_account_state(_account_state_override)
 
 
 func init(
@@ -119,6 +123,7 @@ func _apply_data() -> void:
 	_simple_stat_container.set_dialog_service(_dialogs_override)
 	_simple_stat_container.set_owner_character(stats_source)
 	_simple_stat_container.set_world_progress(_world_progress_override)
+	_simple_stat_container.set_account_state(_account_state_override)
 	_simple_stat_container.set_include_stage_buff(_include_stage_buff)
 	_simple_stat_container.init(Character.get_summary_stats_for(stats_source), _compare_baselines)
 

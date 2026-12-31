@@ -9,6 +9,7 @@ var _stats: Array[Stat] = []
 var _compare_baselines: Dictionary = {}
 var _owner_character: Character = null
 var _world_progress_override: WorldMapProgress = null
+var _account_state_override: AccountState = null
 var _dialogs_override: DialogService = null
 var _include_stage_buff: bool = true
 
@@ -49,6 +50,13 @@ func set_world_progress(progress: WorldMapProgress) -> void:
 			(child as StatView).set_world_progress(progress)
 
 
+func set_account_state(account_state: AccountState) -> void:
+	_account_state_override = account_state
+	for child: Node in get_children():
+		if child is StatView:
+			(child as StatView).set_account_state(account_state)
+
+
 func set_include_stage_buff(enabled: bool) -> void:
 	_include_stage_buff = enabled
 	for child: Node in get_children():
@@ -83,6 +91,7 @@ func _apply_data() -> void:
 		view.set_dialog_service(_dialogs_override)
 		view.set_owner_character(_owner_character)
 		view.set_world_progress(_world_progress_override)
+		view.set_account_state(_account_state_override)
 		view.set_include_stage_buff(_include_stage_buff)
 		add_child(view)
 		view.init(stat_obj, false, false)

@@ -185,6 +185,10 @@ func get_account_state() -> AccountState:
 	return _account_state
 
 
+func get_global_modifiers() -> GlobalModifiers:
+	return GlobalModifierResolver.resolve(_account_state, _world_map_progress)
+
+
 func is_dirty() -> bool:
 	return _dirty
 
@@ -796,7 +800,7 @@ func _sync_research_derived_state(suppress_inventory_save: bool = false) -> void
 	var prev_loading: bool = _is_loading
 	if suppress_inventory_save:
 		_is_loading = true
-	LibraryResearchService.sync_inventory_capacity(_inventory, _account_state)
+	GlobalModifierResolver.sync_derived_state(_inventory, _account_state, _afk_state)
 	_is_loading = prev_loading
 
 

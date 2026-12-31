@@ -49,7 +49,7 @@ func _add_mat(inv: Inventory, reg: ItemRegistry, item_id: String, qty: int, rari
 
 func test_research_tree_definition_and_duration_formatting() -> void:
 	var nodes: Array[LibraryResearchNodeDefinition] = LibraryResearchTreeDefinition.all_nodes()
-	assert_eq(nodes.size(), 9)
+	assert_eq(nodes.size(), 10)
 
 	var exp_node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id("lib_bonus_exp")
 	assert_not_null(exp_node)
@@ -101,13 +101,26 @@ func test_research_tree_definition_and_duration_formatting() -> void:
 	assert_eq(prestige_node.aurum_cost, 250)
 	assert_eq(prestige_node.get_normalized_material_costs().size(), 2)
 
+	var stage_buff_node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id("lib_stage_cleared_buff")
+	assert_not_null(stage_buff_node)
+	assert_eq(stage_buff_node.grid_row, 2)
+	assert_eq(stage_buff_node.grid_col, 1)
+	assert_eq(stage_buff_node.prerequisite_node_ids, ["lib_prestige_unlock"])
+	assert_eq(stage_buff_node.duration_seconds, 600)
+	assert_eq(stage_buff_node.aurum_cost, 300)
+	assert_eq(stage_buff_node.unlock_kind, LibraryResearchNodeDefinition.UnlockKind.STAT_BONUS)
+	assert_eq(stage_buff_node.unlock_target_id, "bonus_stage_cleared_buff_1")
+	assert_almost_eq(float(stage_buff_node.bonus_effects.get("cleared_stage_buff_pct", 0.0)), 0.10, 0.0001)
+
 	var map2_node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id("lib_recipe_map2_key")
 	assert_not_null(map2_node)
+	assert_eq(map2_node.grid_row, 3)
+	assert_eq(map2_node.grid_col, 1)
 	assert_eq(map2_node.unlock_kind, LibraryResearchNodeDefinition.UnlockKind.CRAFTING_RECIPE)
 	assert_eq(map2_node.unlock_target_id, "recipe_key_stone_mountains")
 	assert_eq(map2_node.duration_seconds, 3600)
 	assert_eq(map2_node.aurum_cost, 1000)
-	assert_eq(map2_node.prerequisite_node_ids, ["lib_prestige_unlock"])
+	assert_eq(map2_node.prerequisite_node_ids, ["lib_stage_cleared_buff"])
 	assert_eq(LibraryResearchTreeDefinition.get_for_recipe("recipe_key_stone_mountains"), map2_node)
 
 	assert_eq(LibraryResearchNodeDefinition.format_duration(0), "00:00:00")
@@ -504,7 +517,10 @@ func test_stat_bonus_nodes_exp_aurum_and_inventory_slots_persistence_and_ui() ->
 	assert_almost_eq(enc5_base.exp_bonus_pct, 0.0, 0.0001)
 	assert_almost_eq(enc5_base.aurum_bonus_pct, 0.0, 0.0001)
 
-	var enc5_boosted: StageEncounter = map_def.build_encounter(5, 0, 0.05, 0.05)
+	var mods_ea: GlobalModifiers = GlobalModifiers.new()
+	mods_ea.exp_bonus_pct = 0.05
+	mods_ea.aurum_bonus_pct = 0.05
+	var enc5_boosted: StageEncounter = map_def.build_encounter(5, 0, mods_ea)
 	var sum_enemy_exp: int = 0
 	var sum_enemy_aurum: int = 0
 	for enemy_def: EnemyDefinition in enc5_boosted.enemies:
@@ -681,14 +697,16 @@ func test_drop_chance_research_node_rolls_previews_and_ui() -> void:
 
 	# Simulation-pure StageDropTable & StageEncounter previews + multiplicative Prestige stacking
 	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
+	var mods_drop: GlobalModifiers = GlobalModifiers.new()
+	mods_drop.drop_chance_bonus_pct = 0.10
 	var enc10_pure: StageEncounter = woods.build_encounter(10, 0)
-	var enc10_boost: StageEncounter = woods.build_encounter(10, 0, 0.0, 0.0, 0.10)
+	var enc10_boost: StageEncounter = woods.build_encounter(10, 0, mods_drop)
 	assert_almost_eq(enc10_pure.drop_chance_bonus_pct, 0.0, 0.0001)
 	assert_almost_eq(enc10_boost.drop_chance_bonus_pct, 0.10, 0.0001)
 	assert_almost_eq(enc10_boost.drop_chance_multiplier, enc10_pure.drop_chance_multiplier * 1.10, 0.0001)
 
 	var mat_p0_base: Array[Dictionary] = enc10_pure.drop_table.get_material_chance_drop_previews(reg, 10, true, 0)
-	var mat_p0_boost: Array[Dictionary] = enc10_pure.drop_table.get_material_chance_drop_previews(reg, 10, true, 0, 0.10)
+	var mat_p0_boost: Array[Dictionary] = enc10_pure.drop_table.get_material_chance_drop_previews(reg, 10, true, 0, mods_drop)
 	assert_eq(mat_p0_base.size(), mat_p0_boost.size())
 	var checked_core: bool = false
 	var checked_essence: bool = false
@@ -705,17 +723,17 @@ func test_drop_chance_research_node_rolls_previews_and_ui() -> void:
 	assert_true(checked_core and checked_essence)
 
 	var mat_p10_base: Array[Dictionary] = enc10_pure.drop_table.get_material_chance_drop_previews(reg, 10, true, 10)
-	var mat_p10_boost: Array[Dictionary] = enc10_pure.drop_table.get_material_chance_drop_previews(reg, 10, true, 10, 0.10)
+	var mat_p10_boost: Array[Dictionary] = enc10_pure.drop_table.get_material_chance_drop_previews(reg, 10, true, 10, mods_drop)
 	assert_almost_eq(float(mat_p10_boost[0]["drop_chance_multiplier"]), float(mat_p10_base[0]["drop_chance_multiplier"]) * 1.10, 0.001)
 
 	var char_base: Array[Dictionary] = enc10_pure.drop_table.get_character_drop_previews(10, true, 1, 30, 0)
-	var char_boost: Array[Dictionary] = enc10_pure.drop_table.get_character_drop_previews(10, true, 1, 30, 0, 0.10)
+	var char_boost: Array[Dictionary] = enc10_pure.drop_table.get_character_drop_previews(10, true, 1, 30, 0, mods_drop)
 	if not char_base.is_empty():
 		assert_almost_eq(float(char_boost[0]["drop_chance_pct"]), minf(100.0, float(char_base[0]["drop_chance_pct"]) * 1.10), 0.01)
 
 	var enc2_pure: StageEncounter = woods.build_encounter(2, 0)
 	var rune_base: Array[Dictionary] = enc2_pure.drop_table.get_rune_drop_previews(reg, 2, false, {}, 0)
-	var rune_boost: Array[Dictionary] = enc2_pure.drop_table.get_rune_drop_previews(reg, 2, false, {}, 0, 0.10)
+	var rune_boost: Array[Dictionary] = enc2_pure.drop_table.get_rune_drop_previews(reg, 2, false, {}, 0, mods_drop)
 	assert_false(rune_base.is_empty())
 	assert_almost_eq(float(rune_base[0]["overall_chance_pct"]), 25.0, 0.01)
 	assert_almost_eq(float(rune_boost[0]["overall_chance_pct"]), 27.5, 0.01)
@@ -780,3 +798,92 @@ func test_drop_chance_research_node_rolls_previews_and_ui() -> void:
 		local_dialogs.close_all()
 		await get_tree().process_frame
 	assert_true(saw_27_5 and saw_22_0)
+
+
+func test_global_modifier_resolver_sources_and_hero_stat_parity() -> void:
+	var reg: ItemRegistry = _make_reg()
+	var custom_cfg: GameConfiguration = GameConfiguration.load_default().duplicate(false) as GameConfiguration
+	var hero_node: LibraryResearchNodeDefinition = LibraryResearchNodeDefinition.new()
+	hero_node.id = "lib_test_hero_stats"
+	hero_node.name_key = "MOD_LIBRARY_RESEARCH"
+	hero_node.duration_seconds = 0
+	hero_node.unlock_kind = LibraryResearchNodeDefinition.UnlockKind.STAT_BONUS
+	hero_node.unlock_target_id = "bonus_hero_test"
+	hero_node.bonus_effects = {
+		LibraryResearchNodeDefinition.BONUS_HERO_STAT_FLAT: {
+			StatEnums.Type.P_DAMAGE: 7,
+			StatEnums.Type.MAX_HEALTH: 25,
+		},
+		LibraryResearchNodeDefinition.BONUS_HERO_STAT_PCT: {
+			StatEnums.Type.P_DAMAGE: 0.15,
+			StatEnums.Type.MAX_HEALTH: 0.10,
+		},
+		LibraryResearchNodeDefinition.BONUS_RESEARCH_SLOTS: 1,
+		LibraryResearchNodeDefinition.BONUS_OFFLINE_EXP_PCT: 0.05,
+	}
+	var custom_tree: LibraryResearchTreeDefinition = LibraryResearchTreeDefinition.new()
+	custom_tree.nodes = LibraryResearchTreeDefinition.all_nodes()
+	custom_tree.nodes.append(hero_node)
+	custom_cfg.library_research_tree = custom_tree
+	GameConfiguration.set_active(custom_cfg)
+	LibraryResearchTreeDefinition.clear_catalog_cache()
+
+	var settings: AppSettingsService = AppSettingsService.new(TEST_DB)
+	add_child_autofree(settings)
+	var gs: GameStateService = GameStateService.new(settings, reg, "gm_inv", null, "gm_team")
+	add_child_autofree(gs)
+	var acct: AccountState = gs.get_account_state()
+	var prog: WorldMapProgress = gs.get_world_map_progress()
+	acct.unlock_library_node("lib_bonus_exp")
+	acct.unlock_library_node("lib_stage_cleared_buff")
+	acct.unlock_library_node("lib_test_hero_stats")
+	prog.mark_stage_cleared("map_whispering_woods", 1)
+
+	var mods: GlobalModifiers = gs.get_global_modifiers()
+	assert_almost_eq(mods.exp_bonus_pct, 0.05, 0.0001)
+	assert_almost_eq(mods.cleared_stage_buff_pct, 0.10, 0.0001)
+	assert_almost_eq(mods.active_stage_buff_pct, 0.10, 0.0001)
+	assert_almost_eq(mods.offline_exp_bonus_pct, 0.05, 0.0001)
+	assert_eq(mods.research_slots_bonus, 1)
+	assert_eq(LibraryResearchService.get_max_concurrent_slots(acct), GameConfiguration.get_library_base_research_slots() + 1)
+	assert_gte(mods.sources.size(), 6)
+
+	var mona: Character = Character.new("gm_k", "Mona", 0, "", 0, "knight")
+	var team: Team = Team.new([Member.new(mona, true, 0)], "gm_t")
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1, 0, mods)
+	var eng: CombatEngine = CombatEngine.new()
+	eng.setup(team.active_members, enc, null, 0.0, 60.0, team, mods)
+	var h0: CombatUnit = eng.heroes[0]
+	assert_true(eng.has_cleared_stage_buff())
+	assert_true(h0.has_status("stage_buff"))
+
+	var base_pdmg: int = mona.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE).get_value()
+	var base_hp: int = mona.get_total_stats().get_by_type(StatEnums.Type.MAX_HEALTH).get_value()
+	var delta_pdmg: int = mods.compute_hero_stat_bonus_delta(StatEnums.Type.P_DAMAGE, base_pdmg, true)
+	var delta_hp: int = mods.compute_hero_stat_bonus_delta(StatEnums.Type.MAX_HEALTH, base_hp, true)
+	assert_eq(base_pdmg + delta_pdmg, h0.get_effective_stat(StatEnums.Type.P_DAMAGE))
+	assert_eq(base_hp + delta_hp, h0.max_hp)
+	assert_eq(base_hp + delta_hp, h0.get_effective_stat(StatEnums.Type.MAX_HEALTH))
+
+	var breakdown: Array[Dictionary] = mods.get_stat_breakdown_entries(StatEnums.Type.P_DAMAGE, base_pdmg, true)
+	assert_eq(breakdown.size(), 2)
+	assert_eq(str(breakdown[0]["node_name"]), "LibraryStatBonusContributionRow")
+	assert_eq(str(breakdown[1]["node_name"]), "StageBuffContributionRow")
+	assert_eq(int(breakdown[0]["delta"]) + int(breakdown[1]["delta"]), delta_pdmg)
+
+	# StatView & StatContributionsView parity
+	var local_dialogs: DialogService = DialogService.new()
+	add_child_autofree(local_dialogs)
+	var contrib_view: StatContributionsView = preload("res://scenes/ui/dialogs/stat_contributions_view.tscn").instantiate() as StatContributionsView
+	contrib_view.init(mona.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE), mona, null, prog, true, acct)
+	add_child_autofree(contrib_view)
+	await get_tree().process_frame
+	assert_not_null(contrib_view.get_node("%Contributions").get_node_or_null("LibraryStatBonusContributionRow"))
+	assert_not_null(contrib_view.get_node("%Contributions").get_node_or_null("StageBuffContributionRow"))
+	assert_eq(
+		((contrib_view.get_node("%Total") as KeyValuePairView).get_node("%ValueLabel") as Label).text,
+		GameConfig.format_number(h0.get_effective_stat(StatEnums.Type.P_DAMAGE))
+	)
+
+	GameConfiguration.reset_active()
+	LibraryResearchTreeDefinition.clear_catalog_cache()

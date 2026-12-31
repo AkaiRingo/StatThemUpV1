@@ -194,10 +194,10 @@ func is_selected_stage_cleared() -> bool:
 	return is_stage_prestige_cleared(selected_map_id, selected_stage, selected_prestige)
 
 
-func get_active_stage_buff_bonus() -> float:
-	if not is_selected_stage_cleared():
+func get_active_stage_buff_bonus(account_state: AccountState = null) -> float:
+	if account_state == null or not is_selected_stage_cleared():
 		return 0.0
-	return GameConfiguration.get_cleared_stage_buff_bonus()
+	return GlobalModifierResolver.resolve(account_state, self).active_stage_buff_pct
 
 
 func mark_stage_cleared(map_id: String, stage_number: int) -> void:

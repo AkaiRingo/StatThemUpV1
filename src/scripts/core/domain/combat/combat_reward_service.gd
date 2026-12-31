@@ -39,10 +39,9 @@ static func settle_victory(
 		local_rng = RandomNumberGenerator.new()
 		local_rng.randomize()
 
-	var exp_bonus_pct: float = LibraryResearchService.get_exp_bonus_pct(account_state) if account_state != null else encounter.exp_bonus_pct
-	var aurum_bonus_pct: float = LibraryResearchService.get_aurum_bonus_pct(account_state) if account_state != null else encounter.aurum_bonus_pct
-	var awarded_exp: int = encounter.compute_exp_reward_for_bonus(exp_bonus_pct)
-	var awarded_aurum: int = encounter.compute_aurum_reward_for_bonus(aurum_bonus_pct)
+	var mods: GlobalModifiers = GlobalModifierResolver.resolve(account_state) if account_state != null else GlobalModifiers.safe(encounter.modifiers)
+	var awarded_exp: int = encounter.compute_exp_reward_for_modifiers(mods)
+	var awarded_aurum: int = encounter.compute_aurum_reward_for_modifiers(mods)
 
 	var skill_exp_gains: Dictionary = {}
 	if team != null:
@@ -71,7 +70,6 @@ static func settle_victory(
 	var overflow_count: int = 0
 
 	var runes_unlocked: bool = (account_state == null or LibraryFeatureService.is_feature_unlocked(account_state, LibraryFeatureService.FEATURE_RUNES))
-	var drop_chance_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(account_state) if account_state != null else encounter.drop_chance_bonus_pct
 	if encounter.drop_table != null:
 		if registry != null:
 			rolled_pairs = encounter.drop_table.roll_drops(
@@ -89,7 +87,7 @@ static func settle_victory(
 				encounter.is_boss_stage,
 				local_rng,
 				encounter.prestige_level,
-				drop_chance_bonus_pct
+				mods
 			)
 			for mp: ItemQuantityPair in mat_chance_pairs:
 				rolled_pairs.append(mp)
@@ -100,7 +98,7 @@ static func settle_victory(
 				encounter.is_boss_stage,
 				local_rng,
 				encounter.prestige_level,
-				drop_chance_bonus_pct
+				mods
 			)
 			for rp: ItemQuantityPair in rune_pairs:
 				rolled_pairs.append(rp)
@@ -126,7 +124,7 @@ static func settle_victory(
 			registry,
 			encounter.map_stage_count,
 			encounter.prestige_level,
-			drop_chance_bonus_pct
+			mods
 		)
 		for dropped_ch: Character in dropped_chars:
 			if dropped_ch == null:

@@ -394,14 +394,8 @@ func _update_prestige_stepper(map_def: MapDefinition, prestige_unlocked: bool, a
 
 func _rebuild_stage_details(map_def: MapDefinition) -> void:
 	var reward_acct: AccountState = _resolve_account_state()
-	var drop_bonus_pct: float = LibraryResearchService.get_drop_chance_bonus_pct(reward_acct)
-	_current_encounter = map_def.build_encounter(
-		_selected_stage,
-		_selected_prestige,
-		LibraryResearchService.get_exp_bonus_pct(reward_acct),
-		LibraryResearchService.get_aurum_bonus_pct(reward_acct),
-		drop_bonus_pct
-	)
+	var mods: GlobalModifiers = GlobalModifierResolver.resolve(reward_acct, _progress)
+	_current_encounter = map_def.build_encounter(_selected_stage, _selected_prestige, mods)
 	_enemies_header_label.text = tr("WORLD_MAP_ENEMIES")
 	_drops_header_label.text = tr("WORLD_MAP_DROPS")
 	_go_to_button.text = tr("WORLD_MAP_GO_TO")
@@ -463,7 +457,7 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_current_encounter.stage_number,
 			_current_encounter.is_boss_stage,
 			_selected_prestige,
-			_current_encounter.drop_chance_bonus_pct
+			_current_encounter.modifiers
 		)
 		for mat_info: Dictionary in mat_chance_drops:
 			var m_def: ItemDefinition = mat_info.get("definition", null) as ItemDefinition
@@ -483,7 +477,7 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 			_current_encounter.map_tier,
 			_current_encounter.map_stage_count,
 			_selected_prestige,
-			_current_encounter.drop_chance_bonus_pct
+			_current_encounter.modifiers
 		)
 		for char_info: Dictionary in char_drops:
 			var c_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -504,7 +498,7 @@ func _rebuild_stage_details(map_def: MapDefinition) -> void:
 				_current_encounter.is_boss_stage,
 				discovered_map,
 				_selected_prestige,
-				_current_encounter.drop_chance_bonus_pct
+				_current_encounter.modifiers
 			)
 			for rune_info: Dictionary in rune_drops:
 				var r_slot: SlotButtonView = SLOT_BUTTON_SCENE.instantiate() as SlotButtonView
@@ -681,11 +675,10 @@ func _on_enemy_card_pressed(enemy: EnemyDefinition, slot_index: int) -> void:
 		overflow_enemies,
 		overflow_stat_mult
 	)
-	var exp_bonus_pct: float = _current_encounter.exp_bonus_pct if _current_encounter != null else 0.0
-	var aurum_bonus_pct: float = _current_encounter.aurum_bonus_pct if _current_encounter != null else 0.0
+	var mods: GlobalModifiers = _current_encounter.modifiers if _current_encounter != null else null
 	var enemy_view: EnemyDetailView = ENEMY_DETAIL_SCENE.instantiate() as EnemyDetailView
 	enemy_view.set_dialog_service(dialogs_svc)
-	enemy_view.init(preview_unit, map_tier, stage_num, dialogs_svc, _selected_prestige, exp_bonus_pct, aurum_bonus_pct)
+	enemy_view.init(preview_unit, map_tier, stage_num, dialogs_svc, _selected_prestige, mods)
 	dialogs_svc.open(enemy_view, false)
 
 

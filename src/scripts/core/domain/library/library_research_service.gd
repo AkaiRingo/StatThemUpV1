@@ -38,8 +38,8 @@ static func _resolve_now_utc(now_utc: int = -1) -> int:
 	return int(Time.get_unix_time_from_system())
 
 
-static func get_max_concurrent_slots(_state_or_account: Variant = null) -> int:
-	return GameConfiguration.get_library_base_research_slots()
+static func get_max_concurrent_slots(state_or_account: Variant = null) -> int:
+	return GameConfiguration.get_library_base_research_slots() + GlobalModifierResolver.resolve(state_or_account).research_slots_bonus
 
 
 static func is_node_completed(state_or_account: Variant, node_id: String) -> bool:
@@ -68,47 +68,23 @@ static func is_recipe_unlocked(state_or_account: Variant, recipe_id: String) -> 
 
 
 static func get_exp_bonus_pct(state_or_account: Variant) -> float:
-	var st: LibraryResearchState = _resolve_state(state_or_account)
-	if st == null:
-		return 0.0
-	var total: float = 0.0
-	for node: LibraryResearchNodeDefinition in LibraryResearchTreeDefinition.all_nodes():
-		if node != null and st.is_node_completed(node.id):
-			total += maxf(0.0, float(node.bonus_effects.get(LibraryResearchNodeDefinition.BONUS_EXP_PCT, 0.0)))
-	return total
+	return GlobalModifierResolver.resolve(state_or_account).exp_bonus_pct
 
 
 static func get_aurum_bonus_pct(state_or_account: Variant) -> float:
-	var st: LibraryResearchState = _resolve_state(state_or_account)
-	if st == null:
-		return 0.0
-	var total: float = 0.0
-	for node: LibraryResearchNodeDefinition in LibraryResearchTreeDefinition.all_nodes():
-		if node != null and st.is_node_completed(node.id):
-			total += maxf(0.0, float(node.bonus_effects.get(LibraryResearchNodeDefinition.BONUS_AURUM_PCT, 0.0)))
-	return total
+	return GlobalModifierResolver.resolve(state_or_account).aurum_bonus_pct
 
 
 static func get_inventory_slot_bonus(state_or_account: Variant) -> int:
-	var st: LibraryResearchState = _resolve_state(state_or_account)
-	if st == null:
-		return 0
-	var total: int = 0
-	for node: LibraryResearchNodeDefinition in LibraryResearchTreeDefinition.all_nodes():
-		if node != null and st.is_node_completed(node.id):
-			total += maxi(0, int(node.bonus_effects.get(LibraryResearchNodeDefinition.BONUS_INVENTORY_SLOTS, 0)))
-	return total
+	return GlobalModifierResolver.resolve(state_or_account).inventory_slots_bonus
 
 
 static func get_drop_chance_bonus_pct(state_or_account: Variant) -> float:
-	var st: LibraryResearchState = _resolve_state(state_or_account)
-	if st == null:
-		return 0.0
-	var total: float = 0.0
-	for node: LibraryResearchNodeDefinition in LibraryResearchTreeDefinition.all_nodes():
-		if node != null and st.is_node_completed(node.id):
-			total += maxf(0.0, float(node.bonus_effects.get(LibraryResearchNodeDefinition.BONUS_DROP_CHANCE_PCT, 0.0)))
-	return total
+	return GlobalModifierResolver.resolve(state_or_account).drop_chance_bonus_pct
+
+
+static func get_cleared_stage_buff_pct(state_or_account: Variant) -> float:
+	return GlobalModifierResolver.resolve(state_or_account).cleared_stage_buff_pct
 
 
 static func apply_reward_bonus(base_amount: int, bonus_pct: float) -> int:
@@ -120,9 +96,7 @@ static func apply_reward_bonus(base_amount: int, bonus_pct: float) -> int:
 
 
 static func sync_inventory_capacity(inventory: Inventory, state_or_account: Variant) -> bool:
-	if inventory == null:
-		return false
-	return inventory.set_bonus_size(get_inventory_slot_bonus(state_or_account))
+	return GlobalModifierResolver.sync_derived_state(inventory, state_or_account)
 
 
 static func get_remaining_seconds(slot_entry: Dictionary, now_utc: int = -1) -> int:

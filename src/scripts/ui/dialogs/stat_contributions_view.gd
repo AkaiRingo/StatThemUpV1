@@ -17,7 +17,9 @@ var _stat: Stat = null
 var _character: Character = null
 var _encounter_override: StageEncounter = null
 var _world_progress_override: WorldMapProgress = null
+var _account_state_override: AccountState = null
 var _connected_progress: WorldMapProgress = null
+var _connected_account_state: AccountState = null
 var _include_stage_buff: bool = true
 
 
@@ -26,13 +28,15 @@ func init(
 	character: Character = null,
 	encounter_override: StageEncounter = null,
 	world_progress_override: WorldMapProgress = null,
-	include_stage_buff: bool = true
+	include_stage_buff: bool = true,
+	account_state_override: AccountState = null
 ) -> void:
 	_stat = stat
 	_character = character
 	_encounter_override = encounter_override
 	_world_progress_override = world_progress_override
 	_include_stage_buff = include_stage_buff
+	_account_state_override = account_state_override
 	_sync_progress_signal()
 	_apply_data()
 
@@ -46,6 +50,7 @@ func init_data(data: Variant) -> void:
 		var raw_char: Variant = dict.get("character", null)
 		var raw_enc: Variant = dict.get("encounter", null)
 		var raw_prog: Variant = dict.get("world_progress", null)
+		var raw_acct: Variant = dict.get("account_state", null)
 		var include_buff: bool = bool(dict.get("include_stage_buff", true))
 		if raw_stat is Stat:
 			init(
@@ -53,12 +58,20 @@ func init_data(data: Variant) -> void:
 				raw_char as Character if raw_char is Character else null,
 				raw_enc as StageEncounter if raw_enc is StageEncounter else null,
 				raw_prog as WorldMapProgress if raw_prog is WorldMapProgress else null,
-				include_buff
+				include_buff,
+				raw_acct as AccountState if raw_acct is AccountState else null
 			)
 
 
 func set_world_progress(progress: WorldMapProgress) -> void:
 	_world_progress_override = progress
+	_sync_progress_signal()
+	if is_node_ready():
+		_apply_data()
+
+
+func set_account_state(account_state: AccountState) -> void:
+	_account_state_override = account_state
 	_sync_progress_signal()
 	if is_node_ready():
 		_apply_data()
@@ -121,20 +134,25 @@ func _apply_data() -> void:
 		_contributions.add_child(row)
 		row.init("+ %s" % StatEnums.get_modifier_name(mod_cat), GameConfig.format_number(int(contribs[raw_cat])))
 
-	var stage_bonus_ratio: float = _get_active_stage_buff_ratio()
 	var base_total: int = _stat.get_value()
-	var stage_bonus_delta: int = StatusEffectDefinition.compute_stage_buff_delta(_stat.type, base_total, stage_bonus_ratio)
-	if stage_bonus_ratio > 0.0:
-		var stage_row: KeyValuePairView = KEY_VALUE_PAIR_SCENE.instantiate() as KeyValuePairView
-		stage_row.name = "StageBuffContributionRow"
-		_contributions.add_child(stage_row)
-		stage_row.init(
-			"+ %s (+%d%%)" % [tr("STATUS_STAGE_BUFF_NAME"), int(round(stage_bonus_ratio * 100.0))],
-			GameConfig.format_number(stage_bonus_delta)
+	var breakdown_entries: Array[Dictionary] = []
+	var bonus_total: int = 0
+	if _character != null:
+		var mods: GlobalModifiers = GlobalModifierResolver.resolve(
+			_resolve_account_state(),
+			_resolve_world_progress(),
+			_encounter_override
 		)
+		breakdown_entries = mods.get_stat_breakdown_entries(_stat.type, base_total, _include_stage_buff)
+		for entry: Dictionary in breakdown_entries:
+			var mod_row: KeyValuePairView = KEY_VALUE_PAIR_SCENE.instantiate() as KeyValuePairView
+			mod_row.name = str(entry.get("node_name", "GlobalModifierRow"))
+			_contributions.add_child(mod_row)
+			mod_row.init(str(entry.get("label", "")), str(entry.get("value_text", "0")))
+			bonus_total += int(entry.get("delta", 0))
 
-	_description_separator.visible = (not contribs.is_empty()) or (stage_bonus_ratio > 0.0)
-	_total.init("= %s" % _stat.get_display_name_long(), GameConfig.format_number(base_total + stage_bonus_delta))
+	_description_separator.visible = (not contribs.is_empty()) or (not breakdown_entries.is_empty())
+	_total.init("= %s" % _stat.get_display_name_long(), GameConfig.format_number(base_total + bonus_total))
 	_update_stage_estimate()
 
 
@@ -170,37 +188,43 @@ func _resolve_world_progress() -> WorldMapProgress:
 	return gs.get_world_map_progress() if gs != null else null
 
 
-func _get_active_stage_buff_ratio() -> float:
-	if _character == null or _stat == null or not _include_stage_buff or not StatusEffectDefinition.is_stage_buff_stat(_stat.type):
-		return 0.0
-	var prog: WorldMapProgress = _resolve_world_progress()
-	if prog == null:
-		return 0.0
-	if _encounter_override != null:
-		return (
-			GameConfiguration.get_cleared_stage_buff_bonus()
-			if prog.is_stage_cleared(_encounter_override.map_id, _encounter_override.stage_number)
-			else 0.0
-		)
-	return prog.get_active_stage_buff_bonus()
+func _resolve_account_state() -> AccountState:
+	if _account_state_override != null:
+		return _account_state_override
+	var gs: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
+	if gs == null:
+		gs = GameStateService.instance
+	return gs.get_account_state() if gs != null else null
 
 
 func _sync_progress_signal() -> void:
-	var target: WorldMapProgress = null
-	if _character != null and _stat != null and _include_stage_buff and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
-		target = _resolve_world_progress()
-	if target == _connected_progress:
-		return
-	_disconnect_progress_signal()
-	_connected_progress = target
-	if _connected_progress != null and not _connected_progress.changed.is_connected(_on_world_progress_changed):
-		_connected_progress.changed.connect(_on_world_progress_changed)
+	var target_prog: WorldMapProgress = null
+	var target_acct: AccountState = null
+	if _character != null and _stat != null:
+		target_acct = _resolve_account_state()
+		if _include_stage_buff and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+			target_prog = _resolve_world_progress()
+	if target_prog != _connected_progress:
+		if _connected_progress != null and is_instance_valid(_connected_progress) and _connected_progress.changed.is_connected(_on_world_progress_changed):
+			_connected_progress.changed.disconnect(_on_world_progress_changed)
+		_connected_progress = target_prog
+		if _connected_progress != null and not _connected_progress.changed.is_connected(_on_world_progress_changed):
+			_connected_progress.changed.connect(_on_world_progress_changed)
+	if target_acct != _connected_account_state:
+		if _connected_account_state != null and is_instance_valid(_connected_account_state) and _connected_account_state.library_nodes_changed.is_connected(_on_world_progress_changed):
+			_connected_account_state.library_nodes_changed.disconnect(_on_world_progress_changed)
+		_connected_account_state = target_acct
+		if _connected_account_state != null and not _connected_account_state.library_nodes_changed.is_connected(_on_world_progress_changed):
+			_connected_account_state.library_nodes_changed.connect(_on_world_progress_changed)
 
 
 func _disconnect_progress_signal() -> void:
-	if _connected_progress != null and _connected_progress.changed.is_connected(_on_world_progress_changed):
+	if _connected_progress != null and is_instance_valid(_connected_progress) and _connected_progress.changed.is_connected(_on_world_progress_changed):
 		_connected_progress.changed.disconnect(_on_world_progress_changed)
 	_connected_progress = null
+	if _connected_account_state != null and is_instance_valid(_connected_account_state) and _connected_account_state.library_nodes_changed.is_connected(_on_world_progress_changed):
+		_connected_account_state.library_nodes_changed.disconnect(_on_world_progress_changed)
+	_connected_account_state = null
 
 
 func _on_world_progress_changed() -> void:

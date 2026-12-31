@@ -20,7 +20,9 @@ var _has_compare_baseline: bool = false
 var _compare_baseline_value: int = 0
 var _owner_character: Character = null
 var _world_progress_override: WorldMapProgress = null
+var _account_state_override: AccountState = null
 var _connected_progress: WorldMapProgress = null
+var _connected_account_state: AccountState = null
 var _dialogs_override: DialogService = null
 var _include_stage_buff: bool = true
 
@@ -72,6 +74,13 @@ func set_world_progress(progress: WorldMapProgress) -> void:
 		_update_visibility_and_value()
 
 
+func set_account_state(account_state: AccountState) -> void:
+	_account_state_override = account_state
+	_sync_progress_signal()
+	if is_node_ready() and _stat != null:
+		_update_visibility_and_value()
+
+
 func set_include_stage_buff(enabled: bool) -> void:
 	if _include_stage_buff == enabled:
 		return
@@ -89,7 +98,10 @@ func get_display_value() -> int:
 	if _stat == null:
 		return 0
 	var base_val: int = _stat.get_value()
-	return base_val + StatusEffectDefinition.compute_stage_buff_delta(_stat.type, base_val, _get_active_stage_buff_ratio())
+	if _owner_character == null:
+		return base_val
+	var mods: GlobalModifiers = GlobalModifierResolver.resolve(_resolve_account_state(), _resolve_world_progress())
+	return base_val + mods.compute_hero_stat_bonus_delta(_stat.type, base_val, _include_stage_buff)
 
 
 func get_owner_character() -> Character:
@@ -255,6 +267,7 @@ func _on_button_pressed() -> void:
 					"character": _owner_character,
 					"world_progress": _world_progress_override,
 					"include_stage_buff": _include_stage_buff,
+					"account_state": _account_state_override,
 				},
 				false
 			)
@@ -271,29 +284,43 @@ func _resolve_world_progress() -> WorldMapProgress:
 	return gs.get_world_map_progress() if gs != null else null
 
 
-func _get_active_stage_buff_ratio() -> float:
-	if _owner_character == null or _stat == null or not _include_stage_buff or not StatusEffectDefinition.is_stage_buff_stat(_stat.type):
-		return 0.0
-	var prog: WorldMapProgress = _resolve_world_progress()
-	return prog.get_active_stage_buff_bonus() if prog != null else 0.0
+func _resolve_account_state() -> AccountState:
+	if _account_state_override != null:
+		return _account_state_override
+	var gs: GameStateService = (get_node_or_null("/root/GameState") as GameStateService) if is_inside_tree() else null
+	if gs == null:
+		gs = GameStateService.instance
+	return gs.get_account_state() if gs != null else null
 
 
 func _sync_progress_signal() -> void:
-	var target: WorldMapProgress = null
-	if _owner_character != null and _stat != null and _include_stage_buff and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
-		target = _resolve_world_progress()
-	if target == _connected_progress:
-		return
-	_disconnect_progress_signal()
-	_connected_progress = target
-	if _connected_progress != null and not _connected_progress.changed.is_connected(_on_world_progress_changed):
-		_connected_progress.changed.connect(_on_world_progress_changed)
+	var target_prog: WorldMapProgress = null
+	var target_acct: AccountState = null
+	if _owner_character != null and _stat != null:
+		target_acct = _resolve_account_state()
+		if _include_stage_buff and StatusEffectDefinition.is_stage_buff_stat(_stat.type):
+			target_prog = _resolve_world_progress()
+	if target_prog != _connected_progress:
+		if _connected_progress != null and is_instance_valid(_connected_progress) and _connected_progress.changed.is_connected(_on_world_progress_changed):
+			_connected_progress.changed.disconnect(_on_world_progress_changed)
+		_connected_progress = target_prog
+		if _connected_progress != null and not _connected_progress.changed.is_connected(_on_world_progress_changed):
+			_connected_progress.changed.connect(_on_world_progress_changed)
+	if target_acct != _connected_account_state:
+		if _connected_account_state != null and is_instance_valid(_connected_account_state) and _connected_account_state.library_nodes_changed.is_connected(_on_world_progress_changed):
+			_connected_account_state.library_nodes_changed.disconnect(_on_world_progress_changed)
+		_connected_account_state = target_acct
+		if _connected_account_state != null and not _connected_account_state.library_nodes_changed.is_connected(_on_world_progress_changed):
+			_connected_account_state.library_nodes_changed.connect(_on_world_progress_changed)
 
 
 func _disconnect_progress_signal() -> void:
-	if _connected_progress != null and _connected_progress.changed.is_connected(_on_world_progress_changed):
+	if _connected_progress != null and is_instance_valid(_connected_progress) and _connected_progress.changed.is_connected(_on_world_progress_changed):
 		_connected_progress.changed.disconnect(_on_world_progress_changed)
 	_connected_progress = null
+	if _connected_account_state != null and is_instance_valid(_connected_account_state) and _connected_account_state.library_nodes_changed.is_connected(_on_world_progress_changed):
+		_connected_account_state.library_nodes_changed.disconnect(_on_world_progress_changed)
+	_connected_account_state = null
 
 
 func _on_world_progress_changed() -> void:

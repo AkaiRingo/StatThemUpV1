@@ -431,17 +431,19 @@ func test_stage_cleared_buff_shows_in_stat_view_and_stat_contributions_view() ->
 	var team: Team = fx["team"] as Team
 	var mona: Character = team.members[0].character
 	var prog: WorldMapProgress = WorldMapProgress.new()
+	var acct: AccountState = AccountState.new(0, "sb_acct")
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 
 	assert_false(prog.is_selected_stage_cleared())
-	assert_almost_eq(prog.get_active_stage_buff_bonus(), 0.0, 0.0001)
+	assert_almost_eq(prog.get_active_stage_buff_bonus(acct), 0.0, 0.0001)
 	assert_eq(StatusEffectDefinition.compute_stage_buff_delta(StatEnums.Type.P_DAMAGE, 20, 0.10), 2)
 	assert_eq(StatusEffectDefinition.compute_stage_buff_delta(StatEnums.Type.STRENGTH, 20, 0.10), 0)
 
 	var detail: CharacterDetailView = CHARACTER_DETAIL_SCENE.instantiate() as CharacterDetailView
 	detail.set_services(local_dialogs, inv)
 	detail.set_world_progress(prog)
+	detail.set_account_state(acct)
 	detail.init(mona)
 	add_child_autofree(detail)
 	await get_tree().process_frame
@@ -478,15 +480,21 @@ func test_stage_cleared_buff_shows_in_stat_view_and_stat_contributions_view() ->
 	local_dialogs.close_all()
 	await get_tree().process_frame
 
-	# Cleared stage selected: StatView & StatContributionsView include +10% matching CombatUnit
+	# Cleared stage WITHOUT lib_stage_cleared_buff: still NO stage buff
 	prog.mark_stage_cleared("map_whispering_woods", 1)
 	await get_tree().process_frame
 	assert_true(prog.is_selected_stage_cleared())
-	assert_almost_eq(prog.get_active_stage_buff_bonus(), 0.10, 0.0001)
+	assert_almost_eq(prog.get_active_stage_buff_bonus(acct), 0.0, 0.0001)
+	assert_eq((pdmg_view.get_node("%Value") as Label).text, GameConfig.format_number(base_pdmg))
+
+	# Unlock lib_stage_cleared_buff -> StatView & StatContributionsView live-update with +10% matching CombatUnit
+	acct.unlock_library_node("lib_stage_cleared_buff")
+	await get_tree().process_frame
+	assert_almost_eq(prog.get_active_stage_buff_bonus(acct), 0.10, 0.0001)
 
 	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(1)
 	var eng_cleared: CombatEngine = CombatEngine.new()
-	eng_cleared.setup(team.active_members, enc, null, prog.get_active_stage_buff_bonus(), 60.0, team)
+	eng_cleared.setup(team.active_members, enc, null, prog.get_active_stage_buff_bonus(acct), 60.0, team)
 	var h0_cleared: CombatUnit = eng_cleared.heroes[0]
 
 	var expected_pdmg: int = h0_cleared.get_effective_stat(StatEnums.Type.P_DAMAGE)
@@ -527,7 +535,7 @@ func test_stage_cleared_buff_shows_in_stat_view_and_stat_contributions_view() ->
 
 	const CONTRIB_SCENE: PackedScene = preload("res://scenes/ui/dialogs/stat_contributions_view.tscn")
 	var item_contrib: StatContributionsView = CONTRIB_SCENE.instantiate() as StatContributionsView
-	item_contrib.init(mona.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE), null, null, prog)
+	item_contrib.init(mona.get_total_stats().get_by_type(StatEnums.Type.P_DAMAGE), null, null, prog, true, acct)
 	add_child_autofree(item_contrib)
 	await get_tree().process_frame
 	assert_null(item_contrib.get_node("%Contributions").get_node_or_null("StageBuffContributionRow"))
@@ -536,7 +544,7 @@ func test_stage_cleared_buff_shows_in_stat_view_and_stat_contributions_view() ->
 	assert_true(inv.try_use_consumable(inv.stacks[0], team).is_success)
 	await get_tree().process_frame
 	var eng_combo: CombatEngine = CombatEngine.new()
-	eng_combo.setup(team.active_members, enc, null, prog.get_active_stage_buff_bonus(), 60.0, team)
+	eng_combo.setup(team.active_members, enc, null, prog.get_active_stage_buff_bonus(acct), 60.0, team)
 	var h0_combo: CombatUnit = eng_combo.heroes[0]
 	var expected_mdmg_combo: int = h0_combo.get_effective_stat(StatEnums.Type.M_DAMAGE)
 	var expected_pdef_combo: int = h0_combo.get_effective_stat(StatEnums.Type.P_DEFENSE)

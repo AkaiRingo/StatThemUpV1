@@ -355,13 +355,16 @@ func test_compare_current_vs_base_level_one_toggle_and_stage_buff_consistency() 
 		rare
 	)
 	var prog: WorldMapProgress = _make_cleared_stage_progress()
-	var buff_ratio: float = prog.get_active_stage_buff_bonus()
-	assert_gt(buff_ratio, 0.0, "Expected cleared stage to grant active stage buff.")
+	var acct: AccountState = AccountState.new(0, "cmp_acct")
+	assert_almost_eq(prog.get_active_stage_buff_bonus(acct), 0.0, 0.0001, "Locked stage buff must be 0.0.")
+	acct.unlock_library_node("lib_stage_cleared_buff")
+	var buff_ratio: float = prog.get_active_stage_buff_bonus(acct)
+	assert_gt(buff_ratio, 0.0, "Expected cleared stage with researched lib_stage_cleared_buff to grant active stage buff.")
 
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 	var compare_view: CharacterCompareView = CHARACTER_COMPARE_SCENE.instantiate() as CharacterCompareView
-	compare_view.set_services(local_dialogs, prog)
+	compare_view.set_services(local_dialogs, prog, acct)
 	compare_view.init(lv20_mage, lv1_mage)
 	add_child_autofree(compare_view)
 	await get_tree().process_frame

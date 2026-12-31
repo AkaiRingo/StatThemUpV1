@@ -1507,6 +1507,7 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	var inv: Inventory = Inventory.new(20, Wallet.new(0))
 	var reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
 	var prog: WorldMapProgress = WorldMapProgress.new()
+	var acct: AccountState = AccountState.new(0, "ap4_acct")
 	var local_dialogs: DialogService = DialogService.new()
 	add_child_autofree(local_dialogs)
 
@@ -1524,6 +1525,7 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	host.add_child(party_bar)
 	await get_tree().process_frame
 
+	battle_stage.set_account_state(acct)
 	battle_stage.bind_services(party_bar, null, local_dialogs, team, inv, reg, prog)
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
 	await get_tree().process_frame
@@ -1543,8 +1545,15 @@ func test_battle_timer_flee_auto_loop_and_cleared_stage_buff_ui() -> void:
 	assert_eq(timer_lbl.text, "01:00")
 	assert_false(battle_stage.is_auto_loop_enabled())
 
-	# Cleared stage: stage_buff appears as active permanent status effect on every hero card
+	# Cleared stage WITHOUT lib_stage_cleared_buff: still no stage_buff
 	prog.mark_stage_cleared("map_whispering_woods", 1)
+	battle_stage.load_stage_preview("map_whispering_woods", 1)
+	await get_tree().process_frame
+	assert_false(battle_stage.get_engine().has_cleared_stage_buff())
+	assert_eq(card0.get_visible_status_slot_count(), 0)
+
+	# Cleared stage WITH lib_stage_cleared_buff: stage_buff appears as active permanent status effect on every hero card
+	acct.unlock_library_node("lib_stage_cleared_buff")
 	battle_stage.load_stage_preview("map_whispering_woods", 1)
 	await get_tree().process_frame
 	assert_true(battle_stage.get_engine().has_cleared_stage_buff())
