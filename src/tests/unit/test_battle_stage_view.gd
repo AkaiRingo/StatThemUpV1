@@ -250,10 +250,11 @@ func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 	var loot_grid: ItemGridView = outcome_view.get_loot_grid()
 	assert_not_null(loot_grid)
 	assert_true(loot_grid.visible)
+	assert_null(outcome_view.get_node_or_null("%FirstClearSection"))
 	assert_false((outcome_view.get_node("%OutcomeDetailsLabel") as Label).visible)
 	var slots: Array[SlotButtonView] = loot_grid.get_slots()
 	assert_gt(slots.size(), 2)
-	assert_eq(slots.size(), 2 + finished_results[0].granted_stacks.size())
+	assert_eq(slots.size(), 2 + finished_results[0].granted_stacks.size() + finished_results[0].first_clear_granted_stacks.size())
 	assert_not_null(slots[0].get_currency_reward())
 	assert_eq(slots[0].get_currency_reward().kind, CurrencyRewardEntry.Kind.EXP)
 	assert_eq(slots[0].get_currency_reward().amount, finished_results[0].exp_awarded)
@@ -261,6 +262,8 @@ func test_battle_stage_victory_shows_loot_directly_in_outcome_dialog() -> void:
 	assert_eq(slots[1].get_currency_reward().kind, CurrencyRewardEntry.Kind.AURUM)
 	assert_eq(slots[1].get_currency_reward().amount, finished_results[0].aurum_awarded)
 	assert_eq(slots[2].get_data(), finished_results[0].granted_stacks[0])
+	if not finished_results[0].first_clear_granted_stacks.is_empty():
+		assert_eq(slots[2 + finished_results[0].granted_stacks.size()].get_data(), finished_results[0].first_clear_granted_stacks[0])
 
 	slots[0].pressed.emit()
 	await get_tree().process_frame

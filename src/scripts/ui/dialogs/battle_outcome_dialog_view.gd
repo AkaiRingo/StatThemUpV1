@@ -30,9 +30,6 @@ const OUTLINE_COLOR: Color = Color(0.07, 0.065, 0.10, 1.0)
 @onready var _heroes_section: VBoxContainer = %HeroesSection
 @onready var _heroes_header_label: Label = %HeroesHeaderLabel
 @onready var _heroes_list: VBoxContainer = %HeroesList
-@onready var _first_clear_section: VBoxContainer = %FirstClearSection
-@onready var _first_clear_header_label: Label = %FirstClearHeaderLabel
-@onready var _first_clear_loot_grid: ItemGridView = %FirstClearLootGrid
 @onready var _loot_section: VBoxContainer = %LootSection
 @onready var _loot_header_label: Label = %LootHeaderLabel
 @onready var _outcome_loot_grid: ItemGridView = %OutcomeLootGrid
@@ -110,8 +107,6 @@ func set_dialog_service(service: DialogService) -> void:
 	_dialogs_override = service
 	if is_node_ready() and _outcome_loot_grid != null:
 		_outcome_loot_grid.set_dialog_service(_resolve_dialogs())
-	if is_node_ready() and _first_clear_loot_grid != null:
-		_first_clear_loot_grid.set_dialog_service(_resolve_dialogs())
 
 
 func get_result() -> CombatResult:
@@ -132,14 +127,6 @@ func get_hero_rows() -> Array[PanelContainer]:
 
 func get_loot_grid() -> ItemGridView:
 	return _outcome_loot_grid
-
-
-func get_first_clear_loot_grid() -> ItemGridView:
-	return _first_clear_loot_grid
-
-
-func is_first_clear_section_visible() -> bool:
-	return _first_clear_section != null and _first_clear_section.visible
 
 
 func get_confirm_button() -> Button:
@@ -195,7 +182,6 @@ func _ready() -> void:
 	if not _confirm_button.pressed.is_connected(_on_confirm_pressed):
 		_confirm_button.pressed.connect(_on_confirm_pressed)
 	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
-	_first_clear_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
 	_apply_data()
 
 
@@ -246,7 +232,6 @@ func _apply_data() -> void:
 		_outcome_details_label.text = ""
 		_outcome_details_label.visible = false
 		_heroes_section.visible = false
-		_clear_first_clear_section()
 		_clear_loot_section()
 		_content_vbox.visible = false
 		_update_auto_close_ui()
@@ -263,7 +248,6 @@ func _apply_data() -> void:
 		_outcome_subtitle_set(stage_sub, "%s   |   %s" % [dur_txt, vic_txt])
 		_outcome_details_label.text = ""
 		_outcome_details_label.visible = false
-		_clear_first_clear_section()
 		var afk_currencies: Array[CurrencyRewardEntry] = []
 		if _afk_result.exp_awarded > 0:
 			afk_currencies.append(CurrencyRewardEntry.create_exp(_afk_result.exp_awarded))
@@ -279,13 +263,33 @@ func _apply_data() -> void:
 			_outcome_title_label.add_theme_color_override("font_color", VICTORY_TITLE_COLOR)
 			_outcome_details_label.text = ""
 			_outcome_details_label.visible = false
-			_apply_first_clear_section()
 			var vic_currencies: Array[CurrencyRewardEntry] = []
 			if _result.exp_awarded > 0:
 				vic_currencies.append(CurrencyRewardEntry.create_exp(_result.exp_awarded))
-			if _result.aurum_awarded > 0:
-				vic_currencies.append(CurrencyRewardEntry.create_aurum(_result.aurum_awarded))
-			_apply_loot_stacks(_result.granted_stacks, _result.recruited_characters, vic_currencies)
+			var fc_aurum: int = _result.first_clear_aurum_awarded if _result.was_first_clear else 0
+			var total_aurum: int = maxi(_result.aurum_awarded, fc_aurum)
+			if total_aurum > 0:
+				var aurum_only_from_fc: bool = (
+					_result.was_first_clear
+					and fc_aurum > 0
+					and _result.aurum_awarded <= fc_aurum
+				)
+				vic_currencies.append(CurrencyRewardEntry.create_aurum(total_aurum, aurum_only_from_fc))
+			if _result.was_first_clear and _result.first_clear_mastery_exp_awarded > 0:
+				vic_currencies.append(CurrencyRewardEntry.create_mastery_exp(_result.first_clear_mastery_exp_awarded, true))
+			var fc_stacks: Array[ItemStack] = []
+			if _result.was_first_clear:
+				fc_stacks = _result.first_clear_granted_stacks
+			var vic_stacks: Array[ItemStack] = _combine_loot_stacks(_result.granted_stacks, fc_stacks)
+			var vic_recruits: Array[Character] = []
+			for r_ch: Character in _result.recruited_characters:
+				if r_ch != null:
+					vic_recruits.append(r_ch)
+			if _result.was_first_clear:
+				for fc_ch: Character in _result.first_clear_recruited_characters:
+					if fc_ch != null:
+						vic_recruits.append(fc_ch)
+			_apply_loot_stacks(vic_stacks, vic_recruits, vic_currencies)
 		else:
 			_outcome_title_label.text = tr("BATTLE_DEFEAT")
 			_outcome_title_label.add_theme_color_override("font_color", DEFEAT_TITLE_COLOR)
@@ -296,7 +300,6 @@ func _apply_data() -> void:
 			else:
 				_outcome_details_label.text = ""
 				_outcome_details_label.visible = false
-			_clear_first_clear_section()
 			_clear_loot_section()
 
 	var show_exp_section: bool = (_afk_result != null) or (_result != null and _result.outcome == CombatResult.Outcome.VICTORY)
@@ -309,7 +312,7 @@ func _apply_data() -> void:
 			_hero_rows.append(row)
 			_heroes_list.add_child(row)
 	_heroes_section.visible = show_exp_section and not _hero_rows.is_empty()
-	_content_vbox.visible = _heroes_section.visible or _first_clear_section.visible or _loot_section.visible
+	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
 	_update_replay_button_ui()
 	_update_auto_close_ui()
 
@@ -552,61 +555,34 @@ func _clear_hero_rows() -> void:
 		child.queue_free()
 
 
-func _apply_first_clear_section() -> void:
-	if _result == null or not _result.has_first_clear_rewards():
-		_clear_first_clear_section()
+func _combine_loot_stacks(primary: Array[ItemStack], extra: Array[ItemStack]) -> Array[ItemStack]:
+	var combined: Array[ItemStack] = []
+	var stackable_indices: Dictionary = {}
+	for st: ItemStack in primary:
+		_append_combined_stack(combined, stackable_indices, st)
+	for st: ItemStack in extra:
+		_append_combined_stack(combined, stackable_indices, st)
+	return combined
+
+
+func _append_combined_stack(
+	combined: Array[ItemStack],
+	stackable_indices: Dictionary,
+	st: ItemStack
+) -> void:
+	if st == null:
 		return
-	_first_clear_header_label.text = tr("BATTLE_OUTCOME_FIRST_CLEAR_TITLE")
-
-	var fc_currencies: Array[CurrencyRewardEntry] = []
-	if _result.first_clear_aurum_awarded > 0:
-		fc_currencies.append(CurrencyRewardEntry.create_aurum(_result.first_clear_aurum_awarded, true))
-	if _result.first_clear_mastery_exp_awarded > 0:
-		fc_currencies.append(CurrencyRewardEntry.create_mastery_exp(_result.first_clear_mastery_exp_awarded, true))
-
-	var valid_stacks: Array[ItemStack] = []
-	for st: ItemStack in _result.first_clear_granted_stacks:
-		if st != null:
-			valid_stacks.append(st)
-	var valid_recruits: Array[Character] = []
-	for r_ch: Character in _result.first_clear_recruited_characters:
-		if r_ch != null:
-			valid_recruits.append(r_ch)
-	var total_count: int = fc_currencies.size() + valid_stacks.size() + valid_recruits.size()
-	if total_count > 0:
-		_first_clear_loot_grid.set_dialog_service(_resolve_dialogs())
-		_first_clear_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
-		var row_count: int = clampi(int(ceili(float(total_count) / 5.0)), 1, 2)
-		var grid_height: float = 124.0 if (_participants.size() >= 5 and row_count == 1) else (float(row_count) * 148.0 + float(maxi(0, row_count - 1)) * 14.0 + 8.0)
-		_first_clear_loot_grid.set_grid_min_height(grid_height)
-		_first_clear_loot_grid.init(
-			valid_stacks,
-			total_count,
-			"",
-			null,
-			false,
-			valid_recruits,
-			fc_currencies
-		)
-		_first_clear_loot_grid.visible = true
-	else:
-		var empty_stacks: Array[ItemStack] = []
-		var empty_chars: Array[Character] = []
-		var empty_cur: Array[CurrencyRewardEntry] = []
-		_first_clear_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars, empty_cur)
-		_first_clear_loot_grid.visible = false
-	_first_clear_section.visible = true
-
-
-func _clear_first_clear_section() -> void:
-	if _first_clear_section != null:
-		_first_clear_section.visible = false
-	if _first_clear_loot_grid != null:
-		var empty_stacks: Array[ItemStack] = []
-		var empty_chars: Array[Character] = []
-		var empty_cur: Array[CurrencyRewardEntry] = []
-		_first_clear_loot_grid.init(empty_stacks, 0, "", null, false, empty_chars, empty_cur)
-		_first_clear_loot_grid.visible = false
+	if st.item != null and st.item.definition != null and st.item.definition.is_stackable():
+		var rarity_num: int = int(st.item.rarity.rarity_type) if st.item.rarity != null else int(ItemEnums.RarityType.COMMON)
+		var merge_key: String = "%s:%d" % [st.item.definition.id, rarity_num]
+		if stackable_indices.has(merge_key):
+			var existing_idx: int = int(stackable_indices[merge_key])
+			var existing: ItemStack = combined[existing_idx]
+			if existing.quantity + st.quantity <= st.item.definition.max_stack_size:
+				combined[existing_idx] = ItemStack.new(existing.item, existing.quantity + st.quantity)
+				return
+		stackable_indices[merge_key] = combined.size()
+	combined.append(st)
 
 
 func _clear_loot_section() -> void:

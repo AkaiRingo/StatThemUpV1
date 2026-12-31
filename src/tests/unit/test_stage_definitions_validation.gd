@@ -1242,16 +1242,20 @@ func test_first_clear_rewards_ui_preview_and_outcome_dialog_and_localization() -
 		assert_false(fc_slot_10.pressed.is_connected(saved_cb))
 	assert_true(is_instance_valid(stages_dlg) == false or not stages_dlg.is_inside_tree())
 
-	# BattleOutcomeDialogView stress test: 6 heroes + FirstClearSection (item + recruit) + regular LootSection
+	# BattleOutcomeDialogView stress test: 6 heroes + merged first-clear & regular LootSection
 	var participants: Array[Dictionary] = []
 	for i: int in range(6):
 		var h: Character = Character.new("fc_out_h_%d" % i, "Hero%d" % i, 120, "", -1, "knight")
 		participants.append({"character": h, "level_before": 1, "level_after": 2, "exp_before": 0, "exp_after": 120, "exp_gained": 120})
 	var shield_item: Item = reg.create_item_from_record("fc_sh", "eq_viking_shield", ItemEnums.RarityType.RARE, {})
-	var apple_item: Item = reg.create_item_from_record("fc_ap", "mat_apple", ItemEnums.RarityType.COMMON, {})
-	var fc_stacks: Array[ItemStack] = [EquipmentStack.new(shield_item as Equipment)]
+	var apple_item_reg: Item = reg.create_item_from_record("reg_ap", "mat_apple", ItemEnums.RarityType.COMMON, {})
+	var apple_item_fc: Item = reg.create_item_from_record("fc_ap", "mat_apple", ItemEnums.RarityType.COMMON, {})
+	var fc_stacks: Array[ItemStack] = [
+		EquipmentStack.new(shield_item as Equipment),
+		ItemStack.new(apple_item_fc, 3),
+	]
 	var fc_chars: Array[Character] = [Character.new("fc_kael", "Kael", 100, "", 0, "ranger", null, null, {}, [], {}, ItemEnums.RarityType.UNCOMMON)]
-	var reg_stacks: Array[ItemStack] = [ItemStack.new(apple_item, 2)]
+	var reg_stacks: Array[ItemStack] = [ItemStack.new(apple_item_reg, 2)]
 
 	var first_clear_res: CombatResult = CombatResult.new({
 		"outcome": CombatResult.Outcome.VICTORY,
@@ -1262,6 +1266,7 @@ func test_first_clear_rewards_ui_preview_and_outcome_dialog_and_localization() -
 		"granted_stacks": reg_stacks,
 		"was_first_clear": true,
 		"first_clear_aurum_awarded": 150,
+		"first_clear_mastery_exp_awarded": 75,
 		"first_clear_granted_stacks": fc_stacks,
 		"first_clear_recruited_characters": fc_chars,
 	})
@@ -1272,25 +1277,40 @@ func test_first_clear_rewards_ui_preview_and_outcome_dialog_and_localization() -
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	assert_true(outcome_view.is_first_clear_section_visible())
-	assert_eq(outcome_view.get_first_clear_loot_grid().get_slots().size(), 3)
-	var out_fc_hdr: Label = outcome_view.get_node("%FirstClearHeaderLabel") as Label
-	assert_true(out_fc_hdr.text.contains("First Clear Bonus!"))
-	assert_false(out_fc_hdr.text.contains("+25 Aurum"))
-	assert_not_null(outcome_view.get_first_clear_loot_grid().get_slots()[0].get_currency_reward())
-	assert_eq(outcome_view.get_first_clear_loot_grid().get_slots()[0].get_currency_reward().amount, 150)
+	assert_null(outcome_view.get_node_or_null("%FirstClearSection"))
+	assert_null(outcome_view.get_node_or_null("%FirstClearLootGrid"))
+	var out_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_eq(out_slots.size(), 6)
+	assert_not_null(out_slots[0].get_currency_reward())
+	assert_eq(out_slots[0].get_currency_reward().kind, CurrencyRewardEntry.Kind.EXP)
+	assert_eq(out_slots[0].get_currency_reward().amount, 120)
+	assert_not_null(out_slots[1].get_currency_reward())
+	assert_eq(out_slots[1].get_currency_reward().kind, CurrencyRewardEntry.Kind.AURUM)
+	assert_eq(out_slots[1].get_currency_reward().amount, 210)
+	assert_not_null(out_slots[2].get_currency_reward())
+	assert_eq(out_slots[2].get_currency_reward().kind, CurrencyRewardEntry.Kind.MASTERY_EXP)
+	assert_eq(out_slots[2].get_currency_reward().amount, 75)
+	assert_true(out_slots[2].get_currency_reward().is_first_clear)
+	assert_not_null(out_slots[3].get_data())
+	assert_eq(out_slots[3].get_data().item.definition.id, "mat_apple")
+	assert_eq(out_slots[3].get_data().quantity, 5)
+	assert_eq(reg_stacks[0].quantity, 2)
+	assert_eq(fc_stacks[1].quantity, 3)
+	assert_eq(out_slots[4].get_data(), fc_stacks[0])
+	assert_eq(out_slots[5].get_character(), fc_chars[0])
 	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
 	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
 
 	TranslationServer.set_locale("de")
 	await get_tree().process_frame
-	assert_true(out_fc_hdr.text.contains("Erstabschluss-Bonus!"))
 	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
 	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
 	TranslationServer.set_locale("en")
 	await get_tree().process_frame
+	var reloaded_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_eq(reloaded_slots[3].get_data().quantity, 5)
 
-	# Repeat clear hides FirstClearSection
+	# Repeat clear includes only regular loot
 	var repeat_res: CombatResult = CombatResult.new({
 		"outcome": CombatResult.Outcome.VICTORY,
 		"map_id": "map_whispering_woods",
@@ -1302,7 +1322,31 @@ func test_first_clear_rewards_ui_preview_and_outcome_dialog_and_localization() -
 	})
 	outcome_view.init(repeat_res, participants, local_dialogs)
 	await get_tree().process_frame
-	assert_false(outcome_view.is_first_clear_section_visible())
+	var repeat_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_eq(repeat_slots.size(), 3)
+	assert_eq(repeat_slots[0].get_currency_reward().kind, CurrencyRewardEntry.Kind.EXP)
+	assert_eq(repeat_slots[0].get_currency_reward().amount, 120)
+	assert_eq(repeat_slots[1].get_currency_reward().kind, CurrencyRewardEntry.Kind.AURUM)
+	assert_eq(repeat_slots[1].get_currency_reward().amount, 60)
+	assert_eq(repeat_slots[2].get_data(), reg_stacks[0])
+
+	# First-clear-only Aurum edge case
+	var fc_only_aurum_res: CombatResult = CombatResult.new({
+		"outcome": CombatResult.Outcome.VICTORY,
+		"map_id": "map_whispering_woods",
+		"stage_number": 10,
+		"aurum_awarded": 0,
+		"was_first_clear": true,
+		"first_clear_aurum_awarded": 150,
+	})
+	outcome_view.init(fc_only_aurum_res, participants, local_dialogs)
+	await get_tree().process_frame
+	var fc_only_slots: Array[SlotButtonView] = outcome_view.get_loot_grid().get_slots()
+	assert_eq(fc_only_slots.size(), 1)
+	assert_not_null(fc_only_slots[0].get_currency_reward())
+	assert_eq(fc_only_slots[0].get_currency_reward().kind, CurrencyRewardEntry.Kind.AURUM)
+	assert_eq(fc_only_slots[0].get_currency_reward().amount, 150)
+	assert_true(fc_only_slots[0].get_currency_reward().is_first_clear)
 
 	host.remove_child(outcome_view)
 	outcome_view.queue_free()
