@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/dialogs/library_tree_reset_dialog_view.gd" id="1_tree_reset_dlg"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/character_visuals.tscn" id="2_char_visuals"]
 [ext_resource type="Script" path="res://scripts/ui/components/aurum_button.gd" id="3_aurum_btn"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_reward_aurum.png" id="4_icon_aurum"]
 
 [node name="LibraryTreeResetDialogView" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 420)
@@ -91,12 +92,30 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.76, 0.82, 0.92, 1)
 text = ""
 
-[node name="AurumLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/SubInfoRow"]
+[node name="AurumGroup" type="HBoxContainer" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/SubInfoRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="AurumIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/SubInfoRow/AurumGroup"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_icon_aurum")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AurumLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/HeaderMetaVBox/SubInfoRow/AurumGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = ""
 horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -146,19 +165,47 @@ autowrap_mode = 3
 [node name="CostSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
 layout_mode = 2
 
-[node name="TreeResetCostLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+[node name="TreeResetCostRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TreeResetCostPrefixLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox/TreeResetCostRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
+text = "LIBRARY_COST_PREFIX"
+vertical_alignment = 1
+
+[node name="TreeResetCostAurumIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox/TreeResetCostRow"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_icon_aurum")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TreeResetCostLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox/TreeResetCostRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = ""
-autowrap_mode = 3
+vertical_alignment = 1
 
-[node name="TreeResetHintLabel" type="Label" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
+[node name="TreeResetHintLabel" type="RichTextLabel" parent="MarginContainer/VBoxContainer/TreeResetSummaryCard/SummaryMargin/SummaryVBox"]
 unique_name_in_owner = true
 visible = false
+texture_filter = 1
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.48, 0.44, 1)
+auto_translate_mode = 2
+theme_override_colors/default_color = Color(0.95, 0.48, 0.44, 1)
+theme_override_font_sizes/normal_font_size = 48
+bbcode_enabled = true
 text = ""
+fit_content = true
+scroll_active = false
 autowrap_mode = 3
 
 [node name="TreeResetConfirmButton" type="Button" parent="MarginContainer/VBoxContainer"]

@@ -28,7 +28,10 @@ const STAT_VALUE_COLOR: Color = Color(0.92, 0.94, 0.98, 1.0)
 @onready var _target_pref_label: Label = %TargetPrefLabel
 @onready var _overflow_badge: PanelContainer = %OverflowBadge
 @onready var _overflow_badge_label: Label = %OverflowBadgeLabel
-@onready var _rewards_label: Label = %RewardsLabel
+@onready var _rewards_row: HFlowContainer = %RewardsRow
+@onready var _rewards_prefix_label: Label = %RewardsPrefixLabel
+@onready var _rewards_exp_label: Label = %RewardsExpLabel
+@onready var _rewards_aurum_label: Label = %RewardsAurumLabel
 @onready var _stats_header_label: Label = %StatsHeaderLabel
 @onready var _stats_grid: GridContainer = %StatsGrid
 @onready var _active_effects_section: VBoxContainer = %ActiveEffectsSection
@@ -44,6 +47,7 @@ var _map_tier: int = 1
 var _stage_number: int = 1
 var _prestige_level: int = 0
 var _modifiers: GlobalModifiers = GlobalModifiers.new()
+var _rewards_text: String = ""
 var _proxy_character: Character = null
 var _dialogs_override: DialogService = null
 var _skill_cards: Array[PanelContainer] = []
@@ -167,7 +171,7 @@ func get_overflow_badge_text() -> String:
 
 
 func get_rewards_text() -> String:
-	return _rewards_label.text if _rewards_label != null else ""
+	return _rewards_text
 
 
 func refresh() -> void:
@@ -215,8 +219,10 @@ func _apply_data() -> void:
 			_overflow_badge.visible = false
 		if _overflow_badge_label != null:
 			_overflow_badge_label.text = ""
-		_rewards_label.text = ""
-		_rewards_label.visible = false
+		_rewards_text = ""
+		_rewards_exp_label.text = ""
+		_rewards_aurum_label.text = ""
+		_rewards_row.visible = false
 		_active_effects_section.visible = false
 		_no_active_effects_label.visible = false
 		_active_effects_row.visible = false
@@ -239,8 +245,11 @@ func _apply_data() -> void:
 		var reward_mult: float = PrestigeScaling.compute_total_reward_multiplier(_prestige_level, overflow_mult)
 		var exp_val: int = edef.calculate_exp_reward(_map_tier, _stage_number, reward_mult * _modifiers.get_exp_multiplier())
 		var aurum_val: int = edef.calculate_aurum_reward(_map_tier, _stage_number, reward_mult * _modifiers.get_aurum_multiplier())
-		_rewards_label.text = tr("ENEMY_INFO_REWARDS_FMT") % [exp_val, aurum_val]
-		_rewards_label.visible = true
+		_rewards_text = tr("ENEMY_INFO_REWARDS_FMT") % [exp_val, aurum_val]
+		_rewards_prefix_label.text = tr("ENEMY_INFO_REWARD_PREFIX")
+		_rewards_exp_label.text = "+%d" % exp_val
+		_rewards_aurum_label.text = "+%d" % aurum_val
+		_rewards_row.visible = true
 		_enemy_visuals.modulate = edef.visual_tint
 		if edef.sprite_texture != null:
 			_enemy_visuals.init_static_sprite(edef.sprite_texture)
@@ -262,8 +271,10 @@ func _apply_data() -> void:
 		else:
 			_target_pref_label.text = ""
 			_target_pref_badge.visible = false
-		_rewards_label.text = ""
-		_rewards_label.visible = false
+		_rewards_text = ""
+		_rewards_exp_label.text = ""
+		_rewards_aurum_label.text = ""
+		_rewards_row.visible = false
 		_enemy_visuals.modulate = Color.WHITE
 		_enemy_visuals.init(_unit.character)
 

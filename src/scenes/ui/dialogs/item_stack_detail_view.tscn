@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/dialogs/item_stack_detail_view.gd" id="1_detail_view"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/stat_group_view.tscn" id="2_stat_group"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_reward_aurum.png" id="3_icon_aurum"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_thumb_bg"]
 bg_color = Color(0.14, 0.14, 0.16, 0.85)
@@ -86,30 +87,58 @@ theme_override_constants/separation = 16
 [node name="SellBox" type="HBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer/PricesRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="SellLabel" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer/PricesRow/SellBox"]
 layout_mode = 2
 text = "ITEM_SELL"
+vertical_alignment = 1
+
+[node name="SellAurumIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer/PricesRow/SellBox"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_icon_aurum")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="SellPrice" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer/PricesRow/SellBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = "0"
+vertical_alignment = 1
 
 [node name="BuyBox" type="HBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer/PricesRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="BuyLabel" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer/PricesRow/BuyBox"]
 layout_mode = 2
 text = "ITEM_BUY"
+vertical_alignment = 1
+
+[node name="BuyAurumIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer/PricesRow/BuyBox"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_icon_aurum")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="BuyPrice" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer/PricesRow/BuyBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = "0"
+vertical_alignment = 1
 
 [node name="Description" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/DetailsVBoxContainer"]
 unique_name_in_owner = true

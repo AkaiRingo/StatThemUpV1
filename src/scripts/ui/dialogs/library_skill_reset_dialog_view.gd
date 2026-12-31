@@ -12,6 +12,7 @@ const MASTERY_INVEST_SCENE: PackedScene = preload("res://scenes/ui/dialogs/maste
 @onready var _hero_name_label: Label = %HeroNameLabel
 @onready var _hero_meta_label: Label = %HeroMetaLabel
 @onready var _mastery_pool_label: Label = %MasteryPoolLabel
+@onready var _aurum_group: HBoxContainer = %AurumGroup
 @onready var _aurum_label: Label = %AurumLabel
 @onready var _skill_empty_label: Label = %SkillEmptyLabel
 @onready var _skill_scroll: ScrollContainer = %SkillScroll
@@ -162,7 +163,9 @@ func _refresh_resources() -> void:
 
 	var inv: Inventory = _resolve_inventory()
 	var aurum_str: String = inv.wallet.format_aurum() if (inv != null and inv.wallet != null) else "0"
-	_aurum_label.text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
+	_aurum_label.text = aurum_str
+	if _aurum_group != null:
+		_aurum_group.tooltip_text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
 
 
 func _rebuild_skill_cards() -> void:
@@ -294,12 +297,11 @@ func _build_skill_card(
 
 	var preview: Dictionary = SkillMasteryService.preview_skill_reset(character, skill.id, inv, reg)
 	var rune_count: int = int(preview["socketed_rune_count"])
-	var preview_lbl: Label = Label.new()
-	preview_lbl.name = "ResetPreviewLabel"
-	preview_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var preview_color: Color = Color(0.54, 0.88, 1.0, 1.0)
+	var preview_text: String = ""
 	if int(preview["current_exp"]) <= 0:
-		preview_lbl.text = tr("LIBRARY_RESET_AT_MIN_HINT")
-		preview_lbl.add_theme_color_override(&"font_color", Color(0.62, 0.66, 0.76, 1.0))
+		preview_text = tr("LIBRARY_RESET_AT_MIN_HINT")
+		preview_color = Color(0.62, 0.66, 0.76, 1.0)
 	else:
 		var line: String = tr("LIBRARY_RESET_PREVIEW_FMT") % [
 			GameConfig.format_number(int(preview["extracted_exp"])),
@@ -309,13 +311,13 @@ func _build_skill_card(
 			line += " · " + (tr("LIBRARY_RESET_RUNES_RETURN_FMT") % rune_count)
 		if not bool(preview["has_inventory_space"]):
 			line += "\n" + tr("LIBRARY_RESET_INVENTORY_FULL_HINT")
-			preview_lbl.add_theme_color_override(&"font_color", Color(0.95, 0.48, 0.44, 1.0))
+			preview_color = Color(0.95, 0.48, 0.44, 1.0)
 		elif not bool(preview["has_enough_aurum"]):
 			line += "\n" + tr("LIBRARY_RESET_LOW_AURUM_HINT")
-			preview_lbl.add_theme_color_override(&"font_color", Color(0.95, 0.68, 0.38, 1.0))
-		else:
-			preview_lbl.add_theme_color_override(&"font_color", Color(0.54, 0.88, 1.0, 1.0))
-		preview_lbl.text = line
+			preview_color = Color(0.95, 0.68, 0.38, 1.0)
+		preview_text = line
+	var preview_lbl: RichTextLabel = AurumTextFormatter.create_rich_text_label("ResetPreviewLabel", preview_color)
+	AurumTextFormatter.apply_to_rich_text(preview_lbl, preview_text)
 	root_vbox.add_child(preview_lbl)
 
 	var btn_row: HBoxContainer = HBoxContainer.new()

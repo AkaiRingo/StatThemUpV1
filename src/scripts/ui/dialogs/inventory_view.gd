@@ -12,6 +12,7 @@ const FILTER_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/invent
 const ACTION_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/item_stack_action_button_view.tscn")
 
 @onready var _space_label: Label = %SpaceLabel
+@onready var _aurum_row: HBoxContainer = %AurumRow
 @onready var _aurum: Label = %Aurum
 @onready var _filter_button: Button = %FilterButton
 @onready var _batch_scrap_button: Button = %BatchScrapButton
@@ -252,7 +253,7 @@ func _apply_data() -> void:
 		if _batch_scrap_mode:
 			set_batch_scrap_mode(false)
 		_space_label.text = "0/%d" % GameConfig.INVENTORY_DEFAULT_SIZE
-		_aurum.text = "0"
+		_set_aurum_display("0")
 		_refresh_grid()
 		_sync_batch_ui()
 		return
@@ -269,7 +270,7 @@ func _refresh_inventory_ui() -> void:
 		return
 	_space_label.text = "%d/%d" % [_data.stacks.size(), _data.size]
 	if _data.wallet != null:
-		_aurum.text = _data.wallet.format_aurum()
+		_set_aurum_display(_data.wallet.format_aurum())
 	_refresh_grid()
 	_sync_batch_ui()
 
@@ -379,7 +380,13 @@ func _on_inventory_changed() -> void:
 func _on_aurum_changed(_delta: int) -> void:
 	if _data == null or _data.wallet == null or not is_node_ready():
 		return
-	_aurum.text = _data.wallet.format_aurum()
+	_set_aurum_display(_data.wallet.format_aurum())
+
+
+func _set_aurum_display(formatted: String) -> void:
+	_aurum.text = formatted
+	if _aurum_row != null:
+		_aurum_row.tooltip_text = "%s: %s" % [tr("INVENTORY_AURUM"), formatted]
 
 
 func _on_item_stack_clicked(stack: ItemStack) -> void:

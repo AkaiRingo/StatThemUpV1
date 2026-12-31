@@ -323,3 +323,33 @@ func test_debug_overlay_gestures_safe_area_guide_and_logs() -> void:
 	dbg.log_message("Test log entry 1")
 	dbg.log_message("Test log entry 2")
 	assert_eq(dbg.get_recent_logs(), ["Test log entry 1", "Test log entry 2"])
+
+
+func test_aurum_text_formatter_toast_and_confirm_inline_icons() -> void:
+	var expected_tag: String = "[img width=32 height=32 valign=center]%s[/img] Aurum" % AurumTextFormatter.AURUM_ICON_PATH
+	var expected_tag_de: String = "[img width=32 height=32 valign=center]%s[/img] Aurums" % AurumTextFormatter.AURUM_ICON_PATH
+	assert_eq(AurumTextFormatter.format_bbcode("Not enough Aurum."), "Not enough %s." % expected_tag)
+	assert_eq(AurumTextFormatter.format_bbcode("100% des bezahlten Aurums"), "100% des bezahlten " + expected_tag_de)
+	assert_eq(AurumTextFormatter.format_bbcode("Aurum-Bestand"), "%s-Bestand" % expected_tag)
+	assert_eq(AurumTextFormatter.format_bbcode("No coins [here]"), "No coins [lb]here]")
+	assert_false(AurumTextFormatter.format_bbcode("Plain toast message").contains("[img"))
+
+	var ts: ToastService = ToastService.new()
+	add_child_autofree(ts)
+	ts.set_animation_duration(0.0)
+	ts.show_warning("Not enough Aurum.")
+	assert_eq(ts.get_active_message(), "Not enough Aurum.")
+	assert_true(ts.get_label().text.contains(AurumTextFormatter.AURUM_ICON_PATH))
+	ts.clear()
+	ts.show_success("Plain message")
+	assert_eq(ts.get_active_message(), "Plain message")
+	assert_false(ts.get_label().text.contains("[img"))
+	ts.clear()
+
+	var confirm_scene: PackedScene = preload("res://scenes/ui/dialogs/confirm_dialog_view.tscn")
+	var confirm_view: ConfirmDialogView = confirm_scene.instantiate() as ConfirmDialogView
+	confirm_view.init_data({"title": "Pay?", "body": "Cost: 250 Aurum"})
+	add_child_autofree(confirm_view)
+	await get_tree().process_frame
+	assert_true(confirm_view.get_body_label().text.contains(AurumTextFormatter.AURUM_ICON_PATH))
+	assert_true(confirm_view.get_body_label().text.contains("250"))

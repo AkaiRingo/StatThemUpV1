@@ -5,6 +5,7 @@ extends PanelContainer
 
 const SLOT_BUTTON_SCENE: PackedScene = preload("res://scenes/ui/components/slot_button_view.tscn")
 
+@onready var _aurum_group: HBoxContainer = %AurumGroup
 @onready var _aurum_label: Label = %AurumLabel
 @onready var _crafting_hint_label: Label = %CraftingHintLabel
 @onready var _empty_label: Label = %EmptyLabel
@@ -101,7 +102,9 @@ func _refresh_all() -> void:
 
 	var inv: Inventory = _resolve_inventory()
 	var aurum_str: String = inv.wallet.format_aurum() if (inv != null and inv.wallet != null) else "0"
-	_aurum_label.text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
+	_aurum_label.text = aurum_str
+	if _aurum_group != null:
+		_aurum_group.tooltip_text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
 
 	_clear_dynamic_callbacks()
 	_clear_container(_recipes_list)
@@ -233,11 +236,8 @@ func _build_recipe_card(recipe: CraftingRecipeDefinition, status: Dictionary) ->
 			root_vbox.add_child(i_row)
 
 	if not can_craft and not err_msg.is_empty():
-		var warn_lbl: Label = Label.new()
-		warn_lbl.name = "RecipeStatusLabel"
-		warn_lbl.text = err_msg
-		warn_lbl.add_theme_color_override(&"font_color", Color(0.95, 0.56, 0.42, 1.0))
-		warn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var warn_lbl: RichTextLabel = AurumTextFormatter.create_rich_text_label("RecipeStatusLabel", Color(0.95, 0.56, 0.42, 1.0))
+		AurumTextFormatter.apply_to_rich_text(warn_lbl, err_msg)
 		root_vbox.add_child(warn_lbl)
 
 	var craft_btn: AurumButton = AurumButton.new()

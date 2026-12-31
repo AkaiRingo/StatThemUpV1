@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/item_stack_grid_view.tscn" id="2_stack_grid"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/sort_options_view.tscn" id="3_sort_opts"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/batch_selection_bar_view.tscn" id="5_batch_bar"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_reward_aurum.png" id="6_icon_aurum"]
 
 [node name="InventoryView" type="PanelContainer"]
 anchors_preset = 15
@@ -59,19 +60,29 @@ layout_mode = 2
 text = "0/48"
 
 [node name="AurumRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/StatusRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 alignment = 2
 
-[node name="AurumTitleLabel" type="Label" parent="MarginContainer/VBoxContainer/StatusRow/AurumRow"]
+[node name="AurumIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/StatusRow/AurumRow"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
-text = "INVENTORY_AURUM"
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_icon_aurum")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Aurum" type="Label" parent="MarginContainer/VBoxContainer/StatusRow/AurumRow"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = "0"
+vertical_alignment = 1
 
 [node name="ItemStackGridView" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_stack_grid")]
 unique_name_in_owner = true

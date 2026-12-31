@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/dialogs/smith_view.gd" id="1_smith_view"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_reward_aurum.png" id="2_icon_aurum"]
 
 [node name="SmithView" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 640)
@@ -32,12 +33,30 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "MENU_SMITH"
 
-[node name="AurumLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow"]
+[node name="AurumGroup" type="HBoxContainer" parent="MarginContainer/VBoxContainer/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="AurumIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/HeaderRow/AurumGroup"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2_icon_aurum")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AurumLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderRow/AurumGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
 text = ""
 horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="CraftingHintLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true

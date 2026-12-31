@@ -13,14 +13,16 @@ const CONFIRM_DIALOG_SCENE: PackedScene = preload("res://scenes/ui/dialogs/confi
 @onready var _class_crest_icon: TextureRect = %ClassCrestIcon
 @onready var _tree_reset_hero_label: Label = %TreeResetHeroLabel
 @onready var _hero_level_label: Label = %HeroLevelLabel
+@onready var _aurum_group: HBoxContainer = %AurumGroup
 @onready var _aurum_label: Label = %AurumLabel
 @onready var _tree_reset_summary_card: PanelContainer = %TreeResetSummaryCard
 @onready var _tree_reset_points_label: Label = %TreeResetPointsLabel
 @onready var _tree_reset_spec_label: Label = %TreeResetSpecLabel
 @onready var _tree_reset_runes_label: Label = %TreeResetRunesLabel
 @onready var _tree_reset_frozen_note_label: Label = %TreeResetFrozenNoteLabel
+@onready var _tree_reset_cost_prefix_label: Label = %TreeResetCostPrefixLabel
 @onready var _tree_reset_cost_label: Label = %TreeResetCostLabel
-@onready var _tree_reset_hint_label: Label = %TreeResetHintLabel
+@onready var _tree_reset_hint_label: RichTextLabel = %TreeResetHintLabel
 @onready var _tree_reset_confirm_button: AurumButton = %TreeResetConfirmButton
 
 var _character: Character = null
@@ -109,7 +111,7 @@ func get_cost_label() -> Label:
 	return _tree_reset_cost_label
 
 
-func get_hint_label() -> Label:
+func get_hint_label() -> RichTextLabel:
 	return _tree_reset_hint_label
 
 
@@ -153,7 +155,9 @@ func _refresh_all() -> void:
 
 	var inv: Inventory = _resolve_inventory()
 	var aurum_str: String = inv.wallet.format_aurum() if (inv != null and inv.wallet != null) else "0"
-	_aurum_label.text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
+	_aurum_label.text = aurum_str
+	if _aurum_group != null:
+		_aurum_group.tooltip_text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
 
 	if _character == null:
 		_class_crest_icon.texture = null
@@ -191,7 +195,8 @@ func _refresh_all() -> void:
 	)
 	_tree_reset_runes_label.text = tr("LIBRARY_TREE_RESET_RUNES_FMT") % int(preview["socketed_rune_count"])
 	_tree_reset_frozen_note_label.text = tr("LIBRARY_TREE_RESET_FROZEN_NOTE")
-	_tree_reset_cost_label.text = tr("LIBRARY_TREE_RESET_COST_FMT") % GameConfig.format_number(int(preview["aurum_cost"]))
+	_tree_reset_cost_prefix_label.text = tr("LIBRARY_COST_PREFIX")
+	_tree_reset_cost_label.text = GameConfig.format_number(int(preview["aurum_cost"]))
 	_tree_reset_confirm_button.configure(
 		tr("LIBRARY_TREE_RESET_BTN"),
 		int(preview["aurum_cost"]),
@@ -200,7 +205,7 @@ func _refresh_all() -> void:
 
 	var err_msg: String = str(preview["error_message"])
 	_tree_reset_hint_label.visible = not bool(preview["can_reset"]) and not err_msg.is_empty()
-	_tree_reset_hint_label.text = err_msg
+	AurumTextFormatter.apply_to_rich_text(_tree_reset_hint_label, err_msg)
 	_tree_reset_confirm_button.disabled = not bool(preview["can_reset"])
 
 

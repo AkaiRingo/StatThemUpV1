@@ -652,7 +652,7 @@ TOAST_LIBRARY_NODE_UNLOCKED_FMT,"Unlocked %s!","%s freigeschaltet!"
 SKILL_RUNES_LOCKED_IN_LIBRARY,"Runes (Unlock in Library)","Runen (In Bibliothek freischalten)"
 WORLD_MAP_STAGE_PRESTIGE_FMT,Stage %s-%d-%d,Abschnitt %s-%d-%d
 LIBRARY_NODE_PRESTIGE_NAME,Stage Prestige,Stage-Prestige
-LIBRARY_NODE_PRESTIGE_DESC,"Unlocks Stage Prestige (P1-P10) for cleared stages with stronger enemies and better loot.","Schaltet Stage-Prestige (P1-P10) für abgeschlossene Stages mit stärkeren Gegnern und besserer Beute frei."
+LIBRARY_NODE_PRESTIGE_DESC,"Unlocks Stage Prestige for cleared stages with stronger enemies and better loot.","Schaltet Stage-Prestige für abgeschlossene Stages mit stärkeren Gegnern und besserer Beute frei."
 PRESTIGE_LABEL,Prestige,Prestige
 PRESTIGE_VALUE_FMT,P%d / P%d,P%d / P%d
 WORLD_MAP_FIRST_CLEAR_PRESTIGE_FMT,"%s (P%d)","%s (P%d)"
@@ -720,3 +720,5 @@ ITEM_CONSUMABLE_UNLOCK_MAP_FMT,"Unlocks Map: %s","Schaltet Karte frei: %s"
 TOAST_MAP_UNLOCKED_FMT,"Unlocked %s!","%s freigeschaltet!"
 TOAST_MAP_ALREADY_UNLOCKED_FMT,"%s is already unlocked.","%s ist bereits freigeschaltet."
 WORLD_MAP_KEY_LOCK_HINT_FMT,"Requires %s (Research in Library & craft at Smith)","Benötigt %s (In Bibliothek erforschen & beim Schmied herstellen)"
+ENEMY_INFO_REWARD_PREFIX,Reward:,Belohnung:
+LIBRARY_COST_PREFIX,Cost:,Kosten:

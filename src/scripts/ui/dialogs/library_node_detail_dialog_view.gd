@@ -11,13 +11,13 @@ signal cancel_requested(node_id: String, slot_index: int)
 @onready var _icon_rect: TextureRect = %IconRect
 @onready var _type_label: Label = %TypeLabel
 @onready var _name_label: Label = %NameLabel
-@onready var _description_label: Label = %DescriptionLabel
+@onready var _description_label: RichTextLabel = %DescriptionLabel
 @onready var _duration_label: Label = %DurationLabel
 @onready var _materials_section: VBoxContainer = %MaterialsSection
 @onready var _materials_header_label: Label = %MaterialsHeaderLabel
 @onready var _materials_list: VBoxContainer = %MaterialsList
 @onready var _status_label: Label = %StatusLabel
-@onready var _error_label: Label = %ErrorLabel
+@onready var _error_label: RichTextLabel = %ErrorLabel
 @onready var _cancel_button: Button = %CancelButton
 @onready var _unlock_button: AurumButton = %UnlockButton
 
@@ -82,7 +82,7 @@ func _apply_data() -> void:
 	_type_label.text = tr("LIBRARY_TAB_RESEARCH")
 	_icon_rect.texture = _node.get_icon_texture()
 	_name_label.text = _node.get_localized_name()
-	_description_label.text = _node.get_localized_description()
+	AurumTextFormatter.apply_to_rich_text(_description_label, _node.get_localized_description())
 
 	if is_in_progress:
 		_duration_label.visible = true
@@ -112,7 +112,7 @@ func _apply_data() -> void:
 		_status_label.add_theme_color_override(&"font_color", Color(0.68, 0.72, 0.80, 1.0))
 
 	_error_label.visible = (not is_completed and not is_in_progress and not is_ready and not err_msg.is_empty())
-	_error_label.text = err_msg
+	AurumTextFormatter.apply_to_rich_text(_error_label, err_msg)
 
 	_cancel_button.text = tr("LIBRARY_RESEARCH_CANCEL_BTN")
 	_cancel_button.visible = is_in_progress

@@ -4,7 +4,7 @@ extends PanelContainer
 ## Reusable Yes/No confirmation dialog returning true/false via DialogService.
 
 @onready var _title_label: Label = %TitleLabel
-@onready var _body_label: Label = %BodyLabel
+@onready var _body_label: RichTextLabel = %BodyLabel
 @onready var _cancel_button: Button = %CancelButton
 @onready var _confirm_button: Button = %ConfirmButton
 
@@ -55,15 +55,24 @@ func _exit_tree() -> void:
 		_confirm_button.pressed.disconnect(_on_confirm_pressed)
 
 
+func get_body_label() -> RichTextLabel:
+	return _body_label
+
+
 func is_destructive() -> bool:
 	return _destructive
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_apply_data()
 
 
 func _apply_data() -> void:
 	if not is_node_ready():
 		return
 	_title_label.text = _title_text
-	_body_label.text = _body_text
+	AurumTextFormatter.apply_to_rich_text(_body_label, tr(_body_text))
 	_confirm_button.text = _confirm_text
 	_cancel_button.text = _cancel_text
 	if _destructive:

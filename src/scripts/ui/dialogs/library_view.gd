@@ -33,6 +33,7 @@ const RESEARCH_ANIM_EDGE_DUR: float = 0.14
 const RESEARCH_TICK_INTERVAL_SEC: float = 0.5
 
 @onready var _mastery_pool_label: Label = %MasteryPoolLabel
+@onready var _aurum_group: HBoxContainer = %AurumGroup
 @onready var _aurum_label: Label = %AurumLabel
 @onready var _tab_row: HBoxContainer = %TabRow
 @onready var _research_tab_button: Button = %ResearchTabButton
@@ -384,7 +385,9 @@ func _refresh_resources() -> void:
 
 	var inv: Inventory = _resolve_inventory()
 	var aurum_str: String = inv.wallet.format_aurum() if (inv != null and inv.wallet != null) else "0"
-	_aurum_label.text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
+	_aurum_label.text = aurum_str
+	if _aurum_group != null:
+		_aurum_group.tooltip_text = "%s: %s" % [tr("INVENTORY_AURUM"), aurum_str]
 
 
 func _is_tab_unlocked(tab_idx: int) -> bool:
@@ -404,6 +407,10 @@ func _sync_tabs() -> void:
 	var skill_unlocked: bool = _is_tab_unlocked(TAB_SKILL_RESET)
 	var rune_unlocked: bool = _is_tab_unlocked(TAB_RUNE_FUSION)
 	var tree_unlocked: bool = _is_tab_unlocked(TAB_TREE_RESET)
+
+	_skill_reset_tab_button.visible = skill_unlocked
+	_rune_fusion_tab_button.visible = rune_unlocked
+	_skill_tree_reset_tab_button.visible = tree_unlocked
 
 	_skill_reset_tab_button.disabled = not skill_unlocked
 	_rune_fusion_tab_button.disabled = not rune_unlocked
@@ -1244,10 +1251,8 @@ func _build_fusion_card(group: Dictionary, inv: Inventory, reg: ItemRegistry) ->
 		hint_lbl.add_theme_color_override(&"font_color", Color(0.62, 0.66, 0.76, 1.0))
 		root_vbox.add_child(hint_lbl)
 	elif not bool(preview["can_fuse"]):
-		var warn_lbl: Label = Label.new()
-		warn_lbl.name = "FusionHintLabel"
-		warn_lbl.text = str(preview["error_message"])
-		warn_lbl.add_theme_color_override(&"font_color", Color(0.95, 0.56, 0.42, 1.0))
+		var warn_lbl: RichTextLabel = AurumTextFormatter.create_rich_text_label("FusionHintLabel", Color(0.95, 0.56, 0.42, 1.0))
+		AurumTextFormatter.apply_to_rich_text(warn_lbl, str(preview["error_message"]))
 		root_vbox.add_child(warn_lbl)
 
 	return card

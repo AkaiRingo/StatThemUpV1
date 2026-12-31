@@ -289,9 +289,15 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_eq((lib_view.get_node("%SkillResetMembersContainer") as GridContainer).columns, 4)
 	assert_eq((lib_view.get_node("%TreeResetMembersContainer") as GridContainer).columns, 4)
 	assert_eq(lib_view.get_active_tab(), LibraryView.TAB_RESEARCH)
+	assert_true(lib_view.get_research_tab_button().visible)
+	assert_false(lib_view.get_skill_reset_tab_button().visible)
+	assert_false(lib_view.get_rune_fusion_tab_button().visible)
+	assert_false(lib_view.get_skill_tree_reset_tab_button().visible)
 	assert_true(lib_view.get_skill_reset_tab_button().disabled)
 	assert_true(lib_view.get_rune_fusion_tab_button().disabled)
 	assert_true(lib_view.get_skill_tree_reset_tab_button().disabled)
+	lib_view.select_tab(LibraryView.TAB_SKILL_RESET)
+	assert_eq(lib_view.get_active_tab(), LibraryView.TAB_RESEARCH)
 
 	# Research tab uses SkillTreeDialogView-style icon-only nodes (no inline detail panel, no node name labels)
 	assert_null(lib_view.get_node_or_null("%ResearchNodeDetailPanel"))
@@ -319,8 +325,12 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 1)
 	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_RUNES))
+	assert_true(lib_view.get_rune_fusion_tab_button().visible)
 	assert_false(lib_view.get_rune_fusion_tab_button().disabled)
+	assert_false(lib_view.get_skill_reset_tab_button().visible)
 	assert_true(lib_view.get_skill_reset_tab_button().disabled)
+	assert_false(lib_view.get_skill_tree_reset_tab_button().visible)
+	assert_true(lib_view.get_skill_tree_reset_tab_button().disabled)
 	assert_eq(inv.wallet.aurum, 4900)
 
 	lib_view.get_research_node_button("lib_unlock_skill_reset").pressed.emit()
@@ -333,7 +343,10 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 1)
 	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_SKILL_RESET))
+	assert_true(lib_view.get_skill_reset_tab_button().visible)
 	assert_false(lib_view.get_skill_reset_tab_button().disabled)
+	assert_false(lib_view.get_skill_tree_reset_tab_button().visible)
+	assert_true(lib_view.get_skill_tree_reset_tab_button().disabled)
 
 	lib_view.get_research_node_button("lib_unlock_tree_reset").pressed.emit()
 	await get_tree().process_frame
@@ -345,6 +358,7 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 1)
 	assert_true(LibraryFeatureService.is_feature_unlocked(acct, LibraryFeatureService.FEATURE_TREE_RESET))
+	assert_true(lib_view.get_skill_tree_reset_tab_button().visible)
 	assert_false(lib_view.get_skill_tree_reset_tab_button().disabled)
 	assert_eq(inv.wallet.aurum, 4150)
 	inv.wallet.try_add_aurum(850) # restore 5000 for downstream assertions
@@ -376,8 +390,17 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	assert_not_null(skill_reset_dlg)
 	assert_eq(skill_reset_dlg.get_character(), mage)
 	assert_eq(skill_reset_dlg.get_hero_name_label().text, "Aria")
+	var lib_aurum_icon: TextureRect = lib_view.get_node("%AurumIcon") as TextureRect
+	assert_true(lib_aurum_icon.visible)
+	assert_eq(lib_aurum_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
+	var sr_aurum_icon: TextureRect = skill_reset_dlg.get_node("%AurumIcon") as TextureRect
+	assert_true(sr_aurum_icon.visible)
+	assert_eq(sr_aurum_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
 	assert_eq(skill_reset_dlg.get_skill_card_nodes().size(), 3)
 	var fb_card: PanelContainer = skill_reset_dlg.get_skill_card_nodes()[0]
+	var reset_preview_lbl: RichTextLabel = fb_card.find_child("ResetPreviewLabel", true, false) as RichTextLabel
+	assert_not_null(reset_preview_lbl)
+	assert_true(reset_preview_lbl.text.contains(AurumTextFormatter.AURUM_ICON_PATH))
 	var reset_btn: AurumButton = fb_card.find_child("ResetButton", true, false) as AurumButton
 	assert_not_null(reset_btn)
 	assert_eq(reset_btn.get_aurum_cost(), 600)
@@ -389,6 +412,7 @@ func test_ui_library_tabs_reset_invest_fusion_and_skill_detail_invest_en_de() ->
 	await get_tree().process_frame
 	var confirm_cancel: ConfirmDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ConfirmDialogView
 	assert_not_null(confirm_cancel)
+	assert_true(confirm_cancel.get_body_label().text.contains(AurumTextFormatter.AURUM_ICON_PATH))
 	(confirm_cancel.get_node("%CancelButton") as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_eq(mage.get_skill_experience("mage_fireball"), 3000)

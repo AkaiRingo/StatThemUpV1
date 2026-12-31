@@ -625,6 +625,12 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	assert_false(tree_reset_dlg.get_frozen_note_label().text.is_empty())
 	assert_true(tree_reset_dlg.get_cost_label().text.contains(GameConfig.format_number(SkillTreeService.compute_tree_reset_aurum_cost(6))))
 	assert_true(tree_reset_dlg.get_aurum_label().text.contains("5,000"))
+	var tr_aurum_icon: TextureRect = tree_reset_dlg.get_node("%AurumIcon") as TextureRect
+	var tr_cost_icon: TextureRect = tree_reset_dlg.get_node("%TreeResetCostAurumIcon") as TextureRect
+	assert_true(tr_aurum_icon.visible)
+	assert_true(tr_cost_icon.visible)
+	assert_eq(tr_aurum_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
+	assert_eq(tr_cost_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
 	assert_false(tree_reset_dlg.get_tree_reset_button().disabled)
 
 	# Cancel confirm keeps dialog and spent points intact
@@ -633,6 +639,7 @@ func test_skill_tree_ui_character_detail_passives_and_library_tab_c() -> void:
 	assert_eq(local_dialogs.get_stack_count(), 3)
 	var tree_cancel: ConfirmDialogView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as ConfirmDialogView
 	assert_not_null(tree_cancel)
+	assert_true(tree_cancel.get_body_label().text.contains(AurumTextFormatter.AURUM_ICON_PATH))
 	(tree_cancel.get_node("%CancelButton") as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_eq(local_dialogs.get_stack_count(), 2)

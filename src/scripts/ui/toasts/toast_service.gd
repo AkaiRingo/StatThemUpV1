@@ -24,7 +24,7 @@ var _layer: CanvasLayer = null
 var _safe_area: SafeAreaContainer = null
 var _panel: PanelContainer = null
 var _accent_bar: ColorRect = null
-var _label: Label = null
+var _label: RichTextLabel = null
 var _dismiss_timer: Timer = null
 var _tween: Tween = null
 
@@ -71,6 +71,10 @@ func get_queue_count() -> int:
 
 func get_active_message() -> String:
 	return _active_message
+
+
+func get_label() -> RichTextLabel:
+	return _label
 
 
 func show_message(
@@ -180,12 +184,8 @@ func _build_ui() -> void:
 	_accent_bar.color = _accent_for_kind(Kind.INFO)
 	hbox.add_child(_accent_bar)
 
-	_label = Label.new()
-	_label.name = "ToastLabel"
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label = AurumTextFormatter.create_rich_text_label("ToastLabel", Color.WHITE, 48, HORIZONTAL_ALIGNMENT_CENTER)
+	_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hbox.add_child(_label)
 
 	_dismiss_timer = Timer.new()
@@ -203,7 +203,7 @@ func _present_toast(message: String, duration_sec: float, kind: Kind) -> void:
 	_active_message = message
 	if _accent_bar != null:
 		_accent_bar.color = _accent_for_kind(kind)
-	_label.text = message
+	AurumTextFormatter.apply_to_rich_text(_label, message)
 	_panel.visible = true
 	_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_panel.scale = Vector2.ONE

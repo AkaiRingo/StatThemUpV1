@@ -101,6 +101,10 @@ func test_empty_inventory_view_defaults() -> void:
 
 	assert_eq(space_lbl.text, "0/48")
 	assert_eq(aurum_lbl.text, "0")
+	var aurum_icon: TextureRect = view.get_node("%AurumIcon") as TextureRect
+	assert_not_null(aurum_icon)
+	assert_true(aurum_icon.visible)
+	assert_eq(aurum_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
 	assert_eq(grid.get_slots().size(), 48)
 	assert_eq(sort_primary.item_count, 3)
 
@@ -255,6 +259,14 @@ func test_click_material_hides_actions_and_consumable_emits_use() -> void:
 	assert_eq((detail.get_node("%Quantity") as Label).text, "10")
 	assert_eq((detail.get_node("%SellPrice") as Label).text, "5")
 	assert_eq((detail.get_node("%BuyPrice") as Label).text, "10")
+	var sell_icon: TextureRect = detail.get_node("%SellAurumIcon") as TextureRect
+	var buy_icon: TextureRect = detail.get_node("%BuyAurumIcon") as TextureRect
+	assert_not_null(sell_icon)
+	assert_not_null(buy_icon)
+	assert_true(sell_icon.visible)
+	assert_true(buy_icon.visible)
+	assert_eq(sell_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
+	assert_eq(buy_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
 
 	var apple_actions: Control = detail.get_node("%ActionsContainer") as Control
 	assert_eq(apple_actions.get_child_count(), 0)

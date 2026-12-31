@@ -437,6 +437,9 @@ func test_ui_library_research_badges_and_smith_crafting_en_de() -> void:
 	smith_view.set_services(local_dialogs, inv, acct, reg, prog, local_toasts)
 	add_child_autofree(smith_view)
 	await get_tree().process_frame
+	var smith_aurum_icon: TextureRect = smith_view.get_node("%AurumIcon") as TextureRect
+	assert_true(smith_aurum_icon.visible)
+	assert_eq(smith_aurum_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
 	assert_true(smith_view.get_recipe_card_nodes().is_empty())
 	assert_true((smith_view.get_node("%EmptyLabel") as Control).visible)
 	assert_false((smith_view.get_node("%RecipesScroll") as Control).visible)
@@ -599,6 +602,12 @@ func test_stat_bonus_nodes_exp_aurum_and_inventory_slots_persistence_and_ui() ->
 		var enemy_dlg: EnemyDetailView = local_dialogs.get_current_dialog().get_content_container().get_child(0) as EnemyDetailView
 		assert_not_null(enemy_dlg)
 		assert_eq(enemy_dlg.get_rewards_text(), tr("ENEMY_INFO_REWARDS_FMT") % [exp_e, aurum_e])
+		var enemy_exp_icon: TextureRect = enemy_dlg.get_node("%RewardsExpIcon") as TextureRect
+		var enemy_aurum_icon: TextureRect = enemy_dlg.get_node("%RewardsAurumIcon") as TextureRect
+		assert_true(enemy_exp_icon.visible)
+		assert_true(enemy_aurum_icon.visible)
+		assert_eq(enemy_exp_icon.texture.resource_path, "res://assets/icons/icon_reward_exp.png")
+		assert_eq(enemy_aurum_icon.texture.resource_path, AurumTextFormatter.AURUM_ICON_PATH)
 		ui_enemy_exp_sum += exp_e
 		ui_enemy_aurum_sum += aurum_e
 		local_dialogs.close_all()
@@ -887,3 +896,29 @@ func test_global_modifier_resolver_sources_and_hero_stat_parity() -> void:
 
 	GameConfiguration.reset_active()
 	LibraryResearchTreeDefinition.clear_catalog_cache()
+
+
+func test_library_node_detail_inline_aurum_icons() -> void:
+	var reg: ItemRegistry = _make_reg()
+	var acct: AccountState = AccountState.new(0, "aurum_icon_acct")
+	var inv: Inventory = Inventory.new(10, Wallet.new(0), [], "aurum_icon_inv")
+	var runes_node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id("lib_unlock_runes")
+	var aurum_node: LibraryResearchNodeDefinition = LibraryResearchTreeDefinition.get_by_id("lib_bonus_aurum")
+	assert_not_null(runes_node)
+	assert_not_null(aurum_node)
+
+	var detail_scene: PackedScene = preload("res://scenes/ui/dialogs/library_node_detail_dialog_view.tscn")
+	var detail_err: LibraryNodeDetailDialogView = detail_scene.instantiate() as LibraryNodeDetailDialogView
+	detail_err.init(runes_node, LibraryResearchService.get_node_status(acct, inv, runes_node, 1000, reg))
+	add_child_autofree(detail_err)
+	await get_tree().process_frame
+	var err_rtl: RichTextLabel = detail_err.get_node("%ErrorLabel") as RichTextLabel
+	assert_true(err_rtl.visible)
+	assert_true(err_rtl.text.contains(AurumTextFormatter.AURUM_ICON_PATH))
+
+	var detail_desc: LibraryNodeDetailDialogView = detail_scene.instantiate() as LibraryNodeDetailDialogView
+	detail_desc.init(aurum_node, LibraryResearchService.get_node_status(acct, inv, aurum_node, 1000, reg))
+	add_child_autofree(detail_desc)
+	await get_tree().process_frame
+	var desc_rtl: RichTextLabel = detail_desc.get_node("%DescriptionLabel") as RichTextLabel
+	assert_true(desc_rtl.text.contains(AurumTextFormatter.AURUM_ICON_PATH))
