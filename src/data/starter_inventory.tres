@@ -5,21 +5,21 @@
 [ext_resource type="Resource" uid="uid://du1vvc4wmvuf6" path="res://data/items/mat_apple.tres" id="3_apple"]
 [ext_resource type="Resource" uid="uid://bq3axrcdl4f2p" path="res://data/items/mat_iron_scrap.tres" id="4_iron_scrap"]
 [ext_resource type="Resource" uid="uid://kj015vfkdiox" path="res://data/items/eq_iron_helm.tres" id="5_helm"]
-[ext_resource type="Resource" uid="uid://c870nwqoooomn" path="res://data/items/eq_viking_helm.tres" id="6_viking_helm"]
-[ext_resource type="Resource" uid="uid://4r1084cfff4e" path="res://data/items/eq_viking_chest.tres" id="7_viking_chest"]
-[ext_resource type="Resource" uid="uid://658mwexx178t" path="res://data/items/eq_viking_hands.tres" id="8_viking_hands"]
-[ext_resource type="Resource" uid="uid://dkdmnfiynbix5" path="res://data/items/eq_viking_feet.tres" id="9_viking_feet"]
-[ext_resource type="Resource" uid="uid://ctgm03dx0fjok" path="res://data/items/eq_viking_sword.tres" id="10_viking_sword"]
-[ext_resource type="Resource" uid="uid://d0nbyiinveuoi" path="res://data/items/eq_viking_shield.tres" id="11_viking_shield"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_helm.tres" id="6_viking_helm"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_chest.tres" id="7_viking_chest"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_hands.tres" id="8_viking_hands"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_feet.tres" id="9_viking_feet"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_sword.tres" id="10_viking_sword"]
+[ext_resource type="Resource" path="res://data/items/eq_viking_shield.tres" id="11_viking_shield"]
 [ext_resource type="Resource" path="res://data/items/con_cake.tres" id="12_cake"]
-[ext_resource type="Resource" uid="uid://c724rhd5tf8td" path="res://data/items/eq_mage_helm.tres" id="13_mage_helm"]
-[ext_resource type="Resource" uid="uid://bc3ijmrwjvme1" path="res://data/items/eq_mage_chest.tres" id="14_mage_chest"]
-[ext_resource type="Resource" uid="uid://cidl2n1virj3j" path="res://data/items/eq_mage_hands.tres" id="15_mage_hands"]
-[ext_resource type="Resource" uid="uid://cnm5f83nngp16" path="res://data/items/eq_mage_feet.tres" id="16_mage_feet"]
-[ext_resource type="Resource" uid="uid://c7b4kvu1f2tpb" path="res://data/items/eq_priest_helm.tres" id="17_priest_helm"]
-[ext_resource type="Resource" uid="uid://y4ahiw2yngs4" path="res://data/items/eq_priest_chest.tres" id="18_priest_chest"]
-[ext_resource type="Resource" uid="uid://de31oprbsxlf3" path="res://data/items/eq_priest_hands.tres" id="19_priest_hands"]
-[ext_resource type="Resource" uid="uid://dhv3mqqrbtdhq" path="res://data/items/eq_priest_feet.tres" id="20_priest_feet"]
+[ext_resource type="Resource" path="res://data/items/eq_mage_helm.tres" id="13_mage_helm"]
+[ext_resource type="Resource" path="res://data/items/eq_mage_chest.tres" id="14_mage_chest"]
+[ext_resource type="Resource" path="res://data/items/eq_mage_hands.tres" id="15_mage_hands"]
+[ext_resource type="Resource" path="res://data/items/eq_mage_feet.tres" id="16_mage_feet"]
+[ext_resource type="Resource" path="res://data/items/eq_priest_helm.tres" id="17_priest_helm"]
+[ext_resource type="Resource" path="res://data/items/eq_priest_chest.tres" id="18_priest_chest"]
+[ext_resource type="Resource" path="res://data/items/eq_priest_hands.tres" id="19_priest_hands"]
+[ext_resource type="Resource" path="res://data/items/eq_priest_feet.tres" id="20_priest_feet"]
 [ext_resource type="Resource" path="res://data/items/eq_ranger_helm.tres" id="21_ranger_helm"]
 [ext_resource type="Resource" path="res://data/items/eq_ranger_chest.tres" id="22_ranger_chest"]
 [ext_resource type="Resource" path="res://data/items/eq_ranger_hands.tres" id="23_ranger_hands"]
@@ -74,6 +74,7 @@ rarity_type = 3
 script = ExtResource("2_entry")
 definition = ExtResource("12_cake")
 quantity = 5
+rarity_type = 1
 
 [sub_resource type="Resource" id="Resource_starter_mage_helm"]
 script = ExtResource("2_entry")

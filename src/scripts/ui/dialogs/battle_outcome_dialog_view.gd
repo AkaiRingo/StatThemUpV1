@@ -11,6 +11,7 @@ signal replay_requested(record: CombatReplayRecord)
 const CHARACTER_VISUALS_SCENE: PackedScene = preload("res://scenes/ui/components/character_visuals.tscn")
 const EXP_PROGRESS_SCENE: PackedScene = preload("res://scenes/ui/components/exp_progress_view.tscn")
 const BACKDROP_SHADER: Shader = preload("res://assets/shaders/member_card_backdrop.gdshader")
+const OutcomeFxClass: GDScript = preload("res://scripts/ui/components/battle_outcome_fx.gd")
 
 const DEFAULT_AUTO_LOOP_DELAY_SEC: float = 5.0
 const HERO_PORTRAIT_CLIP_SIZE: Vector2 = Vector2(116.0, 116.0)
@@ -52,6 +53,9 @@ var _hero_rows: Array[PanelContainer] = []
 var _dialogs_override: DialogService = null
 var _auto_close_enabled: bool = false
 var _auto_close_remaining: float = 0.0
+var _outcome_fx: OutcomeFxClass = null
+var _hero_row_fx_meta: Array[Dictionary] = []
+var _celebration_generation: int = 0
 
 
 func init(
@@ -175,6 +179,19 @@ func get_auto_close_remaining() -> float:
 	return _auto_close_remaining
 
 
+func get_outcome_fx() -> OutcomeFxClass:
+	return _outcome_fx
+
+
+func is_celebration_playing() -> bool:
+	return _outcome_fx != null and is_instance_valid(_outcome_fx) and _outcome_fx.is_celebrating()
+
+
+func skip_celebration() -> void:
+	if _outcome_fx != null and is_instance_valid(_outcome_fx):
+		_outcome_fx.finish_immediately()
+
+
 func _ready() -> void:
 	if _replay_button != null:
 		ButtonFeedback.attach(_replay_button, "ui_click", HapticsService.Preset.TAP)
@@ -187,11 +204,15 @@ func _ready() -> void:
 	if not _confirm_button.pressed.is_connected(_on_confirm_pressed):
 		_confirm_button.pressed.connect(_on_confirm_pressed)
 	_outcome_loot_grid.set_slot_alignment(FlowContainer.ALIGNMENT_CENTER)
+	_ensure_outcome_fx()
 	_apply_data()
 
 
 func _exit_tree() -> void:
+	_celebration_generation += 1
 	_auto_close_enabled = false
+	if _outcome_fx != null and is_instance_valid(_outcome_fx):
+		_outcome_fx.clear()
 	if _replay_button != null and is_instance_valid(_replay_button) and _replay_button.pressed.is_connected(_on_replay_pressed):
 		_replay_button.pressed.disconnect(_on_replay_pressed)
 	if _stop_loop_button != null and is_instance_valid(_stop_loop_button) and _stop_loop_button.pressed.is_connected(_on_stop_loop_pressed):
@@ -216,14 +237,46 @@ func _process(delta: float) -> void:
 		auto_close_completed.emit()
 
 
+func _input(event: InputEvent) -> void:
+	if not visible or not is_inside_tree() or not is_celebration_playing():
+		return
+	var tap_pos: Vector2 = Vector2.ZERO
+	var is_tap: bool = false
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			tap_pos = mb.position
+			is_tap = true
+	elif event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event as InputEventScreenTouch
+		if st.pressed:
+			tap_pos = st.position
+			is_tap = true
+	if not is_tap:
+		return
+	var dialogs_svc: DialogService = _resolve_dialogs()
+	if dialogs_svc != null:
+		var top_dlg: DialogView = dialogs_svc.get_current_dialog()
+		if top_dlg != null and not top_dlg.get_content_container().is_ancestor_of(self):
+			return
+	var local_pt: Vector2 = get_global_transform_with_canvas().affine_inverse() * tap_pos
+	if Rect2(Vector2.ZERO, size).has_point(local_pt):
+		skip_celebration()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		_apply_data()
+		_apply_data(false)
 
 
-func _apply_data() -> void:
+func _apply_data(play_celebration: bool = true) -> void:
 	if not is_node_ready():
 		return
+
+	_celebration_generation += 1
+	_hero_row_fx_meta.clear()
+	if _outcome_fx != null and is_instance_valid(_outcome_fx):
+		_outcome_fx.clear()
 
 	_confirm_button.text = tr("BTN_CONFIRM")
 	_heroes_header_label.text = tr("BATTLE_OUTCOME_PARTY")
@@ -320,6 +373,9 @@ func _apply_data() -> void:
 	_content_vbox.visible = _heroes_section.visible or _loot_section.visible
 	_update_replay_button_ui()
 	_update_auto_close_ui()
+	if play_celebration and show_exp_section:
+		var gen: int = _celebration_generation
+		call_deferred(&"_begin_celebration_if_current", gen)
 
 
 func _outcome_subtitle_set(stage_sub: String, extra_sub: String) -> void:
@@ -407,8 +463,6 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 			var sk_def: SkillDefinition = SkillDefinition.get_by_id(sk_id)
 			var sk_name: String = sk_def.get_localized_name() if sk_def != null else sk_id
 			var part: String = tr("BATTLE_OUTCOME_SKILL_LV_UP_FMT") % [sk_name, sk_lvl_after]
-			if int(delta.get("unlocked_slots_after", 0)) > int(delta.get("unlocked_slots_before", 0)):
-				part += " (%s)" % tr("BATTLE_OUTCOME_RUNE_SLOT_UNLOCKED")
 			skill_lv_up_parts.append(part)
 
 	var row_panel: PanelContainer = PanelContainer.new()
@@ -521,8 +575,9 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	name_label.add_theme_font_size_override("font_size", 40)
 	name_row.add_child(name_label)
 
+	var lvl_up_label: Label = null
 	if level_after > level_before:
-		var lvl_up_label: Label = Label.new()
+		lvl_up_label = Label.new()
 		lvl_up_label.name = "LevelUpLabel"
 		lvl_up_label.text = tr("BATTLE_OUTCOME_LEVEL_UP")
 		lvl_up_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -532,8 +587,9 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 		lvl_up_label.add_theme_font_size_override("font_size", 38)
 		name_row.add_child(lvl_up_label)
 
+	var exp_label: Label = null
 	if exp_gained > 0:
-		var exp_label: Label = Label.new()
+		exp_label = Label.new()
 		exp_label.name = "ExpGainedLabel"
 		exp_label.text = tr("WORLD_MAP_EXP_FMT") % exp_gained
 		exp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -563,8 +619,10 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 	if exp_gained > 0:
 		exp_progress.set_exp_gain_highlight(exp_before, level_before)
 
+	var skill_row: HBoxContainer = null
+	var sk_lvl_label: Label = null
 	if skill_exp_gained > 0 or not skill_lv_up_parts.is_empty():
-		var skill_row: HBoxContainer = HBoxContainer.new()
+		skill_row = HBoxContainer.new()
 		skill_row.name = "SkillOutcomeRow"
 		skill_row.add_theme_constant_override("separation", 8)
 		right_vbox.add_child(skill_row)
@@ -575,11 +633,11 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 			sk_exp_label.text = tr("BATTLE_OUTCOME_SKILL_EXP_FMT") % skill_exp_gained
 			sk_exp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			sk_exp_label.add_theme_color_override("font_color", SKILL_EXP_COLOR)
-			sk_exp_label.add_theme_font_size_override("font_size", 26)
+			sk_exp_label.add_theme_font_size_override("font_size", 34)
 			skill_row.add_child(sk_exp_label)
 
 		if not skill_lv_up_parts.is_empty():
-			var sk_lvl_label: Label = Label.new()
+			sk_lvl_label = Label.new()
 			sk_lvl_label.name = "SkillLevelUpLabel"
 			sk_lvl_label.text = ", ".join(skill_lv_up_parts)
 			sk_lvl_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -589,9 +647,36 @@ func _build_hero_row(entry: Dictionary) -> PanelContainer:
 			sk_lvl_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			sk_lvl_label.add_theme_color_override("font_color", LEVEL_UP_COLOR)
 			sk_lvl_label.add_theme_color_override("font_outline_color", OUTLINE_COLOR)
-			sk_lvl_label.add_theme_constant_override("outline_size", 2)
-			sk_lvl_label.add_theme_font_size_override("font_size", 26)
+			sk_lvl_label.add_theme_constant_override("outline_size", 3)
+			sk_lvl_label.add_theme_font_size_override("font_size", 34)
 			skill_row.add_child(sk_lvl_label)
+
+	var prev_level_ratio: float = 0.0
+	if level_after > level_before:
+		var prev_min_xp: int = ExpTable.get_xp_for_level(level_before)
+		var prev_next_xp: int = ExpTable.get_xp_for_level(level_before + 1)
+		var prev_span: int = maxi(1, prev_next_xp - prev_min_xp)
+		prev_level_ratio = clampf(float(exp_before - prev_min_xp) / float(prev_span), 0.0, 0.94)
+
+	_hero_row_fx_meta.append({
+		"row": row_panel,
+		"portrait_clip": portrait_clip,
+		"backdrop": backdrop,
+		"visuals": visuals,
+		"exp_progress": exp_progress,
+		"exp_bar": null,
+		"exp_gained_label": exp_label,
+		"level_up_label": lvl_up_label,
+		"current_level_label": level_node,
+		"skill_row": skill_row,
+		"skill_level_up_label": sk_lvl_label,
+		"exp_gained": exp_gained,
+		"leveled_up": level_after > level_before,
+		"prev_level_ratio": prev_level_ratio,
+		"skill_leveled_up": not skill_lv_up_parts.is_empty(),
+		"base_sigil_intensity": palette.sigil_intensity,
+		"rarity_color": RarityColorMapper.map(rarity_obj, 1.0),
+	})
 
 	return row_panel
 
@@ -662,9 +747,76 @@ func _update_replay_button_ui() -> void:
 		_replay_row.visible = can_show
 
 
+func _ensure_outcome_fx() -> void:
+	if _outcome_fx != null and is_instance_valid(_outcome_fx):
+		return
+	_outcome_fx = OutcomeFxClass.ensure_on_dialog(self)
+
+
+func _begin_celebration_if_current(gen: int) -> void:
+	if gen != _celebration_generation or not is_inside_tree() or not is_node_ready() or not visible:
+		return
+	var is_celebratable: bool = (_afk_result != null) or (_result != null and _result.outcome == CombatResult.Outcome.VICTORY)
+	if not is_celebratable:
+		return
+	_ensure_outcome_fx()
+	if _outcome_fx == null or not is_instance_valid(_outcome_fx):
+		return
+
+	var loot_slots: Array[SlotButtonView] = []
+	if _outcome_loot_grid != null:
+		loot_slots = _outcome_loot_grid.get_slots()
+	var new_runes: Array[String] = []
+	var is_grand: bool = false
+	if _afk_result != null:
+		new_runes = _afk_result.newly_discovered_rune_ids.duplicate()
+		if not _afk_result.recruited_characters.is_empty():
+			is_grand = true
+	elif _result != null:
+		new_runes = _result.newly_discovered_rune_ids.duplicate()
+		if _result.was_first_clear:
+			is_grand = true
+		var map_def: MapDefinition = MapDefinition.get_by_id(_result.map_id)
+		if map_def != null and map_def.is_boss_stage(_result.stage_number):
+			is_grand = true
+		if not _result.recruited_characters.is_empty() or not _result.first_clear_recruited_characters.is_empty():
+			is_grand = true
+
+	if not is_grand:
+		for slot: SlotButtonView in loot_slots:
+			if slot == null or not is_instance_valid(slot):
+				continue
+			if slot.get_character() != null:
+				is_grand = true
+				break
+			var st: ItemStack = slot.get_data()
+			if st != null and st.item != null and st.item.rarity != null:
+				if int(st.item.rarity.rarity_type) >= int(ItemEnums.RarityType.LEGENDARY):
+					is_grand = true
+					break
+
+	var hero_entries: Array[Dictionary] = []
+	for raw_meta: Dictionary in _hero_row_fx_meta:
+		var resolved_meta: Dictionary = raw_meta.duplicate()
+		var ep: ExpProgressView = resolved_meta.get("exp_progress", null) as ExpProgressView
+		if ep != null and is_instance_valid(ep):
+			resolved_meta["exp_bar"] = ep.get_exp_progress_bar()
+			if resolved_meta.get("current_level_label", null) == null:
+				resolved_meta["current_level_label"] = ep.get_node_or_null("%CurrentLevelLabel") as Label
+		hero_entries.append(resolved_meta)
+
+	_outcome_fx.play_celebration({
+		"hero_entries": hero_entries,
+		"loot_slots": loot_slots,
+		"newly_discovered_rune_ids": new_runes,
+		"is_grand": is_grand,
+	})
+
+
 func _on_replay_pressed() -> void:
 	if _replay_record == null:
 		return
+	skip_celebration()
 	if _auto_close_enabled:
 		cancel_auto_close()
 		stop_loop_requested.emit()
@@ -695,11 +847,13 @@ func _close_self_if_top() -> void:
 
 
 func _on_stop_loop_pressed() -> void:
+	skip_celebration()
 	cancel_auto_close()
 	stop_loop_requested.emit()
 
 
 func _on_confirm_pressed() -> void:
+	skip_celebration()
 	var was_auto_close: bool = _auto_close_enabled
 	_auto_close_enabled = false
 	_auto_close_remaining = 0.0

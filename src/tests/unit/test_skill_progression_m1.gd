@@ -436,7 +436,7 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 	assert_eq(outcome_view.get_hero_row_count(), 6)
 	var row0: PanelContainer = outcome_view.get_hero_rows()[0]
 	assert_eq((row0.find_child("SkillExpGainedLabel", true, false) as Label).text, "+100 Skill EXP")
-	assert_eq((row0.find_child("SkillLevelUpLabel", true, false) as Label).text, "Fireball Lv. 2 (+Slot)")
+	assert_eq((row0.find_child("SkillLevelUpLabel", true, false) as Label).text, "Fireball Lv. 2")
 	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
 	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
 
@@ -444,7 +444,7 @@ func test_skill_detail_character_detail_and_battle_outcome_ui_m1() -> void:
 	await get_tree().process_frame
 	row0 = outcome_view.get_hero_rows()[0]
 	assert_eq((row0.find_child("SkillExpGainedLabel", true, false) as Label).text, "+100 Skill-EP")
-	assert_eq((row0.find_child("SkillLevelUpLabel", true, false) as Label).text, "Feuerball Lv. 2 (+Slot)")
+	assert_eq((row0.find_child("SkillLevelUpLabel", true, false) as Label).text, "Feuerball Lv. 2")
 	assert_lte(outcome_view.get_combined_minimum_size().y, 1550.0)
 	assert_lte(outcome_view.get_combined_minimum_size().x, 1050.0)
 	TranslationServer.set_locale("en")

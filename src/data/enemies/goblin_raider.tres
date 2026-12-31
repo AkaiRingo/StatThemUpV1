@@ -1,13 +1,18 @@
-[gd_resource type="Resource" script_class="EnemyDefinition" format=3 uid="uid://byn2tnlc0ryju"]
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
 
-[ext_resource type="Script" uid="uid://c3e0l6fcjdlyu" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
-[ext_resource type="Texture2D" uid="uid://d10oqmtbrudvd" path="res://assets/sprites/enemies/enemy_green_slime.png" id="2_sprite"]
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/enemy_green_slime.png" id="2_sprite"]
 
 [resource]
 script = ExtResource("1_enemy_def")
 id = "goblin_raider"
 name_key = "ENEMY_GOBLIN_RAIDER_NAME"
+archetype_class_id = "knight"
+visual_tint = Color(1, 1, 1, 1)
 sprite_texture = ExtResource("2_sprite")
+is_boss = false
+target_preference = 0
+formation_role = "front"
 base_stats = Dictionary[int, int]({
 0: 95,
 4: 12,
@@ -18,3 +23,4 @@ base_stats = Dictionary[int, int]({
 })
 skill_ids = Array[String](["enemy_brutal_cleave"])
 base_exp_reward = 24
+base_aurum_reward = 12

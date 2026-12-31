@@ -1,13 +1,16 @@
-[gd_resource type="Resource" script_class="SkillTreeDefinition" format=3 uid="uid://fayvdbmp3i5q"]
+[gd_resource type="Resource" script_class="SkillTreeDefinition" format=3]
 
-[ext_resource type="Script" uid="uid://dh1v4x5oqgk8t" path="res://scripts/core/domain/combat/skill_tree_definition.gd" id="1_tree"]
-[ext_resource type="Script" uid="uid://dt2gbd8yo451s" path="res://scripts/core/domain/combat/skill_tree_node_definition.gd" id="2_node"]
+[ext_resource type="Script" path="res://scripts/core/domain/combat/skill_tree_definition.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/core/domain/combat/skill_tree_node_definition.gd" id="2_node"]
 
 [sub_resource type="Resource" id="Node_cleric_base_active_1"]
 script = ExtResource("2_node")
 id = "cleric_base_active_1"
+node_type = 0
 skill_id = "cleric_smite_light"
 min_character_level = 3
+grid_row = 0
+grid_col = 1
 
 [sub_resource type="Resource" id="Node_cleric_base_stat_1"]
 script = ExtResource("2_node")
@@ -34,6 +37,7 @@ grid_col = 2
 [sub_resource type="Resource" id="Node_cleric_base_active_2"]
 script = ExtResource("2_node")
 id = "cleric_base_active_2"
+node_type = 0
 skill_id = "cleric_holy_mend"
 prerequisite_node_ids = Array[String](["cleric_base_stat_1"])
 grid_row = 2
@@ -59,10 +63,12 @@ stat_bonuses = {
 }
 prerequisite_node_ids = Array[String](["cleric_base_active_2", "cleric_base_passive_2"])
 grid_row = 3
+grid_col = 1
 
 [sub_resource type="Resource" id="Node_cleric_light_active_1"]
 script = ExtResource("2_node")
 id = "cleric_light_active_1"
+node_type = 0
 skill_id = "cleric_sanctuary_light"
 prerequisite_node_ids = Array[String](["cleric_base_stat_2"])
 min_character_level = 25
@@ -100,6 +106,7 @@ grid_col = 0
 [sub_resource type="Resource" id="Node_cleric_light_active_2"]
 script = ExtResource("2_node")
 id = "cleric_light_active_2"
+node_type = 0
 skill_id = "cleric_divine_burst"
 prerequisite_node_ids = Array[String](["cleric_light_passive_1"])
 exclusive_group_id = "cleric_spec"
@@ -121,6 +128,7 @@ grid_col = 0
 [sub_resource type="Resource" id="Node_cleric_ward_active_1"]
 script = ExtResource("2_node")
 id = "cleric_ward_active_1"
+node_type = 0
 skill_id = "cleric_radiant_aegis"
 prerequisite_node_ids = Array[String](["cleric_base_stat_2"])
 min_character_level = 25
@@ -158,6 +166,7 @@ grid_col = 2
 [sub_resource type="Resource" id="Node_cleric_ward_active_2"]
 script = ExtResource("2_node")
 id = "cleric_ward_active_2"
+node_type = 0
 skill_id = "cleric_guardian_ward"
 prerequisite_node_ids = Array[String](["cleric_ward_passive_1"])
 exclusive_group_id = "cleric_spec"

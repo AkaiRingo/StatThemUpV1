@@ -1,15 +1,18 @@
-[gd_resource type="Resource" script_class="EnemyDefinition" format=3 uid="uid://duauokfgapenq"]
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
 
-[ext_resource type="Script" uid="uid://c3e0l6fcjdlyu" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
-[ext_resource type="Texture2D" uid="uid://d10oqmtbrudvd" path="res://assets/sprites/enemies/enemy_green_slime.png" id="2_sprite"]
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/enemy_green_slime.png" id="2_sprite"]
 
 [resource]
 script = ExtResource("1_enemy_def")
 id = "boss_briar_warlord"
 name_key = "ENEMY_BOSS_BRIAR_WARLORD_NAME"
+archetype_class_id = "knight"
+visual_tint = Color(1, 1, 1, 1)
 sprite_texture = ExtResource("2_sprite")
 is_boss = true
 target_preference = 3
+formation_role = "front"
 base_stats = Dictionary[int, int]({
 0: 260,
 1: 120,

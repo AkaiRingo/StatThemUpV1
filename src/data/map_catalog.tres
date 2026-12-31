@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="MapCatalog" format=3 uid="uid://c6gap4ohvproa"]
+[gd_resource type="Resource" script_class="MapCatalog" format=3]
 
-[ext_resource type="Script" uid="uid://d1j6ylrb8j3jw" path="res://scripts/core/domain/world/map_catalog.gd" id="1_catalog"]
-[ext_resource type="Script" uid="uid://tfoddnw004cd" path="res://scripts/core/domain/world/map_definition.gd" id="2_map_def"]
-[ext_resource type="Resource" uid="uid://bdwunab4pd4ag" path="res://data/maps/map_whispering_woods.tres" id="3_woods"]
+[ext_resource type="Script" path="res://scripts/core/domain/world/map_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://scripts/core/domain/world/map_definition.gd" id="2_map_def"]
+[ext_resource type="Resource" path="res://data/maps/map_whispering_woods.tres" id="3_woods"]
 [ext_resource type="Resource" path="res://data/maps/map_stone_mountains.tres" id="4_stone_mountains"]
 
 [resource]
