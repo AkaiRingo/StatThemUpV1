@@ -617,6 +617,63 @@ static func _ensure_catalog() -> void:
 				SkillEffectData.apply_status("slow", 2, 0.60),
 			],
 		},
+		{
+			"id": "enemy_paper_cut",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_PAPER_CUT_NAME",
+			"description_key": "SKILL_ENEMY_PAPER_CUT_DESC",
+			"icon_path": "res://assets/icons/icon_skill_valiant_cleave.png",
+			"mana_cost": 20,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.SINGLE_ENEMY,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.TRUE, StatEnums.Type.P_DAMAGE, 0.78, 0, 15),
+			],
+		},
+		{
+			"id": "enemy_grass_blade_sever",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_GRASS_BLADE_SEVER_NAME",
+			"description_key": "SKILL_ENEMY_GRASS_BLADE_SEVER_DESC",
+			"icon_path": "res://assets/icons/icon_skill_crushing_blow.png",
+			"mana_cost": 36,
+			"cooldown_turns": 4,
+			"target_type": CombatEnums.TargetType.ALL_ENEMIES,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.TRUE, StatEnums.Type.P_DAMAGE, 0.52),
+				SkillEffectData.apply_status("def_down", 2, 0.75),
+			],
+		},
+		{
+			"id": "enemy_pollen_patch",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_POLLEN_PATCH_NAME",
+			"description_key": "SKILL_ENEMY_POLLEN_PATCH_DESC",
+			"icon_path": "res://assets/icons/icon_skill_holy_mend.png",
+			"mana_cost": 24,
+			"cooldown_turns": 3,
+			"target_type": CombatEnums.TargetType.LOWEST_HP_ALLY,
+			"effects": [
+				SkillEffectData.heal(StatEnums.Type.M_DAMAGE, 1.15, 0.04),
+			],
+		},
+		{
+			"id": "enemy_soothing_breeze",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_SOOTHING_BREEZE_NAME",
+			"description_key": "SKILL_ENEMY_SOOTHING_BREEZE_DESC",
+			"icon_path": "res://assets/icons/icon_skill_sanctuary_light.png",
+			"mana_cost": 32,
+			"cooldown_turns": 5,
+			"target_type": CombatEnums.TargetType.ALL_ALLIES,
+			"effects": [
+				SkillEffectData.apply_status("regen", 2, 1.0),
+			],
+		},
 	]
 
 	for e_cfg: Dictionary in enemy_configs:

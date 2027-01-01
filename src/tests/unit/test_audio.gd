@@ -220,8 +220,14 @@ func test_audio_manifest_loads_starter_sounds() -> void:
 	assert_eq(Audio.get_sound_bus("vfx_spark_burst"), AudioManager.BUS_SFX)
 	assert_not_null(Audio.get_sound_stream("vfx_spark_burst"))
 
+	for sfx_id: String in CombatVisualProfile.COMBAT_SFX_IDS:
+		assert_true(Audio.has_sound(sfx_id), "Audio autoload should register combat SFX '%s'." % sfx_id)
+		assert_eq(Audio.get_sound_bus(sfx_id), AudioManager.BUS_SFX)
+		assert_not_null(Audio.get_sound_stream(sfx_id))
+
 	var am: AudioManager = AudioManager.new(4)
 	add_child_autofree(am)
-	assert_eq(am.load_manifest(), 4)
+	assert_eq(am.load_manifest(), 4 + CombatVisualProfile.COMBAT_SFX_IDS.size())
 	assert_true(am.play_ui("ui_click"))
 	assert_true(am.play_sfx("vfx_spark_burst", 0.0))
+	assert_true(am.play_sfx(CombatVisualProfile.SFX_ATTACK_MELEE, 0.0))

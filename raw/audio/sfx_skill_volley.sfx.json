@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "description": "Triple-arrow volley release for ranger volley skills (~195ms).",
+  "seed": 110,
+  "sample_rate": 44100,
+  "target_peak": 0.82,
+  "layers": [
+    {
+      "wave": "triangle",
+      "delay": 0.0,
+      "duration": 0.070,
+      "gain": 0.62,
+      "freq_start": 350.0,
+      "freq_end": 190.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.038,
+      "sustain": 0.08,
+      "release": 0.024,
+      "lowpass_hz": 2600.0
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.050,
+      "duration": 0.070,
+      "gain": 0.62,
+      "freq_start": 390.0,
+      "freq_end": 210.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.038,
+      "sustain": 0.08,
+      "release": 0.024,
+      "lowpass_hz": 2800.0
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.100,
+      "duration": 0.080,
+      "gain": 0.65,
+      "freq_start": 430.0,
+      "freq_end": 225.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.042,
+      "sustain": 0.08,
+      "release": 0.028,
+      "lowpass_hz": 3000.0
+    },
+    {
+      "wave": "noise",
+      "delay": 0.008,
+      "duration": 0.180,
+      "gain": 0.42,
+      "attack": 0.015,
+      "decay": 0.095,
+      "sustain": 0.18,
+      "release": 0.060,
+      "highpass_hz": 1600.0,
+      "lowpass_hz": 5600.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 5800.0
+  }
+}

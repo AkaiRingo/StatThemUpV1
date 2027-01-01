@@ -44,7 +44,7 @@ const BUS_VOLUME_CEILINGS: Dictionary = {
 	BUS_UI: 0.15,
 }
 
-const DEFAULT_POOL_SIZE: int = 8
+const DEFAULT_POOL_SIZE: int = 12
 const MIN_LINEAR_VOLUME: float = 0.0001
 const SILENT_DB: float = -80.0
 const SETTINGS_KEY_PREFIX: String = "audio."

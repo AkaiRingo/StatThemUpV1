@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "description": "Quick evasive whoosh for dodged attacks (~100ms).",
+  "seed": 121,
+  "sample_rate": 44100,
+  "target_peak": 0.74,
+  "layers": [
+    {
+      "wave": "noise",
+      "delay": 0.0,
+      "duration": 0.095,
+      "gain": 0.62,
+      "attack": 0.015,
+      "decay": 0.045,
+      "sustain": 0.10,
+      "release": 0.030,
+      "highpass_hz": 1500.0,
+      "lowpass_hz": 4400.0
+    },
+    {
+      "wave": "sine",
+      "delay": 0.008,
+      "duration": 0.080,
+      "gain": 0.35,
+      "freq_start": 620.0,
+      "freq_end": 960.0,
+      "freq_curve": "exp",
+      "attack": 0.008,
+      "decay": 0.040,
+      "sustain": 0.10,
+      "release": 0.026
+    }
+  ],
+  "post": {
+    "lowpass_hz": 5000.0
+  }
+}

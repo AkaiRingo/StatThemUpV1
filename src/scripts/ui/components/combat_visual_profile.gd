@@ -22,7 +22,7 @@ enum DeliveryMode {
 const MAX_STATUS_OVERLAYS_PER_UNIT: int = 3
 const PROJECTILE_PACE_SCALE: float = 0.90
 const ABILITY_PACE_SCALE: float = 0.90
-const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker", "wolf", "boss_alpha_wolf", "boss_elite_mushroom"]
+const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker", "wolf", "boss_alpha_wolf", "boss_elite_mushroom", "razor_weed", "boss_elite_razor_weed"]
 const POISON_SPITTER_ENEMY_IDS: Array[String] = ["purple_slime", "mushroom"]
 const IMPACT_CENTER_VFX_NAMES: Array[String] = [
 	"spark_burst",
@@ -31,6 +31,61 @@ const IMPACT_CENTER_VFX_NAMES: Array[String] = [
 	"vfx_impact_block",
 	"vfx_fire_burst",
 ]
+
+const SFX_ATTACK_MELEE: String = "sfx_attack_melee"
+const SFX_ATTACK_BOW: String = "sfx_attack_bow"
+const SFX_ATTACK_ARCANE: String = "sfx_attack_arcane"
+const SFX_ATTACK_HOLY: String = "sfx_attack_holy"
+const SFX_SKILL_HEAVY_SLASH: String = "sfx_skill_heavy_slash"
+const SFX_SKILL_FIRE: String = "sfx_skill_fire"
+const SFX_SKILL_ICE: String = "sfx_skill_ice"
+const SFX_SKILL_ARCANE_BURST: String = "sfx_skill_arcane_burst"
+const SFX_SKILL_PIERCE_SHOT: String = "sfx_skill_pierce_shot"
+const SFX_SKILL_VOLLEY: String = "sfx_skill_volley"
+const SFX_SKILL_POISON: String = "sfx_skill_poison"
+const SFX_SKILL_HEAL: String = "sfx_skill_heal"
+const SFX_SKILL_SHIELD: String = "sfx_skill_shield"
+const SFX_SKILL_BUFF: String = "sfx_skill_buff"
+const SFX_IMPACT_HIT: String = "sfx_impact_hit"
+const SFX_IMPACT_MAGIC: String = "sfx_impact_magic"
+const SFX_IMPACT_FIRE: String = "sfx_impact_fire"
+const SFX_IMPACT_POISON: String = "sfx_impact_poison"
+const SFX_IMPACT_CRIT: String = "sfx_impact_crit"
+const SFX_IMPACT_BLOCK: String = "sfx_impact_block"
+const SFX_IMPACT_DODGE: String = "sfx_impact_dodge"
+
+const COMBAT_SFX_IDS: Array[String] = [
+	SFX_ATTACK_MELEE,
+	SFX_ATTACK_BOW,
+	SFX_ATTACK_ARCANE,
+	SFX_ATTACK_HOLY,
+	SFX_SKILL_HEAVY_SLASH,
+	SFX_SKILL_FIRE,
+	SFX_SKILL_ICE,
+	SFX_SKILL_ARCANE_BURST,
+	SFX_SKILL_PIERCE_SHOT,
+	SFX_SKILL_VOLLEY,
+	SFX_SKILL_POISON,
+	SFX_SKILL_HEAL,
+	SFX_SKILL_SHIELD,
+	SFX_SKILL_BUFF,
+	SFX_IMPACT_HIT,
+	SFX_IMPACT_MAGIC,
+	SFX_IMPACT_FIRE,
+	SFX_IMPACT_POISON,
+	SFX_IMPACT_CRIT,
+	SFX_IMPACT_BLOCK,
+	SFX_IMPACT_DODGE,
+]
+
+const SFX_VOL_BASIC_DB: float = -11.0
+const SFX_VOL_SKILL_DB: float = -8.0
+const SFX_VOL_CRIT_DB: float = -7.0
+const SFX_VOL_OUTCOME_DB: float = -10.0
+const SFX_VOL_EXTRA_HIT_DB: float = -12.5
+const SFX_PITCH_JITTER_BASIC: float = 0.06
+const SFX_PITCH_JITTER_SKILL: float = 0.04
+const SFX_PITCH_JITTER_TONAL: float = 0.025
 
 const _SKILL_SPECS: Dictionary = {
 	"knight_shield_bash": {
@@ -44,6 +99,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.2,
 		"impact_tint": Color(1.0, 0.56, 0.44, 1.0),
+		"cast_sfx": SFX_SKILL_HEAVY_SLASH,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"knight_iron_bastion": {
 		"delivery": DeliveryMode.SELF_VFX,
@@ -54,6 +111,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.5,
 		"impact_tint": Color(1.0, 0.90, 0.56, 1.0),
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_SHIELD,
+		"impact_sfx": "",
 	},
 	"knight_valiant_cleave": {
 		"delivery": DeliveryMode.MELEE_CENTER_CLEAVE,
@@ -65,6 +124,8 @@ const _SKILL_SPECS: Dictionary = {
 		"cast_speed_scale": 1.0,
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.2,
+		"cast_sfx": SFX_SKILL_HEAVY_SLASH,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"knight_guard_strike": {
 		"delivery": DeliveryMode.MELEE_LEAP,
@@ -76,6 +137,8 @@ const _SKILL_SPECS: Dictionary = {
 		"cast_speed_scale": 1.05,
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.1,
+		"cast_sfx": SFX_SKILL_HEAVY_SLASH,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"knight_aegis_wall": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -90,6 +153,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.0,
 		"impact_tint": Color(0.45, 0.80, 1.15, 1.0),
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_SHIELD,
+		"impact_sfx": "",
 	},
 	"knight_crushing_blow": {
 		"delivery": DeliveryMode.MELEE_LEAP,
@@ -102,6 +167,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_crit",
 		"impact_scale": 2.5,
 		"impact_tint": Color(1.0, 0.65, 0.42, 1.0),
+		"cast_sfx": SFX_SKILL_HEAVY_SLASH,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"mage_arcane_bolt": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -117,6 +184,8 @@ const _SKILL_SPECS: Dictionary = {
 		"muzzle_scale": 1.3,
 		"impact_vfx": "",
 		"suppress_impact_vfx": true,
+		"cast_sfx": SFX_ATTACK_ARCANE,
+		"impact_sfx": SFX_IMPACT_MAGIC,
 	},
 	"mage_arcane_barrier": {
 		"delivery": DeliveryMode.SELF_VFX,
@@ -127,6 +196,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.4,
 		"impact_tint": Color(0.84, 0.44, 1.0, 1.0),
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_SHIELD,
+		"impact_sfx": "",
 	},
 	"mage_ice_lance": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -144,6 +215,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_frost_nova",
 		"impact_scale": 2.2,
 		"impact_speed_scale": 1.15,
+		"cast_sfx": SFX_SKILL_ICE,
+		"impact_sfx": SFX_IMPACT_MAGIC,
 	},
 	"ranger_quick_shot": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -160,6 +233,8 @@ const _SKILL_SPECS: Dictionary = {
 		"muzzle_scale": 1.15,
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.0,
+		"cast_sfx": SFX_ATTACK_BOW,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"ranger_snipe": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -177,6 +252,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_crit",
 		"impact_scale": 2.7,
 		"impact_tint": Color(1.0, 0.88, 0.46, 1.0),
+		"cast_sfx": SFX_SKILL_PIERCE_SHOT,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"ranger_toxic_trap": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -188,6 +265,8 @@ const _SKILL_SPECS: Dictionary = {
 		"aoe_speed_scale": 1.0,
 		"impact_vfx": "vfx_poison_splash",
 		"impact_scale": 2.1,
+		"cast_sfx": SFX_SKILL_POISON,
+		"impact_sfx": SFX_IMPACT_POISON,
 	},
 	"cleric_smite_light": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -204,6 +283,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.3,
 		"impact_tint": Color(1.0, 0.94, 0.62, 1.0),
+		"cast_sfx": SFX_ATTACK_HOLY,
+		"impact_sfx": SFX_IMPACT_MAGIC,
 	},
 	"cleric_divine_burst": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -216,6 +297,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_holy_heal",
 		"impact_scale": 2.1,
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_HEAL,
+		"impact_sfx": "",
 	},
 	"cleric_guardian_ward": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -230,6 +313,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.0,
 		"impact_tint": Color(0.42, 1.0, 0.65, 1.0),
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_SHIELD,
+		"impact_sfx": "",
 	},
 	"mage_fireball": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -247,6 +332,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.5,
 		"impact_speed_scale": 1.0,
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_FIRE,
+		"impact_sfx": SFX_IMPACT_FIRE,
 	},
 	"mage_frost_nova": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -259,6 +346,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.2,
 		"impact_tint": Color(0.60, 0.92, 1.0, 1.0),
+		"cast_sfx": SFX_SKILL_ICE,
+		"impact_sfx": SFX_IMPACT_MAGIC,
 	},
 	"mage_arcane_meteor": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -272,6 +361,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_crit",
 		"impact_scale": 2.2,
 		"impact_tint": Color(0.84, 0.72, 1.0, 1.0),
+		"cast_sfx": SFX_SKILL_ARCANE_BURST,
+		"impact_sfx": SFX_IMPACT_MAGIC,
 	},
 	"ranger_piercing_shot": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -289,6 +380,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_crit",
 		"impact_scale": 2.5,
 		"impact_tint": Color(0.70, 0.96, 1.0, 1.0),
+		"cast_sfx": SFX_SKILL_PIERCE_SHOT,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"ranger_venom_volley": {
 		"delivery": DeliveryMode.PROJECTILE_VOLLEY,
@@ -305,6 +398,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_poison_splash",
 		"impact_scale": 2.5,
 		"impact_speed_scale": 1.0,
+		"cast_sfx": SFX_SKILL_VOLLEY,
+		"impact_sfx": SFX_IMPACT_POISON,
 	},
 	"ranger_wind_stride": {
 		"delivery": DeliveryMode.TARGET_VFX,
@@ -314,6 +409,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_wind_stride",
 		"impact_scale": 2.5,
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_BUFF,
+		"impact_sfx": "",
 	},
 	"cleric_holy_mend": {
 		"delivery": DeliveryMode.TARGET_VFX,
@@ -324,6 +421,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.5,
 		"impact_speed_scale": 1.0,
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_HEAL,
+		"impact_sfx": "",
 	},
 	"cleric_radiant_aegis": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -335,6 +434,8 @@ const _SKILL_SPECS: Dictionary = {
 		"aoe_speed_scale": 1.0,
 		"aoe_tint": Color(1.15, 1.02, 0.50, 1.0),
 		"aoe_additive": false,
+		"cast_sfx": SFX_SKILL_SHIELD,
+		"impact_sfx": "",
 	},
 	"cleric_sanctuary_light": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -349,6 +450,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.3,
 		"impact_speed_scale": 1.0,
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_HEAL,
+		"impact_sfx": "",
 	},
 	"enemy_brutal_cleave": {
 		"delivery": DeliveryMode.MELEE_LEAP,
@@ -361,6 +464,8 @@ const _SKILL_SPECS: Dictionary = {
 		"cast_tint": Color(1.0, 0.42, 0.36, 1.0),
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.3,
+		"cast_sfx": SFX_SKILL_HEAVY_SLASH,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"enemy_poison_spit": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -377,6 +482,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_poison_splash",
 		"impact_scale": 2.5,
 		"impact_speed_scale": 1.0,
+		"cast_sfx": SFX_SKILL_POISON,
+		"impact_sfx": SFX_IMPACT_POISON,
 	},
 	"enemy_dark_mend": {
 		"delivery": DeliveryMode.TARGET_VFX,
@@ -388,6 +495,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_speed_scale": 1.0,
 		"impact_tint": Color(0.80, 0.48, 1.0, 1.0),
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_HEAL,
+		"impact_sfx": "",
 	},
 	"enemy_boss_cataclysm": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -401,6 +510,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_crit",
 		"impact_scale": 2.3,
 		"impact_tint": Color(1.0, 0.56, 0.28, 1.0),
+		"cast_sfx": SFX_SKILL_FIRE,
+		"impact_sfx": SFX_IMPACT_FIRE,
 	},
 	"enemy_boss_slime_slam": {
 		"delivery": DeliveryMode.MELEE_CENTER_CLEAVE,
@@ -414,6 +525,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_poison_splash",
 		"impact_scale": 2.2,
 		"impact_speed_scale": 1.0,
+		"cast_sfx": SFX_SKILL_POISON,
+		"impact_sfx": SFX_IMPACT_POISON,
 	},
 	"enemy_feral_bite": {
 		"delivery": DeliveryMode.MELEE_LEAP,
@@ -427,6 +540,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.3,
 		"impact_tint": Color(1.0, 0.48, 0.38, 1.0),
+		"cast_sfx": SFX_SKILL_HEAVY_SLASH,
+		"impact_sfx": SFX_IMPACT_HIT,
 	},
 	"enemy_alpha_howl": {
 		"delivery": DeliveryMode.TARGET_VFX,
@@ -437,6 +552,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_scale": 2.5,
 		"impact_tint": Color(1.0, 0.74, 0.36, 1.0),
 		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_BUFF,
+		"impact_sfx": "",
 	},
 	"enemy_spore_toxin": {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -453,6 +570,8 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_slime_purple_splash",
 		"impact_scale": 2.55,
 		"impact_speed_scale": 1.0,
+		"cast_sfx": SFX_SKILL_POISON,
+		"impact_sfx": SFX_IMPACT_POISON,
 	},
 	"enemy_mycelium_blight": {
 		"delivery": DeliveryMode.AOE_CENTER_VFX,
@@ -466,6 +585,69 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_vfx": "vfx_slime_purple_splash",
 		"impact_scale": 2.35,
 		"impact_speed_scale": 1.0,
+		"cast_sfx": SFX_SKILL_POISON,
+		"impact_sfx": SFX_IMPACT_POISON,
+	},
+	"enemy_paper_cut": {
+		"delivery": DeliveryMode.MELEE_LEAP,
+		"cast_accent_color": Color(0.76, 0.98, 0.84, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.25,
+		"cast_vfx": "vfx_melee_slash",
+		"cast_scale": 2.45,
+		"cast_speed_scale": 1.15,
+		"cast_tint": Color(0.78, 1.0, 0.86, 1.0),
+		"impact_vfx": "vfx_impact_crit",
+		"impact_scale": 2.3,
+		"impact_tint": Color(0.86, 1.0, 0.92, 1.0),
+		"cast_sfx": SFX_SKILL_HEAVY_SLASH,
+		"impact_sfx": SFX_IMPACT_HIT,
+	},
+	"enemy_grass_blade_sever": {
+		"delivery": DeliveryMode.MELEE_CENTER_CLEAVE,
+		"cast_accent_color": Color(0.70, 0.98, 0.80, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.6,
+		"cast_vfx": "vfx_melee_cleave",
+		"cast_scale": 2.8,
+		"cast_speed_scale": 1.0,
+		"cast_tint": Color(0.72, 1.0, 0.82, 1.0),
+		"impact_vfx": "vfx_impact_crit",
+		"impact_scale": 2.45,
+		"impact_tint": Color(0.88, 1.0, 0.92, 1.0),
+		"cast_sfx": SFX_SKILL_HEAVY_SLASH,
+		"impact_sfx": SFX_IMPACT_CRIT,
+	},
+	"enemy_pollen_patch": {
+		"delivery": DeliveryMode.TARGET_VFX,
+		"cast_accent_color": Color(1.0, 0.92, 0.46, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.25,
+		"impact_vfx": "vfx_holy_heal",
+		"impact_scale": 2.45,
+		"impact_speed_scale": 1.0,
+		"impact_tint": Color(1.0, 0.94, 0.56, 1.0),
+		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_HEAL,
+		"impact_sfx": "",
+	},
+	"enemy_soothing_breeze": {
+		"delivery": DeliveryMode.AOE_CENTER_VFX,
+		"cast_accent_color": Color(0.98, 0.94, 0.62, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.35,
+		"aoe_vfx": "vfx_heal_aoe",
+		"aoe_scale": 2.55,
+		"aoe_speed_scale": 1.0,
+		"aoe_tint": Color(1.0, 0.95, 0.60, 1.0),
+		"aoe_additive": false,
+		"impact_vfx": "vfx_holy_heal",
+		"impact_scale": 2.15,
+		"impact_speed_scale": 1.0,
+		"impact_tint": Color(1.0, 0.95, 0.62, 1.0),
+		"impact_additive": false,
+		"cast_sfx": SFX_SKILL_HEAL,
+		"impact_sfx": "",
 	},
 }
 
@@ -617,6 +799,8 @@ static func get_basic_attack_spec(actor: CombatUnit) -> Dictionary:
 			"cast_speed_scale": 1.0,
 			"impact_vfx": "vfx_impact_hit",
 			"impact_scale": 2.5,
+			"cast_sfx": SFX_ATTACK_MELEE,
+			"impact_sfx": SFX_IMPACT_HIT,
 		}
 
 	if actor != null and actor.enemy_def != null and POISON_SPITTER_ENEMY_IDS.has(actor.enemy_def.id):
@@ -635,6 +819,8 @@ static func get_basic_attack_spec(actor: CombatUnit) -> Dictionary:
 			"impact_vfx": "vfx_slime_purple_splash",
 			"impact_scale": 2.4,
 			"impact_speed_scale": 1.0,
+			"cast_sfx": SFX_SKILL_POISON,
+			"impact_sfx": SFX_IMPACT_POISON,
 		}
 
 	var cls_id: String = get_unit_class_id(actor)
@@ -656,6 +842,8 @@ static func get_basic_attack_spec(actor: CombatUnit) -> Dictionary:
 				"impact_scale": 2.3,
 				"impact_tint": Color(0.82, 0.68, 1.0, 1.0),
 				"impact_additive": false,
+				"cast_sfx": SFX_ATTACK_ARCANE,
+				"impact_sfx": SFX_IMPACT_MAGIC,
 			}
 		"cleric":
 			return {
@@ -674,6 +862,8 @@ static func get_basic_attack_spec(actor: CombatUnit) -> Dictionary:
 				"impact_scale": 2.3,
 				"impact_tint": Color(1.0, 0.92, 0.55, 1.0),
 				"impact_additive": false,
+				"cast_sfx": SFX_ATTACK_HOLY,
+				"impact_sfx": SFX_IMPACT_MAGIC,
 			}
 	return {
 		"delivery": DeliveryMode.PROJECTILE,
@@ -689,6 +879,8 @@ static func get_basic_attack_spec(actor: CombatUnit) -> Dictionary:
 		"muzzle_scale": 1.1,
 		"impact_vfx": "vfx_impact_hit",
 		"impact_scale": 2.5,
+		"cast_sfx": SFX_ATTACK_BOW,
+		"impact_sfx": SFX_IMPACT_HIT,
 	}
 
 
@@ -748,6 +940,82 @@ static func get_shield_source_visual(source_skill_id: String) -> Dictionary:
 		"tint": Color.WHITE,
 		"scale": Vector2(2.5, 2.5),
 	}
+
+
+static func get_cast_sfx_id(spec: Dictionary) -> String:
+	return str(spec.get("cast_sfx", ""))
+
+
+static func get_impact_sfx_id(
+	spec: Dictionary,
+	is_crit: bool = false,
+	is_blocked: bool = false,
+	is_dodged: bool = false
+) -> String:
+	if is_dodged:
+		return SFX_IMPACT_DODGE
+	if is_blocked:
+		return SFX_IMPACT_BLOCK
+	if is_crit:
+		return SFX_IMPACT_CRIT
+	return str(spec.get("impact_sfx", SFX_IMPACT_HIT))
+
+
+static func get_pitch_jitter_for_sfx(sound_id: String, is_skill: bool) -> float:
+	if sound_id == SFX_SKILL_HEAL or sound_id == SFX_SKILL_SHIELD or sound_id == SFX_ATTACK_HOLY:
+		return SFX_PITCH_JITTER_TONAL
+	return SFX_PITCH_JITTER_SKILL if is_skill else SFX_PITCH_JITTER_BASIC
+
+
+static func play_cast_sfx(audio_svc: AudioManager, spec: Dictionary, is_skill: bool) -> bool:
+	if audio_svc == null:
+		return false
+	var sound_id: String = get_cast_sfx_id(spec)
+	if sound_id.is_empty():
+		return false
+	var vol_db: float = SFX_VOL_SKILL_DB if is_skill else SFX_VOL_BASIC_DB
+	return audio_svc.play_sfx(sound_id, get_pitch_jitter_for_sfx(sound_id, is_skill), vol_db)
+
+
+static func play_impact_sfx(
+	audio_svc: AudioManager,
+	spec: Dictionary,
+	is_skill: bool,
+	is_crit: bool = false,
+	is_blocked: bool = false,
+	is_dodged: bool = false,
+	is_extra_hit: bool = false
+) -> bool:
+	if audio_svc == null:
+		return false
+	var sound_id: String = ""
+	var vol_db: float = SFX_VOL_BASIC_DB
+	if is_extra_hit:
+		sound_id = str(spec.get("impact_sfx", SFX_IMPACT_HIT))
+		if sound_id.is_empty():
+			sound_id = SFX_IMPACT_HIT
+		vol_db = SFX_VOL_EXTRA_HIT_DB
+	else:
+		sound_id = get_impact_sfx_id(spec, is_crit, is_blocked, is_dodged)
+		if is_dodged or is_blocked:
+			vol_db = SFX_VOL_OUTCOME_DB
+		elif is_crit:
+			vol_db = SFX_VOL_CRIT_DB
+		else:
+			vol_db = SFX_VOL_SKILL_DB if is_skill else SFX_VOL_BASIC_DB
+	if sound_id.is_empty():
+		return false
+	return audio_svc.play_sfx(sound_id, get_pitch_jitter_for_sfx(sound_id, is_skill), vol_db)
+
+
+static func play_non_damage_impact_sfx(audio_svc: AudioManager, spec: Dictionary, is_skill: bool) -> bool:
+	if audio_svc == null:
+		return false
+	var sound_id: String = str(spec.get("impact_sfx", ""))
+	if sound_id.is_empty():
+		return false
+	var vol_db: float = SFX_VOL_SKILL_DB if is_skill else SFX_VOL_BASIC_DB
+	return audio_svc.play_sfx(sound_id, get_pitch_jitter_for_sfx(sound_id, is_skill), vol_db)
 
 
 static func get_status_loop_spec(kind: CombatEnums.StatusKind) -> Dictionary:

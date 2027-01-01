@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "description": "Uplifting breeze swell for haste and buff skills (~210ms).",
+  "seed": 114,
+  "sample_rate": 44100,
+  "target_peak": 0.80,
+  "layers": [
+    {
+      "wave": "triangle",
+      "delay": 0.0,
+      "duration": 0.195,
+      "gain": 0.62,
+      "freq_start": 392.0,
+      "freq_end": 783.99,
+      "freq_curve": "exp",
+      "attack": 0.008,
+      "decay": 0.085,
+      "sustain": 0.24,
+      "release": 0.085,
+      "lowpass_hz": 4200.0
+    },
+    {
+      "wave": "sine",
+      "delay": 0.040,
+      "duration": 0.165,
+      "gain": 0.52,
+      "freq_start": 587.33,
+      "freq_end": 1174.66,
+      "freq_curve": "exp",
+      "attack": 0.008,
+      "decay": 0.075,
+      "sustain": 0.20,
+      "release": 0.070
+    },
+    {
+      "wave": "noise",
+      "delay": 0.0,
+      "duration": 0.175,
+      "gain": 0.36,
+      "attack": 0.020,
+      "decay": 0.085,
+      "sustain": 0.15,
+      "release": 0.060,
+      "highpass_hz": 1100.0,
+      "lowpass_hz": 4400.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 5400.0
+  }
+}

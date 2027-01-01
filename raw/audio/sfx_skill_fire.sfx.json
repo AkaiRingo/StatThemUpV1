@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "description": "Warm roaring fire cast whoosh for fire skills (~240ms).",
+  "seed": 106,
+  "sample_rate": 44100,
+  "target_peak": 0.84,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.170,
+      "gain": 0.72,
+      "freq_start": 185.0,
+      "freq_end": 58.0,
+      "freq_curve": "exp",
+      "attack": 0.006,
+      "decay": 0.095,
+      "sustain": 0.16,
+      "release": 0.058
+    },
+    {
+      "wave": "pink_noise",
+      "delay": 0.005,
+      "duration": 0.235,
+      "gain": 0.85,
+      "attack": 0.022,
+      "decay": 0.115,
+      "sustain": 0.24,
+      "release": 0.085,
+      "highpass_hz": 220.0,
+      "lowpass_hz": 2600.0
+    },
+    {
+      "wave": "noise",
+      "delay": 0.020,
+      "duration": 0.170,
+      "gain": 0.34,
+      "attack": 0.010,
+      "decay": 0.085,
+      "sustain": 0.15,
+      "release": 0.065,
+      "highpass_hz": 1800.0,
+      "lowpass_hz": 5200.0
+    }
+  ],
+  "post": {
+    "drive": 1.25,
+    "lowpass_hz": 4800.0
+  }
+}

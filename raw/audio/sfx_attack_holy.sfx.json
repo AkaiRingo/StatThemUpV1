@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "description": "Soft resonant holy bolt cast for cleric attacks (~150ms).",
+  "seed": 104,
+  "sample_rate": 44100,
+  "target_peak": 0.78,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.145,
+      "gain": 0.68,
+      "freq_start": 659.25,
+      "freq_end": 783.99,
+      "freq_curve": "exp",
+      "attack": 0.004,
+      "decay": 0.075,
+      "sustain": 0.20,
+      "release": 0.055
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.010,
+      "duration": 0.135,
+      "gain": 0.40,
+      "freq_start": 987.77,
+      "freq_end": 1174.66,
+      "freq_curve": "exp",
+      "attack": 0.005,
+      "decay": 0.070,
+      "sustain": 0.15,
+      "release": 0.050,
+      "lowpass_hz": 4800.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 5500.0
+  }
+}

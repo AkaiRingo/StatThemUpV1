@@ -201,3 +201,9 @@ ITEM_MAT_VENOM_SPORE_NAME,Venom Spore,Giftspore
 ITEM_MAT_VENOM_SPORE_DESC,"A concentrated glowing spore sac harvested from toxic mushrooms. Used in Library research and crafting.","Ein konzentrierter leuchtender Sporenbeutel giftiger Pilze. Genutzt für Forschung und Schmiede."
 ITEM_MAT_MYCELIUM_HEART_NAME,Mycelium Heart,Myzelherz
 ITEM_MAT_MYCELIUM_HEART_DESC,"A pulsing fungal core dropped exclusively by the Spore Colossus on Stage 1-30.","Ein pulsierender Pilzkern, der exklusiv vom Sporenkoloss auf Abschnitt 1-30 fällt."
+ITEM_MAT_RAZOR_LEAF_NAME,Razor Leaf,Rasierblatt
+ITEM_MAT_RAZOR_LEAF_DESC,"A suspiciously sharp weed blade that effortlessly slices through leather pouches.","Ein verdächtig scharfes Unkrautblatt, das mühelos Lederbeutel zerschneidet."
+ITEM_MAT_DANDELION_FLUFF_NAME,Dandelion Fluff,Löwenzahnflaum
+ITEM_MAT_DANDELION_FLUFF_DESC,"Soothing golden-white down harvested from Dandelion Menders. Used in Library research and crafting.","Beruhigender goldweißer Flaum von Heil-Löwenzähnen. Genutzt für Forschung und Schmiede."
+ITEM_MAT_SOVEREIGN_CROWN_PETAL_NAME,Sovereign Dandelion Crown,Fürsten-Löwenzahnkrone
+ITEM_MAT_SOVEREIGN_CROWN_PETAL_DESC,"A surprisingly dignified golden weed crown dropped exclusively by the Razorbramble Sovereign on Stage 1-40.","Eine überraschend würdevolle goldene Unkrautkrone, die exklusiv vom Sensenkraut-Fürst auf Abschnitt 1-40 fällt."

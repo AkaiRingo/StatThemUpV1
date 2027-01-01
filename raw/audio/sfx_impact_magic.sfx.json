@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "description": "Crisp resonant arcane/holy/ice impact pop (~135ms).",
+  "seed": 116,
+  "sample_rate": 44100,
+  "target_peak": 0.82,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.105,
+      "gain": 0.78,
+      "freq_start": 390.0,
+      "freq_end": 130.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.060,
+      "sustain": 0.10,
+      "release": 0.036
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.006,
+      "duration": 0.125,
+      "gain": 0.48,
+      "freq_start": 1180.0,
+      "freq_end": 720.0,
+      "freq_curve": "exp",
+      "vibrato_hz": 30.0,
+      "vibrato_depth": 0.04,
+      "attack": 0.002,
+      "decay": 0.065,
+      "sustain": 0.12,
+      "release": 0.048,
+      "lowpass_hz": 5000.0
+    },
+    {
+      "wave": "noise",
+      "delay": 0.0,
+      "duration": 0.070,
+      "gain": 0.30,
+      "attack": 0.001,
+      "decay": 0.040,
+      "sustain": 0.06,
+      "release": 0.022,
+      "highpass_hz": 1600.0,
+      "lowpass_hz": 6000.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 5800.0
+  }
+}

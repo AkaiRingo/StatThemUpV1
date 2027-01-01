@@ -11,21 +11,26 @@ func test_map_definitions_boss_every_10_stages_and_encounters() -> void:
 	var maps: Array[MapDefinition] = MapDefinition.all_maps()
 	assert_eq(maps.size(), 2)
 	var expected_boss_ids: Array[String] = ["boss_slime_king", "boss_ash_lich"]
+	var expected_chapters: Array[int] = [4, 3]
 
 	for m_idx: int in range(maps.size()):
 		var map_def: MapDefinition = maps[m_idx]
+		var exp_ch: int = expected_chapters[m_idx]
+		var exp_stages: int = exp_ch * 10
 		assert_eq(map_def.order_index, m_idx)
 		assert_eq(map_def.tier, m_idx + 1)
-		assert_eq(map_def.stage_count, 30)
-		assert_eq(map_def.get_effective_stage_count(), 30)
-		assert_eq(map_def.stage_chapter_files.size(), 3)
-		assert_eq(map_def.get_chapters().size(), 3)
+		assert_eq(map_def.stage_count, exp_stages)
+		assert_eq(map_def.get_effective_stage_count(), exp_stages)
+		assert_eq(map_def.stage_chapter_files.size(), exp_ch)
+		assert_eq(map_def.get_chapters().size(), exp_ch)
 		assert_false(map_def.is_boss_stage(1))
 		assert_false(map_def.is_boss_stage(9))
 		assert_true(map_def.is_boss_stage(10))
 		assert_false(map_def.is_boss_stage(11))
 		assert_true(map_def.is_boss_stage(20))
 		assert_true(map_def.is_boss_stage(30))
+		if map_def.id == "map_whispering_woods":
+			assert_true(map_def.is_boss_stage(40))
 
 		var normal_enc: StageEncounter = map_def.build_encounter(5)
 		assert_false(normal_enc.is_boss_stage)
@@ -45,7 +50,7 @@ func test_stage_chapters_load_explicit_waves_and_drop_modes() -> void:
 	var woods: MapDefinition = MapDefinition.get_by_id("map_whispering_woods")
 	assert_not_null(woods)
 	var chapters: Array[StageChapterDefinition] = woods.get_chapters()
-	assert_eq(chapters.size(), 3)
+	assert_eq(chapters.size(), 4)
 	for chapter: StageChapterDefinition in chapters:
 		assert_eq(chapter.get_stage_count(), StageChapterDefinition.CHAPTER_STAGE_COUNT)
 		assert_not_null(chapter.default_drop_table)
@@ -61,6 +66,9 @@ func test_stage_chapters_load_explicit_waves_and_drop_modes() -> void:
 	assert_eq(woods.build_encounter(20).enemies[0].id, "boss_alpha_wolf")
 	assert_eq(enc_s21.enemies[0].id, "mushroom")
 	assert_eq(woods.build_encounter(30).enemies[0].id, "boss_elite_mushroom")
+	assert_eq(woods.build_encounter(31).enemies[0].id, "razor_weed")
+	assert_eq(woods.build_encounter(32).enemies[2].id, "dandelion_healer")
+	assert_eq(woods.build_encounter(40).enemies[0].id, "boss_elite_razor_weed")
 	assert_ne(enc_s1.drop_table, enc_s11.drop_table)
 	assert_ne(enc_s11.drop_table, enc_s21.drop_table)
 
@@ -234,8 +242,8 @@ func test_world_map_progress_unlocks_and_serialization() -> void:
 	assert_true(progress.is_stage_unlocked("map_whispering_woods", 2))
 	assert_true(progress.select_stage("map_whispering_woods", 2))
 
-	# Clearing all 30 stages of chapter 1 does NOT unlock KEY_ITEM map_stone_mountains
-	progress.mark_stage_cleared("map_whispering_woods", 30)
+	# Clearing all 40 stages of map_whispering_woods does NOT unlock KEY_ITEM map_stone_mountains
+	progress.mark_stage_cleared("map_whispering_woods", 40)
 	assert_false(progress.is_map_unlocked("map_stone_mountains"))
 	assert_false(progress.is_stage_unlocked("map_stone_mountains", 1))
 
@@ -277,7 +285,7 @@ func test_world_map_progress_unlocks_and_serialization() -> void:
 
 	var snapshot: Dictionary = progress.to_dict()
 	var restored: WorldMapProgress = WorldMapProgress.from_dict(snapshot)
-	assert_eq(restored.get_highest_cleared_stage("map_whispering_woods"), 30)
+	assert_eq(restored.get_highest_cleared_stage("map_whispering_woods"), 40)
 	assert_true(restored.is_map_unlocked("map_stone_mountains"))
 	assert_eq(restored.selected_map_id, "map_whispering_woods")
 	assert_eq(restored.selected_stage, 2)
@@ -330,7 +338,7 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	var map_buttons: Array[Button] = view.get_map_buttons()
 	assert_eq(map_buttons.size(), 2)
 	var expected_map_names: Array[String] = ["Stone Mountains", "Whispering Woods"]
-	var expected_progress_texts: Array[String] = ["Locked", "0/30 Cleared"]
+	var expected_progress_texts: Array[String] = ["Locked", "0/40 Cleared"]
 	var maps_scroll: ScrollContainer = view.get_node("%MapsScroll") as ScrollContainer
 	var expected_scroll_h: float = 2.0 * WorldMapView.MAP_CARD_MIN_HEIGHT + WorldMapView.MAPS_LIST_SEPARATION
 	assert_almost_eq(maps_scroll.custom_minimum_size.y, expected_scroll_h, 1.0)
@@ -368,7 +376,7 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	await get_tree().process_frame
 	var updated_progress_lbl: Label = view.get_map_buttons()[1].find_child("ProgressLabel", true, false) as Label
 	assert_not_null(updated_progress_lbl)
-	assert_eq(updated_progress_lbl.text, "9/30 Cleared")
+	assert_eq(updated_progress_lbl.text, "9/40 Cleared")
 	view.get_map_buttons()[1].pressed.emit()
 	await get_tree().process_frame
 
@@ -391,7 +399,7 @@ func test_world_map_view_ui_navigation_drops_localization_and_cleanup() -> void:
 	assert_eq(go_to_btn.text, "Go to")
 
 	var stage_buttons: Array[Button] = stages_view.get_stage_buttons()
-	assert_eq(stage_buttons.size(), 30)
+	assert_eq(stage_buttons.size(), 40)
 	for stage_btn: Button in stage_buttons:
 		assert_eq(stage_btn.mouse_filter, Control.MOUSE_FILTER_PASS)
 		assert_eq(stage_btn.focus_mode, Control.FOCUS_NONE)

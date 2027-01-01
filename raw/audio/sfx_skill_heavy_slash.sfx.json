@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "description": "Heavy melee cleave and bash swing for martial skills (~185ms).",
+  "seed": 105,
+  "sample_rate": 44100,
+  "target_peak": 0.84,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.140,
+      "gain": 0.80,
+      "freq_start": 240.0,
+      "freq_end": 65.0,
+      "freq_curve": "exp",
+      "attack": 0.002,
+      "decay": 0.080,
+      "sustain": 0.12,
+      "release": 0.048
+    },
+    {
+      "wave": "pink_noise",
+      "delay": 0.0,
+      "duration": 0.175,
+      "gain": 0.72,
+      "attack": 0.014,
+      "decay": 0.085,
+      "sustain": 0.18,
+      "release": 0.065,
+      "highpass_hz": 450.0,
+      "lowpass_hz": 3200.0
+    },
+    {
+      "wave": "saw",
+      "delay": 0.008,
+      "duration": 0.095,
+      "gain": 0.28,
+      "freq_start": 420.0,
+      "freq_end": 130.0,
+      "freq_curve": "exp",
+      "attack": 0.003,
+      "decay": 0.055,
+      "sustain": 0.08,
+      "release": 0.030,
+      "lowpass_hz": 1800.0
+    }
+  ],
+  "post": {
+    "drive": 1.35,
+    "lowpass_hz": 4500.0
+  }
+}

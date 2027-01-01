@@ -709,3 +709,59 @@ func test_spore_poison_deals_heavy_hp_scaled_dot_and_is_cleansed_by_holy_mend() 
 	assert_false(knight_u.has_status("spore_poison"))
 
 
+func test_razor_weed_true_damage_ignores_defense_and_block_and_dandelion_heals_with_regen() -> void:
+	var knight_char: Character = Character.new("k_weed", "Bram", 100, "", 0, "knight")
+	knight_char.get_total_stats().get_by_type(StatEnums.Type.P_DEFENSE).add(500, StatEnums.ModifierCategory.EQUIPMENT)
+	knight_char.get_total_stats().get_by_type(StatEnums.Type.BLOCK_CHANCE).add(100, StatEnums.ModifierCategory.EQUIPMENT)
+	knight_char.get_total_stats().get_by_type(StatEnums.Type.CRIT_RESISTANCE).add(1000, StatEnums.ModifierCategory.EQUIPMENT)
+	knight_char.get_total_stats().get_by_type(StatEnums.Type.EVASION).add(-100, StatEnums.ModifierCategory.EQUIPMENT)
+	var knight_m: Member = Member.new(knight_char, true, 0)
+
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(32)
+	assert_eq(enc.enemies[0].id, "razor_weed")
+	assert_eq(enc.enemies[2].id, "dandelion_healer")
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 909
+	var engine: CombatEngine = CombatEngine.new()
+	engine.auto_battle = false
+	engine.setup([knight_m], enc, rng)
+
+	var knight_u: CombatUnit = engine.heroes[0]
+	var weed_u: CombatUnit = engine.enemies[0]
+	var weed2_u: CombatUnit = engine.enemies[1]
+	var dand_u: CombatUnit = engine.enemies[2]
+	var paper_cut: SkillDefinition = SkillDefinition.get_by_id("enemy_paper_cut")
+	var pollen_patch: SkillDefinition = SkillDefinition.get_by_id("enemy_pollen_patch")
+	var soothing_breeze: SkillDefinition = SkillDefinition.get_by_id("enemy_soothing_breeze")
+	assert_not_null(paper_cut)
+	assert_not_null(pollen_patch)
+	assert_not_null(soothing_breeze)
+
+	knight_u.max_hp = 5000
+	knight_u.current_hp = 5000
+	var expected_true_dmg: int = maxi(1, int(round(float(weed_u.get_effective_stat(StatEnums.Type.P_DAMAGE)) * 0.78)))
+	for i: int in range(5):
+		var cut_evt: CombatActionEvent = engine.execute_debug_skill(weed_u, paper_cut, true)
+		assert_not_null(cut_evt)
+		var tgt_rec: Dictionary = cut_evt.targets[0]
+		assert_false(bool(tgt_rec.get("is_blocked", false)), "TRUE damage must bypass Block.")
+		assert_false(bool(tgt_rec.get("is_crit", false)))
+		assert_eq(int(tgt_rec.get("damage", 0)), expected_true_dmg, "TRUE damage must ignore P_DEFENSE.")
+
+	# Dandelion heals lowest-HP ally and applies regen AoE
+	weed_u.current_hp = maxi(1, weed_u.max_hp - 120)
+	var hp_before: int = weed_u.current_hp
+	var heal_evt: CombatActionEvent = engine.execute_debug_skill(dand_u, pollen_patch, true)
+	assert_not_null(heal_evt)
+	assert_gt(weed_u.current_hp, hp_before)
+
+	var breeze_evt: CombatActionEvent = engine.execute_debug_skill(dand_u, soothing_breeze, true)
+	assert_not_null(breeze_evt)
+	for ally: CombatUnit in [weed_u, weed2_u, dand_u]:
+		assert_true(ally.has_status("regen"))
+		for inst: StatusEffectInstance in ally.status_effects:
+			if inst != null and inst.definition != null and inst.definition.id == "regen":
+				assert_eq(inst.remaining_turns, 2)
+
+

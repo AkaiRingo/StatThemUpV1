@@ -24,6 +24,132 @@
       "path": "res://assets/audio/vfx_spark_burst.wav",
       "bus": "SFX",
       "cooldown_ms": 60
+    },
+    {
+      "id": "sfx_attack_melee",
+      "path": "res://assets/audio/sfx_attack_melee.wav",
+      "bus": "SFX",
+      "cooldown_ms": 60
+    },
+    {
+      "id": "sfx_attack_bow",
+      "path": "res://assets/audio/sfx_attack_bow.wav",
+      "bus": "SFX",
+      "cooldown_ms": 60
+    },
+    {
+      "id": "sfx_attack_arcane",
+      "path": "res://assets/audio/sfx_attack_arcane.wav",
+      "bus": "SFX",
+      "cooldown_ms": 60
+    },
+    {
+      "id": "sfx_attack_holy",
+      "path": "res://assets/audio/sfx_attack_holy.wav",
+      "bus": "SFX",
+      "cooldown_ms": 65
+    },
+    {
+      "id": "sfx_skill_heavy_slash",
+      "path": "res://assets/audio/sfx_skill_heavy_slash.wav",
+      "bus": "SFX",
+      "cooldown_ms": 75
+    },
+    {
+      "id": "sfx_skill_fire",
+      "path": "res://assets/audio/sfx_skill_fire.wav",
+      "bus": "SFX",
+      "cooldown_ms": 80
+    },
+    {
+      "id": "sfx_skill_ice",
+      "path": "res://assets/audio/sfx_skill_ice.wav",
+      "bus": "SFX",
+      "cooldown_ms": 80
+    },
+    {
+      "id": "sfx_skill_arcane_burst",
+      "path": "res://assets/audio/sfx_skill_arcane_burst.wav",
+      "bus": "SFX",
+      "cooldown_ms": 90
+    },
+    {
+      "id": "sfx_skill_pierce_shot",
+      "path": "res://assets/audio/sfx_skill_pierce_shot.wav",
+      "bus": "SFX",
+      "cooldown_ms": 75
+    },
+    {
+      "id": "sfx_skill_volley",
+      "path": "res://assets/audio/sfx_skill_volley.wav",
+      "bus": "SFX",
+      "cooldown_ms": 80
+    },
+    {
+      "id": "sfx_skill_poison",
+      "path": "res://assets/audio/sfx_skill_poison.wav",
+      "bus": "SFX",
+      "cooldown_ms": 80
+    },
+    {
+      "id": "sfx_skill_heal",
+      "path": "res://assets/audio/sfx_skill_heal.wav",
+      "bus": "SFX",
+      "cooldown_ms": 90
+    },
+    {
+      "id": "sfx_skill_shield",
+      "path": "res://assets/audio/sfx_skill_shield.wav",
+      "bus": "SFX",
+      "cooldown_ms": 90
+    },
+    {
+      "id": "sfx_skill_buff",
+      "path": "res://assets/audio/sfx_skill_buff.wav",
+      "bus": "SFX",
+      "cooldown_ms": 85
+    },
+    {
+      "id": "sfx_impact_hit",
+      "path": "res://assets/audio/sfx_impact_hit.wav",
+      "bus": "SFX",
+      "cooldown_ms": 55
+    },
+    {
+      "id": "sfx_impact_magic",
+      "path": "res://assets/audio/sfx_impact_magic.wav",
+      "bus": "SFX",
+      "cooldown_ms": 60
+    },
+    {
+      "id": "sfx_impact_fire",
+      "path": "res://assets/audio/sfx_impact_fire.wav",
+      "bus": "SFX",
+      "cooldown_ms": 75
+    },
+    {
+      "id": "sfx_impact_poison",
+      "path": "res://assets/audio/sfx_impact_poison.wav",
+      "bus": "SFX",
+      "cooldown_ms": 70
+    },
+    {
+      "id": "sfx_impact_crit",
+      "path": "res://assets/audio/sfx_impact_crit.wav",
+      "bus": "SFX",
+      "cooldown_ms": 75
+    },
+    {
+      "id": "sfx_impact_block",
+      "path": "res://assets/audio/sfx_impact_block.wav",
+      "bus": "SFX",
+      "cooldown_ms": 65
+    },
+    {
+      "id": "sfx_impact_dodge",
+      "path": "res://assets/audio/sfx_impact_dodge.wav",
+      "bus": "SFX",
+      "cooldown_ms": 65
     }
   ]
 }

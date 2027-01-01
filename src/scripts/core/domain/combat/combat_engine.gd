@@ -1076,7 +1076,7 @@ func _resolve_damage_hit(
 
 	var is_blocked: bool = false
 	var block_prob: float = clampf(float(target.get_effective_stat(StatEnums.Type.BLOCK_CHANCE)) / 100.0, 0.0, 0.60)
-	if block_prob > 0.0 and rng != null and rng.randf() < block_prob:
+	if damage_type != CombatEnums.DamageType.TRUE and block_prob > 0.0 and rng != null and rng.randf() < block_prob:
 		is_blocked = true
 		dmg_float *= 0.55
 

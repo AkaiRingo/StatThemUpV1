@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "map_id": "map_whispering_woods",
+  "chapter_id": "woods_ch04",
+  "chapter_index": 4,
+  "name_key": "CHAPTER_WOODS_04_NAME",
+  "defaults": {
+    "scale_base": 1.0,
+    "scale_step": 0.1,
+    "boss_scale_multiplier": 1.35,
+    "base_roll_count": 3,
+    "boss_bonus_rolls": 2,
+    "drop_table_ids": [
+      "dt_weed_ch4_common",
+      "dt_weed_ch4_fluff",
+      "dt_woods_ch4"
+    ]
+  },
+  "stages": [
+    {
+      "stage": 31,
+      "type": "battle",
+      "scale_multiplier": 0.9,
+      "enemies": [
+        "razor_weed",
+        "razor_weed"
+      ],
+      "first_clear_rewards": {
+        "aurum": 55,
+        "items": [
+          {
+            "item_id": "mat_razor_leaf",
+            "quantity": 2,
+            "rarity": "common"
+          }
+        ]
+      }
+    },
+    {
+      "stage": 32,
+      "type": "battle",
+      "scale_multiplier": 0.92,
+      "enemies": [
+        "razor_weed",
+        "razor_weed",
+        "dandelion_healer"
+      ],
+      "first_clear_rewards": {
+        "aurum": 55
+      }
+    },
+    {
+      "stage": 33,
+      "type": "battle",
+      "scale_multiplier": 0.94,
+      "enemies": [
+        "razor_weed",
+        "razor_weed",
+        "razor_weed"
+      ],
+      "first_clear_rewards": {
+        "aurum": 55
+      }
+    },
+    {
+      "stage": 34,
+      "type": "battle",
+      "scale_multiplier": 0.94,
+      "enemies": [
+        "razor_weed",
+        "razor_weed",
+        "dandelion_healer"
+      ],
+      "first_clear_rewards": {
+        "aurum": 60,
+        "items": [
+          {
+            "item_id": "eq_ranger_hands",
+            "quantity": 1,
+            "rarity": "uncommon"
+          }
+        ]
+      }
+    },
+    {
+      "stage": 35,
+      "type": "battle",
+      "scale_multiplier": 0.95,
+      "enemies": [
+        "razor_weed",
+        "razor_weed",
+        "razor_weed",
+        "dandelion_healer"
+      ],
+      "first_clear_rewards": {
+        "aurum": 60,
+        "items": [
+          {
+            "item_id": "eq_viking_sword",
+            "quantity": 1,
+            "rarity": "rare"
+          }
+        ]
+      }
+    },
+    {
+      "stage": 36,
+      "type": "battle",
+      "scale_multiplier": 0.95,
+      "enemies": [
+        "razor_weed",
+        "razor_weed",
+        "dandelion_healer",
+        "dandelion_healer"
+      ],
+      "first_clear_rewards": {
+        "aurum": 60
+      }
+    },
+    {
+      "stage": 37,
+      "type": "battle",
+      "scale_multiplier": 0.96,
+      "enemies": [
+        "razor_weed",
+        "razor_weed",
+        "razor_weed",
+        "dandelion_healer"
+      ],
+      "first_clear_rewards": {
+        "aurum": 65,
+        "items": [
+          {
+            "item_id": "mat_dandelion_fluff",
+            "quantity": 1,
+            "rarity": "rare"
+          }
+        ]
+      }
+    },
+    {
+      "stage": 38,
+      "type": "battle",
+      "scale_multiplier": 0.95,
+      "enemies": [
+        "razor_weed",
+        "razor_weed",
+        "razor_weed",
+        "razor_weed",
+        "dandelion_healer"
+      ],
+      "first_clear_rewards": {
+        "aurum": 65
+      }
+    },
+    {
+      "stage": 39,
+      "type": "battle",
+      "scale_multiplier": 0.97,
+      "enemies": [
+        "razor_weed",
+        "razor_weed",
+        "razor_weed",
+        "dandelion_healer",
+        "dandelion_healer"
+      ],
+      "first_clear_rewards": {
+        "aurum": 70
+      }
+    },
+    {
+      "stage": 40,
+      "type": "battle",
+      "is_boss": true,
+      "enemies": [
+        {
+          "id": "boss_elite_razor_weed",
+          "scale_mult": 1.0,
+          "formation_pos": [
+            0.9,
+            0.5
+          ]
+        },
+        {
+          "id": "razor_weed",
+          "scale_mult": 0.85
+        },
+        {
+          "id": "dandelion_healer",
+          "scale_mult": 0.8
+        }
+      ],
+      "drop_table_ids": [
+        "dt_weed_ch4_common",
+        "dt_weed_ch4_fluff_boss",
+        "dt_woods_ch4",
+        "dt_t1_boss_bonus"
+      ],
+      "extra_drops": {
+        "material_chance_drops": [
+          {
+            "item_id": "mat_sovereign_crown_petal",
+            "drop_chance": 0.2,
+            "min_quantity": 1,
+            "max_quantity": 1,
+            "rarity": "epic",
+            "min_stage": 40,
+            "boss_only": true
+          }
+        ]
+      },
+      "first_clear_rewards": {
+        "aurum": 95,
+        "items": [
+          {
+            "item_id": "eq_mage_hands",
+            "quantity": 1,
+            "rarity": "rare"
+          }
+        ]
+      }
+    }
+  ]
+}

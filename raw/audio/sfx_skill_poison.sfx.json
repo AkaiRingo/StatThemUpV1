@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "description": "Bubbling toxic cast sound for poison and slime skills (~200ms).",
+  "seed": 111,
+  "sample_rate": 44100,
+  "target_peak": 0.82,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.165,
+      "gain": 0.72,
+      "freq_start": 240.0,
+      "freq_end": 470.0,
+      "freq_curve": "exp",
+      "vibrato_hz": 36.0,
+      "vibrato_depth": 0.14,
+      "attack": 0.004,
+      "decay": 0.085,
+      "sustain": 0.22,
+      "release": 0.062
+    },
+    {
+      "wave": "noise",
+      "delay": 0.015,
+      "duration": 0.180,
+      "gain": 0.46,
+      "attack": 0.010,
+      "decay": 0.090,
+      "sustain": 0.16,
+      "release": 0.070,
+      "highpass_hz": 1400.0,
+      "lowpass_hz": 4600.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 4800.0
+  }
+}

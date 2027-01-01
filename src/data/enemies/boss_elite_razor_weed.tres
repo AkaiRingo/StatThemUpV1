@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/enemy_elite_razor_weed.png" id="2_sprite"]
+
+[resource]
+script = ExtResource("1_enemy_def")
+id = "boss_elite_razor_weed"
+name_key = "ENEMY_BOSS_ELITE_RAZOR_WEED_NAME"
+archetype_class_id = "knight"
+visual_tint = Color(1, 1, 1, 1)
+sprite_texture = ExtResource("2_sprite")
+is_boss = true
+target_preference = 3
+formation_role = "front"
+base_stats = Dictionary[int, int]({
+0: 275,
+1: 135,
+4: 23,
+5: 12,
+6: 12,
+10: 13,
+11: 11,
+15: 14,
+16: 10,
+17: 12,
+20: 10
+})
+skill_ids = Array[String](["enemy_paper_cut", "enemy_grass_blade_sever"])
+base_exp_reward = 135
+base_aurum_reward = 85

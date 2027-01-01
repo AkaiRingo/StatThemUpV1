@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "description": "Punchy physical impact thud for hits (~105ms).",
+  "seed": 115,
+  "sample_rate": 44100,
+  "target_peak": 0.84,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.100,
+      "gain": 0.88,
+      "freq_start": 205.0,
+      "freq_end": 56.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.060,
+      "sustain": 0.10,
+      "release": 0.032
+    },
+    {
+      "wave": "noise",
+      "delay": 0.0,
+      "duration": 0.055,
+      "gain": 0.52,
+      "attack": 0.001,
+      "decay": 0.035,
+      "sustain": 0.05,
+      "release": 0.015,
+      "highpass_hz": 550.0,
+      "lowpass_hz": 4200.0
+    }
+  ],
+  "post": {
+    "drive": 1.45,
+    "lowpass_hz": 4800.0
+  }
+}

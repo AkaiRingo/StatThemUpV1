@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "description": "Light arcane bolt cast chirp for mage basic attacks (~135ms).",
+  "seed": 103,
+  "sample_rate": 44100,
+  "target_peak": 0.78,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.125,
+      "gain": 0.72,
+      "freq_start": 540.0,
+      "freq_end": 940.0,
+      "freq_curve": "exp",
+      "vibrato_hz": 24.0,
+      "vibrato_depth": 0.035,
+      "attack": 0.004,
+      "decay": 0.065,
+      "sustain": 0.18,
+      "release": 0.045
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.006,
+      "duration": 0.105,
+      "gain": 0.34,
+      "freq_start": 1080.0,
+      "freq_end": 1620.0,
+      "freq_curve": "exp",
+      "attack": 0.004,
+      "decay": 0.055,
+      "sustain": 0.12,
+      "release": 0.040,
+      "lowpass_hz": 4600.0
+    },
+    {
+      "wave": "noise",
+      "delay": 0.0,
+      "duration": 0.050,
+      "gain": 0.22,
+      "attack": 0.002,
+      "decay": 0.028,
+      "sustain": 0.05,
+      "release": 0.016,
+      "highpass_hz": 2200.0,
+      "lowpass_hz": 6200.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 5800.0
+  }
+}

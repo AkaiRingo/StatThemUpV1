@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "description": "Warm explosive burst for fire skill impacts (~195ms).",
+  "seed": 117,
+  "sample_rate": 44100,
+  "target_peak": 0.86,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.135,
+      "gain": 0.85,
+      "freq_start": 220.0,
+      "freq_end": 48.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.080,
+      "sustain": 0.12,
+      "release": 0.046
+    },
+    {
+      "wave": "pink_noise",
+      "delay": 0.003,
+      "duration": 0.190,
+      "gain": 0.80,
+      "attack": 0.004,
+      "decay": 0.095,
+      "sustain": 0.18,
+      "release": 0.080,
+      "highpass_hz": 180.0,
+      "lowpass_hz": 2800.0
+    },
+    {
+      "wave": "noise",
+      "delay": 0.010,
+      "duration": 0.145,
+      "gain": 0.38,
+      "attack": 0.003,
+      "decay": 0.075,
+      "sustain": 0.10,
+      "release": 0.058,
+      "highpass_hz": 2000.0,
+      "lowpass_hz": 5800.0
+    }
+  ],
+  "post": {
+    "drive": 1.4,
+    "lowpass_hz": 5200.0
+  }
+}

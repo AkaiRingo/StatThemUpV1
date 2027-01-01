@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "description": "Heavy critical hit crunch with metallic ring (~175ms).",
+  "seed": 119,
+  "sample_rate": 44100,
+  "target_peak": 0.88,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.145,
+      "gain": 0.95,
+      "freq_start": 260.0,
+      "freq_end": 50.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.085,
+      "sustain": 0.12,
+      "release": 0.050
+    },
+    {
+      "wave": "noise",
+      "delay": 0.0,
+      "duration": 0.095,
+      "gain": 0.65,
+      "attack": 0.001,
+      "decay": 0.055,
+      "sustain": 0.08,
+      "release": 0.032,
+      "highpass_hz": 700.0,
+      "lowpass_hz": 5200.0
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.005,
+      "duration": 0.165,
+      "gain": 0.48,
+      "freq_start": 1380.0,
+      "freq_end": 980.0,
+      "freq_curve": "exp",
+      "attack": 0.002,
+      "decay": 0.085,
+      "sustain": 0.14,
+      "release": 0.068,
+      "lowpass_hz": 5600.0
+    }
+  ],
+  "post": {
+    "drive": 1.6,
+    "lowpass_hz": 6200.0
+  }
+}

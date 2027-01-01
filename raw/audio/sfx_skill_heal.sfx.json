@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "description": "Warm ascending triad chime for healing skills (~270ms).",
+  "seed": 112,
+  "sample_rate": 44100,
+  "target_peak": 0.80,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.140,
+      "gain": 0.58,
+      "freq_start": 523.25,
+      "freq_end": 523.25,
+      "attack": 0.004,
+      "decay": 0.065,
+      "sustain": 0.25,
+      "release": 0.060
+    },
+    {
+      "wave": "sine",
+      "delay": 0.055,
+      "duration": 0.155,
+      "gain": 0.62,
+      "freq_start": 659.25,
+      "freq_end": 659.25,
+      "attack": 0.004,
+      "decay": 0.070,
+      "sustain": 0.24,
+      "release": 0.070
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.110,
+      "duration": 0.160,
+      "gain": 0.64,
+      "freq_start": 783.99,
+      "freq_end": 783.99,
+      "attack": 0.004,
+      "decay": 0.075,
+      "sustain": 0.22,
+      "release": 0.072,
+      "lowpass_hz": 4200.0
+    },
+    {
+      "wave": "sine",
+      "delay": 0.110,
+      "duration": 0.160,
+      "gain": 0.30,
+      "freq_start": 1567.98,
+      "freq_end": 1567.98,
+      "attack": 0.005,
+      "decay": 0.075,
+      "sustain": 0.15,
+      "release": 0.070
+    }
+  ],
+  "post": {
+    "lowpass_hz": 5200.0
+  }
+}

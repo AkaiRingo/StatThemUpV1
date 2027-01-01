@@ -59,6 +59,30 @@ var _active_actor_uid: String = ""
 var _backdrop_atmo_material: ShaderMaterial = null
 var _foreground_atmo_material: ShaderMaterial = null
 var _current_lighting_cfg: Dictionary = {}
+var _audio_override: AudioManager = null
+var _audio_enabled: bool = true
+
+
+func set_audio_manager(audio_svc: AudioManager) -> void:
+	_audio_override = audio_svc
+
+
+func set_audio_enabled(enabled: bool) -> void:
+	_audio_enabled = enabled
+
+
+func is_audio_enabled() -> bool:
+	return _audio_enabled
+
+
+func _resolve_audio() -> AudioManager:
+	if not _audio_enabled:
+		return null
+	if _audio_override != null:
+		return _audio_override
+	if is_inside_tree():
+		return get_node_or_null("/root/Audio") as AudioManager
+	return null
 
 
 func _ready() -> void:
@@ -414,6 +438,7 @@ func play_action_event(
 	var choreograph: bool = is_choreographed and actor_token != null and _vfx_layer != null
 
 	if actor_token == null:
+		CombatVisualProfile.play_cast_sfx(_resolve_audio(), spec, event.kind == CombatActionEvent.Kind.SKILL_CAST)
 		_apply_all_targets_impact(event, spec, true)
 		return
 
@@ -751,6 +776,7 @@ func _dispatch_melee_action(
 			_spawn_oneshot_vfx(launch_vfx, launch_pos, launch_scale, flip_slash, true, cast_accent, 2.2)
 
 	var impact_cb: Callable = func() -> void:
+		CombatVisualProfile.play_cast_sfx(_resolve_audio(), spec, is_skill)
 		if not cast_vfx.is_empty():
 			_spawn_oneshot_vfx(cast_vfx, slash_pos, cast_scale, flip_slash, cast_add, cast_tint, cast_speed)
 		_apply_all_targets_impact(event, spec, true)
@@ -762,12 +788,14 @@ func _dispatch_melee_action(
 		if primary_target != null and is_instance_valid(primary_target):
 			var kb_dir: float = 1.0 if actor_is_left else -1.0
 			primary_target.play_hit_anim(kb_dir)
+			CombatVisualProfile.play_impact_sfx(_resolve_audio(), spec, is_skill, false, false, false, true)
 			_spawn_oneshot_vfx("vfx_impact_hit", _resolve_vfx_anchor(primary_target, "vfx_impact_hit"), 2.2 * primary_target.get_visual_scale_magnitude(), not actor_is_left, false, Color.WHITE, pace)
 
 	if is_choreographed:
 		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), _current_speed_mult, impact_cb, extra_cb, Callable(), cast_accent, launch_cb, pace)
 	else:
 		actor_token.start_melee_leap(landing_center, maxi(1, event.hit_count), _current_speed_mult, Callable(), Callable(), Callable(), cast_accent, Callable(), pace)
+		CombatVisualProfile.play_cast_sfx(_resolve_audio(), spec, is_skill)
 		if not cast_vfx.is_empty():
 			_spawn_oneshot_vfx(cast_vfx, slash_pos, cast_scale, flip_slash, cast_add, cast_tint, cast_speed)
 		_apply_all_targets_impact(event, spec, true)
@@ -837,7 +865,10 @@ func _dispatch_projectile_action(
 			var stagger_sec: float = (float(idx) * (0.05 / cast_pace)) if is_volley else (float(b_idx) * 0.075)
 			var delay_sec: float = windup_sec + stagger_sec
 			var flash_scale: float = muzzle_scale if (b_idx == 0 and (not is_volley or idx == 0)) else (muzzle_scale * 0.78)
+			var play_launch_audio: bool = (not is_volley) or (idx == 0 and b_idx == 0)
 			var launch_cb: Callable = func() -> void:
+				if play_launch_audio:
+					CombatVisualProfile.play_cast_sfx(_resolve_audio(), spec, is_skill)
 				if not muzzle_vfx.is_empty():
 					_spawn_oneshot_vfx(muzzle_vfx, start_pos, flash_scale, not actor_is_left, true, cast_accent, 2.0)
 
@@ -855,6 +886,7 @@ func _dispatch_projectile_action(
 					cb = func() -> void:
 						if is_instance_valid(t_token):
 							t_token.play_hit_anim(kb_dir)
+							CombatVisualProfile.play_impact_sfx(_resolve_audio(), spec, is_skill, false, false, false, true)
 							_spawn_oneshot_vfx(impact_vfx, _resolve_vfx_anchor(t_token, impact_vfx), impact_scale, not actor_is_left, impact_add, impact_tint, impact_speed)
 
 			var proj: BattleProjectile = BattleProjectile.new()
@@ -910,6 +942,7 @@ func _dispatch_vfx_cast_action(
 	var is_skill: bool = (event.kind == CombatActionEvent.Kind.SKILL_CAST)
 	var pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 	var spawn_release_vfx: Callable = func() -> void:
+		CombatVisualProfile.play_cast_sfx(_resolve_audio(), spec, is_skill)
 		if not muzzle_vfx.is_empty():
 			_spawn_oneshot_vfx(muzzle_vfx, muzzle_pos, muzzle_scale, not actor_is_left, true, cast_accent, 1.8)
 		if not aoe_vfx.is_empty():
@@ -957,8 +990,17 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 	var actor_is_left: bool = (actor_token == null or actor_token.get_unit() == null or actor_token.get_unit().battle_side == CombatUnit.BattleSide.LEFT)
 	var kb_dir: float = 1.0 if actor_is_left else -1.0
 
+	var is_attack_or_skill: bool = (
+		event.kind == CombatActionEvent.Kind.BASIC_ATTACK
+		or event.kind == CombatActionEvent.Kind.SKILL_CAST
+	)
+	var is_skill: bool = (event.kind == CombatActionEvent.Kind.SKILL_CAST)
+	var play_audio: bool = play_vfx and is_attack_or_skill
+
 	if bool(t_info.get("is_dodged", false)):
 		_spawn_floating_number(anchor, tr("BATTLE_DODGE"), Color("#d8dee9"), false, null, Color.WHITE)
+		if play_audio:
+			CombatVisualProfile.play_impact_sfx(_resolve_audio(), spec, is_skill, false, false, true)
 		return
 
 	var dmg_hp: int = int(t_info.get("damage", 0))
@@ -990,8 +1032,11 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 
 		_spawn_floating_number(anchor, txt, num_color, is_crit, icon_tex, icon_tint)
 
+		if play_audio:
+			CombatVisualProfile.play_impact_sfx(_resolve_audio(), spec, is_skill, is_crit, is_blocked, false)
+
 		if play_vfx:
-			var dmg_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if event.kind == CombatActionEvent.Kind.SKILL_CAST else 1.0
+			var dmg_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 			_spawn_damage_impact_vfx(t_token, spec, is_crit, is_blocked, is_left_target, actor_is_left, dmg_pace)
 
 	var heal_amt: int = int(t_info.get("heal", 0))
@@ -1005,8 +1050,10 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 			ICON_COMBAT_HEAL,
 			Color.WHITE
 		)
+		if play_audio:
+			CombatVisualProfile.play_non_damage_impact_sfx(_resolve_audio(), spec, is_skill)
 		if play_vfx:
-			var impact_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if event.kind == CombatActionEvent.Kind.SKILL_CAST else 1.0
+			var impact_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 			var heal_vfx: String = str(spec.get("impact_vfx", "vfx_holy_heal"))
 			if not heal_vfx.is_empty():
 				_spawn_oneshot_vfx(
@@ -1019,7 +1066,9 @@ func _apply_single_target_impact(event: CombatActionEvent, t_info: Dictionary, s
 					float(spec.get("impact_speed_scale", 1.0)) * impact_pace
 				)
 	elif total_dmg == 0 and play_vfx:
-		var buff_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if event.kind == CombatActionEvent.Kind.SKILL_CAST else 1.0
+		if play_audio:
+			CombatVisualProfile.play_non_damage_impact_sfx(_resolve_audio(), spec, is_skill)
+		var buff_pace: float = CombatVisualProfile.ABILITY_PACE_SCALE if is_skill else 1.0
 		var buff_vfx: String = str(spec.get("impact_vfx", ""))
 		if not buff_vfx.is_empty():
 			_spawn_oneshot_vfx(

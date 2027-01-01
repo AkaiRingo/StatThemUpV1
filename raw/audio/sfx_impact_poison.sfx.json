@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "description": "Wet fizzing splash for poison and slime impacts (~160ms).",
+  "seed": 118,
+  "sample_rate": 44100,
+  "target_peak": 0.82,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.095,
+      "gain": 0.72,
+      "freq_start": 360.0,
+      "freq_end": 135.0,
+      "freq_curve": "exp",
+      "vibrato_hz": 42.0,
+      "vibrato_depth": 0.12,
+      "attack": 0.002,
+      "decay": 0.055,
+      "sustain": 0.12,
+      "release": 0.030
+    },
+    {
+      "wave": "noise",
+      "delay": 0.006,
+      "duration": 0.150,
+      "gain": 0.56,
+      "attack": 0.003,
+      "decay": 0.075,
+      "sustain": 0.16,
+      "release": 0.062,
+      "highpass_hz": 1300.0,
+      "lowpass_hz": 4600.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 5000.0
+  }
+}

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/enemy_dandelion_healer.png" id="2_sprite"]
+
+[resource]
+script = ExtResource("1_enemy_def")
+id = "dandelion_healer"
+name_key = "ENEMY_DANDELION_HEALER_NAME"
+archetype_class_id = "cleric"
+visual_tint = Color(1, 1, 1, 1)
+sprite_texture = ExtResource("2_sprite")
+is_boss = false
+target_preference = 2
+formation_role = "back"
+base_stats = Dictionary[int, int]({
+0: 74,
+1: 110,
+4: 7,
+5: 13,
+6: 6,
+10: 6,
+11: 10,
+15: 13,
+18: 5,
+19: 9
+})
+skill_ids = Array[String](["enemy_pollen_patch", "enemy_soothing_breeze"])
+base_exp_reward = 32
+base_aurum_reward = 17

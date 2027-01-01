@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "description": "Sturdy resonant ward chime for shield and barrier skills (~220ms).",
+  "seed": 113,
+  "sample_rate": 44100,
+  "target_peak": 0.82,
+  "layers": [
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.140,
+      "gain": 0.72,
+      "freq_start": 180.0,
+      "freq_end": 110.0,
+      "freq_curve": "exp",
+      "attack": 0.003,
+      "decay": 0.075,
+      "sustain": 0.20,
+      "release": 0.050
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.012,
+      "duration": 0.205,
+      "gain": 0.58,
+      "freq_start": 440.0,
+      "freq_end": 587.33,
+      "freq_curve": "exp",
+      "attack": 0.006,
+      "decay": 0.095,
+      "sustain": 0.25,
+      "release": 0.090,
+      "lowpass_hz": 3600.0
+    },
+    {
+      "wave": "sine",
+      "delay": 0.024,
+      "duration": 0.190,
+      "gain": 0.42,
+      "freq_start": 880.0,
+      "freq_end": 880.0,
+      "attack": 0.006,
+      "decay": 0.090,
+      "sustain": 0.18,
+      "release": 0.082
+    }
+  ],
+  "post": {
+    "lowpass_hz": 4800.0
+  }
+}

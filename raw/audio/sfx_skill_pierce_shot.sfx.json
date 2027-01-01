@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "description": "Sharp piercing shot release for snipe and piercing ranger skills (~170ms).",
+  "seed": 109,
+  "sample_rate": 44100,
+  "target_peak": 0.84,
+  "layers": [
+    {
+      "wave": "triangle",
+      "delay": 0.0,
+      "duration": 0.110,
+      "gain": 0.70,
+      "freq_start": 480.0,
+      "freq_end": 190.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.060,
+      "sustain": 0.10,
+      "release": 0.040,
+      "lowpass_hz": 3200.0
+    },
+    {
+      "wave": "sine",
+      "delay": 0.010,
+      "duration": 0.150,
+      "gain": 0.52,
+      "freq_start": 1680.0,
+      "freq_end": 580.0,
+      "freq_curve": "exp",
+      "attack": 0.004,
+      "decay": 0.075,
+      "sustain": 0.15,
+      "release": 0.060
+    },
+    {
+      "wave": "noise",
+      "delay": 0.006,
+      "duration": 0.130,
+      "gain": 0.45,
+      "attack": 0.003,
+      "decay": 0.065,
+      "sustain": 0.10,
+      "release": 0.052,
+      "highpass_hz": 2000.0,
+      "lowpass_hz": 6800.0
+    }
+  ],
+  "post": {
+    "drive": 1.2,
+    "lowpass_hz": 6500.0
+  }
+}

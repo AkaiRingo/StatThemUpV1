@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "dt_weed_ch4_common",
+  "entries": [
+    {
+      "item_id": "mat_razor_leaf",
+      "weight": 4.8,
+      "min_quantity": 1,
+      "max_quantity": 2,
+      "min_rarity": "common",
+      "max_rarity": "common"
+    }
+  ]
+}

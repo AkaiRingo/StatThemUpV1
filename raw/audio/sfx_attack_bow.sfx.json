@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "description": "Bowstring twang and arrow release for ranged physical attacks (~115ms).",
+  "seed": 102,
+  "sample_rate": 44100,
+  "target_peak": 0.78,
+  "layers": [
+    {
+      "wave": "triangle",
+      "delay": 0.0,
+      "duration": 0.085,
+      "gain": 0.72,
+      "freq_start": 330.0,
+      "freq_end": 175.0,
+      "freq_curve": "exp",
+      "vibrato_hz": 45.0,
+      "vibrato_depth": 0.03,
+      "attack": 0.001,
+      "decay": 0.050,
+      "sustain": 0.10,
+      "release": 0.028,
+      "lowpass_hz": 2400.0
+    },
+    {
+      "wave": "noise",
+      "delay": 0.012,
+      "duration": 0.095,
+      "gain": 0.48,
+      "attack": 0.008,
+      "decay": 0.045,
+      "sustain": 0.12,
+      "release": 0.038,
+      "highpass_hz": 1800.0,
+      "lowpass_hz": 5800.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 6200.0
+  }
+}

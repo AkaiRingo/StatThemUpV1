@@ -140,6 +140,14 @@ SKILL_ENEMY_SPORE_TOXIN_NAME,Spore Toxin,Sporentoxin
 SKILL_ENEMY_SPORE_TOXIN_DESC,"Launches toxic spores for {val_0} and inflicts {status:spore_poison} ({dur_1}).","Schleudert giftige Sporen für {val_0} und bewirkt {status:spore_poison} ({dur_1})."
 SKILL_ENEMY_MYCELIUM_BLIGHT_NAME,Mycelium Blight,Myzelfäule
 SKILL_ENEMY_MYCELIUM_BLIGHT_DESC,"Unleashes a blight across all enemies for {val_0}, inflicts {status:spore_poison} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Entfesselt eine Fäulnis auf alle Gegner für {val_0}, bewirkt {status:spore_poison} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
+SKILL_ENEMY_PAPER_CUT_NAME,Paper Cut,Papierschnitt
+SKILL_ENEMY_PAPER_CUT_DESC,"Slices straight through plate armor with an absurdly sharp leaf for {elmdmg_0} ({crit_0} Crit).","Schneidet mit einem absurd scharfen Blatt direkt durch Plattenrüstung für {elmdmg_0} ({crit_0} Krit)."
+SKILL_ENEMY_GRASS_BLADE_SEVER_NAME,Grass-Blade Sever,Rasenschnitt
+SKILL_ENEMY_GRASS_BLADE_SEVER_DESC,"Sweeps both absurdly sharp leaf-scythes across all enemies for {elmdmg_0}, with {chance_1} chance to inflict {status:def_down} ({dur_1}).","Schwingt beide absurd scharfen Klingenblätter über alle Gegner für {elmdmg_0}, mit {chance_1} Chance auf {status:def_down} ({dur_1})."
+SKILL_ENEMY_POLLEN_PATCH_NAME,Pollen Patch,Blütenpflaster
+SKILL_ENEMY_POLLEN_PATCH_DESC,"Gently patches up the lowest-HP ally for {val_0} HP.","Flickt den Verbündeten mit den wenigsten LP sanft um {val_0} LP."
+SKILL_ENEMY_SOOTHING_BREEZE_NAME,Soothing Breeze,Pusteblumen-Brise
+SKILL_ENEMY_SOOTHING_BREEZE_DESC,"Shakes its puffball staff, granting all allies {status:regen} ({dur_0}).","Schüttelt den Pusteblumen-Stab und gewährt allen Verbündeten {status:regen} ({dur_0})."
 STATUS_TAUNT_NAME,Taunt,Spott
 STATUS_TAUNT_DESC,"Forces single-target enemies to attack this unit. +15% Phys. & Magic Defense.","Zwingt Einzelziel-Gegner, diese Einheit anzugreifen. +15% Phys. & Mag. Abwehr."
 STATUS_DEF_UP_NAME,Defense Up,Abwehr +
@@ -196,6 +204,9 @@ ENEMY_WOLF_NAME,Woodland Wolf,Waldwolf
 ENEMY_BOSS_ALPHA_WOLF_NAME,Alpha Wolf,Alphawolf
 ENEMY_MUSHROOM_NAME,Toxic Mushroom,Giftpilz
 ENEMY_BOSS_ELITE_MUSHROOM_NAME,Spore Colossus,Sporenkoloss
+ENEMY_RAZOR_WEED_NAME,Razor Weed,Schnittkraut
+ENEMY_DANDELION_HEALER_NAME,Dandelion Mender,Heil-Löwenzahn
+ENEMY_BOSS_ELITE_RAZOR_WEED_NAME,Razorbramble Sovereign,Sensenkraut-Fürst
 MAP_WHISPERING_WOODS_NAME,Whispering Woods,Flüsterwald
 MAP_WHISPERING_WOODS_DESC,"Sun-dappled forest trails overrun by raiders and briar beasts.","Sonnige Waldpfade voller Plünderer und Dornenbestien."
 MAP_STONE_MOUNTAINS_NAME,Stone Mountains,Steingebirge

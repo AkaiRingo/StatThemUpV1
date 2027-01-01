@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "description": "Crisp melee slash whoosh for basic melee attacks (~110ms).",
+  "seed": 101,
+  "sample_rate": 44100,
+  "target_peak": 0.78,
+  "layers": [
+    {
+      "wave": "noise",
+      "delay": 0.0,
+      "duration": 0.095,
+      "gain": 0.68,
+      "attack": 0.012,
+      "decay": 0.045,
+      "sustain": 0.15,
+      "release": 0.035,
+      "highpass_hz": 900.0,
+      "lowpass_hz": 3800.0
+    },
+    {
+      "wave": "triangle",
+      "delay": 0.0,
+      "duration": 0.075,
+      "gain": 0.55,
+      "freq_start": 520.0,
+      "freq_end": 170.0,
+      "freq_curve": "exp",
+      "attack": 0.003,
+      "decay": 0.040,
+      "sustain": 0.08,
+      "release": 0.025,
+      "lowpass_hz": 2600.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 4800.0
+  }
+}

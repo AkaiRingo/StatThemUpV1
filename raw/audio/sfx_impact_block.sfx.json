@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "description": "Metallic shield clank for blocked or absorbed hits (~125ms).",
+  "seed": 120,
+  "sample_rate": 44100,
+  "target_peak": 0.82,
+  "layers": [
+    {
+      "wave": "triangle",
+      "delay": 0.0,
+      "duration": 0.120,
+      "gain": 0.70,
+      "freq_start": 780.0,
+      "freq_end": 560.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.065,
+      "sustain": 0.12,
+      "release": 0.045,
+      "lowpass_hz": 4000.0
+    },
+    {
+      "wave": "square",
+      "duty": 0.35,
+      "delay": 0.0,
+      "duration": 0.085,
+      "gain": 0.36,
+      "freq_start": 1180.0,
+      "freq_end": 920.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.048,
+      "sustain": 0.08,
+      "release": 0.030,
+      "lowpass_hz": 3600.0
+    },
+    {
+      "wave": "sine",
+      "delay": 0.0,
+      "duration": 0.075,
+      "gain": 0.55,
+      "freq_start": 190.0,
+      "freq_end": 85.0,
+      "freq_curve": "exp",
+      "attack": 0.001,
+      "decay": 0.045,
+      "sustain": 0.08,
+      "release": 0.022
+    }
+  ],
+  "post": {
+    "lowpass_hz": 4800.0
+  }
+}

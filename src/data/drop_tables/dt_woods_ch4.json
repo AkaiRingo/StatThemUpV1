@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "dt_woods_ch4",
+  "entries": [
+    { "item_id": "eq_viking_sword", "weight": 1.0, "min_quantity": 1, "max_quantity": 1, "min_rarity": "uncommon", "max_rarity": "epic" },
+    { "item_id": "eq_viking_shield", "weight": 1.0, "min_quantity": 1, "max_quantity": 1, "min_rarity": "uncommon", "max_rarity": "epic" },
+    { "item_id": "eq_ranger_hands", "weight": 1.0, "min_quantity": 1, "max_quantity": 1, "min_rarity": "uncommon", "max_rarity": "epic" },
+    { "item_id": "eq_priest_hands", "weight": 1.0, "min_quantity": 1, "max_quantity": 1, "min_rarity": "uncommon", "max_rarity": "epic" },
+    { "item_id": "eq_mage_hands", "weight": 1.0, "min_quantity": 1, "max_quantity": 1, "min_rarity": "uncommon", "max_rarity": "epic" }
+  ]
+}
