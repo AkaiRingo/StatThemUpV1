@@ -248,6 +248,18 @@ static func _ensure_catalog() -> void:
 				StatEnums.Type.M_DEFENSE: 0.10,
 			},
 		},
+		{
+			"id": "spore_poison",
+			"kind": CombatEnums.StatusKind.SPORE_POISON,
+			"name_key": "STATUS_SPORE_POISON_NAME",
+			"description_key": "STATUS_SPORE_POISON_DESC",
+			"is_debuff": true,
+			"icon_path": "res://assets/icons/icon_status_spore_poison.png",
+			"default_duration": 4,
+			"max_stacks": 3,
+			"stack_behavior": CombatEnums.StackBehavior.STACK_INTENSITY,
+			"dot_damage_type": CombatEnums.DamageType.POISON,
+		},
 	]
 
 	for entry: Dictionary in entries:

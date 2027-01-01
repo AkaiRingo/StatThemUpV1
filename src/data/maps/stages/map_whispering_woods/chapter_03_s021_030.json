@@ -11,6 +11,8 @@
     "base_roll_count": 3,
     "boss_bonus_rolls": 2,
     "drop_table_ids": [
+      "dt_mushroom_ch3_common",
+      "dt_mushroom_ch3_spore",
       "dt_woods_ch3"
     ]
   },
@@ -18,46 +20,56 @@
     {
       "stage": 21,
       "type": "battle",
+      "scale_multiplier": 0.92,
       "enemies": [
-        "swamp_shaman",
-        "forest_archer",
-        "goblin_raider"
+        "mushroom",
+        "mushroom"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 40,
+        "items": [
+          {
+            "item_id": "mat_toxic_cap",
+            "quantity": 2,
+            "rarity": "common"
+          }
+        ]
       }
     },
     {
       "stage": 22,
       "type": "battle",
+      "scale_multiplier": 0.95,
       "enemies": [
-        "swamp_shaman",
-        "forest_archer",
-        "goblin_raider"
+        "mushroom",
+        "mushroom",
+        "mushroom"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 40
       }
     },
     {
       "stage": 23,
       "type": "battle",
+      "scale_multiplier": 0.95,
       "enemies": [
-        "swamp_shaman",
-        "forest_archer",
-        "goblin_raider"
+        "wolf",
+        "mushroom",
+        "mushroom"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 40
       }
     },
     {
       "stage": 24,
       "type": "battle",
+      "scale_multiplier": 0.96,
       "enemies": [
-        "goblin_raider",
-        "forest_archer",
-        "goblin_raider"
+        "mushroom",
+        "mushroom",
+        "mushroom"
       ],
       "extra_drops": {
         "rune_drops": [
@@ -68,73 +80,93 @@
         ]
       },
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 45,
+        "items": [
+          {
+            "item_id": "eq_priest_helm",
+            "quantity": 1,
+            "rarity": "uncommon"
+          }
+        ]
       }
     },
     {
       "stage": 25,
       "type": "battle",
+      "scale_multiplier": 0.94,
       "enemies": [
-        "swamp_shaman",
-        "swamp_shaman",
-        "goblin_raider"
+        "wolf",
+        "mushroom",
+        "mushroom",
+        "mushroom"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 45
       }
     },
     {
       "stage": 26,
       "type": "battle",
+      "scale_multiplier": 0.96,
       "enemies": [
-        "swamp_shaman",
-        "forest_archer",
-        "goblin_raider",
-        "goblin_raider"
+        "mushroom",
+        "mushroom",
+        "mushroom",
+        "mushroom"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 45
       }
     },
     {
       "stage": 27,
       "type": "battle",
+      "scale_multiplier": 0.98,
       "enemies": [
-        "swamp_shaman",
-        "forest_archer",
-        "goblin_raider",
-        "swamp_shaman"
+        "wolf",
+        "wolf",
+        "mushroom",
+        "mushroom"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 50,
+        "items": [
+          {
+            "item_id": "mat_venom_spore",
+            "quantity": 1,
+            "rarity": "rare"
+          }
+        ]
       }
     },
     {
       "stage": 28,
       "type": "battle",
+      "scale_multiplier": 0.96,
       "enemies": [
-        "swamp_shaman",
-        "goblin_raider",
-        "goblin_raider",
-        "goblin_raider",
-        "swamp_shaman"
+        "mushroom",
+        "mushroom",
+        "mushroom",
+        "mushroom",
+        "mushroom"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 50
       }
     },
     {
       "stage": 29,
       "type": "battle",
+      "scale_multiplier": 0.98,
       "enemies": [
-        "swamp_shaman",
-        "forest_archer",
-        "swamp_shaman",
-        "swamp_shaman",
-        "goblin_raider"
+        "wolf",
+        "mushroom",
+        "mushroom",
+        "mushroom",
+        "mushroom"
       ],
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 55
       }
     },
     {
@@ -142,15 +174,41 @@
       "type": "battle",
       "is_boss": true,
       "enemies": [
-        "boss_briar_warlord",
-        "swamp_shaman",
-        "forest_archer"
+        {
+          "id": "boss_elite_mushroom",
+          "scale_mult": 1.0,
+          "formation_pos": [
+            0.9,
+            0.5
+          ]
+        },
+        {
+          "id": "mushroom",
+          "scale_mult": 0.85
+        },
+        {
+          "id": "mushroom",
+          "scale_mult": 0.85
+        }
       ],
       "drop_table_ids": [
+        "dt_mushroom_ch3_common",
+        "dt_mushroom_ch3_spore_boss",
         "dt_woods_ch3",
         "dt_t1_boss_bonus"
       ],
       "extra_drops": {
+        "material_chance_drops": [
+          {
+            "item_id": "mat_mycelium_heart",
+            "drop_chance": 0.2,
+            "min_quantity": 1,
+            "max_quantity": 1,
+            "rarity": "epic",
+            "min_stage": 30,
+            "boss_only": true
+          }
+        ],
         "character_drops": [
           {
             "class_id": "mage",
@@ -159,7 +217,14 @@
         ]
       },
       "first_clear_rewards": {
-        "aurum": 25
+        "aurum": 75,
+        "items": [
+          {
+            "item_id": "eq_priest_chest",
+            "quantity": 1,
+            "rarity": "rare"
+          }
+        ]
       }
     }
   ]

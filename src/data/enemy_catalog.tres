@@ -18,7 +18,9 @@
 [ext_resource type="Resource" path="res://data/enemies/boss_slime_king.tres" id="16_boss_slime_king"]
 [ext_resource type="Resource" path="res://data/enemies/wolf.tres" id="17_wolf"]
 [ext_resource type="Resource" path="res://data/enemies/boss_alpha_wolf.tres" id="18_boss_alpha_wolf"]
+[ext_resource type="Resource" path="res://data/enemies/mushroom.tres" id="19_mushroom"]
+[ext_resource type="Resource" path="res://data/enemies/boss_elite_mushroom.tres" id="20_boss_elite_mushroom"]
 
 [resource]
 script = ExtResource("1_catalog")
-enemies = Array[ExtResource("2_enemy_def")]([ExtResource("3_goblin"), ExtResource("4_archer"), ExtResource("5_shaman"), ExtResource("6_skeleton"), ExtResource("7_assassin"), ExtResource("8_pyro"), ExtResource("9_frost"), ExtResource("10_sentinel"), ExtResource("11_boss_briar"), ExtResource("12_boss_lich"), ExtResource("13_boss_tyrant"), ExtResource("14_green_slime"), ExtResource("15_purple_slime"), ExtResource("16_boss_slime_king"), ExtResource("17_wolf"), ExtResource("18_boss_alpha_wolf")])
+enemies = Array[ExtResource("2_enemy_def")]([ExtResource("3_goblin"), ExtResource("4_archer"), ExtResource("5_shaman"), ExtResource("6_skeleton"), ExtResource("7_assassin"), ExtResource("8_pyro"), ExtResource("9_frost"), ExtResource("10_sentinel"), ExtResource("11_boss_briar"), ExtResource("12_boss_lich"), ExtResource("13_boss_tyrant"), ExtResource("14_green_slime"), ExtResource("15_purple_slime"), ExtResource("16_boss_slime_king"), ExtResource("17_wolf"), ExtResource("18_boss_alpha_wolf"), ExtResource("19_mushroom"), ExtResource("20_boss_elite_mushroom")])

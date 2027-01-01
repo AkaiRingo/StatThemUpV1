@@ -22,8 +22,8 @@ enum DeliveryMode {
 const MAX_STATUS_OVERLAYS_PER_UNIT: int = 3
 const PROJECTILE_PACE_SCALE: float = 0.90
 const ABILITY_PACE_SCALE: float = 0.90
-const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker", "wolf", "boss_alpha_wolf"]
-const POISON_SPITTER_ENEMY_IDS: Array[String] = ["purple_slime"]
+const MELEE_ENEMY_IDS: Array[String] = ["crypt_assassin", "frost_stalker", "wolf", "boss_alpha_wolf", "boss_elite_mushroom"]
+const POISON_SPITTER_ENEMY_IDS: Array[String] = ["purple_slime", "mushroom"]
 const IMPACT_CENTER_VFX_NAMES: Array[String] = [
 	"spark_burst",
 	"vfx_impact_hit",
@@ -438,6 +438,35 @@ const _SKILL_SPECS: Dictionary = {
 		"impact_tint": Color(1.0, 0.74, 0.36, 1.0),
 		"impact_additive": false,
 	},
+	"enemy_spore_toxin": {
+		"delivery": DeliveryMode.PROJECTILE,
+		"projectile_vfx": "vfx_proj_slime_purple",
+		"projectile_scale": 2.6,
+		"projectile_arc": 20.0,
+		"projectile_additive": false,
+		"projectile_duration": 0.34,
+		"trail_color": Color(0.72, 0.40, 0.96, 1.0),
+		"trail_width": 6.5,
+		"cast_accent_color": Color(0.76, 0.44, 0.98, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.25,
+		"impact_vfx": "vfx_slime_purple_splash",
+		"impact_scale": 2.55,
+		"impact_speed_scale": 1.0,
+	},
+	"enemy_mycelium_blight": {
+		"delivery": DeliveryMode.AOE_CENTER_VFX,
+		"cast_accent_color": Color(0.74, 0.38, 0.96, 1.0),
+		"muzzle_vfx": "spark_burst",
+		"muzzle_scale": 1.6,
+		"aoe_vfx": "vfx_poison_splash",
+		"aoe_scale": 2.85,
+		"aoe_speed_scale": 0.95,
+		"aoe_tint": Color(0.84, 0.56, 1.0, 1.0),
+		"impact_vfx": "vfx_slime_purple_splash",
+		"impact_scale": 2.35,
+		"impact_speed_scale": 1.0,
+	},
 }
 
 const _STATUS_LOOP_SPECS: Dictionary = {
@@ -461,6 +490,14 @@ const _STATUS_LOOP_SPECS: Dictionary = {
 		"vfx_name": "vfx_status_burn",
 		"priority": 80,
 		"scale": 2.5,
+		"offset": Vector2(0.0, 0.0),
+		"additive": false,
+		"behind": false,
+	},
+	CombatEnums.StatusKind.SPORE_POISON: {
+		"vfx_name": "vfx_status_poison",
+		"priority": 78,
+		"scale": 2.65,
 		"offset": Vector2(0.0, 0.0),
 		"additive": false,
 		"behind": false,

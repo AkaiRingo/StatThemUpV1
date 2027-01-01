@@ -53,6 +53,7 @@ enum StatusKind {
 	DEF_DOWN,
 	ATK_DOWN,
 	STAGE_BUFF,
+	SPORE_POISON,
 }
 
 enum StackBehavior {

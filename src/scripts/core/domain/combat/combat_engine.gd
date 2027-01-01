@@ -511,7 +511,11 @@ func _process_turn_start_statuses(actor: CombatUnit) -> CombatActionEvent:
 	for inst: StatusEffectInstance in statuses_copy:
 		if inst == null or inst.is_expired() or inst.definition == null:
 			continue
-		if inst.definition.kind == CombatEnums.StatusKind.BURN or inst.definition.kind == CombatEnums.StatusKind.POISON:
+		if (
+			inst.definition.kind == CombatEnums.StatusKind.BURN
+			or inst.definition.kind == CombatEnums.StatusKind.POISON
+			or inst.definition.kind == CombatEnums.StatusKind.SPORE_POISON
+		):
 			var dot_dmg_type: CombatEnums.DamageType = CombatEnums.DamageType.FIRE if inst.definition.kind == CombatEnums.StatusKind.BURN else CombatEnums.DamageType.POISON
 			var dot_src_key: String = inst.source_skill_id if not inst.source_skill_id.is_empty() else ("status:%s" % inst.definition.id)
 			var dmg: int = maxi(1, inst.potency * inst.stacks)
@@ -1107,6 +1111,10 @@ func _compute_status_potency(
 	if st_def.kind == CombatEnums.StatusKind.REGEN:
 		var actor_m: int = actor.get_effective_stat(StatEnums.Type.M_DAMAGE)
 		return maxi(6, int(round(float(target.max_hp) * 0.08)) + int(round(float(actor_m) * 0.25)))
+	if st_def.kind == CombatEnums.StatusKind.SPORE_POISON:
+		var spore_mult: float = actor.get_passive_dot_potency_multiplier(st_def.id) if actor != null else 1.0
+		var spore_actor_m: int = actor.get_effective_stat(StatEnums.Type.M_DAMAGE) if actor != null else 0
+		return maxi(10, int(round((float(target.max_hp) * 0.12 + float(spore_actor_m) * 0.55) * spore_mult)))
 	if st_def.kind == CombatEnums.StatusKind.BURN or st_def.kind == CombatEnums.StatusKind.POISON:
 		var dot_mult: float = actor.get_passive_dot_potency_multiplier(st_def.id) if actor != null else 1.0
 		if last_hit_damage > 0:

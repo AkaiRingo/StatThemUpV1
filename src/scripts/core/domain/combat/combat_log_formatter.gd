@@ -12,6 +12,7 @@ const ICON_STATUS_POISON: Texture2D = preload("res://assets/icons/icon_status_po
 const COLOR_DEFAULT: Color = Color(0.88, 0.91, 0.97, 1.0)
 const COLOR_HOT: Color = Color(0.46, 0.94, 0.60, 1.0)
 const COLOR_POISON: Color = Color(0.62, 0.92, 0.42, 1.0)
+const COLOR_SPORE_POISON: Color = Color(0.76, 0.44, 0.98, 1.0)
 const COLOR_BURN: Color = Color(1.0, 0.56, 0.30, 1.0)
 const COLOR_STUN: Color = Color(0.68, 0.82, 0.98, 1.0)
 const COLOR_SKILL: Color = Color(0.98, 0.86, 0.44, 1.0)
@@ -111,6 +112,8 @@ static func get_event_color(event: CombatActionEvent) -> Color:
 		CombatActionEvent.Kind.HOT_TICK:
 			return COLOR_HOT
 		CombatActionEvent.Kind.DOT_TICK:
+			if event.status_id == "spore_poison":
+				return COLOR_SPORE_POISON
 			return COLOR_POISON if event.status_id == "poison" else COLOR_BURN
 		CombatActionEvent.Kind.STUN_SKIP:
 			return COLOR_STUN

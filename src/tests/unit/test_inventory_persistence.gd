@@ -322,7 +322,7 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 	assert_not_null(catalog)
 	assert_not_null(starter)
 	assert_eq(catalog.rarities.size(), 6)
-	assert_eq(catalog.definitions.size(), 44)
+	assert_eq(catalog.definitions.size(), 47)
 
 	var registry: ItemRegistry = ItemRegistry.from_catalog(catalog)
 	var legendary: Rarity = registry.get_rarity(ItemEnums.RarityType.LEGENDARY)
@@ -345,6 +345,9 @@ func test_resource_catalog_and_starter_assets_load_cleanly() -> void:
 		{"id": "mat_wolf_pelt", "rarity": ItemEnums.RarityType.COMMON, "icon": "res://assets/icons/icon_wolf_pelt.png", "en": "Wolf Pelt", "de": "Wolfsfell"},
 		{"id": "mat_wolf_fang", "rarity": ItemEnums.RarityType.RARE, "icon": "res://assets/icons/icon_wolf_fang.png", "en": "Sharp Wolf Fang", "de": "Scharfer Wolfszahn"},
 		{"id": "mat_alpha_wolf_claw", "rarity": ItemEnums.RarityType.EPIC, "icon": "res://assets/icons/icon_alpha_wolf_claw.png", "en": "Alpha Wolf Claw", "de": "Klaue des Alphawolfs"},
+		{"id": "mat_toxic_cap", "rarity": ItemEnums.RarityType.COMMON, "icon": "res://assets/icons/icon_toxic_cap.png", "en": "Toxic Cap", "de": "Giftkappe"},
+		{"id": "mat_venom_spore", "rarity": ItemEnums.RarityType.RARE, "icon": "res://assets/icons/icon_venom_spore.png", "en": "Venom Spore", "de": "Giftspore"},
+		{"id": "mat_mycelium_heart", "rarity": ItemEnums.RarityType.EPIC, "icon": "res://assets/icons/icon_mycelium_heart.png", "en": "Mycelium Heart", "de": "Myzelherz"},
 	]
 	for fi: Dictionary in fixed_items:
 		var fid: String = str(fi["id"])

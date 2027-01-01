@@ -59,7 +59,8 @@ func test_stage_chapters_load_explicit_waves_and_drop_modes() -> void:
 	assert_gt(enc_s7.enemies.size(), enc_s1.enemies.size())
 	assert_eq(enc_s11.enemies[0].id, "wolf")
 	assert_eq(woods.build_encounter(20).enemies[0].id, "boss_alpha_wolf")
-	assert_eq(enc_s21.enemies[0].id, "swamp_shaman")
+	assert_eq(enc_s21.enemies[0].id, "mushroom")
+	assert_eq(woods.build_encounter(30).enemies[0].id, "boss_elite_mushroom")
 	assert_ne(enc_s1.drop_table, enc_s11.drop_table)
 	assert_ne(enc_s11.drop_table, enc_s21.drop_table)
 

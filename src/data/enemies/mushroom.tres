@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/domain/combat/enemy_definition.gd" id="1_enemy_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/enemy_mushroom.png" id="2_sprite"]
+
+[resource]
+script = ExtResource("1_enemy_def")
+id = "mushroom"
+name_key = "ENEMY_MUSHROOM_NAME"
+archetype_class_id = "mage"
+visual_tint = Color(1, 1, 1, 1)
+sprite_texture = ExtResource("2_sprite")
+is_boss = false
+target_preference = 0
+formation_role = "back"
+base_stats = Dictionary[int, int]({
+0: 94,
+1: 90,
+4: 8,
+5: 16,
+6: 8,
+10: 6,
+11: 9,
+15: 11,
+18: 8,
+19: 7
+})
+skill_ids = Array[String](["enemy_spore_toxin"])
+base_exp_reward = 30
+base_aurum_reward = 16

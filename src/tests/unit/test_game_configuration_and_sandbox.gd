@@ -24,7 +24,7 @@ func after_each() -> void:
 func test_enemy_and_map_resources_load_with_complete_catalogs() -> void:
 	var enemy_cat: EnemyCatalog = ResourceLoader.load(EnemyDefinition.DEFAULT_CATALOG_PATH) as EnemyCatalog
 	assert_not_null(enemy_cat)
-	assert_eq(enemy_cat.enemies.size(), 16)
+	assert_eq(enemy_cat.enemies.size(), 18)
 	var boss_count: int = 0
 	for enemy: EnemyDefinition in enemy_cat.enemies:
 		assert_not_null(enemy)
@@ -33,32 +33,42 @@ func test_enemy_and_map_resources_load_with_complete_catalogs() -> void:
 		assert_eq(enemy.sprite_texture.get_size(), Vector2(64.0, 64.0))
 		if enemy.is_boss:
 			boss_count += 1
-	assert_eq(boss_count, 5)
+	assert_eq(boss_count, 6)
 	var green_slime: EnemyDefinition = EnemyDefinition.get_by_id("green_slime")
 	var purple_slime: EnemyDefinition = EnemyDefinition.get_by_id("purple_slime")
 	var boss_slime: EnemyDefinition = EnemyDefinition.get_by_id("boss_slime_king")
 	var wolf: EnemyDefinition = EnemyDefinition.get_by_id("wolf")
 	var boss_alpha_wolf: EnemyDefinition = EnemyDefinition.get_by_id("boss_alpha_wolf")
+	var mushroom: EnemyDefinition = EnemyDefinition.get_by_id("mushroom")
+	var boss_elite_mushroom: EnemyDefinition = EnemyDefinition.get_by_id("boss_elite_mushroom")
 	assert_not_null(green_slime)
 	assert_not_null(purple_slime)
 	assert_not_null(boss_slime)
 	assert_not_null(wolf)
 	assert_not_null(boss_alpha_wolf)
+	assert_not_null(mushroom)
+	assert_not_null(boss_elite_mushroom)
 	assert_true(boss_slime.is_boss)
 	assert_true(boss_alpha_wolf.is_boss)
+	assert_true(boss_elite_mushroom.is_boss)
 	assert_not_null(green_slime.sprite_texture)
 	assert_not_null(purple_slime.sprite_texture)
 	assert_not_null(boss_slime.sprite_texture)
 	assert_not_null(wolf.sprite_texture)
 	assert_not_null(boss_alpha_wolf.sprite_texture)
+	assert_not_null(mushroom.sprite_texture)
+	assert_not_null(boss_elite_mushroom.sprite_texture)
 	assert_eq(green_slime.sprite_texture.get_size(), Vector2(64.0, 64.0))
 	assert_eq(purple_slime.sprite_texture.get_size(), Vector2(64.0, 64.0))
 	assert_eq(boss_slime.sprite_texture.get_size(), Vector2(64.0, 64.0))
 	assert_eq(wolf.sprite_texture.get_size(), Vector2(64.0, 64.0))
 	assert_eq(boss_alpha_wolf.sprite_texture.get_size(), Vector2(64.0, 64.0))
+	assert_eq(mushroom.sprite_texture.get_size(), Vector2(64.0, 64.0))
+	assert_eq(boss_elite_mushroom.sprite_texture.get_size(), Vector2(64.0, 64.0))
 	assert_ne(green_slime.sprite_texture, purple_slime.sprite_texture)
 	assert_ne(boss_slime.sprite_texture, green_slime.sprite_texture)
 	assert_ne(wolf.sprite_texture, boss_alpha_wolf.sprite_texture)
+	assert_ne(mushroom.sprite_texture, boss_elite_mushroom.sprite_texture)
 
 	var item_reg: ItemRegistry = ItemRegistry.from_catalog(ItemRegistry.load_default_catalog())
 	var map_cat: MapCatalog = ResourceLoader.load(MapDefinition.DEFAULT_CATALOG_PATH) as MapCatalog
@@ -90,7 +100,7 @@ func test_enemy_and_map_resources_load_with_complete_catalogs() -> void:
 	assert_not_null(game_cfg.starter_team)
 	assert_eq(game_cfg.starter_team.resource_path, "res://data/starter_team_default.tres")
 	assert_eq(game_cfg.starter_team.members.size(), 1)
-	assert_eq(EnemyDefinition.all_definitions().size(), 16)
+	assert_eq(EnemyDefinition.all_definitions().size(), 18)
 	assert_eq(MapDefinition.all_maps().size(), 2)
 	assert_almost_eq(game_cfg.offline_exp_multiplier, 0.25, 0.001)
 	assert_almost_eq(game_cfg.battle_timer_seconds, 60.0, 0.001)
@@ -172,7 +182,7 @@ func test_game_configuration_strategy_swap_controls_catalogs_and_game_state_serv
 	assert_eq(MapDefinition.get_by_id("custom_meadow"), custom_map)
 
 	GameConfiguration.reset_active()
-	assert_eq(EnemyDefinition.all_definitions().size(), 16)
+	assert_eq(EnemyDefinition.all_definitions().size(), 18)
 	assert_eq(MapDefinition.all_maps().size(), 2)
 	assert_null(EnemyDefinition.get_by_id("custom_slime"))
 

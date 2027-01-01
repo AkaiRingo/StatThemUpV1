@@ -586,6 +586,37 @@ static func _ensure_catalog() -> void:
 				SkillEffectData.apply_status("haste", 2, 1.0),
 			],
 		},
+		{
+			"id": "enemy_spore_toxin",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_SPORE_TOXIN_NAME",
+			"description_key": "SKILL_ENEMY_SPORE_TOXIN_DESC",
+			"icon_path": "res://assets/icons/icon_skill_venom_volley.png",
+			"mana_cost": 20,
+			"cooldown_turns": 2,
+			"target_type": CombatEnums.TargetType.SINGLE_ENEMY,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.POISON, StatEnums.Type.M_DAMAGE, 0.80),
+				SkillEffectData.apply_status("spore_poison", 4, 1.0),
+			],
+		},
+		{
+			"id": "enemy_mycelium_blight",
+			"class_id": "enemy",
+			"slot_index": 0,
+			"name_key": "SKILL_ENEMY_MYCELIUM_BLIGHT_NAME",
+			"description_key": "SKILL_ENEMY_MYCELIUM_BLIGHT_DESC",
+			"icon_path": "res://assets/icons/icon_skill_toxic_trap.png",
+			"mana_cost": 36,
+			"cooldown_turns": 4,
+			"target_type": CombatEnums.TargetType.ALL_ENEMIES,
+			"effects": [
+				SkillEffectData.damage(CombatEnums.DamageType.POISON, StatEnums.Type.M_DAMAGE, 0.60),
+				SkillEffectData.apply_status("spore_poison", 4, 1.0),
+				SkillEffectData.apply_status("slow", 2, 0.60),
+			],
+		},
 	]
 
 	for e_cfg: Dictionary in enemy_configs:

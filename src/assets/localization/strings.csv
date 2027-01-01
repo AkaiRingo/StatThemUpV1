@@ -136,6 +136,10 @@ SKILL_ENEMY_FERAL_BITE_NAME,Feral Bite,Wilder Biss
 SKILL_ENEMY_FERAL_BITE_DESC,"Deals {val_0}. {chance_1} chance to inflict {status:def_down} ({dur_1}).","Verursacht {val_0}. {chance_1} Chance auf {status:def_down} ({dur_1})."
 SKILL_ENEMY_ALPHA_HOWL_NAME,Alpha Howl,Alpha-Geheul
 SKILL_ENEMY_ALPHA_HOWL_DESC,"Rallies the pack, granting all allies {status:atk_up} ({dur_0}) and {status:haste} ({dur_1}).","Stachelt das Rudel an und gewährt allen Verbündeten {status:atk_up} ({dur_0}) und {status:haste} ({dur_1})."
+SKILL_ENEMY_SPORE_TOXIN_NAME,Spore Toxin,Sporentoxin
+SKILL_ENEMY_SPORE_TOXIN_DESC,"Launches toxic spores for {val_0} and inflicts {status:spore_poison} ({dur_1}).","Schleudert giftige Sporen für {val_0} und bewirkt {status:spore_poison} ({dur_1})."
+SKILL_ENEMY_MYCELIUM_BLIGHT_NAME,Mycelium Blight,Myzelfäule
+SKILL_ENEMY_MYCELIUM_BLIGHT_DESC,"Unleashes a blight across all enemies for {val_0}, inflicts {status:spore_poison} ({dur_1}), and has {chance_2} chance to inflict {status:slow} ({dur_2}).","Entfesselt eine Fäulnis auf alle Gegner für {val_0}, bewirkt {status:spore_poison} ({dur_1}) und hat {chance_2} Chance auf {status:slow} ({dur_2})."
 STATUS_TAUNT_NAME,Taunt,Spott
 STATUS_TAUNT_DESC,"Forces single-target enemies to attack this unit. +15% Phys. & Magic Defense.","Zwingt Einzelziel-Gegner, diese Einheit anzugreifen. +15% Phys. & Mag. Abwehr."
 STATUS_DEF_UP_NAME,Defense Up,Abwehr +
@@ -154,6 +158,8 @@ STATUS_BURN_NAME,Burn,Verbrennung
 STATUS_BURN_DESC,"Deals 30% of the triggering hit (min. 4) as Fire damage per stack each turn. Stacks up to 3.","Verursacht pro Zug und Stapel 30% des Trefferschadens (mind. 4) als Feuerschaden. Bis zu 3 Stapel."
 STATUS_POISON_NAME,Poison,Gift
 STATUS_POISON_DESC,"Deals 30% of the triggering hit (min. 4) as Poison damage per stack each turn. Stacks up to 3.","Verursacht pro Zug und Stapel 30% des Trefferschadens (mind. 4) als Giftschaden. Bis zu 3 Stapel."
+STATUS_SPORE_POISON_NAME,Spore Poison,Sporengift
+STATUS_SPORE_POISON_DESC,"Deadly fungal toxin dealing 12% Max HP + 55% caster M.Dmg (min. 10) as Poison damage per stack each turn. Stacks up to 3. Cleanse to remove!","Tödliches Pilzgift, das pro Zug und Stapel 12% Max. LP + 55% M.Sch des Wirkers (mind. 10) als Giftschaden verursacht. Bis zu 3 Stapel. Durch Reinigung entfernen!"
 STATUS_SLOW_NAME,Slow,Verlangsamung
 STATUS_SLOW_DESC,"-30% Initiative and -4 Attack Speed.","-30% Initiative und -4 Angriffstempo."
 STATUS_DEF_DOWN_NAME,Defense Down,Abwehr -
@@ -188,6 +194,8 @@ ENEMY_PURPLE_SLIME_NAME,Toxic Slime,Giftschleim
 ENEMY_BOSS_SLIME_KING_NAME,Slime King,Schleimkönig
 ENEMY_WOLF_NAME,Woodland Wolf,Waldwolf
 ENEMY_BOSS_ALPHA_WOLF_NAME,Alpha Wolf,Alphawolf
+ENEMY_MUSHROOM_NAME,Toxic Mushroom,Giftpilz
+ENEMY_BOSS_ELITE_MUSHROOM_NAME,Spore Colossus,Sporenkoloss
 MAP_WHISPERING_WOODS_NAME,Whispering Woods,Flüsterwald
 MAP_WHISPERING_WOODS_DESC,"Sun-dappled forest trails overrun by raiders and briar beasts.","Sonnige Waldpfade voller Plünderer und Dornenbestien."
 MAP_STONE_MOUNTAINS_NAME,Stone Mountains,Steingebirge

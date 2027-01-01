@@ -127,6 +127,8 @@ func apply_debug_status(status_id: String, to_hero: bool = false) -> StatusEffec
 			potency = 250
 		CombatEnums.StatusKind.BURN, CombatEnums.StatusKind.POISON:
 			potency = 35
+		CombatEnums.StatusKind.SPORE_POISON:
+			potency = 65
 		CombatEnums.StatusKind.REGEN:
 			potency = 40
 	var source_uid: String = _engine.heroes[0].uid if not _engine.heroes.is_empty() else target.uid

@@ -638,3 +638,74 @@ func test_dot_and_hot_events_emit_status_metadata_and_localized_summaries() -> v
 	TranslationServer.set_locale(prev_locale)
 
 
+func test_spore_poison_deals_heavy_hp_scaled_dot_and_is_cleansed_by_holy_mend() -> void:
+	var knight_char: Character = Character.new("k_spore", "Bram", 100, "", 0, "knight")
+	var cleric_char: Character = Character.new(
+		"c_spore", "Kira", 100, "", 0, "cleric", null, null, {}, [], {}, null, {}, {},
+		[], ["cleric_holy_mend"]
+	)
+	var knight_m: Member = Member.new(knight_char, true, 0)
+	var cleric_m: Member = Member.new(cleric_char, true, 1)
+
+	var enc: StageEncounter = MapDefinition.get_by_id("map_whispering_woods").build_encounter(21)
+	assert_eq(enc.enemies[0].id, "mushroom")
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 404
+	var engine: CombatEngine = CombatEngine.new()
+	engine.auto_battle = false
+	engine.setup([knight_m, cleric_m], enc, rng)
+
+	var emitted: Array[CombatActionEvent] = []
+	engine.action_resolved.connect(func(ev: CombatActionEvent) -> void:
+		emitted.append(ev)
+	)
+
+	var knight_u: CombatUnit = engine.heroes[0]
+	var cleric_u: CombatUnit = engine.heroes[1]
+	var mush_u: CombatUnit = engine.enemies[0]
+	var toxin_skill: SkillDefinition = SkillDefinition.get_by_id("enemy_spore_toxin")
+	var mend_skill: SkillDefinition = SkillDefinition.get_by_id("cleric_holy_mend")
+	assert_not_null(toxin_skill)
+	assert_not_null(mend_skill)
+
+	# Prevent death during stacked DoT verification
+	knight_u.max_hp = 1000
+	knight_u.current_hp = 1000
+
+	var cast1: CombatActionEvent = engine.execute_debug_skill(mush_u, toxin_skill, true)
+	assert_not_null(cast1)
+	assert_true(knight_u.has_status("spore_poison"))
+
+	var spore_inst: StatusEffectInstance = null
+	for inst: StatusEffectInstance in knight_u.status_effects:
+		if inst != null and inst.definition != null and inst.definition.id == "spore_poison":
+			spore_inst = inst
+			break
+	assert_not_null(spore_inst)
+	assert_eq(spore_inst.remaining_turns, 4)
+	assert_eq(spore_inst.stacks, 1)
+	var mush_m: int = mush_u.get_effective_stat(StatEnums.Type.M_DAMAGE)
+	var expected_potency: int = maxi(10, int(round(float(knight_u.max_hp) * 0.12 + float(mush_m) * 0.55)))
+	assert_eq(spore_inst.potency, expected_potency)
+
+	# Tick 1 stack and verify purple spore color
+	emitted.clear()
+	engine.tick_debug_statuses(knight_u)
+	assert_eq(emitted.size(), 1)
+	assert_eq(emitted[0].kind, CombatActionEvent.Kind.DOT_TICK)
+	assert_eq(emitted[0].status_id, "spore_poison")
+	assert_eq(CombatLogFormatter.get_event_color(emitted[0]), CombatLogFormatter.COLOR_SPORE_POISON)
+	assert_eq(int(emitted[0].targets[0].get("damage", 0)), expected_potency)
+
+	# Stack a second application, then verify cleric_holy_mend removes all stacks at once
+	var cast2: CombatActionEvent = engine.execute_debug_skill(mush_u, toxin_skill, true)
+	assert_not_null(cast2)
+	assert_eq(spore_inst.stacks, 2)
+	knight_u.current_hp = mini(knight_u.current_hp, int(floor(float(knight_u.max_hp) * 0.5)))
+
+	var mend_evt: CombatActionEvent = engine.execute_debug_skill(cleric_u, mend_skill, true)
+	assert_not_null(mend_evt)
+	assert_false(knight_u.has_status("spore_poison"))
+
+

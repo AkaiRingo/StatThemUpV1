@@ -195,3 +195,9 @@ ITEM_MAT_WOLF_FANG_NAME,Sharp Wolf Fang,Scharfer Wolfszahn
 ITEM_MAT_WOLF_FANG_DESC,"A razor-sharp fang taken from fierce forest wolves. Used in Library research and crafting.","Ein rasiermesserscharfer Reißzahn wilder Waldwölfe. Genutzt für Forschung und Schmiede."
 ITEM_MAT_ALPHA_WOLF_CLAW_NAME,Alpha Wolf Claw,Klaue des Alphawolfs
 ITEM_MAT_ALPHA_WOLF_CLAW_DESC,"A fearsome silver-edged claw dropped exclusively by the Alpha Wolf on Stage 1-20.","Eine furchterregende silberne Klaue, die exklusiv vom Alphawolf auf Abschnitt 1-20 fällt."
+ITEM_MAT_TOXIC_CAP_NAME,Toxic Cap,Giftkappe
+ITEM_MAT_TOXIC_CAP_DESC,"A mottled purple mushroom cap dripping with acrid sap from the Whispering Woods.","Eine gefleckte violette Pilzkappe voller beißendem Saft aus dem Flüsterwald."
+ITEM_MAT_VENOM_SPORE_NAME,Venom Spore,Giftspore
+ITEM_MAT_VENOM_SPORE_DESC,"A concentrated glowing spore sac harvested from toxic mushrooms. Used in Library research and crafting.","Ein konzentrierter leuchtender Sporenbeutel giftiger Pilze. Genutzt für Forschung und Schmiede."
+ITEM_MAT_MYCELIUM_HEART_NAME,Mycelium Heart,Myzelherz
+ITEM_MAT_MYCELIUM_HEART_DESC,"A pulsing fungal core dropped exclusively by the Spore Colossus on Stage 1-30.","Ein pulsierender Pilzkern, der exklusiv vom Sporenkoloss auf Abschnitt 1-30 fällt."
